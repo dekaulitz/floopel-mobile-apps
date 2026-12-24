@@ -1,0 +1,47 @@
+{
+  "android_frames": 903,
+  "direct_context_screenshot": 39,
+  "targeted_headings": 186,
+  "classification": {
+    "navigation": 5,
+    "home": 12,
+    "community": 10,
+    "explorer": 24,
+    "open_trip": 90,
+    "public_profile": 8,
+    "passport": 15,
+    "spots": 36,
+    "locations": 14,
+    "quests": 106,
+    "quest_groups": 32,
+    "itinerary": 42,
+    "spot_plan": 22,
+    "publication": 49,
+    "trip": 110,
+    "settings": 40,
+    "auth": 69,
+    "erasure": 21,
+    "media": 16,
+    "system": 7,
+    "legal": 19,
+    "startup": 12,
+    "articles": 9,
+    "collection": 8,
+    "comments": 53,
+    "sharing": 1,
+    "notifications": 36,
+    "moderation": 37
+  },
+  "review_status": {
+    "STRUCTURAL_REFERENCE": 10,
+    "NOT_VERIFIED": 672,
+    "DIRECT_REVIEW_GAP": 21,
+    "DIRECT_REVIEW_BOUNDED": 18,
+    "HEADINGS_ONLY_NOT_VERIFIED": 182
+  },
+  "findings": 15,
+  "priority": {
+    "P1": 5,
+    "P2": 10
+  }
+}

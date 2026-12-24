@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-/** Public wire fields deliberately exclude private plans, notes and roster. */
+/** Public wire fields exclude private plans, unapproved notes and membership identifiers. */
 @Serializable
 internal data class OpenTripDto(
     val id: String,
@@ -31,6 +31,13 @@ internal data class OpenTripDto(
     @SerialName("apply_unavailable_reason") val applyUnavailableReason: String?,
     val description: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
+    val participants: List<OpenTripParticipantDto>? = null,
+)
+
+@Serializable
+internal data class OpenTripParticipantDto(
+    @SerialName("display_name") val displayName: String,
+    @SerialName("photo_url") val photoUrl: String?,
 )
 
 /** Identifier is the real profile subject, not an account identifier. */
@@ -43,7 +50,10 @@ internal data class OpenTripOrganizerDto(@SerialName("profile_id") val profileId
 internal data class OpenTripStopDto(@SerialName("spot_id") val spotId: String, val name: String, val slug: String,
     val location: LocationReferenceDto, val day: Int, val position: Int, val latitude: Double?, val longitude: Double?,
     @SerialName("reference_rating") val referenceRating: OpenTripRatingDto?,
-    @SerialName("comment_total") val commentTotal: Long, @SerialName("cover_image") val coverImage: JsonObject?)
+    @SerialName("comment_total") val commentTotal: Long, @SerialName("cover_image") val coverImage: JsonObject?,
+    @SerialName("arrive_time") val arriveTime: String? = null,
+    @SerialName("override_duration_min") val durationMinutes: Int? = null,
+    @SerialName("override_note") val note: String? = null)
 
 /** Suppressed AI reference is different from a known score or an absent reference. */
 @Serializable

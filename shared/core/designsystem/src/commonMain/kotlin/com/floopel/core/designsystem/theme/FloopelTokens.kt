@@ -22,11 +22,12 @@ object FloopelSpace {
 
 object FloopelShape {
     val card = RoundedCornerShape(16.dp)
-    val media = RoundedCornerShape(10.dp)
+    val media = RoundedCornerShape(16.dp)
     val hero = RoundedCornerShape(24.dp)
-    val chip = RoundedCornerShape(8.dp)
+    val chip = RoundedCornerShape(12.dp)
     val pill = RoundedCornerShape(24.dp)
-    val control = RoundedCornerShape(4.dp)
+    val control = RoundedCornerShape(14.dp)
+    val action = RoundedCornerShape(12.dp)
     val tripCover = RoundedCornerShape(14.dp)
     val publicationCover = RoundedCornerShape(12.dp)
     val locationCard = RoundedCornerShape(12.dp)
@@ -40,7 +41,7 @@ object FloopelMediaSize {
     val publicationAvatar = 40.dp
     val organizerAvatar = 28.dp
     val tripCover = 190.dp
-    val publicationCover = 204.dp
+    val publicationCover = 184.dp
     val curatedCover = 170.dp
     val profileItineraryCover = 180.dp
     val locationCardWidth = 160.dp
@@ -50,11 +51,11 @@ object FloopelMediaSize {
 /** Catalog text roles from the Home, Spot and Location frames. */
 object FloopelCatalogTypography {
     private val lineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
-    val toolbar = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, lineHeightStyle = lineHeight)
+    val toolbar = TextStyle(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold, lineHeightStyle = lineHeight)
     val metadata = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, lineHeightStyle = lineHeight)
     val detailMetadata = TextStyle(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Normal, lineHeightStyle = lineHeight)
     val detailScore = detailMetadata.copy(fontWeight = FontWeight.Medium)
-    val compactTitle = detailScore
+    val compactTitle = detailScore.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
     val locationCategory = metadata.copy(fontWeight = FontWeight.Medium)
     val locationParent = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal, lineHeightStyle = lineHeight)
     val sectionAction = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, lineHeightStyle = lineHeight)

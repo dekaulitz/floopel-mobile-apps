@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.testing.problemFixture
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.remote.NativeApi
 import com.floopel.feature.traveler.domain.repository.RefreshCredentialStore
@@ -52,13 +54,13 @@ class NativeNotificationApiTest {
         } finally { f.client.close() }
     }
 
-    @Test fun canonicalFailureCodesRetainNullAndArrayDetailsOutsideTheAuthRetryPath() = runTest {
+    @Test fun canonicalFailureCodesRetainAbsentAndArrayDetailsOutsideTheAuthRetryPath() = runTest {
         val f = NotificationFixture()
         try {
             f.session.login("fixture@example.invalid", "fixture-password")
             f.status = HttpStatusCode.NotFound; f.code = "NOT_FOUND"; f.data = "null"
-            for (details in listOf("null", "[]")) {
-                f.error = """{"message":"Changed","details":$details}"""
+            for (details in listOf(null, "[]")) {
+                f.details = details
                 assertEquals("NOT_FOUND", assertIs<CatalogResult.HttpError>(f.repository.markNotificationRead(f.id)).code)
             }
             assertEquals(2, f.writes)
@@ -94,7 +96,7 @@ private class NotificationFixture {
     var data = "{}"
     var status = HttpStatusCode.OK
     var code = "OK"
-    var error = "null"
+    var details: String? = null
     var lastPath = ""
     var lastBody: String? = null
     var query: Map<String, String> = emptyMap()
@@ -114,11 +116,14 @@ private class NotificationFixture {
                 lastBody = (request.body as? TextContent)?.text
                 query = request.url.parameters.entries().associate { it.key to it.value.single() }
                 if (request.method != HttpMethod.Get) writes++
-                return@MockEngine respond(if (status == HttpStatusCode.NoContent) "" else """{"meta":{"code":"$code","request_id":"33333333-3333-4333-8333-333333333333","timestamp":1792922400000$pagination},"error":$error,"data":$data}""",
-                    status, headersOf(HttpHeaders.ContentType, "application/json"))
+                return@MockEngine respond(when {
+                    status == HttpStatusCode.NoContent -> ""
+                    status.value >= 400 -> problemFixture(status.value, code, details)
+                    else -> """{"meta":{"code":"$code","request_id":"33333333-3333-4333-8333-333333333333","timestamp":1792922400000$pagination},"data":$data}"""
+                }, status, headersOf(HttpHeaders.ContentType, if (status.value >= 400) "application/problem+json" else "application/json"))
             }
         }
-        respond("""{"meta":{"code":"OK"},"error":null,"data":$content}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        respond("""{"meta":{"code":"OK"},"data":$content}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
     })
     private val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID, appVersion = "0.1.0-dev")
     val session = TravelerSession(api, object : RefreshCredentialStore {

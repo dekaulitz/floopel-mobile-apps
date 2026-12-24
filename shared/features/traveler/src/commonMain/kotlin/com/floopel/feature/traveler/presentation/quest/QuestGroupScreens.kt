@@ -28,7 +28,7 @@ internal fun QuestGroupList(state: TravelerState, model: TravelerViewModel) {
                 model.open(TravelerRoute(Destination.QUEST_GROUP, group.id))
             }) }
             if (state.route.id.isNotBlank() && batch.items.isEmpty()) FloopelButton(s(Res.string.quest_group_create), model::createGroup, Modifier.fillMaxWidth(), enabled = !state.busy)
-            if (batch.page < batch.totalPages) FloopelButton(s(Res.string.more), model::more, Modifier.fillMaxWidth(), secondary = true, enabled = !state.groups.loading)
+            if (batch.page < batch.totalPages) NextPage(batch.page, state.groups, model::more)
         }
     }
 }

@@ -15,13 +15,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.floopel.core.designsystem.component.*
 import com.floopel.core.designsystem.icons.FloopelIcons
+import com.floopel.core.designsystem.theme.FloopelControlSize
+import com.floopel.core.designsystem.theme.FloopelSpace
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
+import com.floopel.feature.traveler.presentation.search.HomeSearchLauncher
 import com.floopel.feature.traveler.resources.*
 
 /** Figma 24:681 / 24:887. The API applies geographic scope before pagination. */
 @Composable
-internal fun AllSpotScreen(state: TravelerState, model: TravelerViewModel) {
+internal fun AllSpotScreen(state: TravelerState, model: TravelerViewModel, onSearch: (() -> Unit)?) {
     val scoped = state.route.id.isNotBlank()
     val location = state.spotScopeLocation.value?.takeIf { it.id == state.route.locationContextId }
     val page = state.catalog.value
@@ -29,12 +32,25 @@ internal fun AllSpotScreen(state: TravelerState, model: TravelerViewModel) {
     LazyColumn(Modifier.fillMaxSize().testTag("all-spots"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "header") {
-            Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(model::back, Modifier.size(48.dp)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
-                Text(s(Res.string.spot_all), style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 29.7.sp))
-            }
+            FloopelTopBar(
+                title = s(Res.string.spot_all),
+                modifier = Modifier.padding(bottom = FloopelSpace.tiny),
+                titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 29.7.sp),
+                minimumHeight = FloopelControlSize.touchTarget,
+                contentPadding = PaddingValues(0.dp),
+                spacing = FloopelSpace.small,
+                navigationIcon = {
+                    IconButton(model::back, Modifier.size(FloopelControlSize.touchTarget)) {
+                        Icon(FloopelIcons.ArrowBack, s(Res.string.back))
+                    }
+                },
+            )
         }
-        item(key = "search") { FloopelSearchField(state.query, model::query, s(Res.string.spot_search), Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("catalog-search")) }
+        item(key = "search") {
+            val searchModifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("catalog-search")
+            if (onSearch != null && !scoped) HomeSearchLauncher(searchModifier, s(Res.string.spot_search), onSearch)
+            else FloopelSearchField(state.query, model::query, s(Res.string.spot_search), searchModifier)
+        }
         item(key = "scope") {
             Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -47,7 +63,7 @@ internal fun AllSpotScreen(state: TravelerState, model: TravelerViewModel) {
                 (page?.total ?: page?.items?.size?.takeIf { complete })?.let { Body(s(Res.string.spot_total, it)) }
             }
         }
-        if (state.catalog.loading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        if (state.catalog.loading && page == null) item(key = "loading") { LoadingRows() }
         state.catalog.failure?.let { item(key = "failure") { ErrorPanel(it, model::refresh) } }
         if (page != null && page.items.isEmpty() && !state.catalog.loading) item(key = "empty") {
             EmptyContent(body = if (scoped) s(Res.string.spot_location_empty) else s(Res.string.empty_body))
@@ -60,7 +76,7 @@ internal fun AllSpotScreen(state: TravelerState, model: TravelerViewModel) {
             items(spots, key = { "spot-${it.id}" }) { SpotListRow(it) { model.openEntry(it) } }
         }
         if (page != null && page.page < page.totalPages) item(key = "more") {
-            FloopelButton(s(Res.string.more), model::more, Modifier.fillMaxWidth(), secondary = true, enabled = !state.catalog.loading)
+            NextPage(page.page, state.catalog, model::more)
         }
     }
 }

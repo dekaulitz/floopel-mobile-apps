@@ -4,6 +4,8 @@ import com.floopel.feature.traveler.core.network.ApiFailure
 import com.floopel.feature.traveler.data.dto.*
 import com.floopel.feature.traveler.domain.model.QuestDiscoveryFilter
 
+internal const val GoogleLinkRequiredCode = "GOOGLE_LINK_REQUIRED"
+
 /** Existing signed-in destinations; links never execute gameplay writes. */
 internal enum class TravelerScreen { PASSPORT, QUEST_LIST, QUEST_DETAIL, QUEST_PLAY, QUEST_NEARBY }
 
@@ -12,6 +14,8 @@ internal enum class QuestCollection { AVAILABLE, TAKEN }
 
 /** Session-only attribution; never serialized or included in generated diagnostics. */
 internal class SubmittedQuestAnswer(val participationId: String, val activityId: String, val value: String)
+/** Receipt attribution only; no coordinate, credential, or change to GPS execution eligibility. */
+internal data class GpsReceiptOwner(val participationId: String, val activityId: String, val proofSessionId: String)
 
 /** One in-memory projection read; credentials never participate in generated diagnostic strings. */
 internal class PassportProgressReadContext(
@@ -58,4 +62,5 @@ internal data class SessionView(
     val hiddenRevealOffered: Boolean = false,
     val ownerSnapshotOnly: Boolean = false,
     val submittedAnswer: SubmittedQuestAnswer? = null,
+    val gpsReceiptOwner: GpsReceiptOwner? = null,
 )

@@ -2717,7 +2717,16 @@
         "tags": [
           "itinerary"
         ],
-        "summary": "My itineraries (authed, private)",
+        "summary": "List the authenticated traveler’s itineraries, newest updates first",
+        "description": "Results are ordered by updated_at DESC, then id DESC. Each page contains only itineraries owned by the authenticated profile. Request subsequent pages until meta.pagination.total_pages is reached. Pages beyond the last return an empty array with the correct owner total. A day is counted once for each distinct day with visible stops. Both parameters are optional and may occur once each. Invalid, empty or repeated pagination values return 422 VALIDATION. The defaults are page 1 and 20 items per page, with a maximum of 100.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
         "security": [
           {
             "nativeBearer": []
@@ -2725,13 +2734,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Owned itineraries",
+            "description": "Owned itineraries with per-page stop summaries and pagination metadata.",
             "content": {
               "application/json": {
                 "schema": {
                   "allOf": [
                     {
-                      "$ref": "#/components/schemas/Envelope"
+                      "$ref": "#/components/schemas/OwnedItineraryListEnvelope"
                     },
                     {
                       "type": "object",
@@ -2739,10 +2748,77 @@
                         "data": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/Itinerary"
+                            "$ref": "#/components/schemas/Itinerary",
+                            "required": [
+                              "day_count",
+                              "stop_count",
+                              "is_owner",
+                              "saved",
+                              "preview_images"
+                            ],
+                            "properties": {
+                              "is_owner": {
+                                "const": true
+                              },
+                              "saved": {
+                                "const": false
+                              },
+                              "day_count": {
+                                "minimum": 0
+                              },
+                              "stop_count": {
+                                "minimum": 0
+                              }
+                            }
+                          },
+                          "maxItems": 100
+                        },
+                        "meta": {
+                          "$ref": "#/components/schemas/OwnedItineraryListMeta",
+                          "required": [
+                            "pagination"
+                          ],
+                          "properties": {
+                            "code": {
+                              "const": "ITINERARIES"
+                            },
+                            "pagination": {
+                              "type": "object",
+                              "required": [
+                                "page",
+                                "per_page",
+                                "total",
+                                "total_pages"
+                              ],
+                              "properties": {
+                                "page": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "per_page": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100
+                                },
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "total_pages": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "additionalProperties": false
+                            }
                           }
                         }
-                      }
+                      },
+                      "required": [
+                        "meta",
+                        "data"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 }
@@ -2750,13 +2826,195 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "description": "401 UNAUTHORIZED (missing/invalid JWT or session)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unauthorized",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 401,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PASSWORD_RESET_REQUIRED",
+                        "UNAUTHORIZED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "422": {
-            "$ref": "#/components/responses/ValidationError"
+            "description": "Invalid pagination parameter or offset outside the supported integer range.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unprocessable Entity",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 422,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "const": "VALIDATION"
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Entity",
+                  "status": 422,
+                  "code": "VALIDATION",
+                  "request_id": "req-pagination",
+                  "timestamp": 0,
+                  "detail": "invalid pagination parameters"
+                }
+              }
+            }
           },
           "503": {
-            "$ref": "#/components/responses/SystemMaintenance"
+            "description": "Pemeliharaan seluruh backend oleh gateway. HTTP503 dengan penanda system memicu pemberitahuan global native tanpa menghapus sesi atau input. HTTP503 tanpa penanda tetap gangguan layanan biasa. Proxy mengirim teks tanpa envelope aplikasi.",
+            "headers": {
+              "X-Floopel-Maintenance": {
+                "description": "Hanya disetel oleh gateway ketika maintenance backend aktif; tidak dipakai pada maintenance frontend terpisah.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "system"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Detik sebelum pemeriksaan ulang layanan diizinkan; bukan perkiraan akhir pemeliharaan.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "example": 60
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Layanan sedang dipelihara. Silakan coba lagi nanti."
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
           }
         }
       }
@@ -4042,24 +4300,109 @@
           "422": {
             "description": "422 VALIDATION (e.g. COMMENT_MAX_DEPTH on a depth-2 reply; non-image/SVG upload; invalid locale-map)",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope"
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unprocessable Entity",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 422,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVATION_PASSWORD_NOT_ALLOWED",
+                        "ACTIVATION_PASSWORD_REQUIRED",
+                        "COMMENT_MAX_DEPTH",
+                        "ROLE_EMPTY_PERMISSIONS",
+                        "STAFF_LAST_SUPERADMIN",
+                        "STAFF_SELF_LIFECYCLE_FORBIDDEN",
+                        "STATIC_PAGE_INVALID_FIELD",
+                        "STATIC_PAGE_INVALID_HTML",
+                        "STATIC_PAGE_LOCALE_INCOMPLETE",
+                        "STATIC_PAGE_PROHIBITED_RESOURCE",
+                        "VALIDATION"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
                 },
                 "examples": {
                   "validation_problem": {
                     "summary": "Fixture sintetis HTTP dengan PostgreSQL terisolasi",
                     "value": {
-                      "data": null,
-                      "error": {
-                        "details": null,
-                        "message": "a valid creation operation key is required"
-                      },
-                      "meta": {
-                        "code": "VALIDATION",
-                        "request_id": "b47aa814-0ad1-4ca2-8199-7c253486db29",
-                        "timestamp": 1793764075220
-                      }
+                      "type": "about:blank",
+                      "title": "Unprocessable Entity",
+                      "status": 422,
+                      "code": "VALIDATION",
+                      "request_id": "b47aa814-0ad1-4ca2-8199-7c253486db29",
+                      "timestamp": 1793764075220,
+                      "detail": "a valid creation operation key is required"
+                    }
+                  },
+                  "ends_on_not_in_past": {
+                    "summary": "Tanggal akhir lampau pada timezone Trip, setelah validasi format/urutan/zona lulus",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unprocessable Entity",
+                      "status": 422,
+                      "code": "VALIDATION",
+                      "detail": "trip end date must not be in the past",
+                      "details": [
+                        {
+                          "field": "ends_on",
+                          "code": "not_in_past",
+                          "message": "The Trip end date must be today or later in the Trip timezone."
+                        }
+                      ]
                     }
                   }
                 }
@@ -4073,7 +4416,7 @@
             "$ref": "#/components/responses/NotFound"
           }
         },
-        "description": "Trip memakai working itinerary milik pemilik yang sama, bukan salinan. Public memerlukan profil organizer discoverable dan kedua batas pendaftaran; private tidak menerima rentang. Rentang dinormalisasi UTC/microsecond, berurutan dan tutup paling lambat awal hari sesudah ends_on pada zona Trip. Maksimal5 Participant di luar1 Organizer. Public memerlukan profil discoverable; VALIDATION detail field=profile_discoverable/code=public_profile_required. Tidak membuka profil otomatis. Kunci sama/body berbeda409; hasil response-loss dapat dibaca melalui creation-operations; replay mengecek akses saat ini."
+        "description": "Trip memakai working itinerary milik pemilik yang sama, bukan salinan. Public memerlukan profil organizer discoverable dan kedua batas pendaftaran; private tidak menerima rentang. Rentang dinormalisasi UTC/microsecond, berurutan dan tutup paling lambat awal hari sesudah ends_on pada zona Trip. Maksimal5 Participant di luar1 Organizer. Public memerlukan profil discoverable; VALIDATION detail field=profile_discoverable/code=public_profile_required. Tidak membuka profil otomatis. Kunci sama/body berbeda409; hasil response-loss dapat dibaca melalui creation-operations; replay mengecek akses saat ini. Untuk Open Trip, approved_schedule hanya menerbitkan nilai yang dipilih dari stop itinerary milik pembuat. Nilai atau posisi yang berubah ditolak dengan 422 VALIDATION pada approved_schedule/source_schedule_changed. Pengulangan harus memakai urutan dan persetujuan yang sama."
       }
     },
     "/me/trips": {
@@ -4082,6 +4425,7 @@
           "Traveler Trip"
         ],
         "summary": "List Trips where the caller has active membership",
+        "description": "Return the caller's active memberships in ascending starts_on, created_at and id order after location filtering. Send limit=20 for the first page. Continue with meta.next_cursor and the same filter until the cursor is null. A cursor without limit uses 20. Omitting both pagination parameters preserves the complete list for existing clients. Empty or repeated paging values, an invalid limit, or a cursor outside this caller's filtered memberships yield 422 VALIDATION.",
         "security": [
           {
             "nativeBearer": []
@@ -4089,10 +4433,23 @@
         ],
         "parameters": [
           {
-            "$ref": "#/components/parameters/Cursor"
+            "name": "cursor",
+            "in": "query",
+            "description": "Trip id from meta.next_cursor on the previous page. Continue strictly after this Trip.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           {
-            "$ref": "#/components/parameters/Limit"
+            "name": "limit",
+            "in": "query",
+            "description": "Page size. Defaults to 20 when cursor is supplied.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
           },
           {
             "name": "location_id",
@@ -4114,10 +4471,31 @@
                   "type": "object",
                   "properties": {
                     "meta": {
-                      "$ref": "#/components/schemas/Meta"
-                    },
-                    "error": {
-                      "type": "null"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/MyTripsMeta"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "next_cursor"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "const": "TRIPS"
+                            },
+                            "next_cursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid",
+                              "description": "The last returned Trip id if another matching Trip exists. Null for the final page or an unpaged response."
+                            }
+                          }
+                        }
+                      ]
                     },
                     "data": {
                       "type": "array",
@@ -4125,7 +4503,12 @@
                         "$ref": "#/components/schemas/Trip"
                       }
                     }
-                  }
+                  },
+                  "required": [
+                    "meta",
+                    "data"
+                  ],
+                  "additionalProperties": false
                 }
               }
             },
@@ -4139,13 +4522,204 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/Unauthorized"
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unauthorized",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 401,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PASSWORD_RESET_REQUIRED",
+                        "UNAUTHORIZED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "422": {
-            "$ref": "#/components/responses/ValidationError"
+            "description": "422 VALIDATION (e.g. COMMENT_MAX_DEPTH on a depth-2 reply; non-image/SVG upload; invalid locale-map)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unprocessable Entity",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 422,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVATION_PASSWORD_NOT_ALLOWED",
+                        "ACTIVATION_PASSWORD_REQUIRED",
+                        "COMMENT_MAX_DEPTH",
+                        "ROLE_EMPTY_PERMISSIONS",
+                        "STAFF_LAST_SUPERADMIN",
+                        "STAFF_SELF_LIFECYCLE_FORBIDDEN",
+                        "STATIC_PAGE_INVALID_FIELD",
+                        "STATIC_PAGE_INVALID_HTML",
+                        "STATIC_PAGE_LOCALE_INCOMPLETE",
+                        "STATIC_PAGE_PROHIBITED_RESOURCE",
+                        "VALIDATION"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Entity",
+                  "status": 422,
+                  "code": "COMMENT_MAX_DEPTH",
+                  "request_id": "11111111-1111-4111-8111-111111111111",
+                  "timestamp": 0,
+                  "detail": "A reply cannot be replied to."
+                }
+              }
+            }
           },
           "503": {
-            "$ref": "#/components/responses/SystemMaintenance"
+            "description": "Pemeliharaan seluruh backend oleh gateway. HTTP503 dengan penanda system memicu pemberitahuan global native tanpa menghapus sesi atau input. HTTP503 tanpa penanda tetap gangguan layanan biasa. Proxy mengirim teks tanpa envelope aplikasi.",
+            "headers": {
+              "X-Floopel-Maintenance": {
+                "description": "Hanya disetel oleh gateway ketika maintenance backend aktif; tidak dipakai pada maintenance frontend terpisah.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "system"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Detik sebelum pemeriksaan ulang layanan diizinkan; bukan perkiraan akhir pemeliharaan.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "example": 60
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Layanan sedang dipelihara. Silakan coba lagi nanti."
+              }
+            }
           }
         }
       }
@@ -4324,7 +4898,94 @@
             }
           },
           "422": {
-            "$ref": "#/components/responses/ValidationError"
+            "description": "422 VALIDATION (e.g. COMMENT_MAX_DEPTH on a depth-2 reply; non-image/SVG upload; invalid locale-map)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unprocessable Entity",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 422,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVATION_PASSWORD_NOT_ALLOWED",
+                        "ACTIVATION_PASSWORD_REQUIRED",
+                        "COMMENT_MAX_DEPTH",
+                        "ROLE_EMPTY_PERMISSIONS",
+                        "STAFF_LAST_SUPERADMIN",
+                        "STAFF_SELF_LIFECYCLE_FORBIDDEN",
+                        "STATIC_PAGE_INVALID_FIELD",
+                        "STATIC_PAGE_INVALID_HTML",
+                        "STATIC_PAGE_LOCALE_INCOMPLETE",
+                        "STATIC_PAGE_PROHIBITED_RESOURCE",
+                        "VALIDATION"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Entity",
+                  "status": 422,
+                  "code": "COMMENT_MAX_DEPTH",
+                  "request_id": "11111111-1111-4111-8111-111111111111",
+                  "timestamp": 0,
+                  "detail": "A reply cannot be replied to."
+                }
+              }
+            }
           },
           "503": {
             "$ref": "#/components/responses/SystemMaintenance"
@@ -19794,7 +20455,7 @@
         ],
         "operationId": "getOpenTrip",
         "summary": "Detail aman Open Trip publik",
-        "description": "Detail active boleh menunjukkan schedule_state=ended, tetapi semua admission ditutup. Eligibility diperiksa ulang pada read; private/hidden/unavailable404. Tidak membuka itinerary privat atau roster. Semua respons handler memakai Cache-Control:no-store.",
+        "description": "Detail active boleh menunjukkan schedule_state=ended, tetapi semua admission ditutup. Eligibility diperiksa ulang pada read; private/hidden/unavailable404. Daftar peserta hanya menampilkan nama dan foto publik peserta aktif. Profil privat atau tidak tersedia memakai label Traveler diikuti nomor urut tanpa foto. Itinerary privat dan data keanggotaan lengkap tetap tertutup. Semua respons handler memakai Cache-Control:no-store.",
         "security": [
           {},
           {
@@ -19825,7 +20486,6 @@
                   "additionalProperties": false,
                   "required": [
                     "meta",
-                    "error",
                     "data"
                   ],
                   "properties": {
@@ -19844,11 +20504,8 @@
                         }
                       ]
                     },
-                    "error": {
-                      "type": "null"
-                    },
                     "data": {
-                      "$ref": "#/components/schemas/OpenTrip"
+                      "$ref": "#/components/schemas/OpenTripDetail"
                     }
                   }
                 },
@@ -19908,9 +20565,9 @@
                         "timezone": "UTC",
                         "viewer_role": "guest",
                         "description": null,
-                        "updated_at": "2026-10-30T03:00:00Z"
+                        "updated_at": "2026-10-30T03:00:00Z",
+                        "participants": []
                       },
-                      "error": null,
                       "meta": {
                         "code": "OPEN_TRIP",
                         "request_id": "b47aa814-0ad1-4ca2-8199-7c253486db29",
@@ -19973,9 +20630,9 @@
                         "timezone": "UTC",
                         "viewer_role": "visitor",
                         "description": null,
-                        "updated_at": "2026-10-30T03:00:00Z"
+                        "updated_at": "2026-10-30T03:00:00Z",
+                        "participants": []
                       },
-                      "error": null,
                       "meta": {
                         "code": "OPEN_TRIP",
                         "request_id": "b47aa814-0ad1-4ca2-8199-7c253486db29",
@@ -20038,9 +20695,14 @@
                         "timezone": "UTC",
                         "viewer_role": "participant",
                         "description": null,
-                        "updated_at": "2026-10-30T03:00:00Z"
+                        "updated_at": "2026-10-30T03:00:00Z",
+                        "participants": [
+                          {
+                            "display_name": "Traveler 1",
+                            "photo_url": null
+                          }
+                        ]
                       },
-                      "error": null,
                       "meta": {
                         "code": "OPEN_TRIP",
                         "request_id": "b47aa814-0ad1-4ca2-8199-7c253486db29",
@@ -20101,7 +20763,7 @@
         ],
         "operationId": "listOpenTripSpots",
         "summary": "Route Spot publik dengan rating dan komentar",
-        "description": "Hanya Spot dan Location approved. next_cursor wajib dilanjutkan untuk seluruh route; tidak ada catatan privat atau membership. Semua respons handler memakai Cache-Control:no-store.",
+        "description": "Rute menampilkan hari dan urutan Spot yang masih layak tampil. Jam, durasi dan catatan kunjungan hanya ada jika dipilih saat pembuatan dan identitas serta posisi stop masih sama. Gunakan next_cursor untuk melanjutkan. Respons memakai Cache-Control no-store.",
         "security": [],
         "parameters": [
           {
@@ -20148,7 +20810,6 @@
                   "additionalProperties": false,
                   "required": [
                     "meta",
-                    "error",
                     "data"
                   ],
                   "properties": {
@@ -20166,9 +20827,6 @@
                           }
                         }
                       ]
-                    },
-                    "error": {
-                      "type": "null"
                     },
                     "data": {
                       "$ref": "#/components/schemas/OpenTripSpotPage"
@@ -20202,7 +20860,42 @@
                         ],
                         "next_cursor": null
                       },
-                      "error": null,
+                      "meta": {
+                        "code": "OPEN_TRIP_SPOTS",
+                        "request_id": "b47aa814-0ad1-4ca2-8199-7c253486db29",
+                        "timestamp": 1793762729513
+                      }
+                    }
+                  },
+                  "open_trip_spots_approved": {
+                    "summary": "Jam, durasi dan catatan kunjungan yang disetujui penyelenggara",
+                    "value": {
+                      "data": {
+                        "items": [
+                          {
+                            "comment_total": 0,
+                            "cover_image": null,
+                            "day": 1,
+                            "latitude": -6.1,
+                            "location": {
+                              "id": "92f84093-d183-4a5f-ba19-7769be0a5511",
+                              "level": "country",
+                              "name": "Synthetic country",
+                              "slug": "trip-92f84093-d183-4a5f-ba19-7769be0a5511"
+                            },
+                            "longitude": 106.8,
+                            "name": "Synthetic stop",
+                            "position": 0,
+                            "reference_rating": null,
+                            "slug": "trip-825c1a51-ff71-47d1-b92e-3813f27ba0db",
+                            "spot_id": "825c1a51-ff71-47d1-b92e-3813f27ba0db",
+                            "arrive_time": "09:00",
+                            "override_duration_min": 45,
+                            "override_note": "Bertemu di pintu utama."
+                          }
+                        ],
+                        "next_cursor": null
+                      },
                       "meta": {
                         "code": "OPEN_TRIP_SPOTS",
                         "request_id": "b47aa814-0ad1-4ca2-8199-7c253486db29",
@@ -23518,7 +24211,7 @@
       },
       "MapMarker": {
         "type": "object",
-        "description": "Lean viewport locator: id, kind, name, geo, and nullable primary category identity only (PRD-0030). No enrichment or tag payload.",
+        "description": "Lean viewport locator with nullable category identity and an optional nullable authorized Spot cover thumbnail. No enrichment or tag payload.",
         "required": [
           "id",
           "kind",
@@ -23563,12 +24256,20 @@
               "null"
             ],
             "description": "Primary Spot category for bundled marker selection. Null for uncategorized Spots; unknown values use the frontend fallback."
+          },
+          "cover_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Authorized map-preview thumbnail of the same selected cover as the Spot listing. Null if the cover or its active thumbnail is unavailable. May be a short-lived delivery URL; reload the viewport feed when it expires. Never an original/staging URL. Optional for compatibility with consumers of the coordinate-only feed."
           }
         }
       },
       "MapMarkers": {
         "type": "object",
-        "description": "GET /apps/v1/map/markers response data (ADR-0042 D2): the capped coordinates-only marker set + a truncation flag.",
+        "description": "GET /apps/v1/map/markers response data: the capped public marker set with optional cover thumbnails and a truncation flag.",
         "required": [
           "markers",
           "truncated"
@@ -25058,11 +25759,13 @@
           },
           "starts_on": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "Tanggal kalender Trip; boleh lampau selama ends_on masih hari ini atau sesudahnya pada timezone Trip yang dibekukan."
           },
           "ends_on": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "Harus >= starts_on dan >= tanggal hari ini menurut timezone IANA Trip yang dibekukan. End hari ini valid. Setelah validasi format/urutan/zona lulus, end lampau menghasilkan 422 VALIDATION dengan details[].field=ends_on dan details[].code=not_in_past. Bukan perbandingan tanggal UTC atau timezone perangkat."
           },
           "timezone": {
             "type": "string",
@@ -25104,11 +25807,13 @@
           },
           "starts_on": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "Tanggal kalender Trip; boleh lampau selama ends_on masih hari ini atau sesudahnya pada timezone Location Spot pertama."
           },
           "ends_on": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "Harus >= starts_on dan >= tanggal hari ini menurut timezone IANA Location Spot pertama yang ditetapkan server. End hari ini valid. Setelah validasi format/urutan/zona lulus, end lampau menghasilkan 422 VALIDATION dengan details[].field=ends_on dan details[].code=not_in_past. Bukan perbandingan tanggal UTC atau timezone perangkat."
           },
           "timezone": {
             "type": "string",
@@ -25151,6 +25856,16 @@
               "null"
             ],
             "description": "Teks deskripsi itinerary asal yang ditinjau dan disetujui organizer untuk tampil publik. Hanya untuk visibility public; server membandingkan isi persis terhadap source pada transaksi create. Perubahan source sebelum commit ditolak422VALIDATION dengan detail approved_description/source_description_changed. Omit/null tidak menerbitkan deskripsi, termasuk klien lama. Retry operation key mempertahankan isi yang sama."
+          },
+          "approved_schedule": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ApprovedOpenTripStop"
+            },
+            "description": "Opsional untuk Open Trip. Setiap stop hanya boleh muncul sekali. Persetujuan harus cocok persis dengan nilai tersimpan. Array kosong, null atau properti yang dihilangkan tidak menerbitkan jadwal."
           }
         },
         "additionalProperties": false,
@@ -30169,7 +30884,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/OpenTripSpot"
+              "$ref": "#/components/schemas/OpenTripRouteSpot"
             }
           },
           "next_cursor": {
@@ -30704,6 +31419,527 @@
           }
         },
         "description": "Proyeksi publik Location berdasarkan slug dari LocationPublicDetailView. Tidak mengirim counts, geo, children atau spots pada bentuk ini; centroid dikirim melalui centroid_lat/centroid_lng."
+      },
+      "OwnedItineraryListEnvelope": {
+        "type": "object",
+        "description": "Successful JSON responses contain data and meta. Errors use a separate Problem Details response.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/OwnedItineraryListMeta"
+          },
+          "data": {
+            "type": [
+              "object",
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "meta",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "OwnedItineraryListMeta": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._:-]+$"
+          },
+          "timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix ms",
+            "example": 1718700000000
+          },
+          "code": {
+            "type": "string",
+            "description": "Business code",
+            "example": "OK",
+            "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$"
+          },
+          "pagination": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "per_page": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "total_pages": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "required": [
+          "request_id",
+          "timestamp",
+          "code"
+        ]
+      },
+      "MyTripsMeta": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._:-]+$"
+          },
+          "timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix ms",
+            "example": 1718700000000
+          },
+          "code": {
+            "type": "string",
+            "description": "Business code",
+            "example": "OK",
+            "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$"
+          },
+          "pagination": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "per_page": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "total_pages": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "required": [
+          "request_id",
+          "timestamp",
+          "code"
+        ]
+      },
+      "OpenTripParticipant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name",
+          "photo_url"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Nama tampilan publik atau Traveler disertai nomor urut jika nama tidak tersedia atau profil privat."
+          },
+          "photo_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Foto profil publik saat ini yang siap ditayangkan. Tampilkan inisial jika nilainya null."
+          }
+        }
+      },
+      "OpenTripDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "starts_on",
+          "ends_on",
+          "timezone",
+          "schedule_state",
+          "registration_opens_at",
+          "registration_closes_at",
+          "participant_count",
+          "participant_limit",
+          "organizer_count",
+          "remaining_participants",
+          "organizer",
+          "locations",
+          "locations_truncated",
+          "banner_image",
+          "preview_spot",
+          "viewer_role",
+          "application_id",
+          "application_status",
+          "can_apply",
+          "apply_unavailable_reason",
+          "description",
+          "updated_at",
+          "participants"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "schedule_state": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "ongoing",
+              "ended",
+              "unavailable"
+            ]
+          },
+          "registration_opens_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "registration_closes_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "participant_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "participant_limit": {
+            "type": "integer",
+            "const": 5
+          },
+          "organizer_count": {
+            "type": "integer",
+            "const": 1
+          },
+          "remaining_participants": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "organizer": {
+            "$ref": "#/components/schemas/OpenTripOrganizer"
+          },
+          "locations": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/LocationReference"
+            }
+          },
+          "locations_truncated": {
+            "type": "boolean"
+          },
+          "banner_image": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MediaAsset"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preview_spot": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OpenTripSpot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "viewer_role": {
+            "type": "string",
+            "enum": [
+              "guest",
+              "visitor",
+              "organizer",
+              "participant"
+            ]
+          },
+          "application_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "application_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn",
+              "closed",
+              null
+            ]
+          },
+          "can_apply": {
+            "type": "boolean"
+          },
+          "apply_unavailable_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "trip_closed",
+              "trip_unavailable",
+              "schedule_ended",
+              "registration_not_open",
+              "registration_closed",
+              "already_member",
+              "pending_application",
+              "full",
+              "sign_in_required",
+              null
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Snapshot deskripsi itinerary yang secara eksplisit disetujui organizer saat create. Bukan draft working itinerary hidup; null pada Trip lama/tanpa persetujuan. Perubahan catatan privat berikutnya tidak diproyeksikan."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Waktu pembaruan row Trip (informasi, jadwal, banner atau pengelola), bersumber dari trip.updated_at. Pada create sama dengan waktu create; bukan waktu edit itinerary asal/working itinerary privat, bukan aktivitas pengajuan/anggota, dan bukan waktu request. Label kalender mengikuti zona perangkat untuk presentasi; kelayakan pengajuan tetap dihitung server dalam zona Trip."
+          },
+          "participants": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/OpenTripParticipant"
+            },
+            "description": "Peserta aktif sesuai participant_count, diurutkan berdasarkan waktu bergabung. Tidak mencakup penyelenggara, pengajuan, atau undangan yang belum diterima."
+          }
+        },
+        "description": "Detail Open Trip menampilkan peserta aktif sesuai pengaturan privasi. Informasi pengajuan hanya milik pengguna yang sedang masuk. Rute Spot tersedia melalui endpoint terpisah."
+      },
+      "ApprovedOpenTripStop": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Pilih minimal satu dari jam kunjungan, durasi dan catatan. Nilai null atau properti yang dihilangkan tidak diterbitkan. Gunakan ID stop dan Spot dari itinerary tersimpan serta hari dan posisi terakhir.",
+        "required": [
+          "stop_id",
+          "spot_id",
+          "day",
+          "position"
+        ],
+        "properties": {
+          "stop_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "spot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "arrive_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "description": "Jam kunjungan lokal dalam format HH:mm."
+          },
+          "override_duration_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Durasi kunjungan dalam menit."
+          },
+          "override_note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Catatan kunjungan yang disetujui sebagai teks biasa."
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "arrive_time"
+            ],
+            "properties": {
+              "arrive_time": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "required": [
+              "override_duration_min"
+            ],
+            "properties": {
+              "override_duration_min": {
+                "type": "integer"
+              }
+            }
+          },
+          {
+            "required": [
+              "override_note"
+            ],
+            "properties": {
+              "override_note": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "OpenTripRouteSpot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "spot_id",
+          "name",
+          "slug",
+          "location",
+          "day",
+          "position",
+          "latitude",
+          "longitude",
+          "reference_rating",
+          "comment_total",
+          "cover_image"
+        ],
+        "properties": {
+          "spot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationReference"
+          },
+          "day": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "latitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -180,
+            "maximum": 180
+          },
+          "reference_rating": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRatingView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "cover_image": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MediaAsset"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arrive_time": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "description": "Jam kunjungan lokal dalam format HH:mm."
+          },
+          "override_duration_min": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Durasi kunjungan dalam menit."
+          },
+          "override_note": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Catatan kunjungan yang disetujui sebagai teks biasa."
+          }
+        },
+        "description": "Proyeksi rute publik. Hanya nilai yang disetujui saat pembuatan yang disertakan. Tips, catatan perjalanan ke Spot berikutnya, identitas stop dan isi privat tetap tertutup."
       }
     },
     "responses": {
@@ -31296,6 +32532,85 @@
               "type": "string"
             },
             "example": "Layanan sedang dipelihara. Silakan coba lagi nanti."
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Internal service or dependency failure; internal details and secrets are not exposed.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "title",
+                "status",
+                "code"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "about:blank"
+                },
+                "title": {
+                  "const": "Internal Server Error",
+                  "type": "string"
+                },
+                "status": {
+                  "const": 500,
+                  "type": "integer"
+                },
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "INTERNAL"
+                  ]
+                },
+                "detail": {
+                  "type": "string",
+                  "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                },
+                "request_id": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9._:-]+$"
+                },
+                "timestamp": {
+                  "type": "integer",
+                  "description": "Server response time in Unix milliseconds."
+                },
+                "details": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "field": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Internal Server Error",
+              "status": 500,
+              "code": "INTERNAL",
+              "request_id": "0f85be73-f998-4f08-b105-497928e6efac",
+              "timestamp": 1790467200000
+            }
           }
         }
       }

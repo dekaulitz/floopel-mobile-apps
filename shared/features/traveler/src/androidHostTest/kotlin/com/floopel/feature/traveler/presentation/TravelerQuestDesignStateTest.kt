@@ -102,7 +102,9 @@ class TravelerQuestDesignStateTest {
         assertEquals(0, f.startCalls.get()); assertTrue(f.continueCalls.get() > 0); assertEquals(Destination.QUEST_PROGRESS, m.state.value.route.destination)
     }
     @Test fun failedAppendRetainsRowsAndExplicitRetryUsesTheSamePageAndFilter() = runTest {
-        val f = TravelerQuestDesignFixture(); f.totalPages = 2; val m = model(f); advanceUntilIdle(); catalog(m); advanceUntilIdle()
+        val f = TravelerQuestDesignFixture(); f.totalPages = 2; val m = model(f); advanceUntilIdle()
+        f.catalogCalls.clear() // Home recommendations have their own exclude-taken request.
+        catalog(m); advanceUntilIdle()
         f.catalogFailure = CatalogResult.NetworkError; m.more(); advanceUntilIdle(); assertEquals(2, m.state.value.quests.value?.items?.size); assertNotNull(m.state.value.quests.failure)
         f.catalogFailure = null; m.retryQuestCatalog(); advanceUntilIdle(); assertEquals(listOf(1, 2, 2), f.catalogCalls.map { it.second }); assertNull(m.state.value.quests.failure)
     }

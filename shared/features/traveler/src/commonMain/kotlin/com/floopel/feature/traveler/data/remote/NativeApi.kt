@@ -46,7 +46,7 @@ internal class NativeApi(private val client: HttpClient, baseUrl: String, privat
         val result = catalogTransport().maintenanceProbe()
         if (result !is ApiOutcome.Success) return false
         val envelope = runCatching { json.parseToJsonElement(result.responseBody).jsonObject }.getOrNull() ?: return false
-        if (envelope["error"] != JsonNull || envelope["data"] !is JsonArray ||
+        if (!envelope.isAppsSuccessEnvelope() || envelope["data"] !is JsonArray ||
             envelope["meta"]?.jsonObject?.get("code")?.jsonPrimitive?.contentOrNull != "OK") return false
         systemAvailability.recover(notice.revision)
         return systemAvailability.maintenance.value == null
@@ -77,7 +77,8 @@ internal class NativeApi(private val client: HttpClient, baseUrl: String, privat
     ))
 
     suspend fun logout(refreshToken: String) {
-        call("/api/mobile/v1/auth/logout", HttpMethod.Post, buildJsonObject { put("refresh_token", refreshToken) })
+        call("/api/mobile/v1/auth/logout", HttpMethod.Post, buildJsonObject { put("refresh_token", refreshToken) },
+            expectedSuccessStatus = 204)
     }
 
     suspend fun passport(accessToken: String, locale: String): PassportProgress {
@@ -225,7 +226,9 @@ internal class NativeApi(private val client: HttpClient, baseUrl: String, privat
     private inline fun <reified T> decode(data: JsonElement): T = try { json.decodeFromJsonElement<T>(data) }
     catch (_: IllegalArgumentException) { throw ApiFailure(502, null, null) }
 
-    private suspend fun call(path: String, method: HttpMethod = HttpMethod.Get, body: JsonObject? = null, accessToken: String? = null, includeMeta: Boolean = false, idempotencyKey: String? = null): JsonElement {
+    private suspend fun call(path: String, method: HttpMethod = HttpMethod.Get, body: JsonObject? = null,
+        accessToken: String? = null, includeMeta: Boolean = false, idempotencyKey: String? = null,
+        expectedSuccessStatus: Int? = null): JsonElement {
         val mutation = method != HttpMethod.Get
         if (mutation) readCache?.clear()
         try {
@@ -240,12 +243,17 @@ internal class NativeApi(private val client: HttpClient, baseUrl: String, privat
             val status = response.status.value
             val retry = retryAfterSeconds(response.headers["Retry-After"], Clock.System.now().toEpochMilliseconds())
             systemAvailability.observe(status, response.headers["X-Floopel-Maintenance"], retry)
+            if (status in 200..299 && expectedSuccessStatus != null && status != expectedSuccessStatus)
+                throw ApiFailure(502, null, null)
             if (status == 204) return JsonNull
             val responseBody = response.bodyAsText()
             val envelope = runCatching { json.parseToJsonElement(responseBody).jsonObject }.getOrNull()
-            val code = ((envelope?.get("meta") as? JsonObject)?.get("code") as? JsonPrimitive)?.contentOrNull
-            if (status !in 200..299) throw ApiFailure(status, code, retry ?: when (status) { 429 -> 30; 503 -> 60; else -> null })
-            if (envelope == null || envelope["error"] != JsonNull) throw ApiFailure(502, null, null)
+            if (status !in 200..299) {
+                val code = response.headers["Content-Type"]?.takeIf(::isAppsProblemContentType)
+                    ?.let { canonicalAppsFailureCode(responseBody, status) }
+                throw ApiFailure(status, code, retry ?: when (status) { 429 -> 30; 503 -> 60; else -> null })
+            }
+            if (envelope == null || !envelope.isAppsSuccessEnvelope()) throw ApiFailure(502, null, null)
             if (includeMeta) return envelope
             return envelope["data"] ?: throw ApiFailure(502, null, null)
         } catch (cause: CancellationException) { throw cause }

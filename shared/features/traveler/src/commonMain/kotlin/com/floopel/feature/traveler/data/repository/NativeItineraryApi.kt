@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.feature.auth.*
 
@@ -25,25 +27,67 @@ internal class NativeItineraryApi(
     private val mutation = Mutex()
     private var reviewed: Pair<Long, String?>? = null
 
-    override suspend fun mine(): CatalogResult<List<OwnedItinerary>> = read(RestMethod.GET, "/me/itineraries") {
-        it.jsonArray.map(::readItinerary)
+    private data class MinePage(val items: List<OwnedItinerary>, val total: Int, val totalPages: Int)
+
+    override suspend fun mine(): CatalogResult<List<OwnedItinerary>> = readAllMine(session.identityGeneration)
+
+    private suspend fun readAllMine(epoch: Long): CatalogResult<List<OwnedItinerary>> {
+        val first = readMinePage(1, epoch)
+        if (first !is CatalogResult.Ready) return first.failure()
+        val items = first.value.items.toMutableList()
+        val ids = items.mapTo(mutableSetOf()) { it.id }
+        if (ids.size != items.size) return CatalogResult.InvalidResponse
+
+        // The first page fixes the upper bound. Changed metadata or repeated rows make
+        // the complete list unreliable, so the caller must retry from page one.
+        for (page in 2..first.value.totalPages) {
+            val next = readMinePage(page, epoch)
+            if (next !is CatalogResult.Ready) return next.failure()
+            if (next.value.total != first.value.total || next.value.totalPages != first.value.totalPages ||
+                next.value.items.any { !ids.add(it.id) }) return CatalogResult.InvalidResponse
+            items.addAll(next.value.items)
+        }
+        if (session.identityGeneration != epoch) return CatalogResult.HttpError(401)
+        if (items.size != first.value.total) return CatalogResult.InvalidResponse
+        return CatalogResult.Ready(items)
+    }
+
+    private suspend fun readMinePage(page: Int, epoch: Long): CatalogResult<MinePage> {
+        val perPage = 20
+        // Independently cached pages can describe different versions of the list.
+        return readEnvelope(RestMethod.GET, "/me/itineraries?page=$page&per_page=$perPage",
+            headers = mapOf("Cache-Control" to "no-store"), expectedGeneration = epoch) { envelope ->
+            val pagination = envelope.getValue("meta").jsonObject.getValue("pagination").jsonObject
+            require(pagination.keys == setOf("page", "per_page", "total", "total_pages"))
+            val total = requireNotNull(pagination.number("total"))
+            val totalPages = requireNotNull(pagination.number("total_pages"))
+            require(pagination.number("page") == page && pagination.number("per_page") == perPage)
+            require(total >= 0 && totalPages.toLong() == (total.toLong() + perPage - 1) / perPage)
+            val rows = envelope.getValue("data").jsonArray
+            val expectedCount = (total.toLong() - (page.toLong() - 1) * perPage).coerceIn(0, perPage.toLong())
+            require(rows.size.toLong() == expectedCount)
+            val items = rows.map(::readItinerary)
+            require(items.all { it.id.isNotBlank() })
+            MinePage(items, total, totalPages)
+        }
     }
     override suspend fun detail(id: String): CatalogResult<OwnedItineraryDetail> =
         if (id.isBlank()) CatalogResult.HttpError(422) else read(RestMethod.GET, path(id), decode = ::readDetail)
 
     override suspend fun create(draft: ItineraryDraft): ItineraryWriteResult<OwnedItineraryDetail> {
-        if (draft.title.isBlank()) return ItineraryWriteResult.Failed(CatalogResult.HttpError(422))
-        return recovered("/itineraries", draftBody(draft))
+        if (draft.title.isBlank() || draft.initialSpotId?.isBlank() == true) return ItineraryWriteResult.Failed(CatalogResult.HttpError(422))
+        return recovered("/itineraries", draftBody(draft), draft.initialSpotId)
     }
     override suspend fun pendingDraft(): CatalogResult<ItineraryDraft?> {
         val actor = actor()
         if (actor !is CatalogResult.Ready) return actor.failure()
         return try {
             val saved = recovery.read()?.let { json.parseToJsonElement(it).jsonObject }
-            if (saved == null || saved.text("profile_id") != actor.value || saved.text("path") != "/itineraries") CatalogResult.Ready(null)
+            if (saved == null || saved.text("profile_id") != actor.value ||
+                saved.text("path") != "/itineraries" && saved.optional("initial_spot_id") == null) CatalogResult.Ready(null)
             else {
-                val body = json.parseToJsonElement(saved.text("body")).jsonObject
-                CatalogResult.Ready(ItineraryDraft(body.text("title"), body.optional("description") ?: "", body.optional("cover_media_id")))
+                val body = json.parseToJsonElement(saved.optional("create_body") ?: saved.text("body")).jsonObject
+                CatalogResult.Ready(ItineraryDraft(body.text("title"), body.optional("description") ?: "", body.optional("cover_media_id"), saved.optional("initial_spot_id")))
             }
         } catch (_: Exception) { CatalogResult.InvalidResponse }
     }
@@ -54,7 +98,8 @@ internal class NativeItineraryApi(
         return try {
             val saved = recovery.read()?.let { json.parseToJsonElement(it).jsonObject }
             val path = saved?.text("path")
-            if (saved == null || saved.text("profile_id") != actor.value || path == null || !Regex("^/itineraries/[^/]+/stops$").matches(path)) CatalogResult.Ready(null)
+            if (saved == null || saved.text("profile_id") != actor.value || saved.optional("initial_spot_id") != null ||
+                path == null || !Regex("^/itineraries/[^/]+/stops$").matches(path)) CatalogResult.Ready(null)
             else {
                 val body = json.parseToJsonElement(saved.text("body")).jsonObject
                 CatalogResult.Ready(PendingItineraryStop(path.removePrefix("/itineraries/").removeSuffix("/stops"), body.text("spot_id"), body.number("day")!!.also { require(it >= 1) }))
@@ -111,11 +156,12 @@ internal class NativeItineraryApi(
                         return CatalogResult.HttpError(401)
                 }
             } catch (_: Exception) { return CatalogResult.InvalidResponse }
-            val result = read(RestMethod.GET, "/me/itineraries", expectedGeneration = epoch) { it.jsonArray.map(::readItinerary) }
+            val result = readAllMine(epoch)
             if (result is CatalogResult.Ready) {
                 try {
                     if (recovery.read() != record) return CatalogResult.HttpError(409)
                 } catch (_: Exception) { return CatalogResult.InvalidResponse }
+                if (session.identityGeneration != epoch) return CatalogResult.HttpError(401)
                 reviewed = epoch to record
             }
             return result
@@ -135,7 +181,7 @@ internal class NativeItineraryApi(
         } finally { mutation.unlock() }
     }
 
-    private suspend fun recovered(path: String, body: String): ItineraryWriteResult<OwnedItineraryDetail> {
+    private suspend fun recovered(path: String, body: String, initialSpotId: String? = null): ItineraryWriteResult<OwnedItineraryDetail> {
         if (!mutation.tryLock()) return ItineraryWriteResult.PendingDifferentAction
         try {
             reviewed = null
@@ -146,29 +192,52 @@ internal class NativeItineraryApi(
             }
             val actor = actor(epoch)
             if (actor !is CatalogResult.Ready) return ItineraryWriteResult.Failed(actor.failure())
-            val key = try {
+            var requestPath = path
+            var requestBody = body
+            fun record(target: String, payload: String, key: String) = buildJsonObject {
+                put("profile_id", actor.value); put("path", target); put("body", payload); put("key", key)
+                if (initialSpotId != null) { put("initial_spot_id", initialSpotId); put("create_body", body) }
+            }.toString()
+            var key = try {
                 val saved = recovery.read()?.let { json.parseToJsonElement(it).jsonObject }
                 if (saved != null && saved.text("profile_id") == actor.value) {
-                    if (saved.text("path") != path || saved.text("body") != body) return ItineraryWriteResult.PendingDifferentAction
+                    val savedSpot = saved.optional("initial_spot_id")
+                    if (savedSpot != initialSpotId) return ItineraryWriteResult.PendingDifferentAction
+                    if (initialSpotId != null && saved.text("create_body") == body &&
+                        Regex("^/itineraries/[A-Za-z0-9_-]+/stops$").matches(saved.text("path"))) {
+                        val stop = json.parseToJsonElement(saved.text("body")).jsonObject
+                        if (stop.text("spot_id") != initialSpotId || stop.number("day") != 1 || stop.number("position") != 1)
+                            return ItineraryWriteResult.StorageFailure
+                        requestPath = saved.text("path"); requestBody = saved.text("body")
+                    } else if (saved.text("path") != path || saved.text("body") != body) return ItineraryWriteResult.PendingDifferentAction
                     saved.text("key")
                 } else {
                     val generated = newKey()
-                    recovery.write(buildJsonObject {
-                        put("profile_id", actor.value); put("path", path); put("body", body); put("key", generated)
-                    }.toString())
+                    recovery.write(record(path, body, generated))
                     generated
                 }
             } catch (_: Exception) { return ItineraryWriteResult.StorageFailure }
-            val issuedAt = key.replace("-", "").take(12).toLongOrNull(16)
-            if (issuedAt == null || nowMillis() - issuedAt > 86_400_000L) return ItineraryWriteResult.Expired
-            val result = read(RestMethod.POST, path, body, mapOf("Idempotency-Key" to key), expectedGeneration = epoch, decode = if (path.endsWith("/stops")) ::readDetail else ::readMutation)
-            if (result is CatalogResult.Ready) {
-                // Never clear a successor account's record after a late response.
-                if (session.identityGeneration == epoch) runCatching { recovery.clear() }
-                return ItineraryWriteResult.Completed(result.value)
+            // At most two confirmed phases. A durable Stop record replaces the confirmed create
+            // record before sending phase two, so retries/recreation cannot create another plan.
+            repeat(2) {
+                val issuedAt = key.replace("-", "").take(12).toLongOrNull(16)
+                if (issuedAt == null || nowMillis() - issuedAt > 86_400_000L) return ItineraryWriteResult.Expired
+                val result = read(RestMethod.POST, requestPath, requestBody, mapOf("Idempotency-Key" to key),
+                    expectedGeneration = epoch, decode = if (requestPath.endsWith("/stops")) ::readDetail else ::readMutation)
+                if (result !is CatalogResult.Ready) return ItineraryWriteResult.Failed(result.failure())
+                if (session.identityGeneration != epoch) return ItineraryWriteResult.Failed(CatalogResult.HttpError(401))
+                if (initialSpotId != null && requestPath == "/itineraries") {
+                    requestPath = path(result.value.itinerary.id) + "/stops"
+                    requestBody = buildJsonObject { put("spot_id", initialSpotId); put("day", 1); put("position", 1) }.toString()
+                    key = newKey()
+                    try { recovery.write(record(requestPath, requestBody, key)) }
+                    catch (_: Exception) { return ItineraryWriteResult.StorageFailure }
+                } else {
+                    runCatching { recovery.clear() }
+                    return ItineraryWriteResult.Completed(result.value)
+                }
             }
-            // Keep exact input/key for unknown, validation and authorization outcomes; never silently replace intent.
-            return ItineraryWriteResult.Failed(result.failure())
+            return ItineraryWriteResult.StorageFailure
         } finally { mutation.unlock() }
     }
 
@@ -180,12 +249,16 @@ internal class NativeItineraryApi(
         else -> result.failure()
     }
     private suspend fun <T> read(method: RestMethod, path: String, body: String? = null, headers: Map<String, String> = emptyMap(), expectedGeneration: Long? = null, decode: (JsonElement) -> T): CatalogResult<T> {
+        return readEnvelope(method, path, body, headers, expectedGeneration) { decode(it.getValue("data")) }
+    }
+
+    private suspend fun <T> readEnvelope(method: RestMethod, path: String, body: String? = null, headers: Map<String, String> = emptyMap(), expectedGeneration: Long? = null, decode: (JsonObject) -> T): CatalogResult<T> {
         return when (val result = http.execute(method, "/api/apps/v1$path", body, headers, expectedGeneration)) {
             is ApiOutcome.Success -> runCatching {
                 val envelope = json.parseToJsonElement(result.responseBody).jsonObject
-                require(envelope["error"] is JsonNull)
+                require(envelope.isAppsSuccessEnvelope())
                 require(envelope["meta"]!!.jsonObject.text("code").isNotBlank())
-                CatalogResult.Ready(decode(envelope["data"] ?: error("Missing data")))
+                CatalogResult.Ready(decode(envelope))
             }.getOrElse { CatalogResult.InvalidResponse }
             else -> result.failure()
         }

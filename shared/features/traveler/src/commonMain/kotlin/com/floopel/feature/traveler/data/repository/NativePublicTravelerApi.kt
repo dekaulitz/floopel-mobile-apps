@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.dto.PublicQuestActivityDto
 import com.floopel.feature.traveler.feature.auth.*
@@ -129,7 +131,8 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
             }.sortedWith(compareBy(PublicItineraryStop::day, PublicItineraryStop::position))
             require(stops.isNotEmpty())
             PublicItinerarySnapshot(value.text("id"), value.text("slug").also { require(it == slug) }, value.text("title"), value.text("description"), media(value["cover_image"]),
-                value.flag("allow_clone"), value.text("publication_id"), value.number("publication_version")!!.also { require(it >= 1) }, owner.text("username"), owner.text("display_name"), stops, coverPhoto = catalogMediaPhoto(value["cover_image"], rest, value.text("title")), locations = value.readLocations())
+                value.flag("allow_clone"), value.text("publication_id"), value.number("publication_version")!!.also { require(it >= 1) }, owner.text("username"), owner.text("display_name"), stops, coverPhoto = catalogMediaPhoto(value["cover_image"], rest, value.text("title")), locations = value.readLocations(),
+                dayCount = value.number("day_count")?.also { require(it >= stops.maxOf(PublicItineraryStop::day)) })
         }
         if (result !is CatalogResult.Ready) return result
         val enriched = AppsTravelerCatalog(rest).publicSpotCards(result.value.stops.map { it.spot },locale).associateBy { it.id }
@@ -162,7 +165,7 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
         return when (result) {
         is ApiOutcome.Success -> runCatching {
             val value = json.parseToJsonElement(result.responseBody).jsonObject
-            require(value["error"] is JsonNull && value["meta"]!!.jsonObject.text("code").isNotBlank())
+            require(value.isAppsSuccessEnvelope() && value["meta"]!!.jsonObject.text("code").isNotBlank())
             CatalogResult.Ready(project(value))
         }.getOrElse { CatalogResult.InvalidResponse }
         is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds)

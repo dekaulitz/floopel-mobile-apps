@@ -18,7 +18,7 @@ class QuestLocationCoverageTest {
             val data = if (request.url.encodedPath.endsWith("/me"))
                 """{$geography"quest_id":"quest","quest_slug":"coffee","status":"active"}"""
             else """{$geography"id":"quest","slug":"coffee","title":"Coffee","description":"Story","availability":"active","execution_status":"available","proof_summary":"Answer","reward_preview":{"xp":100,"badge":null},"quota":null,"activities":[]}"""
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""")
+            respond("""{"meta":{"code":"OK"},"data":$data}""")
         })
         try {
             val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)

@@ -12,6 +12,9 @@ interface TravelerAccountRepository {
     suspend fun emergencyContact(): CatalogResult<EmergencyContact?>
     suspend fun saveEmergencyContact(contact: EmergencyContact): CatalogResult<EmergencyContact>
     suspend fun security(): CatalogResult<CredentialCapabilities>
+    suspend fun requestGoogleLinkChallenge(expectedGeneration: Long): CatalogResult<GoogleSignInChallenge>
+    suspend fun linkGoogleIdentity(currentPassword: String, idToken: String, challengeId: String,
+        expectedGeneration: Long): CatalogResult<Unit>
     suspend fun changePassword(current: String, replacement: String): CatalogResult<Unit>
     suspend fun requestPasswordSetup(): CatalogResult<Int>
 }

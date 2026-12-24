@@ -1,0 +1,367 @@
+[
+  {
+    "id": "FC-01",
+    "priority": "P1",
+    "status": "OPEN",
+    "title": "Izin notifikasi dan push perangkat belum tersambung",
+    "frames": [
+      "386:7783",
+      "389:9242",
+      "389:9346"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/NotificationScreens.kt",
+        "line": 54
+      },
+      {
+        "path": "apps/android/traveler/src/main/AndroidManifest.xml",
+        "line": 24
+      },
+      {
+        "path": "config/environments/README.md",
+        "line": 64
+      }
+    ],
+    "evidence": "Figma + active source wiring + repository search. Inbox exists; device route always unavailable, with both actions returning to inbox. No native permission/token receiver wiring; registerPushDevice only called in tests.",
+    "acceptance": "Native permission/settings states, token refresh and account binding/unbinding, foreground/background delivery, validated tap destination; no automatic read acknowledgement on delivery."
+  },
+  {
+    "id": "FC-02",
+    "priority": "P1",
+    "status": "OPEN",
+    "title": "Edit Trip umum belum tersedia",
+    "frames": [
+      "114:1827",
+      "315:17127"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerState.kt",
+        "line": 14
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+        "line": 205
+      }
+    ],
+    "evidence": "Figma + exhaustive destination/root and TripForm/TripDetail review. Create/resume and inline banner exist, but no organizer flow to edit existing name/dates/banner together.",
+    "acceptance": "Organizer reaches Edit Trip; current data and itinerary shown; editable name/date/calendar/banner; explicit save confirmation, success/error/uncertain recovery; authorized API update."
+  },
+  {
+    "id": "FC-03",
+    "priority": "P2",
+    "status": "OPEN",
+    "title": "Registrasi profil/data diri belum mengikuti komposisi dan pemilih tanggal Figma",
+    "frames": [
+      "235:3251",
+      "235:3534"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/AccountScreens.kt",
+        "line": 124
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/AccountScreens.kt",
+        "line": 141
+      }
+    ],
+    "evidence": "Figma screenshots + active RegistrationScreen. Four steps exist, but one generic title is reused, step help is missing and DOB is a free text field instead of a date-selection action.",
+    "acceptance": "Per-step headings/help, username guidance, DOB picker and localized date display, age validation/error and Back retaining draft. Preserve backend username rules; do not infer new rules from example text."
+  },
+  {
+    "id": "FC-04",
+    "priority": "P2",
+    "status": "OPEN",
+    "title": "Registrasi menyederhanakan alur baca dokumen dan persetujuan",
+    "frames": [
+      "235:3861",
+      "235:3981",
+      "235:4106",
+      "235:4236"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/AccountScreens.kt",
+        "line": 109
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/AccountScreens.kt",
+        "line": 153
+      }
+    ],
+    "evidence": "Figma state sequence + source. Registration renders both complete HTML documents inline with a single accepted flag; separate document rows/read states shown in Figma are absent. Existing LegalReviewScreen is a different route.",
+    "acceptance": "Registration can open each current document and return to preserved step/draft; render read/ready/busy/uncertain states from the relevant frames and version-bound acceptance. This finding is visual/flow, not a legal compliance claim."
+  },
+  {
+    "id": "FC-05",
+    "priority": "P2",
+    "status": "OPEN",
+    "title": "Hasil simpan pengaturan masih berupa teks/panel generik",
+    "frames": [
+      "318:5582",
+      "318:5945",
+      "318:6400",
+      "318:7316"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/ProfileScreens.kt",
+        "line": 178
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerViewModel.kt",
+        "line": 739
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerRoot.kt",
+        "line": 259
+      }
+    ],
+    "evidence": "Direct review of profile network-save-failure and interest-success frames + active source. Interest/emergency/preferences set saved=true and add inline copy; profile success backs out, generic write failure sits above viewport.",
+    "acceptance": "Dedicated result layouts and mapped illustrations/actions for confirmed success and failed save; return to same draft; retry follows read/write result and preserves idempotency. Frame 318:5582 is failed save, not a discard dialog."
+  },
+  {
+    "id": "FC-06",
+    "priority": "P2",
+    "status": "OPEN",
+    "title": "Konfirmasi dan hasil lifecycle Trip belum mengikuti state khusus Figma",
+    "frames": [
+      "315:20924",
+      "315:18977",
+      "315:19255"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+        "line": 196
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerViewModel.kt",
+        "line": 1674
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerComponents.kt",
+        "line": 127
+      }
+    ],
+    "evidence": "Figma + source. Lifecycle confirmation exists but generic Confirm/Confirm body AlertDialog; success backs out, and 422 trip_not_started falls through generic validation copy rather than the dedicated denial result.",
+    "acceptance": "Specific confirm and terminal/denial result layouts for complete/cancel/leave, read-back on uncertain results, server eligibility/timezone preserved. Do not treat ended schedule as completed."
+  },
+  {
+    "id": "FC-07",
+    "priority": "P2",
+    "status": "OPEN",
+    "title": "Nama pengelola/anggota Trip dapat kosong",
+    "frames": [
+      "316:5971",
+      "316:7398"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+        "line": 157
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+        "line": 172
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+        "line": 340
+      }
+    ],
+    "evidence": "User screenshot + active source + read-only backend contract confirmation: display_name can be an empty string although username is available. UI concatenates blank name with role.",
+    "acceptance": "Use trimmed display name, then public @username, then localized generic fallback. Apply consistently to organizer/member/remove confirmation; never fetch private first/last names for other profiles."
+  },
+  {
+    "id": "FC-08",
+    "priority": "P2",
+    "status": "OPEN",
+    "title": "Kota administratif aktual GPS di Home belum terhubung",
+    "frames": [
+      "9:210"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/repository/TravelerCatalogRepositories.kt",
+        "line": 18
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerViewModel.kt",
+        "line": 629
+      }
+    ],
+    "evidence": "Active source: interface defaults to 503 DEVICE_AREA_UNAVAILABLE, no production adapter override. Carries forward AF-10; location request/lifecycle/retry guards exist.",
+    "acceptance": "Backend administrative containment/source with agreed geographic coverage, mobile adapter and locale mapping, GPS/permission/unavailable/retry/stale-response tests. Never use nearest catalogue centroid as actual administrative city."
+  },
+  {
+    "id": "FC-09",
+    "priority": "P2",
+    "status": "OPEN",
+    "title": "Draft Edit profil hilang saat Activity dibuat ulang",
+    "frames": [
+      "116:2594",
+      "318:5582"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/ProfileScreens.kt",
+        "line": 131
+      }
+    ],
+    "evidence": "Source-confirmed lifecycle issue, not a runtime reproduction in this audit: first/last/username/nationality are local remember state and absent from owning ViewModel. Activity recreation disposes the composition and restores server values.",
+    "acceptance": "Preserve non-secret editable draft in a suitable owner across recreation and retry; invalidate on account/route ownership changes. Credentials and photo bytes stay out of persisted bundles."
+  },
+  {
+    "id": "FC-10",
+    "priority": "P2",
+    "status": "OPEN",
+    "title": "Tinjau publikasi belum mengikuti hierarki dan jenis kontrol Figma",
+    "frames": [
+      "113:2058"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/ItineraryScreens.kt",
+        "line": 227
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/ItineraryScreens.kt",
+        "line": 239
+      }
+    ],
+    "evidence": "Figma + source. Required review callout is replaced by title/media/editor/body sequence; allow-clone is rendered as a third checkbox instead of the mapped switch. Existing acknowledgement and publish guards are present.",
+    "acceptance": "Match review callout, rounded cover, upload action and metadata order; use the mapped switch for allow clone and two acknowledgement rows; preserve pending-write freeze and server cover readiness."
+  },
+  {
+    "id": "FC-11",
+    "priority": "P1",
+    "status": "PARTIAL",
+    "title": "Bagikan hanya teks dan Android belum menangani link web",
+    "frames": [
+      "330:6410",
+      "410:9365"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicScreens.kt",
+        "line": 119
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/SpotDetailScreen.kt",
+        "line": 51
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/quest/QuestDetailScreen.kt",
+        "line": 36
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicProfileScreens.kt",
+        "line": 42
+      },
+      {
+        "path": "apps/android/traveler/src/main/AndroidManifest.xml",
+        "line": 40
+      }
+    ],
+    "evidence": "Latest user screenshot + active source + read-only backend/web route audit. Open Trip/Spot/Quest/profile callbacks do not include a canonical URL. Manifest only exposes MAIN/LAUNCHER; no VIEW/BROWSABLE handling or onNewIntent link delivery. Legacy web /{locale}/trips/{id} is membership-scoped, not a public Open Trip page.",
+    "acceptance": "Confirm active public web origin per environment and the actual Open Trip public reader/repository. Build/share locale-prefixed canonical URLs from authoritative identity, handle cold/warm links after required login, verify host assetlinks for each package/signing certificate, test web fallback and wrong-host/invalid/private targets. Do not fabricate /open-trips or share API JSON URL.",
+    "dependency": "Production origin https://floopel.com is verified from GitHub environment TRAVELER_SITE_URL; direct HTTPS returned 503 on 2026-11-14. Web reader/assetlinks production deployment and production package/signing verification remain pending. iOS Universal Links are not implemented by this Android change.",
+    "resolution": "Android public URLs, validated cold/warm delivery after login, UUID canonicalization for Spot/Quest, and an anonymous Web Open Trip reader have been implemented. Development APK domain verified by Android; four native Compose sharing/link regressions pass. Live Web ID/EN fallback, preview Spot navigation, canonical/noindex and 320px reflow were observed. Direct MainActivity intent delivery with a real account was not completed: the browser requires first-run consent; mock Compose/VM tests are separate evidence."
+  },
+  {
+    "id": "FC-12",
+    "priority": "P1",
+    "status": "OPEN",
+    "title": "Pemindahan pengelola Trip belum bisa dilakukan dari UI",
+    "frames": [
+      "315:16226",
+      "315:18517",
+      "315:18699"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+        "line": 336
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/repository/TravelerTripsRepositories.kt",
+        "line": 54
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeTripApi.kt",
+        "line": 360
+      }
+    ],
+    "evidence": "Figma screenshots + active route/state holder/source. Members offers remove only; repository/adapter transferOrganizer exists but has no UI/ViewModel callsite. Quest group transfer is a different feature.",
+    "acceptance": "Active organizer selects an eligible active participant, sees role-transfer confirmation and success/denial/unknown states, calls transferOrganizer once per intent, then refreshes authoritative membership/capabilities. No UI-only authorization."
+  },
+  {
+    "id": "FC-13",
+    "priority": "P1",
+    "status": "OPEN",
+    "title": "Maintenance sistem belum mempunyai overlay dan jalur pemulihan UI",
+    "frames": [
+      "135:2181",
+      "135:2269",
+      "267:4312"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/core/network/FloopelRestClient.kt",
+        "line": 56
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/remote/NativeApi.kt",
+        "line": 43
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/TravelerRuntime.kt",
+        "line": 10
+      }
+    ],
+    "evidence": "Figma screenshot + source graph. NativeApi owns maintenance latch/probe, but TravelerRuntime does not expose TravelerSystemMaintenance and no active presentation call invokes recheckSystemMaintenance. Ordinary retries are short-circuited locally while maintenance is latched.",
+    "acceptance": "Expose the existing domain maintenance contract through runtime; render Figma global overlay/countdown and explicit read-only recheck; clear latch only from authoritative recovery; preserve draft/navigation and never replay suspended mutations automatically."
+  },
+  {
+    "id": "FC-14",
+    "priority": "P2",
+    "status": "OPEN_SERVER_TRIGGER_UNSPECIFIED",
+    "title": "Halaman wajib pembaruan aplikasi belum tersedia",
+    "frames": [
+      "135:2445",
+      "135:2533"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerState.kt",
+        "line": 14
+      },
+      {
+        "path": "apps/android/traveler/src/main/kotlin/com/floopel/traveler/MainActivity.kt",
+        "line": 27
+      }
+    ],
+    "evidence": "Figma screenshot + exhaustive source search: no unsupported-app-version UI state, platform store action, or failed store-open state. API request metadata sends app version, but an enforced minimum-version trigger is not established by this audit.",
+    "acceptance": "Agree authoritative version-support contract and store target; render required-update and store-open-failure frames, preserve safe startup/session rules, and verify native store/web fallback. Do not infer a minimum supported version from a fixture."
+  },
+  {
+    "id": "FC-15",
+    "priority": "P2",
+    "status": "OPEN",
+    "title": "Urutan intro dan aksi komentar artikel terbalik",
+    "frames": [
+      "276:7976"
+    ],
+    "sources": [
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/ArticleScreen.kt",
+        "line": 46
+      }
+    ],
+    "evidence": "Direct Figma screenshot + active source. Figma places the article intro/subtitle before the comments action; ArticleScreen places ReaderCommentsButton before entry.subtitle. Author and publication date are absent in this Figma frame and their absence is not an implementation gap.",
+    "acceptance": "Place the supplied intro before the comments action according to frame 276:7976. Preserve body/related cards and actual count, without inventing author/date metadata or adding those fields to this design."
+  }
+]

@@ -16,7 +16,7 @@ class DiscoveryCriteriaTest {
         val client = HttpClient(MockEngine { request ->
             requests += request.url
             val data = """[{"id":"quest","slug":"coffee","title":"Coffee","is_taken":$taken,"availability":"active","execution_status":"available","activity_count":4,"reward_preview":{"xp":100,"badge":null},"quota":null,"locations":[]}]"""
-            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"error":null,"data":$data}""")
+            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":$data}""")
         })
         try {
             val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
@@ -45,7 +45,7 @@ class DiscoveryCriteriaTest {
                 MockEngine { request ->
                     requests += request.url
                     respond(
-                        """{"meta":{"code":"QUESTS","pagination":{"page":2,"total_pages":3}},"error":null,"data":[]}"""
+                        """{"meta":{"code":"QUESTS","pagination":{"page":2,"total_pages":3}},"data":[]}"""
                     )
                 }
             )
@@ -103,7 +103,7 @@ class DiscoveryCriteriaTest {
                 MockEngine { request ->
                     requests += request.url
                     respond(
-                        """{"meta":{"code":"ITINERARIES","pagination":{"page":2,"total_pages":4}},"error":null,"data":[]}"""
+                        """{"meta":{"code":"ITINERARIES","pagination":{"page":2,"total_pages":4}},"data":[]}"""
                     )
                 }
             )

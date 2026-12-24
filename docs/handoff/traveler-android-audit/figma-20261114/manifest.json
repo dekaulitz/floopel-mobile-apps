@@ -1,0 +1,562 @@
+{
+  "date": "2026-11-14",
+  "branch": "feature/mobile-openapi-contracts",
+  "baseCommit": "0d4c757",
+  "basis": "working tree with existing uncommitted implementation; not committed HEAD alone",
+  "applicationId": "com.floopel.traveler.dev",
+  "figmaFileKey": "ifQcOxbjGTXw9aNH2JGl9g",
+  "figmaSessionId": "1f77f073-c03a-4c78-9f8b-c813e40dc86e",
+  "inventoryFrames": 903,
+  "directComparisons": [
+    {
+      "id": "113:1442",
+      "name": "Android / Itinerary saya",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:1618",
+      "name": "Android / Rencana budaya Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:6459",
+      "name": "Android / Itinerary publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:2509",
+      "name": "Android / Tanggal perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:5228",
+      "name": "Android / Detail Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:3376",
+      "name": "Android / Masuk",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:200",
+      "name": "Android / Home",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:242",
+      "name": "Android / Community",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:368",
+      "name": "Android / Profile",
+      "type": "FRAME"
+    },
+    {
+      "id": "36:696",
+      "name": "Android / Spot Detail / Candi Borobudur",
+      "type": "FRAME"
+    },
+    {
+      "id": "24:681",
+      "name": "Android / All Spot / Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "97:1286",
+      "name": "Android / Detail Quest / ready",
+      "type": "FRAME"
+    },
+    {
+      "id": "239:3738",
+      "name": "Android / Verifikasi email / ready",
+      "type": "FRAME"
+    },
+    {
+      "id": "717:10800",
+      "name": "Android / Community / Itinerary publik / Kosong",
+      "type": "FRAME"
+    },
+    {
+      "id": "717:10908",
+      "name": "Android / Community / Itinerary publik / Gangguan koneksi",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:5962",
+      "name": "Android / Itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:12699",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:12800",
+      "name": "Android / Pilih rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:12902",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:284",
+      "name": "Android / Explorer",
+      "type": "FRAME"
+    },
+    {
+      "id": "386:7783",
+      "name": "Android / Notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:4284",
+      "name": "Android / Passport / overview",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7604",
+      "name": "Android / Collection",
+      "type": "FRAME"
+    },
+    {
+      "id": "95:1089",
+      "name": "Android / Semua Quest / available",
+      "type": "FRAME"
+    },
+    {
+      "id": "22:522",
+      "name": "Android / Public Profile / Pemilik · Published",
+      "type": "FRAME"
+    },
+    {
+      "id": "116:2506",
+      "name": "Android / Pengaturan",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:13212",
+      "name": "Android / Buat rencana dan tambahkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7976",
+      "name": "Android / Artikel",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:326",
+      "name": "Android / Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:5971",
+      "name": "Android / My Trip / Jelajah Magelang bersama",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:1563",
+      "name": "Android / Trip saya",
+      "type": "FRAME"
+    }
+  ],
+  "sourceFiles": 450,
+  "sourceFreezeSha256": "E287612CB91DC5E4BCF7E883A8FC4CF8DDC46BF5C2816D17E8814EDB2B6FC36D",
+  "apkSha256": "9FFEF575B5A1EE8DF66A40711620E3BEDE1FD8C974F3A16F45A2702ED80C9CF1",
+  "testApkSha256": "D733AA646C02A7BA00CDEA96B9450D69EF26F38F9B6A874CD0D4133B547F379E",
+  "nativeRuns": [
+    {
+      "file": "native.log",
+      "sdk": 35,
+      "serial": "emulator-5580",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "densityDpi": 420,
+      "fontScale": 1,
+      "tests": 13,
+      "passed": 10,
+      "failed": 3,
+      "elapsedSeconds": 152.367
+    },
+    {
+      "file": "native-400dp.log",
+      "sdk": 35,
+      "serial": "emulator-5580",
+      "pixels": [
+        1080,
+        2430
+      ],
+      "densityDpi": 432,
+      "fontScale": 1,
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "elapsedSeconds": 43.932
+    }
+  ],
+  "fontNote": "One selected test applies Compose LocalDensity fontScale 2.0; system fontScale stays 1.0.",
+  "deviceRestored": {
+    "pixels": [
+      1080,
+      2400
+    ],
+    "densityDpi": 420
+  },
+  "priorCheckpoint": {
+    "hostTests": 613,
+    "hostFailures": 0,
+    "androidBuildLint": "DevelopmentDebug and ProductionRelease PASS on same application APK before audit; not rerun as part of this audit."
+  },
+  "scopeLimits": [
+    "903 includes label, QA and scroll variants; not 903 unique screens, no parity percentage.",
+    "Direct comparison covers 31 frames; remaining variants are inventoried, not individually accepted.",
+    "Native tests use explicit synthetic fixtures; no real account/database writes.",
+    "Native Maps/GPS, FCM, Google login, photo upload and email provider end-to-end are NOT_RUN in this audit.",
+    "TalkBack, screenshot pixel diff, full static-asset geometry verification, Samsung and iOS are NOT_RUN."
+  ],
+  "findingCounts": {
+    "P1": 2,
+    "P2": 12,
+    "total": 14,
+    "productImplementation": 13,
+    "verificationQuality": 1
+  },
+  "findings": [
+    {
+      "id": "AF-01",
+      "priority": "P1",
+      "title": "Pengguna tanpa itinerary tidak dapat membuat rencana dan menambahkan Spot dari picker",
+      "figma": [
+        "449:12800",
+        "449:13212"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/ItineraryScreens.kt",
+          "line": 32
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerViewModel.kt",
+          "line": 1219
+        }
+      ],
+      "actual": "Dari Detail Spot → Tambahkan ke rencana, ItineraryList menyembunyikan tombol Buat itinerary ketika route adalah PICK_PLAN. Jika akun belum mempunyai itinerary, halaman hanya berisi state kosong; tidak ada Buat rencana baru. Flow create-and-add pada prototype tidak tersedia. saveItinerary yang terpisah juga belum membawa intent Spot untuk kelanjutan addStop.",
+      "expected": "Prototype menuju “Buat rencana dan tambahkan”; Spot asal menjadi tempat pertama pada hari 1.",
+      "impact": "Pengguna baru yang belum memiliki itinerary tidak dapat menyelesaikan penambahan Spot dari flow ini.",
+      "acceptance": "Pertahankan identitas Spot dan intent selama create/recovery, lalu tambahkan sekali setelah create terkonfirmasi. Uji sukses, retry hasil belum pasti, Back, dan pergantian akun tanpa membuat itinerary atau Stop ganda.",
+      "evidence": "Figma prototype dan source; audit tidak menjalankan POST pembuatan rencana nyata."
+    },
+    {
+      "id": "AF-02",
+      "priority": "P1",
+      "title": "Verifikasi email belum menyediakan pemulihan kode dan input enam digit",
+      "figma": [
+        "239:3738"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/AccountScreens.kt",
+          "line": 162
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/repository/TravelerRegistrationRepositories.kt",
+          "line": 10
+        }
+      ],
+      "actual": "VerificationScreen memakai satu field kode bebas. Tombol aktif untuk sembarang kode nonblank. Aksi Kirim ulang kode tidak dirender atau dihubungkan, walaupun kontrak registration.resend tersedia.",
+      "expected": "Enam slot digit, alamat tujuan pada copy, Verifikasi email, Kirim ulang kode, dan Kembali ke login.",
+      "impact": "Kode tidak diterima atau kedaluwarsa membuat pengguna tidak mempunyai jalur kirim ulang pada halaman verifikasi.",
+      "acceptance": "Hubungkan resend dengan pacing/cooldown server; validasi tepat enam digit dan dukung paste/autofill. Pertahankan target verifikasi serta state busy/error sesuai frame.",
+      "evidence": "Figma dan source; pengiriman email provider tidak dijalankan."
+    },
+    {
+      "id": "AF-03",
+      "priority": "P2",
+      "title": "Filter lokasi Community serta lokasi/tanggal Open Trip belum tersedia",
+      "figma": [
+        "5:242",
+        "5:326"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicScreens.kt",
+          "line": 54
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerViewModel.kt",
+          "line": 845
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+          "line": 28
+        }
+      ],
+      "actual": "Setelah search langsung tampil judul hasil. Chip Semua lokasi pada Community dan chip Semua lokasi/Tanggal pada katalog Open Trip tidak dirender. Search publikasi dan kurasi masih mengirim locationId null.",
+      "expected": "Kontrol filter sesuai frame, pilihan yang bertahan selama navigasi, dan hasil API tersaring sesuai lokasi/rentang tanggal.",
+      "impact": "Pengguna hanya dapat mencari teks atau menggulir katalog global; kemampuan filter yang ditunjukkan desain tidak dapat digunakan.",
+      "acceptance": "Tambahkan state filter dan aksi pemilih memakai kontrak repository existing; pertahankan filter saat membuka reader/Back, pagination, retry, dan empty result.",
+      "evidence": "Figma default terbaru dan source; tidak menganggap pencarian teks sebagai pengganti filter."
+    },
+    {
+      "id": "AF-04",
+      "priority": "P2",
+      "title": "Tanggal Trip masih diminta sebagai teks teknis",
+      "figma": [
+        "114:2509"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+          "line": 209
+        }
+      ],
+      "actual": "TripForm meminta tanggal mulai/akhir melalui FloopelFormTextField, disertai helper format; waktu pendaftaran publik juga berupa field teks. Tidak ada route atau komponen kalender rentang pada flow ini.",
+      "expected": "Kalender Tanggal perjalanan, sorotan rentang, ringkasan jumlah hari, dan aksi Gunakan tanggal.",
+      "impact": "Pengguna harus mengetik format tanggal/waktu sendiri dan tidak memperoleh pemilihan rentang seperti Figma.",
+      "acceptance": "Hubungkan kalender rentang ke draft Trip dan format tampilan lokal. Uji batas bulan, rentang tidak valid, restore draft serta zona waktu tanpa mengubah otoritas backend.",
+      "evidence": "Figma kalender dan source form."
+    },
+    {
+      "id": "AF-05",
+      "priority": "P2",
+      "title": "Daftar itinerary dan Trip masih berupa ActionRow sederhana",
+      "figma": [
+        "113:1442",
+        "114:1563"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/ItineraryScreens.kt",
+          "line": 30
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+          "line": 128
+        }
+      ],
+      "actual": "ItineraryList dan TripList hanya menampilkan judul/ringkasan dalam ActionRow. Kartu cover, label lokasi, status pribadi/aktif/selesai, peran/jumlah peserta, CTA per kartu dan ringkasan undangan pada Trip saya belum mengikuti komposisi frame.",
+      "expected": "Kartu milik pengguna dengan hierarki identitas, status dan aksi yang sesuai konteks itinerary atau Trip.",
+      "impact": "Pengguna kehilangan informasi pembeda antar rencana/perjalanan; halaman tetap berbeda besar dari desain walaupun klik row berfungsi.",
+      "acceptance": "Buat consumer kartu sesuai kedua frame memakai media dan metadata server. Pisahkan status kosong/error dari list berisi; data yang tidak tersedia tidak diganti contoh Figma.",
+      "evidence": "Perbandingan Figma/source. Test navigasi milik pengguna yang lulus hanya membuktikan row dapat dibuka."
+    },
+    {
+      "id": "AF-06",
+      "priority": "P2",
+      "title": "Reader itinerary publik belum mengikuti hierarki dan footer Figma",
+      "figma": [
+        "290:6459"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicScreens.kt",
+          "line": 202
+        }
+      ],
+      "actual": "PublicPlanScreen memakai cover 216 dp, ActionRow pemilik dan semua aksi di dalam Column verticalScroll. Badge PUBLIKASI MILIKMU serta ringkasan pemilik/hari/Spot tidak dibentuk seperti frame. Kelola publikasi/Simpan salinan ikut menggulir dan Kelola publikasi memakai secondary.",
+      "expected": "Frame owner memakai hero 184 dp, identitas/ringkasan ringkas, dan Kelola publikasi primary pada Pinned actions di luar viewport.",
+      "impact": "Aksi utama hilang dari layar saat membaca itinerary panjang dan visual reader publik berbeda dari reader kurasi yang baru diperbaiki.",
+      "acceptance": "Gunakan struktur viewport + pinned action sesuai capability dan pemilik. Pertahankan snapshot publik, nav Spot, larangan clone publikasi sendiri, serta state loading/error.",
+      "evidence": "Figma dan source. Native test owner reader lulus untuk larangan clone, bukan untuk footer atau seluruh layout."
+    },
+    {
+      "id": "AF-07",
+      "priority": "P2",
+      "title": "Reader kurasi belum menyediakan akses komentar dan menu toolbar",
+      "figma": [
+        "276:5962"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/CatalogItineraryScreen.kt",
+          "line": 39
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerRoot.kt",
+          "line": 169
+        }
+      ],
+      "actual": "Reader kurasi sudah membaca Spot per hari dan menyediakan footer salin, tetapi tombol komentar itinerary serta menu overflow pada toolbar belum dirender. Komentar yang tersedia saat ini terikat pada flow Detail Spot.",
+      "expected": "Akses komentar dan menu pada frame kurasi; setiap kontrol memiliki tujuan dan capability yang nyata.",
+      "impact": "Perbaikan rincian itinerary belum memenuhi semua interaksi pada frame kurasi.",
+      "acceptance": "Hubungkan komentar target itinerary dan aksi menu yang didukung. Jika tujuan profil/aksi editorial membutuhkan kontrak tambahan, tetapkan kontraknya; jangan menambahkan tombol tanpa aksi atau memakai profil fiktif.",
+      "evidence": "Figma dan source; native journey mengonfirmasi nav Spot/Back/footer salin, tidak menguji komentar itinerary."
+    },
+    {
+      "id": "AF-08",
+      "priority": "P2",
+      "title": "Artikel masih memakai reader cerita generik",
+      "figma": [
+        "276:7976"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/CatalogScreens.kt",
+          "line": 55
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerRoot.kt",
+          "line": 360
+        }
+      ],
+      "actual": "CatalogKind.STORY masuk CatalogDetail dengan toolbar Cerita perjalanan, hero full-bleed 240 dp, Rating generik dan judul relasi nearby. Metadata lokasi/waktu baca, intro dan tombol komentar Artikel tidak mengikuti frame, meski StoryMetadata menyimpan readingMinutes.",
+      "expected": "Toolbar Artikel, cover rounded 184 dp dalam gutter 20 dp, metadata bacaan, intro, aksi komentar dan bagian Spot dalam cerita.",
+      "impact": "Artikel dari Home atau relasi Spot kehilangan hierarki serta akses komentar yang dirancang.",
+      "acceptance": "Bedakan reader artikel dari tipe konten lain menggunakan tipe konten otoritatif. Pertahankan rich body aman, tautan Spot yang benar, dan metadata opsional tanpa membuat rating atau hitungan palsu.",
+      "evidence": "Figma dan jalur root/source."
+    },
+    {
+      "id": "AF-09",
+      "priority": "P2",
+      "title": "Detail Open Trip tidak menampilkan status dan jendela pendaftaran",
+      "figma": [
+        "316:5228"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+          "line": 98
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/model/OpenTrip.kt",
+          "line": 30
+        }
+      ],
+      "actual": "Reader hanya menampilkan InfoCard pesan admission umum. registrationOpensAt dan registrationClosesAt tersedia pada model tetapi tidak dirender; tanggal perjalanan dicetak sebagai startsOn/endsOn mentah. canApply tetap membatasi aksi.",
+      "expected": "Panel Pendaftaran dibuka/belum dibuka/ditutup dengan waktu pembukaan-penutupan dan jadwal perjalanan yang terbaca sesuai locale/zona.",
+      "impact": "Saat CTA tidak tersedia, pengguna tidak mendapat konteks kapan pendaftaran berlaku; visual state tidak sesuai desain.",
+      "acceptance": "Render status dan window dari kontrak server dengan format lokal. Clock perangkat tidak dipakai untuk mengotorisasi admission. Uji sebelum/saat/sesudah window dan status aplikasi existing.",
+      "evidence": "Figma dan source/model. Temuan ini tidak menyatakan canApply atau aturan kapasitas backend rusak."
+    },
+    {
+      "id": "AF-10",
+      "priority": "P2",
+      "title": "Home belum mempunyai jalur menampilkan nama lokasi perangkat",
+      "figma": [
+        "5:200"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/home/TravelerHomeContent.kt",
+          "line": 63
+        }
+      ],
+      "actual": "Di bawah label Lokasi perangkat, teks selalu location_optional/Jelajahi semua lokasi dan klik membuka browser lokasi. Composable tidak menerima atau membaca hasil lokasi perangkat untuk mengganti label dengan lokasi yang terdeteksi.",
+      "expected": "State Home berlokasi menampilkan nama lokasi aktual; state izin/lokasi tidak tersedia mempunyai fallback yang sesuai.",
+      "impact": "State berlokasi pada Figma belum dapat dicapai melalui Home, walaupun Explorer memiliki integrasi lokasi tersendiri.",
+      "acceptance": "Hubungkan state lokasi melalui boundary platform/repository yang ada, termasuk denied, GPS off dan ready. Resolusi nama lokasi mengikuti layanan yang disepakati; basic Maps tidak berarti menambah Places/POI.",
+      "evidence": "Source tanpa kondisi serta frame Home. Native capture memperlihatkan fallback fixture; audit tidak mengklaim GPS nyata diuji."
+    },
+    {
+      "id": "AF-11",
+      "priority": "P2",
+      "title": "Community kosong dan gagal masih memakai pesan generik",
+      "figma": [
+        "717:10800",
+        "717:10908"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicScreens.kt",
+          "line": 58
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerComponents.kt",
+          "line": 132
+        }
+      ],
+      "actual": "PublicPlanList memanggil EmptyContent default; ReadContent memakai ErrorPanel umum. Ilustrasi, copy khusus itinerary publik, ruang kosong terpusat dan penempatan retry pada frame terbaru belum diimplementasikan.",
+      "expected": "Belum ada itinerary publik dengan artwork empty; gangguan koneksi mempunyai artwork, copy dan Coba lagi sesuai state tanpa membuang header/filter.",
+      "impact": "Halaman paling awal untuk akun/katalog kosong dan jaringan gagal berbeda dari Figma; error tampil sebagai panel generik di alur feed.",
+      "acceptance": "Terapkan state reader Community yang khusus dan retry read-only. Pertahankan query/filter dan pisahkan empty hasil valid dari failure.",
+      "evidence": "Frame state terbaru 717 dan source; tidak mengasumsikan semua EmptyContent di aplikasi harus diganti."
+    },
+    {
+      "id": "AF-12",
+      "priority": "P2",
+      "title": "Test geometri mengunci ukuran/density tertentu",
+      "figma": [
+        "276:7604",
+        "97:1286"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerCollectionDesignTest.kt",
+          "line": 79
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerQuestDesignTest.kt",
+          "line": 127
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerHomeArticleDesignTest.kt",
+          "line": 109
+        }
+      ],
+      "actual": "Pada emulator physical 1080×2400, density 420 (~411.43 dp), 3 dari 13 test gagal: cover 945 vs 974 px, rail bintang 168 vs 172 px, peek kartu 136.5 vs 166 px. Ketiganya lulus pada 1080×2430/density 432 (400 dp).",
+      "expected": "Baseline Figma mempunyai viewport terkontrol, sementara pemeriksaan responsif mengukur gutter/bounds relatif dan pembulatan child dp dengan toleransi yang sesuai.",
+      "impact": "Gate visual memberi false failure pada ukuran perangkat yang sah. Kegagalan ini tidak membuktikan tiga regresi tampilan aplikasi.",
+      "acceptance": "Pisahkan test baseline 400 dp dari test ukuran lain; hitung lebar cover/peek dari viewport dan toleransi rounding. Pertahankan pemeriksaan konten/aksi agar test tidak sekadar dibuang atau dilonggarkan secara luas.",
+      "evidence": "Dua runner native disimpan; konfigurasi emulator sudah dikembalikan ke physical 1080×2400/density 420."
+    },
+    {
+      "id": "AF-13",
+      "priority": "P2",
+      "title": "Varian kartu Spot reader masih memakai panel abu-abu",
+      "figma": [
+        "113:1618",
+        "290:6459",
+        "316:5228",
+        "316:5971"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerComponents.kt",
+          "line": 140
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/ItineraryScreens.kt",
+          "line": 89
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicScreens.kt",
+          "line": 215
+        },
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+          "line": 112
+        }
+      ],
+      "actual": "CatalogCard compact memberi background surfaceContainerLow dan shape card pada seluruh row. Reader itinerary milik pengguna/publik serta Trip/Open Trip menggunakan default ini. Frame terkait memakai row putih, foto 72×80 dan susunan metadata khusus; Collection/kurasi sudah memakai consumer frameless.",
+      "expected": "Varian komponen mengikuti consumer dan frame, bukan satu anatomi kartu untuk seluruh aplikasi.",
+      "impact": "Kartu pada beberapa reader tetap berbeda warna/hierarki, meskipun token search dan navbar sudah dibagikan.",
+      "acceptance": "Gunakan/komposisikan varian design-system yang sesuai frame pada caller tersebut. Verifikasi judul panjang, foto absen, rating suppressed, unknown comment count dan area sentuh.",
+      "evidence": "Figma dan definisi/callsite komponen. Foto dinamis tidak diwajibkan sama dengan contoh Candi Borobudur."
+    },
+    {
+      "id": "AF-14",
+      "priority": "P2",
+      "title": "My Trip belum menampilkan ringkasan pengelola dan peserta sesuai frame",
+      "figma": [
+        "316:5971"
+      ],
+      "sources": [
+        {
+          "file": "C:/Users/Dekaulitz/Projects/floopel/floopel-mobile-apps/shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+          "line": 138
+        }
+      ],
+      "actual": "TripDetail memakai hero 132 dp dan label role pengguna. Ringkasan nama pengelola, kapasitas/peserta serta daftar peserta inline pada frame belum ditampilkan; anggota dibuka melalui halaman terpisah. Kartu Spot dan aksi leave yang sudah ada tetap bekerja.",
+      "expected": "My Trip menampilkan cover 168 dp dan konteks pengelola/peserta sebelum daftar Spot, dengan data yang dapat dilihat oleh role pengguna.",
+      "impact": "Pengguna harus membuka halaman lain untuk konteks kelompok, dan komposisi reader berbeda dari desain My Trip.",
+      "acceptance": "Gunakan data anggota/capacity yang berizin melalui repository, dengan state loading/error yang jelas. Jangan menampilkan anggota atau status contoh saat data/izin belum tersedia.",
+      "evidence": "Figma participant reader dan source; tidak mengklaim hak akses anggota atau transaksi leave rusak."
+    }
+  ]
+}

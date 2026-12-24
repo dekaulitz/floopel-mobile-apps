@@ -1,0 +1,4524 @@
+{
+  "fileKey": "ifQcOxbjGTXw9aNH2JGl9g",
+  "date": "2026-11-14",
+  "pageId": "0:1",
+  "count": 903,
+  "note": "FRAME nodes named Android /..., including labels, QA and scroll variants; not a count of unique screens or a parity percentage.",
+  "frames": [
+    {
+      "id": "81:983",
+      "name": "Android / State labels",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:197",
+      "name": "Android / Screens",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:198",
+      "name": "Android / Home / Label & spacing",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:240",
+      "name": "Android / Community / Label & spacing",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:282",
+      "name": "Android / Explorer / Label & spacing",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:324",
+      "name": "Android / Open Trip / Label & spacing",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:366",
+      "name": "Android / Profile / Label & spacing",
+      "type": "FRAME"
+    },
+    {
+      "id": "12:303",
+      "name": "Android / Community / Open Trip publik / Label & spacing",
+      "type": "FRAME"
+    },
+    {
+      "id": "16:473",
+      "name": "Android / Explorer / Sheet ringkas / Label & spacing",
+      "type": "FRAME"
+    },
+    {
+      "id": "9:208",
+      "name": "Android / Home lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "9:210",
+      "name": "Android / Home / Full scroll",
+      "type": "FRAME"
+    },
+    {
+      "id": "18:528",
+      "name": "Android / Sheet lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "18:530",
+      "name": "Android / Sheet lokasi / Full scroll",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:200",
+      "name": "Android / Home",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:242",
+      "name": "Android / Community",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:284",
+      "name": "Android / Explorer",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:326",
+      "name": "Android / Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "5:368",
+      "name": "Android / Profile",
+      "type": "FRAME"
+    },
+    {
+      "id": "12:305",
+      "name": "Android / Community / Open Trip publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "16:475",
+      "name": "Android / Explorer / Sheet ringkas",
+      "type": "FRAME"
+    },
+    {
+      "id": "22:519",
+      "name": "Android / State labels",
+      "type": "FRAME"
+    },
+    {
+      "id": "22:522",
+      "name": "Android / Public Profile / Pemilik · Published",
+      "type": "FRAME"
+    },
+    {
+      "id": "22:662",
+      "name": "Android / Public Profile / Pemilik · Private",
+      "type": "FRAME"
+    },
+    {
+      "id": "22:799",
+      "name": "Android / Public Profile / Pemilik · Saved Spot",
+      "type": "FRAME"
+    },
+    {
+      "id": "22:936",
+      "name": "Android / Public Profile / Pemilik · Badges",
+      "type": "FRAME"
+    },
+    {
+      "id": "22:1088",
+      "name": "Android / Public Profile / Pengunjung · Published",
+      "type": "FRAME"
+    },
+    {
+      "id": "22:1215",
+      "name": "Android / Public Profile / Pengunjung · Badges",
+      "type": "FRAME"
+    },
+    {
+      "id": "24:681",
+      "name": "Android / All Spot / Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "24:887",
+      "name": "Android / All Spot / Global",
+      "type": "FRAME"
+    },
+    {
+      "id": "36:696",
+      "name": "Android / Spot Detail / Candi Borobudur",
+      "type": "FRAME"
+    },
+    {
+      "id": "37:762",
+      "name": "Android / Spot Detail / Comments sheet",
+      "type": "FRAME"
+    },
+    {
+      "id": "37:983",
+      "name": "Android / Spot Detail / Full scroll review",
+      "type": "FRAME"
+    },
+    {
+      "id": "53:945",
+      "name": "Android / Detail Lokasi / Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "53:1149",
+      "name": "Android / Detail Lokasi / Full scroll review",
+      "type": "FRAME"
+    },
+    {
+      "id": "55:1008",
+      "name": "Android / Proposal / List",
+      "type": "FRAME"
+    },
+    {
+      "id": "55:1040",
+      "name": "Android / Proposal / Slider",
+      "type": "FRAME"
+    },
+    {
+      "id": "81:993",
+      "name": "Android / Semua Lokasi / Indonesia · Provinsi",
+      "type": "FRAME"
+    },
+    {
+      "id": "81:1151",
+      "name": "Android / Semua Lokasi / Pilih negara",
+      "type": "FRAME"
+    },
+    {
+      "id": "81:1291",
+      "name": "Android / Semua Lokasi / Jawa Tengah · Kota Kabupaten",
+      "type": "FRAME"
+    },
+    {
+      "id": "81:1446",
+      "name": "Android / Semua Lokasi / Hasil Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "95:1089",
+      "name": "Android / Semua Quest / available",
+      "type": "FRAME"
+    },
+    {
+      "id": "95:1253",
+      "name": "Android / Semua Quest / taken",
+      "type": "FRAME"
+    },
+    {
+      "id": "95:1395",
+      "name": "Android / Filter Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "95:1519",
+      "name": "Android / Semua Quest / filtered",
+      "type": "FRAME"
+    },
+    {
+      "id": "95:1674",
+      "name": "Android / Semua Quest / group-empty",
+      "type": "FRAME"
+    },
+    {
+      "id": "97:1286",
+      "name": "Android / Detail Quest / ready",
+      "type": "FRAME"
+    },
+    {
+      "id": "97:1483",
+      "name": "Android / Detail Quest / ready / Full scroll review",
+      "type": "FRAME"
+    },
+    {
+      "id": "97:1592",
+      "name": "Android / Detail Quest / active",
+      "type": "FRAME"
+    },
+    {
+      "id": "97:1796",
+      "name": "Android / Detail Quest / active / Full scroll review",
+      "type": "FRAME"
+    },
+    {
+      "id": "102:1255",
+      "name": "Android / Community / Curated Trip Floopel",
+      "type": "FRAME"
+    },
+    {
+      "id": "102:1419",
+      "name": "Android / Community / Curated Trip / Full scroll review",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:1442",
+      "name": "Android / Itinerary saya",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:1530",
+      "name": "Android / Buat itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:1618",
+      "name": "Android / Rencana budaya Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:1706",
+      "name": "Android / Edit itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:1794",
+      "name": "Android / Ubah hari",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:1882",
+      "name": "Android / Atur Spot",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:1970",
+      "name": "Android / Tambah Spot",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:2058",
+      "name": "Android / Tinjau publikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:2403",
+      "name": "Android / Rencana budaya Magelang / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:2485",
+      "name": "Android / Atur Spot / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "113:2546",
+      "name": "Android / Tinjau publikasi / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:1563",
+      "name": "Android / Trip saya",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:1651",
+      "name": "Android / Akhir pekan di Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:1739",
+      "name": "Android / Buat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:1827",
+      "name": "Android / Edit Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:1915",
+      "name": "Android / Undangan Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:2003",
+      "name": "Android / Ringkasan undangan",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:2287",
+      "name": "Android / Undang peserta",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:2402",
+      "name": "Android / Kirim undangan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:2509",
+      "name": "Android / Tanggal perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "114:2717",
+      "name": "Android / Akhir pekan di Magelang / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "116:2506",
+      "name": "Android / Pengaturan",
+      "type": "FRAME"
+    },
+    {
+      "id": "116:2594",
+      "name": "Android / Edit profil",
+      "type": "FRAME"
+    },
+    {
+      "id": "116:2682",
+      "name": "Android / Minat perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "116:2770",
+      "name": "Android / Kontak darurat",
+      "type": "FRAME"
+    },
+    {
+      "id": "116:2858",
+      "name": "Android / Ubah password",
+      "type": "FRAME"
+    },
+    {
+      "id": "116:2946",
+      "name": "Android / Notifikasi & privasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "116:3269",
+      "name": "Android / Bahasa",
+      "type": "FRAME"
+    },
+    {
+      "id": "116:3348",
+      "name": "Android / Keamanan akun Google",
+      "type": "FRAME"
+    },
+    {
+      "id": "116:3461",
+      "name": "Android / Pengaturan / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "119:1918",
+      "name": "Android / Atur Spot baru",
+      "type": "FRAME"
+    },
+    {
+      "id": "119:1998",
+      "name": "Android / Atur Spot baru / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "132:2033",
+      "name": "Android / Verifikasi penghapusan",
+      "type": "FRAME"
+    },
+    {
+      "id": "132:2121",
+      "name": "Android / Trip aktif menghalangi",
+      "type": "FRAME"
+    },
+    {
+      "id": "132:2209",
+      "name": "Android / Tinjau penghapusan",
+      "type": "FRAME"
+    },
+    {
+      "id": "132:2297",
+      "name": "Android / Konfirmasi penghapusan",
+      "type": "FRAME"
+    },
+    {
+      "id": "132:2385",
+      "name": "Android / Penghapusan menunggu",
+      "type": "FRAME"
+    },
+    {
+      "id": "132:2473",
+      "name": "Android / Konfirmasi pembatalan",
+      "type": "FRAME"
+    },
+    {
+      "id": "132:2561",
+      "name": "Android / Penghapusan berjalan",
+      "type": "FRAME"
+    },
+    {
+      "id": "132:2649",
+      "name": "Android / Profil lain menghalangi",
+      "type": "FRAME"
+    },
+    {
+      "id": "132:2857",
+      "name": "Android / Verifikasi penghapusan / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:2141",
+      "name": "Android / Foto profil",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:2229",
+      "name": "Android / Atur foto profil",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:2317",
+      "name": "Android / Mengunggah foto profil",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:2405",
+      "name": "Android / Memproses foto profil",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:2493",
+      "name": "Android / Periksa foto profil",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:2581",
+      "name": "Android / Foto profil gagal",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:2669",
+      "name": "Android / Foto profil diperbarui",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:2757",
+      "name": "Android / Memproses sampul",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:2845",
+      "name": "Android / Sampul gagal",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:2933",
+      "name": "Android / Pilihan banner Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "134:3021",
+      "name": "Android / Banner sedang diproses",
+      "type": "FRAME"
+    },
+    {
+      "id": "135:2181",
+      "name": "Android / Maintenance · tunggu",
+      "type": "FRAME"
+    },
+    {
+      "id": "135:2269",
+      "name": "Android / Maintenance · coba lagi",
+      "type": "FRAME"
+    },
+    {
+      "id": "135:2357",
+      "name": "Android / Maintenance · gagal cek",
+      "type": "FRAME"
+    },
+    {
+      "id": "135:2445",
+      "name": "Android / Wajib upgrade",
+      "type": "FRAME"
+    },
+    {
+      "id": "135:2533",
+      "name": "Android / Store belum terbuka",
+      "type": "FRAME"
+    },
+    {
+      "id": "136:2187",
+      "name": "Android / Persetujuan diperbarui",
+      "type": "FRAME"
+    },
+    {
+      "id": "136:2275",
+      "name": "Android / Siap menyetujui",
+      "type": "FRAME"
+    },
+    {
+      "id": "136:2363",
+      "name": "Android / Menyimpan persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "136:2451",
+      "name": "Android / Gagal menyimpan persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "136:2539",
+      "name": "Android / Versi baru saat meninjau",
+      "type": "FRAME"
+    },
+    {
+      "id": "136:2627",
+      "name": "Android / Baca Syarat & Ketentuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "136:2715",
+      "name": "Android / Baca Kebijakan Privasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "138:2278",
+      "name": "Android / Baca Kebijakan Privasi versi baru",
+      "type": "FRAME"
+    },
+    {
+      "id": "164:2263",
+      "name": "Android / Splash · instalasi pertama",
+      "type": "FRAME"
+    },
+    {
+      "id": "164:2351",
+      "name": "Android / Splash · belum login",
+      "type": "FRAME"
+    },
+    {
+      "id": "164:2439",
+      "name": "Android / Splash · sudah login",
+      "type": "FRAME"
+    },
+    {
+      "id": "164:2527",
+      "name": "Android / Perjalanan yang lebih bermakna",
+      "type": "FRAME"
+    },
+    {
+      "id": "164:2615",
+      "name": "Android / Temukan cerita di setiap tempat",
+      "type": "FRAME"
+    },
+    {
+      "id": "164:2703",
+      "name": "Android / Rencanakan, lalu pergi bersama",
+      "type": "FRAME"
+    },
+    {
+      "id": "164:2791",
+      "name": "Android / Jadikan jelajah sebuah petualangan",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:3376",
+      "name": "Android / Masuk",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:3464",
+      "name": "Android / Masuk · periksa kembali",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:3552",
+      "name": "Android / Masuk · memproses",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:3640",
+      "name": "Android / Register / Akun kosong",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:3728",
+      "name": "Android / Register / Akun terisi",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:3816",
+      "name": "Android / Register / Username dipakai",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:3904",
+      "name": "Android / Verifikasi email",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:3992",
+      "name": "Android / Verifikasi · periksa kode",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:4080",
+      "name": "Android / Pilih kewarganegaraan",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:4168",
+      "name": "Android / Lupa password",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:4256",
+      "name": "Android / Permintaan reset diterima",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:4344",
+      "name": "Android / Lengkapi profil Google · Langkah 1 dari 3",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:5009",
+      "name": "Android / Register / Akun kosong / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:5094",
+      "name": "Android / Register / Akun terisi / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:5206",
+      "name": "Android / Register / Username dipakai / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "165:5320",
+      "name": "Android / Lengkapi profil Google · Langkah 1 dari 3 / Review isi lengkap",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:2911",
+      "name": "Android / Quest / Mulai perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:3040",
+      "name": "Android / Quest / Verifikasi kunjungan",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:3153",
+      "name": "Android / Quest / Izin lokasi belum tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:3266",
+      "name": "Android / Quest / Mengumpulkan lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:3379",
+      "name": "Android / Quest / Memverifikasi kunjungan",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:3491",
+      "name": "Android / Quest / Kunjungan belum terverifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:3604",
+      "name": "Android / Quest / Kunjungan selesai",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:3706",
+      "name": "Android / Quest / Pertanyaan 02",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:3815",
+      "name": "Android / Quest / Jawaban dipilih",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:3928",
+      "name": "Android / Quest / Jawaban belum tepat",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:4044",
+      "name": "Android / Quest / Progres 2 dari 4",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:4178",
+      "name": "Android / Quest / Cerita perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:4284",
+      "name": "Android / Quest / Cerita siap dikirim",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:4390",
+      "name": "Android / Quest / Aktivitas 03 selesai",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:4492",
+      "name": "Android / Quest / Aktivitas terakhir",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:4601",
+      "name": "Android / Quest / Jawaban terakhir dipilih",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:4714",
+      "name": "Android / Quest / Mengirim jawaban terakhir",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:4815",
+      "name": "Android / Quest / Hasil belum diketahui",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:4916",
+      "name": "Android / Quest / Sementara dihentikan",
+      "type": "FRAME"
+    },
+    {
+      "id": "218:5019",
+      "name": "Android / Quest / Partisipasi berakhir",
+      "type": "FRAME"
+    },
+    {
+      "id": "220:3121",
+      "name": "Android / Perayaan Quest / Badge baru",
+      "type": "FRAME"
+    },
+    {
+      "id": "220:3251",
+      "name": "Android / Ringkasan Quest selesai",
+      "type": "FRAME"
+    },
+    {
+      "id": "220:3393",
+      "name": "Android / Perayaan Quest / XP saja",
+      "type": "FRAME"
+    },
+    {
+      "id": "220:3509",
+      "name": "Android / Perayaan Quest / Badge sudah dimiliki",
+      "type": "FRAME"
+    },
+    {
+      "id": "220:3639",
+      "name": "Android / Quest selesai / Rincian hadiah belum tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "220:3743",
+      "name": "Android / Quest selesai / Hadiah tidak aktif",
+      "type": "FRAME"
+    },
+    {
+      "id": "220:3847",
+      "name": "Android / Perayaan Quest / Reduce Motion",
+      "type": "FRAME"
+    },
+    {
+      "id": "224:3223",
+      "name": "Android / Quest / Jawaban 02 alternatif dipilih",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:3251",
+      "name": "Android / Register / Profil kosong",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:3359",
+      "name": "Android / Register / Profil terisi",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:3534",
+      "name": "Android / Register / Data diri kosong",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:3642",
+      "name": "Android / Register / Data diri terisi",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:3750",
+      "name": "Android / Register / Usia belum memenuhi",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:3861",
+      "name": "Android / Register / Persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:3981",
+      "name": "Android / Register / Ketentuan sudah dibaca",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:4106",
+      "name": "Android / Register / Dokumen sudah dibaca",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:4236",
+      "name": "Android / Register / Siap membuat akun",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:4371",
+      "name": "Android / Register / Membuat akun",
+      "type": "FRAME"
+    },
+    {
+      "id": "235:4509",
+      "name": "Android / Register / Hasil belum pasti",
+      "type": "FRAME"
+    },
+    {
+      "id": "237:3318",
+      "name": "Android / Interest / none",
+      "type": "FRAME"
+    },
+    {
+      "id": "237:3460",
+      "name": "Android / Interest / one",
+      "type": "FRAME"
+    },
+    {
+      "id": "237:3607",
+      "name": "Android / Interest / two",
+      "type": "FRAME"
+    },
+    {
+      "id": "237:3759",
+      "name": "Android / Interest / ready",
+      "type": "FRAME"
+    },
+    {
+      "id": "237:3916",
+      "name": "Android / Interest / saving",
+      "type": "FRAME"
+    },
+    {
+      "id": "237:4095",
+      "name": "Android / Interest / saveerror",
+      "type": "FRAME"
+    },
+    {
+      "id": "237:4255",
+      "name": "Android / Interest / loaderror",
+      "type": "FRAME"
+    },
+    {
+      "id": "237:4354",
+      "name": "Android / Interest / empty",
+      "type": "FRAME"
+    },
+    {
+      "id": "239:3738",
+      "name": "Android / Verifikasi email / ready",
+      "type": "FRAME"
+    },
+    {
+      "id": "239:3787",
+      "name": "Android / Verifikasi email / busy",
+      "type": "FRAME"
+    },
+    {
+      "id": "262:3595",
+      "name": "Android / Register / accountresume",
+      "type": "FRAME"
+    },
+    {
+      "id": "262:3646",
+      "name": "Android / Register / profileresume",
+      "type": "FRAME"
+    },
+    {
+      "id": "262:3700",
+      "name": "Android / Register / dataresume_consentempty",
+      "type": "FRAME"
+    },
+    {
+      "id": "262:3742",
+      "name": "Android / Register / dataresume_termsread",
+      "type": "FRAME"
+    },
+    {
+      "id": "262:3784",
+      "name": "Android / Register / dataresume_docsread",
+      "type": "FRAME"
+    },
+    {
+      "id": "262:3826",
+      "name": "Android / Register / dataresume_consentready",
+      "type": "FRAME"
+    },
+    {
+      "id": "262:3881",
+      "name": "Android / Hasil pendaftaran belum pasti",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:3732",
+      "name": "Android / Masuk · siap",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:3802",
+      "name": "Android / Masuk · meninjau persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:3868",
+      "name": "Android / Masuk kembali",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:3964",
+      "name": "Android / Belum bisa masuk",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4060",
+      "name": "Android / Login dengan Google",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4154",
+      "name": "Android / Login dibatalkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4250",
+      "name": "Android / Belum bisa masuk",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4346",
+      "name": "Android / Lengkapi profil · 1",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4399",
+      "name": "Android / Lengkapi profil · 2",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4440",
+      "name": "Android / Lengkapi profil · Persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4493",
+      "name": "Android / Lengkapi profil · Persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4548",
+      "name": "Android / Lengkapi profil · Persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4605",
+      "name": "Android / Lengkapi profil · Persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4664",
+      "name": "Android / Menyelesaikan profil",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4756",
+      "name": "Android / Profil belum tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4852",
+      "name": "Android / Buat akun · Periksa data",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:4905",
+      "name": "Android / Pendaftaran belum berhasil",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:5001",
+      "name": "Android / Coba beberapa saat lagi",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:5095",
+      "name": "Android / Kode kedaluwarsa",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:5191",
+      "name": "Android / Mengirim kode",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:5283",
+      "name": "Android / Kode dikirim",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:5379",
+      "name": "Android / Verifikasi belum pasti",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:5473",
+      "name": "Android / Kode belum terkirim",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:5569",
+      "name": "Android / Email belum terkirim",
+      "type": "FRAME"
+    },
+    {
+      "id": "263:5665",
+      "name": "Android / Reset password",
+      "type": "FRAME"
+    },
+    {
+      "id": "266:4105",
+      "name": "Android / Syarat & Ketentuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "266:4858",
+      "name": "Android / Kebijakan Privasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "267:3936",
+      "name": "Android / Persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "267:4030",
+      "name": "Android / Persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "267:4124",
+      "name": "Android / Dokumen belum termuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "267:4220",
+      "name": "Android / Persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "267:4312",
+      "name": "Android / Pemeliharaan",
+      "type": "FRAME"
+    },
+    {
+      "id": "267:4404",
+      "name": "Android / Pemeliharaan",
+      "type": "FRAME"
+    },
+    {
+      "id": "267:4496",
+      "name": "Android / Persetujuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "267:4590",
+      "name": "Android / Tinjau pembaruan",
+      "type": "FRAME"
+    },
+    {
+      "id": "268:3920",
+      "name": "Android / Persetujuan versi terbaru / siap",
+      "type": "FRAME"
+    },
+    {
+      "id": "268:3957",
+      "name": "Android / Persetujuan versi terbaru / menyimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "268:4000",
+      "name": "Android / Google / harus verifikasi email",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:3945",
+      "name": "Android / Jejak budaya Magelang / start",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4004",
+      "name": "Android / Jejak budaya Magelang / gpsready",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4046",
+      "name": "Android / Jejak budaya Magelang / gpsdenied",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4088",
+      "name": "Android / Jejak budaya Magelang / collecting",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4130",
+      "name": "Android / Jejak budaya Magelang / gpschecking",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4171",
+      "name": "Android / Jejak budaya Magelang / gpsrejected",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4213",
+      "name": "Android / Jejak budaya Magelang / gpssuccess",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4248",
+      "name": "Android / Jejak budaya Magelang / questionempty",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4290",
+      "name": "Android / Jejak budaya Magelang / questionfilled",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4333",
+      "name": "Android / Jejak budaya Magelang / incorrect",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4379",
+      "name": "Android / Jejak budaya Magelang / active",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4443",
+      "name": "Android / Jejak budaya Magelang / textempty",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4479",
+      "name": "Android / Jejak budaya Magelang / textfilled",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4515",
+      "name": "Android / Jejak budaya Magelang / textsuccess",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4550",
+      "name": "Android / Jejak budaya Magelang / finalempty",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4592",
+      "name": "Android / Jejak budaya Magelang / finalfilled",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4635",
+      "name": "Android / Jejak budaya Magelang / submitting",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4669",
+      "name": "Android / Jejak budaya Magelang / unknown",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4703",
+      "name": "Android / Jejak budaya Magelang / suspended",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4736",
+      "name": "Android / Jejak budaya Magelang / expired",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:4769",
+      "name": "Android / Jejak budaya Magelang / tada",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:5033",
+      "name": "Android / Jejak budaya Magelang / summary",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:5105",
+      "name": "Android / Jejak budaya Magelang / xponly",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:5355",
+      "name": "Android / Jejak budaya Magelang / owned",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:5619",
+      "name": "Android / Jejak budaya Magelang / noreceipt",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:5656",
+      "name": "Android / Jejak budaya Magelang / revoked",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:5693",
+      "name": "Android / Jejak budaya Magelang / reduced",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:5744",
+      "name": "Android / Jejak budaya Magelang / wrongselected",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:5814",
+      "name": "Android / Mengambil Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:5906",
+      "name": "Android / Quest belum diambil",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6002",
+      "name": "Android / Hasil belum diketahui",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6098",
+      "name": "Android / Kuota habis",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6194",
+      "name": "Android / Verifikasi belum tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6290",
+      "name": "Android / Quest tidak tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6386",
+      "name": "Android / Masuk untuk melanjutkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6482",
+      "name": "Android / Lokasi belum tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6578",
+      "name": "Android / Pengumpulan terhenti",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6674",
+      "name": "Android / Verifikasi kedaluwarsa",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6770",
+      "name": "Android / Hasil belum diketahui",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6866",
+      "name": "Android / Memeriksa progres",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:6958",
+      "name": "Android / Mengirim jawaban",
+      "type": "FRAME"
+    },
+    {
+      "id": "269:7078",
+      "name": "Android / Jejak budaya Magelang / sudah diambil",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:4284",
+      "name": "Android / Passport / overview",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:4414",
+      "name": "Android / Passport / completed",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:4546",
+      "name": "Android / Passport / badges",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:4711",
+      "name": "Android / Passport / stats",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:4840",
+      "name": "Android / Passport / empty",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:4973",
+      "name": "Android / Passport / loading",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:5072",
+      "name": "Android / Passport / failed",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:5175",
+      "name": "Android / Passport / identity_error",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:5304",
+      "name": "Android / Passport / qr_large",
+      "type": "FRAME"
+    },
+    {
+      "id": "274:5409",
+      "name": "Android / Passport / badge_focus",
+      "type": "FRAME"
+    },
+    {
+      "id": "275:4314",
+      "name": "Android / Passport / barcode awal",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:4320",
+      "name": "Android / Itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:4491",
+      "name": "Android / Itinerary saya",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:4661",
+      "name": "Android / Menyalin itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:4762",
+      "name": "Android / Salinan siap",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:4867",
+      "name": "Android / Belum berhasil menyalin",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:4974",
+      "name": "Android / Edit salinan / Dua hari mengenal Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:5016",
+      "name": "Android / Menyimpan itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:5117",
+      "name": "Android / Itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:5312",
+      "name": "Android / Itinerary saya",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:5506",
+      "name": "Android / Menyalin itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:5607",
+      "name": "Android / Salinan siap",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:5712",
+      "name": "Android / Belum berhasil menyalin",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:5819",
+      "name": "Android / Edit salinan / Pelan-pelan menjelajahi Ubud",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:5861",
+      "name": "Android / Menyimpan itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:5962",
+      "name": "Android / Itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:6133",
+      "name": "Android / Itinerary saya",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:6303",
+      "name": "Android / Menyalin itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:6404",
+      "name": "Android / Salinan siap",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:6509",
+      "name": "Android / Belum berhasil menyalin",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:6616",
+      "name": "Android / Edit salinan / Dua hari menjelajah Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:6658",
+      "name": "Android / Menyimpan itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:6759",
+      "name": "Android / Itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:6954",
+      "name": "Android / Itinerary saya",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7148",
+      "name": "Android / Menyalin itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7249",
+      "name": "Android / Salinan siap",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7354",
+      "name": "Android / Belum berhasil menyalin",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7461",
+      "name": "Android / Edit salinan / Tiga hari menikmati Ubud",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7503",
+      "name": "Android / Menyimpan itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7604",
+      "name": "Android / Collection",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7728",
+      "name": "Android / Collection",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7852",
+      "name": "Android / Collection",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:7976",
+      "name": "Android / Artikel",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:8082",
+      "name": "Android / Artikel",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:8188",
+      "name": "Android / Memuat itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:8289",
+      "name": "Android / Konten belum termuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:8394",
+      "name": "Android / Konten tidak tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:8499",
+      "name": "Android / Itinerary publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:8604",
+      "name": "Android / Collection",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:8707",
+      "name": "Android / Artikel",
+      "type": "FRAME"
+    },
+    {
+      "id": "276:8812",
+      "name": "Android / Penyalinan tidak tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:4697",
+      "name": "Android / Buat itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:4805",
+      "name": "Android / Membuat itinerary",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:4906",
+      "name": "Android / Itinerary belum dibuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5013",
+      "name": "Android / Hasil belum diketahui",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5120",
+      "name": "Android / Rencana akhir pekan Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5233",
+      "name": "Android / Rencana akhir pekan Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5345",
+      "name": "Android / Atur Spot baru",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5413",
+      "name": "Android / Menambahkan Spot",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5514",
+      "name": "Android / Menyimpan perubahan",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5615",
+      "name": "Android / Perubahan belum tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5722",
+      "name": "Android / Tinjau publikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5771",
+      "name": "Android / Tinjau publikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5825",
+      "name": "Android / Publikasikan itinerary?",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:5932",
+      "name": "Android / Memublikasikan",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:6033",
+      "name": "Android / Publikasi siap",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:6138",
+      "name": "Android / Rencana berubah",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:6245",
+      "name": "Android / Publikasi belum berhasil",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:6352",
+      "name": "Android / Hasil belum diketahui",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:6459",
+      "name": "Android / Itinerary publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:6592",
+      "name": "Android / Kelola publikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:6691",
+      "name": "Android / Hentikan publikasi?",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:6798",
+      "name": "Android / Menghentikan publikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:6899",
+      "name": "Android / Publikasi dihentikan",
+      "type": "FRAME"
+    },
+    {
+      "id": "290:7004",
+      "name": "Android / Perubahan belum berhasil",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:4706",
+      "name": "Android / Spot Detail / Candi Pawon",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:4855",
+      "name": "Android / Komentar · Candi Pawon",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:4951",
+      "name": "Android / Spot Detail / Candi Mendut",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:5100",
+      "name": "Android / Komentar · Candi Mendut",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:5196",
+      "name": "Android / Spot Detail / Punthuk Setumbu",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:5345",
+      "name": "Android / Komentar · Punthuk Setumbu",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:5441",
+      "name": "Android / Spot Detail / Svargabumi",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:5590",
+      "name": "Android / Komentar · Svargabumi",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:5686",
+      "name": "Android / Spot Detail / Bukit Dagi",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:5835",
+      "name": "Android / Komentar · Bukit Dagi",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:5931",
+      "name": "Android / Spot Detail / Terasering Ubud",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:6076",
+      "name": "Android / Komentar · Terasering Ubud",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:6171",
+      "name": "Android / Spot Detail / Campuhan Ridge Walk",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:6320",
+      "name": "Android / Komentar · Campuhan Ridge Walk",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:6415",
+      "name": "Android / Spot Detail / Museum Puri Lukisan",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:6564",
+      "name": "Android / Komentar · Museum Puri Lukisan",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:6659",
+      "name": "Android / Spot Detail / Pasar Seni Ubud",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:6808",
+      "name": "Android / Komentar · Pasar Seni Ubud",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:6903",
+      "name": "Android / Spot Detail / Pura Saraswati",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:7052",
+      "name": "Android / Komentar · Pura Saraswati",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:7147",
+      "name": "Android / Spot Detail / Monkey Forest Ubud",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:7296",
+      "name": "Android / Komentar · Monkey Forest Ubud",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:7391",
+      "name": "Android / Spot Detail / Goa Gajah",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:7540",
+      "name": "Android / Komentar · Goa Gajah",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:7635",
+      "name": "Android / Spot Detail / Tirta Empul",
+      "type": "FRAME"
+    },
+    {
+      "id": "308:7784",
+      "name": "Android / Komentar · Tirta Empul",
+      "type": "FRAME"
+    },
+    {
+      "id": "309:4985",
+      "name": "Android / Gianyar",
+      "type": "FRAME"
+    },
+    {
+      "id": "798:11902",
+      "name": "Android / Semua bagian sheet",
+      "type": "FRAME"
+    },
+    {
+      "id": "313:5166",
+      "name": "Android / Explorer / Sheet penuh",
+      "type": "FRAME"
+    },
+    {
+      "id": "313:5334",
+      "name": "Android / Cari lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "313:5427",
+      "name": "Android / Hasil pencarian lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "313:5533",
+      "name": "Android / Lokasi belum ditemukan",
+      "type": "FRAME"
+    },
+    {
+      "id": "313:5636",
+      "name": "Android / Pencarian gagal",
+      "type": "FRAME"
+    },
+    {
+      "id": "313:5739",
+      "name": "Android / Lokasi perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "313:5834",
+      "name": "Android / Akses lokasi belum diizinkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:6774",
+      "name": "Android / Masuk untuk bergabung",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:15720",
+      "name": "Android / Akhir pekan di Magelang / Kelola",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:15847",
+      "name": "Android / Jelajah budaya Magelang",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:15975",
+      "name": "Android / Akhir pekan di Magelang / Peserta",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:16094",
+      "name": "Android / Jelajah Ubud bersama / Peserta",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:16226",
+      "name": "Android / Kelola peserta",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:16322",
+      "name": "Android / Peserta diperbarui",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:16416",
+      "name": "Android / Trip dibatalkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:16535",
+      "name": "Android / Trip selesai",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:16654",
+      "name": "Android / Kelola undangan",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:16748",
+      "name": "Android / Undangan terkirim",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:16849",
+      "name": "Android / Buat Trip?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:16942",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17031",
+      "name": "Android / Trip berhasil dibuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17127",
+      "name": "Android / Simpan perubahan Trip?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17220",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17309",
+      "name": "Android / Perubahan Trip tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17405",
+      "name": "Android / Kirim undangan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17498",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17587",
+      "name": "Android / Undangan terkirim",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17683",
+      "name": "Android / Terima undangan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17776",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17865",
+      "name": "Android / Kamu sudah menjadi peserta",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:17961",
+      "name": "Android / Tolak undangan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18054",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18143",
+      "name": "Android / Undangan ditolak",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18239",
+      "name": "Android / Hapus Arif dari Trip?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18332",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18421",
+      "name": "Android / Arif telah dihapus",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18517",
+      "name": "Android / Jadikan Arif pengelola?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18610",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18699",
+      "name": "Android / Pengelola telah dipindahkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18795",
+      "name": "Android / Batalkan Trip?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18888",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:18977",
+      "name": "Android / Trip berhasil dibatalkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:19073",
+      "name": "Android / Selesaikan Trip?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:19166",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:19255",
+      "name": "Android / Trip ditandai selesai",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:19351",
+      "name": "Android / Keluar dari Trip?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:19444",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:19533",
+      "name": "Android / Kamu sudah keluar dari Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:19629",
+      "name": "Android / Keluar dari Trip?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:19722",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:19811",
+      "name": "Android / Kamu sudah keluar dari Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:19907",
+      "name": "Android / Cabut undangan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20000",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20089",
+      "name": "Android / Undangan dicabut",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20185",
+      "name": "Android / Kirim ulang undangan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20278",
+      "name": "Android / Memproses…",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20367",
+      "name": "Android / Undangan dikirim ulang",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20463",
+      "name": "Android / Perubahan belum berhasil",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20555",
+      "name": "Android / Hasil belum dapat dipastikan",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20648",
+      "name": "Android / Undangan sudah kedaluwarsa",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20740",
+      "name": "Android / Undangan sudah dicabut",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20832",
+      "name": "Android / Status Trip sudah berubah",
+      "type": "FRAME"
+    },
+    {
+      "id": "315:20924",
+      "name": "Android / Trip belum bisa diselesaikan",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:5228",
+      "name": "Android / Detail Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:5364",
+      "name": "Android / Ajukan bergabung",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:5463",
+      "name": "Android / Kirim pengajuan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:5559",
+      "name": "Android / Mengirim pengajuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:5657",
+      "name": "Android / Status pengajuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:5769",
+      "name": "Android / Memeriksa pengajuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:5867",
+      "name": "Android / Pengajuan diterima",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:5971",
+      "name": "Android / My Trip / Jelajah Magelang bersama",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:6136",
+      "name": "Android / Pengajuan belum diterima",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:6244",
+      "name": "Android / Pengajuan dibatalkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:6348",
+      "name": "Android / Open Trip penuh",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:6456",
+      "name": "Android / Pengajuan ditutup",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:6564",
+      "name": "Android / Pengajuan belum terkirim",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:6670",
+      "name": "Android / Hasil pengajuan belum pasti",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:6880",
+      "name": "Android / Batalkan pengajuan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:6986",
+      "name": "Android / Memproses",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:7087",
+      "name": "Android / Sudah keluar dari Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:7191",
+      "name": "Android / Keluar dari Trip?",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:7297",
+      "name": "Android / Memproses",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:7398",
+      "name": "Android / Open Trip / Pengelola",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:7494",
+      "name": "Android / Pengajuan bergabung",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:7590",
+      "name": "Android / Tinjau pengajuan",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:7687",
+      "name": "Android / Pengajuan diterima",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:7791",
+      "name": "Android / Pengajuan ditolak",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:7899",
+      "name": "Android / Terima Raka?",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:7993",
+      "name": "Android / Tolak pengajuan Raka?",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:8086",
+      "name": "Android / Menyimpan keputusan",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:8184",
+      "name": "Android / Menyimpan keputusan",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:8282",
+      "name": "Android / Pengajuan sudah berubah",
+      "type": "FRAME"
+    },
+    {
+      "id": "316:8390",
+      "name": "Android / Open Trip / 4 peserta",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:5324",
+      "name": "Android / Profil / Perubahan siap disimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:5384",
+      "name": "Android / Menyimpan…",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:5482",
+      "name": "Android / Profil diperbarui",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:5582",
+      "name": "Android / Perubahan belum tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:5684",
+      "name": "Android / Periksa hasil perubahan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:5792",
+      "name": "Android / Minat perjalanan / Perubahan siap disimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:5847",
+      "name": "Android / Menyimpan…",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:5945",
+      "name": "Android / Minat perjalanan diperbarui",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6045",
+      "name": "Android / Perubahan belum tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6147",
+      "name": "Android / Periksa hasil perubahan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6255",
+      "name": "Android / Kontak darurat / Perubahan siap disimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6302",
+      "name": "Android / Menyimpan…",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6400",
+      "name": "Android / Kontak darurat diperbarui",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6500",
+      "name": "Android / Perubahan belum tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6602",
+      "name": "Android / Periksa hasil perubahan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6712",
+      "name": "Android / Password / Perubahan siap disimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6760",
+      "name": "Android / Menyimpan…",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6858",
+      "name": "Android / Password diperbarui",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:6958",
+      "name": "Android / Perubahan belum tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:7060",
+      "name": "Android / Periksa hasil perubahan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:7170",
+      "name": "Android / Notifikasi & privasi / Perubahan siap disimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:7218",
+      "name": "Android / Menyimpan…",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:7316",
+      "name": "Android / Notifikasi & privasi diperbarui",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:7416",
+      "name": "Android / Perubahan belum tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:7518",
+      "name": "Android / Periksa hasil perubahan",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:7629",
+      "name": "Android / Periksa isian",
+      "type": "FRAME"
+    },
+    {
+      "id": "318:7734",
+      "name": "Android / Preferensi belum dimuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:5536",
+      "name": "Android / Verifikasi penghapusan",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:5665",
+      "name": "Android / Memverifikasi identitas",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:5763",
+      "name": "Android / Verifikasi belum berhasil",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:5867",
+      "name": "Android / Mengajukan penghapusan",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:5965",
+      "name": "Android / Penghapusan menunggu",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:6076",
+      "name": "Android / Verifikasi pembatalan",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:6202",
+      "name": "Android / Memverifikasi pembatalan",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:6300",
+      "name": "Android / Membatalkan penghapusan",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:6398",
+      "name": "Android / Penghapusan dibatalkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:6498",
+      "name": "Android / Memeriksa status akun",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:6596",
+      "name": "Android / Pengajuan belum berhasil",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:6700",
+      "name": "Android / Hasil belum pasti",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:6804",
+      "name": "Android / Verifikasi sudah kedaluwarsa",
+      "type": "FRAME"
+    },
+    {
+      "id": "319:6908",
+      "name": "Android / Pembatalan belum berhasil",
+      "type": "FRAME"
+    },
+    {
+      "id": "320:5608",
+      "name": "Android / Memeriksa foto profil",
+      "type": "FRAME"
+    },
+    {
+      "id": "320:5706",
+      "name": "Android / Sampul siap digunakan",
+      "type": "FRAME"
+    },
+    {
+      "id": "320:5806",
+      "name": "Android / Memeriksa sampul",
+      "type": "FRAME"
+    },
+    {
+      "id": "320:5904",
+      "name": "Android / Banner siap digunakan",
+      "type": "FRAME"
+    },
+    {
+      "id": "320:6004",
+      "name": "Android / Memeriksa banner",
+      "type": "FRAME"
+    },
+    {
+      "id": "320:6102",
+      "name": "Android / Banner belum tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "320:6204",
+      "name": "Android / Hasil upload belum pasti",
+      "type": "FRAME"
+    },
+    {
+      "id": "320:6304",
+      "name": "Android / Foto belum bisa digunakan",
+      "type": "FRAME"
+    },
+    {
+      "id": "320:6404",
+      "name": "Android / Sampul belum bisa digunakan",
+      "type": "FRAME"
+    },
+    {
+      "id": "320:6504",
+      "name": "Android / Banner belum bisa digunakan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:5628",
+      "name": "Android / Candi Pawon / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:5806",
+      "name": "Android / Komentar Candi Pawon / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:5933",
+      "name": "Android / Candi Mendut / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:6111",
+      "name": "Android / Komentar Candi Mendut / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:6238",
+      "name": "Android / Punthuk Setumbu / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:6416",
+      "name": "Android / Komentar Punthuk Setumbu / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:6543",
+      "name": "Android / Svargabumi / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:6721",
+      "name": "Android / Komentar Svargabumi / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:6848",
+      "name": "Android / Bukit Dagi / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:7026",
+      "name": "Android / Komentar Bukit Dagi / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:7153",
+      "name": "Android / Terasering Ubud / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:7325",
+      "name": "Android / Komentar Terasering Ubud / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:7446",
+      "name": "Android / Campuhan Ridge Walk / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:7624",
+      "name": "Android / Komentar Campuhan Ridge Walk / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:7751",
+      "name": "Android / Museum Puri Lukisan / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:7929",
+      "name": "Android / Komentar Museum Puri Lukisan / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:8056",
+      "name": "Android / Pasar Seni Ubud / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:8234",
+      "name": "Android / Komentar Pasar Seni Ubud / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:8361",
+      "name": "Android / Pura Saraswati / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:8539",
+      "name": "Android / Komentar Pura Saraswati / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:8666",
+      "name": "Android / Monkey Forest Ubud / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:8844",
+      "name": "Android / Komentar Monkey Forest Ubud / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:8971",
+      "name": "Android / Goa Gajah / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:9149",
+      "name": "Android / Komentar Goa Gajah / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:9276",
+      "name": "Android / Tirta Empul / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:9454",
+      "name": "Android / Komentar Tirta Empul / Memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "328:9581",
+      "name": "Android / Candi Borobudur / Tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:6410",
+      "name": "Android / Bagikan Spot",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:6516",
+      "name": "Android / Tautan Spot disalin",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:6617",
+      "name": "Android / Pilih aplikasi untuk berbagi",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:6722",
+      "name": "Android / Spot belum tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:6823",
+      "name": "Android / Periksa status Saved",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:6924",
+      "name": "Android / Masuk untuk menyimpan Spot",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:7057",
+      "name": "Android / Komentar / draft",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:7384",
+      "name": "Android / Komentar / sending",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:7712",
+      "name": "Android / Komentar / posted",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:8042",
+      "name": "Android / Komentar / error",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:8370",
+      "name": "Android / Komentar / unknown",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:8699",
+      "name": "Android / Komentar / reply",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:9028",
+      "name": "Android / Komentar / replies",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:9358",
+      "name": "Android / Komentar / reply_posted",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:9688",
+      "name": "Android / Komentar / loading",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:10025",
+      "name": "Android / Komentar / empty",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:10365",
+      "name": "Android / Komentar / load_error",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:10705",
+      "name": "Android / Komentar / guest",
+      "type": "FRAME"
+    },
+    {
+      "id": "330:11034",
+      "name": "Android / Komentar / liked",
+      "type": "FRAME"
+    },
+    {
+      "id": "332:7201",
+      "name": "Android / Menyimpan Spot",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:7204",
+      "name": "Android / Ruang hijau Ubud",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:7340",
+      "name": "Android / Semua artikel",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:7442",
+      "name": "Android / Semua Collection",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:7543",
+      "name": "Android / Home / Artikel global",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:7758",
+      "name": "Android / Home / Belum ada Trip dan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:8007",
+      "name": "Android / Home / Rekomendasi belum dimuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:8238",
+      "name": "Android / Belum ada artikel",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:8339",
+      "name": "Android / Wilayah belum tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:8440",
+      "name": "Android / Wilayah belum bisa dimuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:8541",
+      "name": "Android / Lokasi belum ditemukan",
+      "type": "FRAME"
+    },
+    {
+      "id": "334:8641",
+      "name": "Android / Memuat wilayah",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7396",
+      "name": "Android / Jelajah budaya Magelang / invite_list",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7423",
+      "name": "Android / Jelajah budaya Magelang / invitation_pending",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7457",
+      "name": "Android / Jelajah budaya Magelang / send_invite_confirm",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7492",
+      "name": "Android / Jelajah budaya Magelang / send_invite_busy",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7523",
+      "name": "Android / Jelajah budaya Magelang / send_invite_success",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7558",
+      "name": "Android / Jelajah budaya Magelang / revoke_confirm",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7595",
+      "name": "Android / Jelajah budaya Magelang / revoke_busy",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7626",
+      "name": "Android / Jelajah budaya Magelang / revoke_success",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7661",
+      "name": "Android / Jelajah budaya Magelang / resend_confirm",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7696",
+      "name": "Android / Jelajah budaya Magelang / resend_busy",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7727",
+      "name": "Android / Jelajah budaya Magelang / resend_success",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7762",
+      "name": "Android / Jelajah budaya Magelang / cancel_confirm",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7803",
+      "name": "Android / Jelajah budaya Magelang / cancel_busy",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7834",
+      "name": "Android / Jelajah budaya Magelang / cancel_success",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7873",
+      "name": "Android / Jelajah budaya Magelang / cancelled_detail",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7923",
+      "name": "Android / Jelajah budaya Magelang / Edit",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:7973",
+      "name": "Android / Jelajah budaya Magelang / Undang peserta",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:8087",
+      "name": "Android / Menyimpan perubahan Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "335:8185",
+      "name": "Android / Peserta Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:7526",
+      "name": "Android / Buat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:7644",
+      "name": "Android / Membuat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:7742",
+      "name": "Android / Trip berhasil dibuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:7849",
+      "name": "Android / Rencana Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:8018",
+      "name": "Android / Buat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:8136",
+      "name": "Android / Membuat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:8234",
+      "name": "Android / Trip berhasil dibuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:8341",
+      "name": "Android / Rencana Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:8534",
+      "name": "Android / Buat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:8652",
+      "name": "Android / Membuat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:8750",
+      "name": "Android / Trip berhasil dibuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:8857",
+      "name": "Android / Rencana Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:9026",
+      "name": "Android / Buat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:9144",
+      "name": "Android / Membuat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:9242",
+      "name": "Android / Trip berhasil dibuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:9349",
+      "name": "Android / Rencana Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:9542",
+      "name": "Android / Buat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:9660",
+      "name": "Android / Membuat Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:9758",
+      "name": "Android / Trip berhasil dibuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "336:9865",
+      "name": "Android / Rencana Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "337:7742",
+      "name": "Android / Tanggal Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "337:7923",
+      "name": "Android / Tanggal Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "338:7737",
+      "name": "Android / Sampul dipilih",
+      "type": "FRAME"
+    },
+    {
+      "id": "338:7850",
+      "name": "Android / Open Trip / Pengajuan ditolak / 3 peserta",
+      "type": "FRAME"
+    },
+    {
+      "id": "338:7880",
+      "name": "Android / Jelajah Ubud bersama",
+      "type": "FRAME"
+    },
+    {
+      "id": "341:7757",
+      "name": "Android / Memuat lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "341:7844",
+      "name": "Android / Lokasi belum bisa dimuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "351:7757",
+      "name": "Android / Memeriksa Saved",
+      "type": "FRAME"
+    },
+    {
+      "id": "351:7858",
+      "name": "Android / Memeriksa status Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "386:7783",
+      "name": "Android / Notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:7778",
+      "name": "Android / Notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:7920",
+      "name": "Android / Notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:8050",
+      "name": "Android / Notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:8158",
+      "name": "Android / Notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:8268",
+      "name": "Android / Notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:8378",
+      "name": "Android / Notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:8541",
+      "name": "Android / Membuka notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:8641",
+      "name": "Android / Notifikasi tidak tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:8743",
+      "name": "Android / Detail notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:8839",
+      "name": "Android / Detail notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:8935",
+      "name": "Android / Detail notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9036",
+      "name": "Android / Notifikasi / Undangan Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9074",
+      "name": "Android / Notifikasi / Trip milikmu",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9144",
+      "name": "Android / Status moderasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9242",
+      "name": "Android / Aktifkan notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9346",
+      "name": "Android / Notifikasi perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9450",
+      "name": "Android / Notifikasi perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9552",
+      "name": "Android / Notifikasi perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9656",
+      "name": "Android / Notifikasi perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9760",
+      "name": "Android / Notifikasi perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9864",
+      "name": "Android / Buka notifikasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:9968",
+      "name": "Android / Push / Simulasi izin sistem",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:10077",
+      "name": "Android / Pengaturan Android",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:10174",
+      "name": "Android / Push / Pratinjau terbuka",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:10273",
+      "name": "Android / Push / Pratinjau privat",
+      "type": "FRAME"
+    },
+    {
+      "id": "389:10372",
+      "name": "Android / Push / Pesan manual",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:7924",
+      "name": "Android / Kelompok Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:8020",
+      "name": "Android / Detail Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:8120",
+      "name": "Android / Kelompok Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:8222",
+      "name": "Android / Kelompok Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:8324",
+      "name": "Android / Kelompok Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:8429",
+      "name": "Android / Kelola kelompok",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:8533",
+      "name": "Android / Kelola kelompok",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:8637",
+      "name": "Android / Undang Dina?",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:8742",
+      "name": "Android / Undangan terkirim",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:8840",
+      "name": "Android / Undangan kelompok",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:8947",
+      "name": "Android / Buat kelompok?",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:9054",
+      "name": "Android / Terima undangan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:9161",
+      "name": "Android / Tolak undangan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:9268",
+      "name": "Android / Batalkan undangan Dina?",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:9375",
+      "name": "Android / Jadikan Arif pengelola?",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:9482",
+      "name": "Android / Keluar dari kelompok?",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:9589",
+      "name": "Android / Bubarkan kelompok?",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:9696",
+      "name": "Android / Kelompok dibuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:9797",
+      "name": "Android / Undangan ditolak",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:9898",
+      "name": "Android / Undangan dibatalkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:9999",
+      "name": "Android / Pengelola dipindahkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:10100",
+      "name": "Android / Kelompok dibubarkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:10201",
+      "name": "Android / Kelompok sudah penuh",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:10306",
+      "name": "Android / Kamu sudah berkelompok",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:10413",
+      "name": "Android / Undangan sudah tidak aktif",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:10518",
+      "name": "Android / Quest sementara tidak tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:10623",
+      "name": "Android / Perubahan belum berhasil",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:10728",
+      "name": "Android / Hasil belum dapat dipastikan",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:10829",
+      "name": "Android / Memeriksa kelompok",
+      "type": "FRAME"
+    },
+    {
+      "id": "397:10928",
+      "name": "Android / Memproses perubahan",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:8005",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:8112",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:8219",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:8331",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:8430",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:8529",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:8632",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:8737",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:8840",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:8947",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:9052",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:9159",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:9264",
+      "name": "Android / Bagikan Quest",
+      "type": "FRAME"
+    },
+    {
+      "id": "410:9365",
+      "name": "Android / Bagikan pencapaian",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:8021",
+      "name": "Android / Jenis Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:8125",
+      "name": "Android / Pendaftaran publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:8227",
+      "name": "Android / Pendaftaran publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:8343",
+      "name": "Android / Tinjau Trip publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:8447",
+      "name": "Android / Tinjau Trip publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:8556",
+      "name": "Android / Membuat Trip publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:8655",
+      "name": "Android / Trip publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:8753",
+      "name": "Android / Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:8862",
+      "name": "Android / Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:8971",
+      "name": "Android / Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:9080",
+      "name": "Android / Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:9189",
+      "name": "Android / Keluar dari Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:9300",
+      "name": "Android / Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:9405",
+      "name": "Android / Open Trip publik / Belum dibuka",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:9474",
+      "name": "Android / Open Trip publik / Penuh",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:9543",
+      "name": "Android / Open Trip publik / Pendaftaran ditutup",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:9612",
+      "name": "Android / Open Trip publik / Trip sedang berjalan",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:9681",
+      "name": "Android / Ajukan bergabung",
+      "type": "FRAME"
+    },
+    {
+      "id": "424:9780",
+      "name": "Android / Periksa pesan",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8127",
+      "name": "Android / Open Trip publik / created_invite_list",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8154",
+      "name": "Android / Open Trip publik / created_invitation_pending",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8188",
+      "name": "Android / Open Trip publik / created_send_invite_confirm",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8223",
+      "name": "Android / Open Trip publik / created_send_invite_busy",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8254",
+      "name": "Android / Open Trip publik / created_send_invite_success",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8289",
+      "name": "Android / Open Trip publik / created_revoke_confirm",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8326",
+      "name": "Android / Open Trip publik / created_revoke_busy",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8357",
+      "name": "Android / Open Trip publik / created_revoke_success",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8392",
+      "name": "Android / Open Trip publik / created_resend_confirm",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8427",
+      "name": "Android / Open Trip publik / created_resend_busy",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8458",
+      "name": "Android / Open Trip publik / created_resend_success",
+      "type": "FRAME"
+    },
+    {
+      "id": "426:8493",
+      "name": "Android / Open Trip publik / created_invite",
+      "type": "FRAME"
+    },
+    {
+      "id": "427:8309",
+      "name": "Android / Undang traveler",
+      "type": "FRAME"
+    },
+    {
+      "id": "427:8432",
+      "name": "Android / Membuat Trip publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "427:8535",
+      "name": "Android / Membuat Trip publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "427:8636",
+      "name": "Android / Membuat Trip publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "430:8108",
+      "name": "Android / Undangan Trip publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "430:8211",
+      "name": "Android / Undangan Trip publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:8111",
+      "name": "Android / Bagikan rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:8207",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:8304",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:8407",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:8506",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:8603",
+      "name": "Android / Buat tautan pribadi?",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:8712",
+      "name": "Android / Ganti tautan aktif?",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:8821",
+      "name": "Android / Cabut akses tautan?",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:8930",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:9029",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:9130",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:9229",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:9330",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:9431",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:9532",
+      "name": "Android / Keamanan akun",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:9631",
+      "name": "Android / Keamanan akun",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:9734",
+      "name": "Android / Keamanan akun",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:9835",
+      "name": "Android / Keamanan akun",
+      "type": "FRAME"
+    },
+    {
+      "id": "431:9936",
+      "name": "Android / Keamanan akun",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:11106",
+      "name": "Android / Laporkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:11227",
+      "name": "Android / Laporkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:11344",
+      "name": "Android / Laporkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:11453",
+      "name": "Android / Tinjau laporan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:11551",
+      "name": "Android / Tinjau laporan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:11649",
+      "name": "Android / Tinjau laporan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:11747",
+      "name": "Android / Keamanan perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:11848",
+      "name": "Android / Keamanan perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:11949",
+      "name": "Android / Keamanan perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:12052",
+      "name": "Android / Keamanan perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:12155",
+      "name": "Android / Keamanan perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:12258",
+      "name": "Android / Keamanan perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:12359",
+      "name": "Android / Keamanan perjalanan",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:12462",
+      "name": "Android / Blokir pengundang",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:12571",
+      "name": "Android / Undangan diblokir",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:12674",
+      "name": "Android / Status moderasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:12771",
+      "name": "Android / Status moderasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:12868",
+      "name": "Android / Status moderasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:12962",
+      "name": "Android / Status moderasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:13058",
+      "name": "Android / Status moderasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:13154",
+      "name": "Android / Status moderasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:13250",
+      "name": "Android / Status moderasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:13346",
+      "name": "Android / Ajukan banding",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:13444",
+      "name": "Android / Ajukan banding",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:13542",
+      "name": "Android / Banding",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:13642",
+      "name": "Android / Banding",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:13744",
+      "name": "Android / Banding",
+      "type": "FRAME"
+    },
+    {
+      "id": "445:13846",
+      "name": "Android / Banding",
+      "type": "FRAME"
+    },
+    {
+      "id": "447:8270",
+      "name": "Android / Mengambil Quest kelompok",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:12699",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:12800",
+      "name": "Android / Pilih rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:12902",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:12998",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:13105",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:13212",
+      "name": "Android / Buat rencana dan tambahkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:13318",
+      "name": "Android / Buat rencana dan tambahkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:13423",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:13526",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:13627",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:13728",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:13835",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:13938",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:14039",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:14142",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:14249",
+      "name": "Android / Tambahkan ke rencana",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:14632",
+      "name": "Android / Rencana / Spot ditambahkan / builder_new",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:14693",
+      "name": "Android / Rencana / Spot ditambahkan / builder_one",
+      "type": "FRAME"
+    },
+    {
+      "id": "449:14754",
+      "name": "Android / Rencana / Spot ditambahkan / builder_multi",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:10450",
+      "name": "Android / Sheet komentar / list",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:10541",
+      "name": "Android / Sheet komentar / draft",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:10632",
+      "name": "Android / Sheet komentar / sending",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:10724",
+      "name": "Android / Sheet komentar / posted",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:10818",
+      "name": "Android / Sheet komentar / error",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:10910",
+      "name": "Android / Sheet komentar / unknown",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:11003",
+      "name": "Android / Sheet komentar / reply",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:11097",
+      "name": "Android / Sheet komentar / replies",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:11191",
+      "name": "Android / Sheet komentar / reply_posted",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:11285",
+      "name": "Android / Sheet komentar / loading",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:11323",
+      "name": "Android / Sheet komentar / empty",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:11364",
+      "name": "Android / Sheet komentar / load_error",
+      "type": "FRAME"
+    },
+    {
+      "id": "452:11404",
+      "name": "Android / Sheet komentar / liked",
+      "type": "FRAME"
+    },
+    {
+      "id": "454:8441",
+      "name": "Android / Lokasi perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "454:8544",
+      "name": "Android / Lokasi perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "454:8643",
+      "name": "Android / Lokasi perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "454:8746",
+      "name": "Android / Lokasi perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "457:8560",
+      "name": "Android / Tautan pribadi",
+      "type": "FRAME"
+    },
+    {
+      "id": "457:8702",
+      "name": "Android / Rencana dibuat / Spot belum ditambahkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "459:8443",
+      "name": "Android / Spot ke rencana / spot_trip_form",
+      "type": "FRAME"
+    },
+    {
+      "id": "459:8499",
+      "name": "Android / Spot ke rencana / spot_trip_calendar",
+      "type": "FRAME"
+    },
+    {
+      "id": "459:8627",
+      "name": "Android / Spot ke rencana / spot_trip_confirm",
+      "type": "FRAME"
+    },
+    {
+      "id": "459:8666",
+      "name": "Android / Spot ke rencana / spot_trip_busy",
+      "type": "FRAME"
+    },
+    {
+      "id": "459:8697",
+      "name": "Android / Spot ke rencana / spot_trip_created",
+      "type": "FRAME"
+    },
+    {
+      "id": "460:8451",
+      "name": "Android / Banner Trip / Rencana dari Spot",
+      "type": "FRAME"
+    },
+    {
+      "id": "460:8487",
+      "name": "Android / Sheet komentar / checking",
+      "type": "FRAME"
+    },
+    {
+      "id": "461:8468",
+      "name": "Android / Lokasi terkait",
+      "type": "FRAME"
+    },
+    {
+      "id": "461:8621",
+      "name": "Android / QA relasi lokasi / Quest lintas lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "461:8749",
+      "name": "Android / QA relasi lokasi / Rencana lintas lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "461:8883",
+      "name": "Android / QA relasi lokasi / Trip lintas lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "461:8990",
+      "name": "Android / QA relasi lokasi / Cerita lintas lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "461:9059",
+      "name": "Android / Lokasi rencana diperbarui",
+      "type": "FRAME"
+    },
+    {
+      "id": "462:8527",
+      "name": "Android / Rincian laporan Spot diperlukan",
+      "type": "FRAME"
+    },
+    {
+      "id": "462:8566",
+      "name": "Android / QA relasi lokasi / Collection",
+      "type": "FRAME"
+    },
+    {
+      "id": "465:8580",
+      "name": "Android / Pengaturan perangkat",
+      "type": "FRAME"
+    },
+    {
+      "id": "469:8544",
+      "name": "Android / Status pengajuan berubah",
+      "type": "FRAME"
+    },
+    {
+      "id": "490:8549",
+      "name": "Android / Status Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "490:8656",
+      "name": "Android / Status Open Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "490:8783",
+      "name": "Android / My Trip / Jadwal berakhir · Anggota lama",
+      "type": "FRAME"
+    },
+    {
+      "id": "525:8565",
+      "name": "Android / Open Trip / Profil publik diperlukan",
+      "type": "FRAME"
+    },
+    {
+      "id": "525:8606",
+      "name": "Android / Open Trip / Buka profil publik?",
+      "type": "FRAME"
+    },
+    {
+      "id": "525:8647",
+      "name": "Android / Open Trip / Membuka profil publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "525:8688",
+      "name": "Android / Open Trip / Profil publik sudah aktif",
+      "type": "FRAME"
+    },
+    {
+      "id": "525:8729",
+      "name": "Android / Open Trip / Profil belum dapat diperbarui",
+      "type": "FRAME"
+    },
+    {
+      "id": "525:8770",
+      "name": "Android / Open Trip / Status perubahan belum diketahui",
+      "type": "FRAME"
+    },
+    {
+      "id": "525:8811",
+      "name": "Android / Open Trip / Memeriksa profil",
+      "type": "FRAME"
+    },
+    {
+      "id": "525:8852",
+      "name": "Android / Open Trip / Profil harus tetap publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "525:8893",
+      "name": "Android / Open Trip / Calon organizer perlu profil publik",
+      "type": "FRAME"
+    },
+    {
+      "id": "536:8571",
+      "name": "Android / Pengajuan / Sudah bergabung lewat undangan",
+      "type": "FRAME"
+    },
+    {
+      "id": "536:8615",
+      "name": "Android / Pengajuan / Pengajuan sebelumnya ditutup",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9169",
+      "name": "Android / Notifikasi Trip / Dikeluarkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9214",
+      "name": "Android / Notifikasi Trip / Sudah bergabung kembali",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9259",
+      "name": "Android / Notifikasi Trip / Trip dibatalkan · Peserta",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9304",
+      "name": "Android / Notifikasi Trip / Trip dibatalkan · Pemohon",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9349",
+      "name": "Android / Notifikasi Trip / Jadwal berubah · Peserta",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9394",
+      "name": "Android / Notifikasi Trip / Jadwal berubah · Pemohon",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9439",
+      "name": "Android / Notifikasi Trip / Pembaruan lama · Sudah keluar",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9484",
+      "name": "Android / Notifikasi Trip / Target tidak tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9529",
+      "name": "Android / Notifikasi Trip / Status gagal dimuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9574",
+      "name": "Android / Notifikasi Trip / Memeriksa status",
+      "type": "FRAME"
+    },
+    {
+      "id": "541:9619",
+      "name": "Android / Notifikasi Trip / Detail dibatalkan · Anggota",
+      "type": "FRAME"
+    },
+    {
+      "id": "552:11644",
+      "name": "Android / Open Trip / Filter rentang tanggal",
+      "type": "FRAME"
+    },
+    {
+      "id": "552:13350",
+      "name": "Android / Open Trip / Filter tanggal · Input",
+      "type": "FRAME"
+    },
+    {
+      "id": "555:10207",
+      "name": "Android / Open Trip / Filter tanggal diterapkan",
+      "type": "FRAME"
+    },
+    {
+      "id": "555:10301",
+      "name": "Android / Open Trip / Filter tanggal · Tidak ada hasil",
+      "type": "FRAME"
+    },
+    {
+      "id": "555:10414",
+      "name": "Android / Open Trip / Filter tanggal · Gagal memuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "558:9581",
+      "name": "Android / Open Trip / Filter tanggal · Rentang tidak valid",
+      "type": "FRAME"
+    },
+    {
+      "id": "561:9939",
+      "name": "Android / Pengajuan / Pendaftaran tidak aktif",
+      "type": "FRAME"
+    },
+    {
+      "id": "576:9940",
+      "name": "Android / Open Trip / Laporan / Pilih alasan",
+      "type": "FRAME"
+    },
+    {
+      "id": "576:9993",
+      "name": "Android / Open Trip / Laporan / Tinjau",
+      "type": "FRAME"
+    },
+    {
+      "id": "576:10023",
+      "name": "Android / Open Trip / Laporan / Mengirim",
+      "type": "FRAME"
+    },
+    {
+      "id": "576:10056",
+      "name": "Android / Open Trip / Laporan / Diterima",
+      "type": "FRAME"
+    },
+    {
+      "id": "576:10091",
+      "name": "Android / Open Trip / Laporan / Belum pasti",
+      "type": "FRAME"
+    },
+    {
+      "id": "576:10126",
+      "name": "Android / Open Trip / Laporan / Memeriksa",
+      "type": "FRAME"
+    },
+    {
+      "id": "576:10159",
+      "name": "Android / Open Trip / Laporan / Hasil belum ditemukan",
+      "type": "FRAME"
+    },
+    {
+      "id": "603:9968",
+      "name": "Android / Tinjau hasil tindakan Trip",
+      "type": "FRAME"
+    },
+    {
+      "id": "603:10013",
+      "name": "Android / Status Trip belum dapat dimuat",
+      "type": "FRAME"
+    },
+    {
+      "id": "613:9970",
+      "name": "Android / Blokir pengundang / Mengirim",
+      "type": "FRAME"
+    },
+    {
+      "id": "634:9971",
+      "name": "Android / Semua Quest / Explorer - Magelang belum diambil",
+      "type": "FRAME"
+    },
+    {
+      "id": "642:9980",
+      "name": "Android / Open Trip / Explorer - Bisa diajukan",
+      "type": "FRAME"
+    },
+    {
+      "id": "660:9991",
+      "name": "Android / Tinjau Trip publik / Tanpa deskripsi",
+      "type": "FRAME"
+    },
+    {
+      "id": "660:10027",
+      "name": "Android / Tinjau Trip publik / Tanpa deskripsi - disetujui",
+      "type": "FRAME"
+    },
+    {
+      "id": "660:10075",
+      "name": "Android / Tinjau Trip publik / Deskripsi berubah",
+      "type": "FRAME"
+    },
+    {
+      "id": "679:10005",
+      "name": "Android / Open Trip / Kelola pendaftaran existing",
+      "type": "FRAME"
+    },
+    {
+      "id": "679:10038",
+      "name": "Android / Open Trip / Pendaftaran tersimpan",
+      "type": "FRAME"
+    },
+    {
+      "id": "679:10081",
+      "name": "Android / SaveSuccessDialog",
+      "type": "FRAME"
+    },
+    {
+      "id": "691:11031",
+      "name": "Android / Open Trip / Explorer · Lokasi dan tanggal",
+      "type": "FRAME"
+    },
+    {
+      "id": "691:11085",
+      "name": "Android / Open Trip / Explorer · Semua lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "691:11139",
+      "name": "Android / Open Trip / Explorer · Semua lokasi dan tanggal",
+      "type": "FRAME"
+    },
+    {
+      "id": "691:11193",
+      "name": "Android / Open Trip / Explorer · Pilih lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "691:11230",
+      "name": "Android / Open Trip / Explorer · Hasil lokasi",
+      "type": "FRAME"
+    },
+    {
+      "id": "691:11264",
+      "name": "Android / Open Trip / Explorer · Filter tanggal",
+      "type": "FRAME"
+    },
+    {
+      "id": "691:11624",
+      "name": "Android / Open Trip / Explorer · Input tanggal",
+      "type": "FRAME"
+    },
+    {
+      "id": "717:10800",
+      "name": "Android / Community / Itinerary publik / Kosong",
+      "type": "FRAME"
+    },
+    {
+      "id": "717:10908",
+      "name": "Android / Community / Itinerary publik / Gangguan koneksi",
+      "type": "FRAME"
+    },
+    {
+      "id": "717:11021",
+      "name": "Android / Community / Curated Trip / Kosong",
+      "type": "FRAME"
+    },
+    {
+      "id": "717:11118",
+      "name": "Android / Community / Curated Trip / Gangguan koneksi",
+      "type": "FRAME"
+    },
+    {
+      "id": "796:11095",
+      "name": "Android / Explorer / Jawa Tengah / Subregions tersedia",
+      "type": "FRAME"
+    },
+    {
+      "id": "840:11615",
+      "name": "Android / Explorer / Jawa Tengah / Sheet setengah",
+      "type": "FRAME"
+    },
+    {
+      "id": "1002:17345",
+      "name": "Android / SaveSuccessDialog",
+      "type": "FRAME"
+    }
+  ]
+}

@@ -36,6 +36,7 @@ class TravelerFigmaFixture(photoUrls: List<String>? = null) {
     @Volatile var nextNotificationResult: CatalogResult<NotificationPage> = CatalogResult.Ready(NotificationPage(emptyList(), 2, 20, 2, 2))
     @Volatile var lookupResult: CatalogResult<TravelerNotification> = CatalogResult.Ready(unread)
     @Volatile var profileResult: CatalogResult<PersonalProfile> = CatalogResult.Ready(profile)
+    @Volatile var deviceArea: DeviceAdministrativeArea? = null
     @Volatile var commentResult: CatalogResult<TravelerComment> = CatalogResult.Ready(comment.copy(id = "created"))
     @Volatile var preferences = TravelerSettings(true, false, true, true)
     @Volatile var commentThrows = false
@@ -47,6 +48,7 @@ class TravelerFigmaFixture(photoUrls: List<String>? = null) {
     @Volatile var beforeLocation: suspend () -> Unit = {}
     @Volatile var beforeCreateComment: suspend () -> Unit = {}
     val reads = CopyOnWriteArrayList<String>()
+    val deviceAreaQueries = CopyOnWriteArrayList<GeoPoint>()
     val tripQueries = CopyOnWriteArrayList<OpenTripQuery>()
     val commentCreates = AtomicInteger()
     val savedWrites = AtomicInteger()
@@ -57,6 +59,10 @@ class TravelerFigmaFixture(photoUrls: List<String>? = null) {
     @Volatile var saved = true
 
     private val catalog = object : TravelerCatalog by base.runtime.catalog {
+        override suspend fun deviceAdministrativeArea(point: GeoPoint, locale: String): CatalogResult<DeviceAdministrativeArea?> {
+            deviceAreaQueries += point
+            return CatalogResult.Ready(deviceArea)
+        }
         override suspend fun spots(locale: String, locationId: String?, perPage: Int) = CatalogResult.Ready(listOf(spot, secondSpot))
         override suspend fun discoverySpots(locale: String, center: GeoPoint?, locationId: String?) = CatalogResult.Ready(listOf(spot, secondSpot))
         override suspend fun topLocations(locale: String, perPage: Int) = CatalogResult.Ready(listOf(location))

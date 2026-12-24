@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -22,7 +23,7 @@ class AppsTravelerCatalogTest {
     @Test fun curatedCopyCapabilityRequiresACanonicalBoolean() = runBlocking {
         for ((wire, expected) in listOf("true" to true, "false" to false, "null" to null, "\"true\"" to null)) {
             val client = FloopelRestClient("https://fixture.invalid", HttpClient(MockEngine {
-                respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"error":null,"data":[{"id":"curated","title":"Curated","description":"Route","locations":[],"allow_clone":$wire}]}""")
+                respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":[{"id":"curated","title":"Curated","description":"Route","locations":[],"allow_clone":$wire}]}""")
             }))
             try {
                 val result = assertIs<CatalogResult.Ready<CatalogPage>>(AppsTravelerCatalog(client).curatedItineraries("", null, "id", 1))
@@ -55,7 +56,7 @@ class AppsTravelerCatalogTest {
     @Test fun attachedArticlesRejectAnUnfilteredOlderResponse() = runBlocking {
         val client = FloopelRestClient("https://fixture.invalid", HttpClient(MockEngine { request ->
             if (request.url.encodedPath.contains("/comment-totals/")) return@MockEngine respond(envelope("""{"comment_count":0}"""))
-            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"error":null,"data":[{"id":"news","slug":"news","title":"News","type":"news","locations":[]}]}""")
+            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":[{"id":"news","slug":"news","title":"News","type":"news","locations":[]}]}""")
         }))
         try { assertIs<CatalogResult.InvalidResponse>(AppsTravelerCatalog(client).spotArticles("spot-1", "id", 1)) }
         finally { client.close() }
@@ -68,7 +69,7 @@ class AppsTravelerCatalogTest {
             assertEquals("/api/apps/v1/spots/spot-1/content", request.url.encodedPath)
             assertEquals("article", request.url.parameters["type"])
             assertEquals("2", request.url.parameters["page"])
-            respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":2}},"error":null,"data":[{"id":"article","slug":"spot-history","title":"Spot history","type":"article","locations":[]}]}""")
+            respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":2}},"data":[{"id":"article","slug":"spot-history","title":"Spot history","type":"article","locations":[]}]}""")
         }))
         try {
             val result = assertIs<CatalogResult.Ready<CatalogPage>>(AppsTravelerCatalog(client).spotArticles("spot-1", "id", 2))
@@ -82,7 +83,7 @@ class AppsTravelerCatalogTest {
             assertEquals("spot & one", request.url.parameters["spot_id"])
             assertNull(request.url.parameters["location_id"])
             assertEquals("2", request.url.parameters["page"])
-            respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":2}},"error":null,"data":[{"id":"quest","slug":"spot-quest","title":"Spot checkpoint","reward_preview":{"xp":50},"locations":[]}]}""")
+            respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":2}},"data":[{"id":"quest","slug":"spot-quest","title":"Spot checkpoint","reward_preview":{"xp":50},"locations":[]}]}""")
         }))
         try {
             val result = assertIs<CatalogResult.Ready<LocationQuestPage>>(AppsTravelerCatalog(client).spotQuests("spot & one", "id", 2))
@@ -114,7 +115,7 @@ class AppsTravelerCatalogTest {
                 assertEquals("-6.3",request.url.parameters["lat"]); assertEquals("106.5",request.url.parameters["lng"])
                 assertNull(request.url.parameters["location_id"])
                 requests += request.url.parameters["radius_m"] to request.url.parameters["page"]
-                respond("""{"meta":{"code":"SPOTS","pagination":{"page":2,"total_pages":4}},"error":null,"data":[{"id":"spot","slug":"spot","name":"Spot","geo":{"lat":-6.3,"lng":106.5},"reference_rating":{"origin":"ai","suppressed":false,"score":4.8}}]}""")
+                respond("""{"meta":{"code":"SPOTS","pagination":{"page":2,"total_pages":4}},"data":[{"id":"spot","slug":"spot","name":"Spot","geo":{"lat":-6.3,"lng":106.5},"reference_rating":{"origin":"ai","suppressed":false,"score":4.8}}]}""")
             }
         }))
         try {
@@ -152,6 +153,68 @@ class AppsTravelerCatalogTest {
         try { assertIs<CatalogResult.Maintenance>(AppsTravelerCatalog(client).nearestLocation(GeoPoint(-6.0, 106.0))) }
         finally { client.close() }
         Unit
+    }
+
+    @Test fun deviceAreaWalksEveryCatalogParentFromVillageToCountry() = runBlocking {
+        val requests = mutableListOf<String>()
+        val nodes = mapOf(
+            "nearest" to """{"id":"village","name":"Borbudo","level":"village","parent_id":"district","geo":{"lat":-7.4,"lng":110.2}}""",
+            "district" to """{"id":"district","name":"Kecamatan Simulasi","level":"district","parent_id":"city"}""",
+            "city" to """{"id":"city","name":"Magelang","level":"city","parent_id":"region"}""",
+            "region" to """{"id":"region","name":"Jawa Tengah","level":"region","parent_id":"country"}""",
+            "country" to """{"id":"country","name":"Indonesia","level":"country","parent_id":"outside"}""",
+        )
+        val rest = FloopelRestClient("https://api.example.test", HttpClient(MockEngine { request ->
+            val node = request.url.encodedPath.substringAfterLast('/')
+            requests += node
+            if (node == "nearest") {
+                assertEquals("-7.4", request.url.parameters["lat"])
+                assertEquals("110.2", request.url.parameters["lng"])
+            } else {
+                assertEquals("id", request.url.parameters["locale"])
+                assertNull(request.url.parameters["lat"])
+                assertNull(request.url.parameters["lng"])
+            }
+            respond(envelope(nodes.getValue(node)))
+        }))
+        try {
+            val result = AppsTravelerCatalog(rest).deviceAdministrativeArea(GeoPoint(-7.4, 110.2), "id")
+            val area = assertNotNull(assertIs<CatalogResult.Ready<DeviceAdministrativeArea?>>(result).value)
+            assertEquals(listOf("nearest", "district", "city", "region", "country"), requests)
+            assertEquals("Magelang", area.city)
+            assertEquals("Jawa Tengah", area.region)
+            assertEquals("Indonesia", area.country)
+            assertEquals("village", area.catalogLocation?.id)
+            assertEquals(DeviceAreaSource.NEARBY_CATALOG, area.source)
+        } finally { rest.close() }
+    }
+
+    @Test fun deviceAreaAllowsCountryOnlyAndKeepsKnownRegionWhenAParentIsUnavailable() = runBlocking {
+        var body = """{"id":"region","slug":"banten","name":"Banten","level":"region","parent_id":"country","geo":{"lat":-6.0,"lng":106.0}}"""
+        val requests = mutableListOf<String>()
+        val rest = FloopelRestClient("https://api.example.test", HttpClient(MockEngine { request ->
+            val path = request.url.encodedPath
+            requests += path
+            if (path == "/api/apps/v1/locations/nearest") respond(envelope(body))
+            else {
+                assertEquals("/api/apps/v1/locations/country", path)
+                respond("", HttpStatusCode.NotFound)
+            }
+        }))
+        try {
+            val api = AppsTravelerCatalog(rest)
+            val area = assertIs<CatalogResult.Ready<DeviceAdministrativeArea?>>(api.deviceAdministrativeArea(GeoPoint(-6.0, 106.0), "id")).value!!
+            assertEquals(DeviceAreaSource.NEARBY_CATALOG, area.source)
+            assertNull(area.city); assertEquals("Banten", area.region); assertEquals("region", area.catalogLocation?.id)
+            assertEquals("region", area.catalogLocation?.level)
+            assertEquals("", area.country); assertEquals("", area.countryCode)
+            assertEquals(listOf("/api/apps/v1/locations/nearest", "/api/apps/v1/locations/country"), requests)
+            body = """{"id":"country","name":"Indonesia","level":"country","parent_id":"outside","geo":{"lat":-6.0,"lng":106.0}}"""
+            val country = assertNotNull(assertIs<CatalogResult.Ready<DeviceAdministrativeArea?>>(api.deviceAdministrativeArea(GeoPoint(-6.0, 106.0), "id")).value)
+            assertNull(country.city); assertNull(country.region); assertEquals("Indonesia", country.country)
+            body = "null"; assertEquals(CatalogResult.Ready(null), api.deviceAdministrativeArea(GeoPoint(-6.0, 106.0), "id"))
+            assertEquals(CatalogResult.HttpError(422), api.deviceAdministrativeArea(GeoPoint(Double.NaN, 106.0), "id"))
+        } finally { rest.close() }
     }
 
     @Test fun regionSearchUsesServerKindFacetAndPreservesBreadcrumb() = runBlocking {
@@ -192,7 +255,7 @@ class AppsTravelerCatalogTest {
     }
 
     private fun envelope(data: String) =
-        """{"meta":{"request_id":"11111111-1111-1111-1111-111111111111","timestamp":1,"code":"OK"},"error":null,"data":""" +
+        """{"meta":{"request_id":"11111111-1111-1111-1111-111111111111","timestamp":1,"code":"OK"},"data":""" +
             data + "}"
 
     private val spot = """{"id":"spot-1","slug":"spot-one","name":"Spot One","category_label":"Alam","why_snippet":"A lovely place","cover_hero_image":{"variants":{"medium":{"url":"https://cdn.example.test/spot.webp"}}}}"""
@@ -371,6 +434,71 @@ class AppsTravelerCatalogTest {
         }
     }
 
+    @Test fun searchUsesExplicitAreaAndKindBeforeServerLimit() = runBlocking {
+        val requests = mutableListOf<io.ktor.http.Parameters>()
+        val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine { request ->
+            requests.add(request.url.parameters)
+            respond(envelope("""{"location_scope":"00000000-0000-4000-8000-000000000201","groups":[]}"""))
+        }))
+        try {
+            val catalog = AppsTravelerCatalog(client)
+            val kinds = linkedMapOf(
+                CatalogKind.LOCATION to "location",
+                CatalogKind.SPOT to "spot",
+                CatalogKind.COLLECTION to "collection",
+            )
+            for ((kind, wireKind) in kinds) {
+                val results = catalog.search("  Culture Park  ", "en", category = "heritage",
+                    locationScope = "region & city", kind = kind)
+                assertTrue(assertIs<CatalogResult.Ready<List<CatalogEntry>>>(results).value.isEmpty())
+                val request = requests.last()
+                assertEquals("Culture Park", request["q"])
+                assertEquals("region & city", request["location_scope"])
+                assertEquals(wireKind, request["kinds"])
+                assertEquals("heritage".takeIf { kind == CatalogKind.SPOT }, request["category"])
+            }
+            catalog.search("Culture Park", "en")
+            assertEquals(null, requests.last()["location_scope"])
+            assertEquals(null, requests.last()["kinds"])
+            assertEquals(4, requests.size)
+        } finally { client.close() }
+    }
+
+    @Test fun searchRejectsResponsesThatDidNotAcknowledgeTheSelectedArea() = runBlocking {
+        val area = "00000000-0000-4000-8000-000000000201"
+        val responses = ArrayDeque(listOf(
+            """{"groups":[]}""",
+            """{"location_scope":"00000000-0000-4000-8000-000000000202","groups":[]}""",
+            """{"location_scope":"$area","groups":[]}""",
+        ))
+        val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine {
+            respond(envelope(responses.removeFirst()))
+        }))
+        try {
+            val catalog = AppsTravelerCatalog(client)
+            repeat(2) {
+                assertEquals(CatalogResult.InvalidResponse, catalog.search("culture", "en", locationScope = area))
+            }
+            assertTrue(assertIs<CatalogResult.Ready<List<CatalogEntry>>>(
+                catalog.search("culture", "en", locationScope = area),
+            ).value.isEmpty())
+        } finally { client.close() }
+    }
+
+    @Test fun invalidSearchScopeOrKindNeverFallsBackToGlobal() = runBlocking {
+        var requests = 0
+        val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine {
+            requests++
+            respond(envelope("""{"groups":[]}"""))
+        }))
+        try {
+            val catalog = AppsTravelerCatalog(client)
+            assertEquals(CatalogResult.InvalidResponse, catalog.search("culture", "en", locationScope = " "))
+            assertEquals(CatalogResult.InvalidResponse, catalog.search("culture", "en", kind = CatalogKind.STORY))
+            assertEquals(0, requests)
+        } finally { client.close() }
+    }
+
     @Test fun searchCollectionUsesTheCanonicalSearchHitName() = runBlocking {
         val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine {
             respond(envelope("""{"groups":[{"kind":"collection","label":"search.group.collection","items":[{"kind":"collection","id":"collection-result","slug":"city-picks","name":"City Picks","geo":{},"breadcrumb":[],"reference_rating":{"suppressed":true,"origin":"ai"}}]}]}"""))
@@ -494,7 +622,7 @@ class AppsTravelerCatalogTest {
             val malformed = listOf(
                 "not-json",
                 "{}",
-                """{"meta":{"code":"OK"},"data":[]}""",
+                """{"meta":{"code":"OK"},"data":[],"error":null}""",
                 """{"meta":{"code":"OK"},"error":{"message":"no"},"data":[]}""",
                 envelope("null"),
                 envelope("{}"),

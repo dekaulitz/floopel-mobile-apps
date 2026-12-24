@@ -29,6 +29,10 @@ class TravelerRuntime(
     val moderation: TravelerModerationRepository? = null,
     val legalDocuments: TravelerLegalDocumentRepository? = null,
     val profilePhotos: TravelerProfilePhotoRepository? = null,
+    val systemMaintenance: TravelerSystemMaintenance? = null,
+    val pushRegistration: TravelerPushRegistration? = null,
+    val appUpdate: TravelerAppUpdateRepository? = null,
+    internal val globalCatalogSearch: Boolean = false,
 )
 
 /** Hosts own platform services and close the runtime once their retained owner is cleared. */
@@ -36,9 +40,12 @@ internal fun travelerRuntime(api: NativeApi, refreshStore: RefreshCredentialStor
     itineraryStore: ItineraryRecoveryStore, tripStore: TripRecoveryStore, distributionStore: TripRecoveryStore, questGroupStore: TripRecoveryStore,
     newOperationKey: () -> String, attestation: QuestAttestation? = null,
     location: QuestLocationSource? = null, mediaStore: TripRecoveryStore, creationRouteStore: TripRecoveryStore,
-    startup: TravelerStartupRepository): TravelerRuntime {
+    startup: TravelerStartupRepository, beforeLogout: suspend () -> Unit = {},
+    updateTarget: com.floopel.feature.traveler.domain.model.AndroidAppUpdateTarget? = null,
+    updateCache: AppUpdatePolicyCache? = null,
+    globalCatalogSearch: Boolean = false): TravelerRuntime {
     val session = TravelerSession(api, refreshStore, "id", attestation = attestation, locationSource = location,
-        onLogout = { itineraryStore.clear(); tripStore.clear(); distributionStore.clear(); questGroupStore.clear(); mediaStore.clear(); creationRouteStore.clear() })
+        onLogout = { itineraryStore.clear(); tripStore.clear(); distributionStore.clear(); questGroupStore.clear(); mediaStore.clear(); creationRouteStore.clear() }, beforeLogout = beforeLogout)
     val rest = api.catalogTransport()
     val legal = NativeLegalApi(rest, session)
     val catalog = AppsTravelerCatalog(rest)
@@ -56,14 +63,17 @@ internal fun travelerRuntime(api: NativeApi, refreshStore: RefreshCredentialStor
             }
         }
     }
+    val notifications = NativeNotificationApi(rest, session)
     return TravelerRuntime(NativeTravelerIdentity(session, api), NativeTravelerCatalog(catalog, rest, session),
         NativeItineraryApi(rest, session, itineraryStore, newOperationKey),
         NativeItineraryDistributionApi(rest, session, distributionStore, mediaUploads = media),
         NativeTripApi(rest, session, tripStore, mediaUploads = media, creationRoutes = creationRouteStore),
-        NativeNotificationApi(rest, session), NativeAccountApi(rest, session), legal,
+        notifications, NativeAccountApi(rest, session), legal,
         NativeRegistrationApi(api), NativePublicTravelerApi(rest, session), NativeSavedSpotApi(rest, session, catalog),
         NativeQuestGroupApi(rest, session, questGroupStore), newOperationKey, startup, api::close,
         comments = NativeCommentApi(rest, session, commentConsent), settings = NativeSettingsApi(rest, session),
         erasure = NativeErasureApi(rest, session), moderation = NativeModerationApi(rest, session), legalDocuments = legal,
-        profilePhotos = NativeProfilePhotoApi(rest, session))
+        profilePhotos = NativeProfilePhotoApi(rest, session), systemMaintenance = api, pushRegistration = notifications,
+        appUpdate = updateTarget?.let { NativeAppUpdatePolicyApi(rest, it, updateCache) },
+        globalCatalogSearch = globalCatalogSearch)
 }

@@ -11,10 +11,12 @@ import kotlin.time.Clock
 
 internal data class LegalReviewState(
     val documents: List<LegalDocument> = emptyList(), val selected: LegalDocument? = null,
-    val loading: Boolean = false, val submitting: Boolean = false, val agreed: Boolean = false,
+    val loading: Boolean = false, val submitting: Boolean = false, val approvals: Set<LegalDocument> = emptySet(),
     val readOnly: Boolean = false, val changed: Boolean = false, val completed: Boolean = false,
     val failure: ReadFailure? = null, val uncertain: Boolean = false,
-)
+) {
+    val agreed get() = documents.isNotEmpty() && documents.all { it in approvals }
+}
 
 /** The displayed body and consent payload share the same server version/locale/hash. */
 internal class LegalReviewViewModel(
@@ -52,9 +54,15 @@ internal class LegalReviewViewModel(
             mutable.update { it.copy(selected = document) }
     }
     fun backToList() { if (!state.value.submitting) mutable.update { it.copy(selected = null) } }
-    fun agree(value: Boolean) {
-        if (!state.value.loading && !state.value.submitting && !state.value.readOnly && !state.value.uncertain)
-            mutable.update { it.copy(agreed = value) }
+    fun agree(document: LegalDocument, value: Boolean) {
+        mutable.update { s ->
+            if (s.loading || s.submitting || s.readOnly || s.uncertain || document !in s.documents) s
+            else s.copy(approvals = if (value) s.approvals + document else s.approvals - document)
+        }
+    }
+    fun onForeground(language: String) {
+        if (!opened || locale != language) open(language, false)
+        else if (!state.value.submitting && !state.value.uncertain) refresh()
     }
     fun refresh() = launch(submitting = false) {
         when (val result = remote { repository.pending(locale) }) {
@@ -74,13 +82,13 @@ internal class LegalReviewViewModel(
                 }
             }
             show(current, readOnly = true)
-        } else mutable.update { it.copy(completed = true, documents = emptyList(), selected = null, agreed = false) }
+        } else mutable.value = LegalReviewState(completed = true)
     }
     private fun show(documents: List<LegalDocument>, readOnly: Boolean) {
         val previous = state.value
         val changed = previous.documents.isNotEmpty() && previous.documents != documents
         mutable.update { it.copy(documents = documents, selected = null, readOnly = readOnly,
-            agreed = if (changed || readOnly) false else it.agreed,
+            completed = false, approvals = if (readOnly) emptySet() else it.approvals.intersect(documents.toSet()),
             changed = changed && !readOnly || it.changed && !readOnly, failure = null, uncertain = false) }
         keys.keys.retainAll(documents.toSet())
     }

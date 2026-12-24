@@ -30,7 +30,6 @@ import com.floopel.core.designsystem.component.*
 import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
-import com.floopel.feature.traveler.presentation.catalog.profileInitials
 import com.floopel.feature.traveler.resources.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -85,8 +84,8 @@ internal fun ProfilePhotoScreen(state: ProfilePhotoState, model: ProfilePhotoVie
                 }
                 if (state.stage !in setOf(ProfilePhotoStage.CHECKING, ProfilePhotoStage.READY)) {
                     val owner = state.profile.value
-                    FloopelAvatar(profileInitials(owner?.let { "${it.firstName} ${it.lastName}" }.orEmpty()), 64.dp, Modifier.testTag("profile-photo-current-avatar"),
-                        image = owner?.avatarUrl?.let { url -> { Media(url, Modifier.fillMaxSize()) } })
+                    TravelerAvatar(profileInitials(owner?.let { "${it.firstName} ${it.lastName}" }.orEmpty()), 64.dp, owner?.avatarUrl,
+                        Modifier.testTag("profile-photo-current-avatar"))
                     Text(s(Res.string.photo_current), style = if (state.stage in setOf(ProfilePhotoStage.CURRENT, ProfilePhotoStage.SELECTING))
                         MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 27.sp) else MaterialTheme.typography.bodySmall,
                         color = if (state.stage in setOf(ProfilePhotoStage.CURRENT, ProfilePhotoStage.SELECTING)) foreground else MaterialTheme.colorScheme.onSurfaceVariant)

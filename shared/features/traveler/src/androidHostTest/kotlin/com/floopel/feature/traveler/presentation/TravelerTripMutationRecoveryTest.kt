@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.presentation
 
+import com.floopel.feature.traveler.testing.problemFixture
+
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import com.floopel.feature.traveler.TravelerRuntime
@@ -11,16 +13,19 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.*
 import kotlin.test.*
+import kotlin.time.Instant
 
 /** Production adapter + mock HTTP + production state owner; no real cancellation. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TravelerTripMutationRecoveryTest {
-    private val dispatcher = UnconfinedTestDispatcher()
+    private val dispatcher = StandardTestDispatcher()
     private val owners = mutableListOf<ViewModelStore>()
     private val jobs = mutableListOf<Job>()
     @BeforeTest fun before() { Dispatchers.setMain(dispatcher) }
     @AfterTest fun after() {
-        runBlocking { owners.forEach(ViewModelStore::clear); jobs.joinAll() }
+        owners.forEach(ViewModelStore::clear)
+        dispatcher.scheduler.advanceUntilIdle()
+        runBlocking { jobs.joinAll() }
         Dispatchers.resetMain()
     }
     private suspend fun TravelerViewModel.awaitState(predicate: (TravelerState) -> Boolean): TravelerState =
@@ -30,7 +35,8 @@ class TravelerTripMutationRecoveryTest {
         val r = base.runtime
         val runtime = TravelerRuntime(r.identity, r.catalog, r.itineraries, r.distribution, f.repository, r.notifications,
             r.account, r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup)
-        return TravelerViewModel(runtime, worker = dispatcher).also {
+        return TravelerViewModel(runtime, worker = dispatcher,
+            now = { Instant.parse("2026-11-30T12:00:00Z").toEpochMilliseconds() }).also {
             owners += ViewModelStore().apply { put("vm", it) }
             jobs += requireNotNull(it.viewModelScope.coroutineContext[Job])
             it.awaitState { s -> s.identityRestored && s.intro?.completed == true }
@@ -93,7 +99,7 @@ class TravelerTripMutationRecoveryTest {
         try {
             f.login(); val vm = model(f)
             vm.open(TravelerRoute(Destination.TRIP, "trip")); vm.awaitState { it.trip.value != null && !it.trip.loading }
-            f.mutationFailure = HttpStatusCode.Conflict to """{"meta":{"code":"TRIP_CONFLICT"},"data":null,"error":{"message":"Synthetic conflict"}}"""
+            f.mutationFailure = HttpStatusCode.Conflict to problemFixture(409, "TRIP_CONFLICT")
             vm.lifecycle(TripLifecycleAction.CANCEL); vm.awaitState { !it.busy && it.writeFailure != null }
             assertEquals(409, vm.state.value.writeFailure?.status)
             assertFalse(vm.state.value.tripMutationRecovery.required)

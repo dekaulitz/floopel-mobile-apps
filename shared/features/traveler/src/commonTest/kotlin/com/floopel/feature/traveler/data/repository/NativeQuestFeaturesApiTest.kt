@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.testing.problemFixture
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.remote.NativeApi
 import com.floopel.feature.traveler.domain.repository.RefreshCredentialStore
@@ -60,7 +62,7 @@ class NativeQuestFeaturesApiTest {
                 assertEquals(CatalogResult.InvalidResponse, f.catalog.untakenLocationQuests(f.id, "id", 1))
             }
             f.status = HttpStatusCode.Forbidden; f.code = "FORBIDDEN"; f.data = "null"
-            f.error = """{"message":"Unavailable","details":[]}"""
+            f.details = "[]"
             val denied = assertIs<CatalogResult.HttpError>(f.catalog.untakenLocationQuests(f.id, "id", 1))
             assertEquals("FORBIDDEN", denied.code)
             assertEquals(6, f.reads)
@@ -113,7 +115,7 @@ class NativeQuestFeaturesApiTest {
         try {
             f.session.login("fixture@example.invalid", "fixture-password")
             f.status = HttpStatusCode.Conflict
-            f.error = "{\"code\":\"CONFLICT\",\"message\":\"Changed\",\"details\":null}"
+            f.details = null
             f.data = "null"
             f.code = "CONFLICT"
             val conflict = assertIs<CatalogResult.HttpError>(f.groups.createGroup(f.id, "en", "same-intent"))
@@ -173,16 +175,16 @@ class NativeQuestFeaturesApiTest {
         } finally { f.client.close() }
     }
 
-    @Test fun canonicalErrorDetailsAcceptArrayAndNullWithoutAcceptingMalformedDetails() = runTest {
+    @Test fun canonicalErrorDetailsAcceptArrayAndAbsenceWithoutAcceptingMalformedDetails() = runTest {
         val f = QuestFeaturesFixture()
         try {
             f.session.login("fixture@example.invalid", "fixture-password")
             f.status = HttpStatusCode.Conflict; f.code = "CONFLICT"; f.data = "null"
-            for (details in listOf("null", "[]")) {
-                f.error = """{"message":"Changed","details":$details}"""
+            for (details in listOf(null, "[]")) {
+                f.details = details
                 assertEquals("CONFLICT", assertIs<CatalogResult.HttpError>(f.groups.leaveGroup(f.id, "same-intent")).code)
             }
-            f.error = """{"message":"Changed","details":{}}"""
+            f.details = "{}"
             assertNull(assertIs<CatalogResult.HttpError>(f.groups.leaveGroup(f.id, "same-intent")).code)
             assertEquals(3, f.writes)
         } finally { f.client.close() }
@@ -223,7 +225,7 @@ class NativeQuestFeaturesApiTest {
             assertEquals(CatalogResult.InvalidResponse, f.sharing.sharingFacts("kopi", "en"))
             assertEquals(CatalogResult.HttpError(422), f.sharing.sharingFacts("foreign/path", "en"))
             f.status = HttpStatusCode.Forbidden; f.code = "FORBIDDEN"; f.data = "null"
-            f.error = """{"message":"Unavailable","details":[]}"""
+            f.details = "[]"
             assertEquals("FORBIDDEN", assertIs<CatalogResult.HttpError>(f.sharing.sharingFacts("kopi", "en")).code)
             assertTrue(f.session.view.value.signedIn)
             assertEquals(0, f.writes)
@@ -238,7 +240,7 @@ private class QuestFeaturesFixture {
     var data = "{}"
     var publicData: String? = null
     var code = "OK"
-    var error = "null"
+    var details: String? = null
     var pagination = ""
     var status = HttpStatusCode.OK
     var path = ""
@@ -265,11 +267,14 @@ private class QuestFeaturesFixture {
                 assertNull(request.headers["X-CSRF-Token"])
                 if (request.method == HttpMethod.Get) reads++ else writes++
                 val operationData = publicData?.takeIf { current.endsWith("/gamification/quests/kopi") } ?: data
-                return@MockEngine respond(if (status == HttpStatusCode.NoContent) "" else """{"meta":{"code":"$code","request_id":"33333333-3333-4333-8333-333333333333","timestamp":1792922400000$pagination},"error":$error,"data":$operationData}""",
-                    status, headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.RetryAfter to listOf("17")))
+                return@MockEngine respond(when {
+                    status == HttpStatusCode.NoContent -> ""
+                    status.value >= 400 -> problemFixture(status.value, code, details)
+                    else -> """{"meta":{"code":"$code","request_id":"33333333-3333-4333-8333-333333333333","timestamp":1792922400000$pagination},"data":$operationData}"""
+                }, status, headersOf(HttpHeaders.ContentType to listOf(if (status.value >= 400) "application/problem+json" else "application/json"), HttpHeaders.RetryAfter to listOf("17")))
             }
         }
-        respond("""{"meta":{"code":"OK","request_id":"33333333-3333-4333-8333-333333333333","timestamp":1792922400000},"error":null,"data":$response}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        respond("""{"meta":{"code":"OK","request_id":"33333333-3333-4333-8333-333333333333","timestamp":1792922400000},"data":$response}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
     })
     private val native = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID, appVersion = "0.1.0-dev")
     val session = TravelerSession(native, object : RefreshCredentialStore {

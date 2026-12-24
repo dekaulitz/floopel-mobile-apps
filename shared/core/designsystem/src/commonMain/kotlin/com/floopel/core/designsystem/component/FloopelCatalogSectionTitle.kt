@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.dp
 import com.floopel.core.designsystem.theme.FloopelCatalogTypography
 
 @Composable
-fun FloopelCatalogSectionTitle(title: String, action: String, onAction: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+fun FloopelCatalogSectionTitle(title: String, action: String, modifier: Modifier = Modifier, onAction: () -> Unit) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         Row(Modifier.widthIn(min = 92.dp).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onAction),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {

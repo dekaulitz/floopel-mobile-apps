@@ -279,5 +279,5 @@ private fun PassportFooter(label: String, action: () -> Unit, retryAt: Long = 0)
 @Composable private fun passportLabelStyle() = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, lineHeight = 21.6.sp)
 @Composable private fun passportBodyStyle() = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.9.sp)
 @Composable private fun PassportBody(value: String) { Text(value, style = passportBodyStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-@Composable private fun PassportHeading(value: String) { Text(value, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 35.1.sp, fontWeight = FontWeight.Bold)) }
+@Composable private fun PassportHeading(value: String) { Text(value, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium) }
 @Composable private fun PassportSectionHeading(value: String) { Text(value, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 27.sp)) }

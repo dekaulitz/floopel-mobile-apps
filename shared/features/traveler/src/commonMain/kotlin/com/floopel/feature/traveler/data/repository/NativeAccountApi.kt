@@ -1,13 +1,19 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.canonicalAppsFailureCode
+import com.floopel.feature.traveler.data.remote.canonicalAppsFailureIssues
+import com.floopel.feature.traveler.data.remote.googleChallengeValue
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+import com.floopel.feature.traveler.data.remote.readGoogleChallenge
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.dto.PersonalProfileDto
-import com.floopel.feature.traveler.feature.auth.*
-
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.*
 import com.floopel.feature.traveler.feature.auth.TravelerSession
 import kotlinx.serialization.json.*
+
+private val googleLinkUnauthorizedCodes = setOf("GOOGLE_CHALLENGE_INVALID", "GOOGLE_CREDENTIAL_INVALID")
 
 /** Native Bearer consumer of existing Account contracts; no mutation retries or PII logging. */
 internal class NativeAccountApi(private val rest: FloopelRestClient, private val session: TravelerSession) : TravelerAccountRepository {
@@ -22,10 +28,7 @@ internal class NativeAccountApi(private val rest: FloopelRestClient, private val
     override suspend fun nationalities(locale: String): CatalogResult<List<NationalityOption>> {
         if (locale !in setOf("id", "en")) return CatalogResult.HttpError(422)
         return request(RestMethod.GET, "/auth/nationalities") { element ->
-            element.jsonArray.map { item ->
-                val value = item.jsonObject
-                NationalityOption(value.text("code"), value["labels"]!!.jsonObject.text(locale))
-            }
+            element.jsonArray.map { it.jsonObject.nationalityOption(locale) }
         }
     }
 
@@ -79,6 +82,26 @@ internal class NativeAccountApi(private val rest: FloopelRestClient, private val
         CredentialCapabilities(it.jsonObject.strictBoolean("has_password"), it.jsonObject.strictBoolean("google_connected"))
     }
 
+    override suspend fun requestGoogleLinkChallenge(expectedGeneration: Long): CatalogResult<GoogleSignInChallenge> {
+        val result = http.execute(RestMethod.POST, "/api/apps/v1/me/identities/google/challenge", "{}",
+            expectedGeneration = expectedGeneration, operationUnauthorizedCodes = googleLinkUnauthorizedCodes)
+        return decodeResponse(result, requireBusinessCode = false) { readGoogleChallenge(it.jsonObject) }
+    }
+
+    override suspend fun linkGoogleIdentity(currentPassword: String, idToken: String, challengeId: String,
+        expectedGeneration: Long): CatalogResult<Unit> {
+        if (currentPassword.isEmpty() || currentPassword.length > 128 || idToken.isBlank() || !googleChallengeValue.matches(challengeId))
+            return CatalogResult.HttpError(422)
+        val body = buildJsonObject {
+            put("current_password", currentPassword)
+            put("id_token", idToken)
+            put("challenge_id", challengeId)
+        }
+        val result = http.execute(RestMethod.POST, "/api/apps/v1/me/identities/google", body.toString(),
+            expectedGeneration = expectedGeneration, operationUnauthorizedCodes = googleLinkUnauthorizedCodes)
+        return decodeResponse(result) { require(it.jsonObject.strictBoolean("google_connected")) }
+    }
+
     override suspend fun changePassword(current: String, replacement: String): CatalogResult<Unit> {
         if (current.isEmpty() || current.length > 128 || !validTravelerPassword(replacement) || current == replacement) {
             return CatalogResult.HttpError(422)
@@ -100,12 +123,16 @@ internal class NativeAccountApi(private val rest: FloopelRestClient, private val
         seconds.int.also { value -> require(value >= 0) }
     }
 
-    private suspend fun <T> request(method: RestMethod, path: String, body: String? = null, decode: (JsonElement) -> T): CatalogResult<T> {
-        return when (val result = http.execute(method, "/api/apps/v1$path", body)) {
+    private suspend fun <T> request(method: RestMethod, path: String, body: String? = null,
+        decode: (JsonElement) -> T): CatalogResult<T> = decodeResponse(http.execute(method, "/api/apps/v1$path", body), decode = decode)
+
+    private fun <T> decodeResponse(result: ApiOutcome, requireBusinessCode: Boolean = true,
+        decode: (JsonElement) -> T): CatalogResult<T> {
+        return when (result) {
             is ApiOutcome.Success -> runCatching {
                 val envelope = json.parseToJsonElement(result.responseBody).jsonObject
-                require(envelope["error"] is JsonNull)
-                require(envelope["meta"]!!.jsonObject.text("code").isNotBlank())
+                require(envelope.isAppsSuccessEnvelope())
+                if (requireBusinessCode) require(envelope["meta"]!!.jsonObject.text("code").isNotBlank())
                 CatalogResult.Ready(decode(envelope["data"] ?: error("Missing data")))
             }.getOrElse { CatalogResult.InvalidResponse }
             else -> result.failure()
@@ -128,13 +155,14 @@ private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.a
 private fun JsonObject.optionalText(key: String): String = get(key)?.let { if (it is JsonNull) "" else text(key) } ?: ""
 private fun JsonObject.strictBoolean(key: String): Boolean = getValue(key).jsonPrimitive.also { require(!it.isString) }.boolean
 private fun <T> ApiOutcome.failure(): CatalogResult<T> = when (this) {
-    is ApiOutcome.HttpFailure -> CatalogResult.HttpError(status, retryAfterSeconds)
+    is ApiOutcome.HttpFailure -> CatalogResult.HttpError(status, retryAfterSeconds,
+        code ?: canonicalAppsFailureCode(jsonErrorBody, status), canonicalAppsFailureIssues(jsonErrorBody, status))
     is ApiOutcome.Unavailable -> CatalogResult.Maintenance(this.retryAfterSeconds)
     ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
     is ApiOutcome.Success -> CatalogResult.InvalidResponse
 }
 private fun <T> CatalogResult<*>.failure(): CatalogResult<T> = when (this) {
-    is CatalogResult.HttpError -> CatalogResult.HttpError(status, retryAfterSeconds)
+    is CatalogResult.HttpError -> this
     is CatalogResult.Maintenance -> this
     CatalogResult.NetworkError -> CatalogResult.NetworkError
     else -> CatalogResult.InvalidResponse

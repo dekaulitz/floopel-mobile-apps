@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.*
@@ -156,7 +158,7 @@ internal class NativeSavedSpotApi(
     private fun validData(body: String): kotlinx.serialization.json.JsonElement? {
         val envelope = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
             ?: return null
-        if (envelope["error"] !is JsonNull ||
+        if (!envelope.isAppsSuccessEnvelope() ||
             (envelope["meta"] as? JsonObject)?.text("code").isNullOrBlank()
         ) return null
         return envelope["data"]

@@ -9,7 +9,7 @@
       "file": "openapi-apps.json",
       "source_path": "application/api-contract/openapi-apps.json",
       "source_sha256": "8ba6072af514049b045d090eeb446522e017590d50b10a88b1ec19ab944310ab",
-      "snapshot_sha256": "3da180df2f37e925c9444dd3648251bc71af16e549a69d69708b963036fdcce5",
+      "snapshot_sha256": "87a46f3f43e365d4f166cdbd1c846d0d1cfc86dc2d3d15365bf6c3a1489c0cca",
       "source_working_tree_modified": false,
       "path_count": 138,
       "operation_count": 162
@@ -641,5 +641,151 @@
       "source_path": "application/api-contract/check-examples.test.mjs",
       "sha256": "f09503cef45a1911a46546a9f3a7b33b2666e35c3ac158f6871130467c07f617"
     }
-  ]
+  ],
+  "additive_updates": [
+    {
+      "date": "2026-11-14",
+      "scope": "schema-only additive update; other snapshot components remain from base export",
+      "source_path": "floopel-backend/api/openapi-apps.json",
+      "source_sha256": "4f312f947b28e618d6882e567709d5a9c308a9e97addd2d2f219de7e86b4a22e",
+      "source_info_version": "2.0.0",
+      "components": [
+        "MapMarker",
+        "MapMarkers"
+      ]
+    },
+    {
+      "date": "2026-11-14",
+      "scope": "Trip date descriptions and create/update HTTP 422 response only; other snapshot components remain from base export",
+      "source_path": "floopel-backend/api/openapi-apps.json",
+      "source_sha256": "11bd35130021223b7958c6f4972ef47e8e9cc7eb9a028b5a57ad84898e8cc3e9",
+      "source_info_version": "2.0.0",
+      "components": [
+        "CreateTripRequest.properties.starts_on.description",
+        "CreateTripRequest.properties.ends_on.description",
+        "UpdateTripRequest.properties.starts_on.description",
+        "UpdateTripRequest.properties.ends_on.description"
+      ],
+      "responses": [
+        "POST /itineraries/{id}/trips 422",
+        "PATCH /trips/{trip_id} 422"
+      ]
+    }
+  ],
+  "google_native_security_update": {
+    "date": "2026-11-22",
+    "scope": "Native Google challenge, login and completion operations from the backend working tree",
+    "source_path": "floopel-backend/api/openapi-mobile.json",
+    "source_branch": "feature/migrate-service-backend",
+    "source_head": "ee4ca5ad9d67a50374431410136f76370080a3bf",
+    "source_info_version": "3.0.0",
+    "source_sha256": "e327255eaeede5b5faec75d772c2574d3cf144327e19874d9cd98d4b70359a18",
+    "snapshot_sha256": "ee4c871add2a45fa6bcd320714d1482515a16cdc2b9f1b6c5c6aa162705adc06",
+    "operations": [
+      "POST /api/mobile/v1/auth/google/challenge",
+      "POST /api/mobile/v1/auth/google",
+      "POST /api/mobile/v1/auth/google/complete"
+    ],
+    "path_count": 14,
+    "normalizations": [
+      "Scope canonical Google session and recovery envelopes to Google login and completion."
+    ]
+  },
+  "google_account_link_update": {
+    "date": "2026-11-22",
+    "scope": "Authenticated Android Traveler Google linking and authoritative account security status",
+    "source_path": "floopel-backend/api/openapi-mobile.json",
+    "source_branch": "feature/migrate-service-backend",
+    "source_head": "ee4ca5ad9d67a50374431410136f76370080a3bf",
+    "source_info_version": "3.1.0",
+    "source_sha256": "7587d30a9cd0812700174ec9a5bc8878ff55581dc8ad677937fface2fecfdd9e",
+    "snapshot_sha256": "99938eb315458d3f846b0137199049e6787bb03dd840dcc16f225a4268dfce42",
+    "operations": [
+      "GET /api/apps/v1/me/security",
+      "POST /api/apps/v1/me/identities/google/challenge",
+      "POST /api/apps/v1/me/identities/google"
+    ],
+    "schemas": [
+      "GoogleLinkSecurityStatus",
+      "GoogleLinkChallengeEnvelope",
+      "GoogleLinkChallenge",
+      "GoogleLinkStatusEnvelope",
+      "GoogleLinkStatus"
+    ],
+    "path_count": 17
+  },
+  "itinerary_pagination_update": {
+    "date": "2026-12-23",
+    "scope": "GET /me/itineraries only; pagination, success envelope and operation-specific error responses",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_branch": "feature/migrate-service-backend",
+    "source_head": "a5daa71bbb1ede547e175a4914c4c11ee50c44a9",
+    "source_state": "committed",
+    "source_info_version": "3.3.0",
+    "source_sha256": "348aa23b8fa76db7b37b49173ed13dc533125775080ec0c06eaab3df48f53a17",
+    "previous_snapshot_sha256": "a0588a1b85e145d263bf91eaeacecff7af2e01ea89621ab232667667cc2f0feb",
+    "snapshot_sha256": "9d0cf9900315907db9a59ee4b02c60e1468b31b1c0810a26e5b32a4ceff45103",
+    "operations": [
+      "GET /me/itineraries"
+    ],
+    "schemas": [
+      "OwnedItineraryListEnvelope",
+      "OwnedItineraryListMeta"
+    ],
+    "responses": [
+      "InternalServerError"
+    ],
+    "normalizations": [
+      "Retain nativeBearer security only.",
+      "Scope canonical Envelope and Meta to this operation using aliases; preserve existing shared components.",
+      "Reuse identical Page, PerPage and Itinerary components."
+    ]
+  },
+  "trip_cursor_update": {
+    "date": "2026-12-24",
+    "scope": "GET /me/trips",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "3.4.0",
+    "source_sha256": "fe06d59880b1b813a34d7339e6fa5a0ed3f4180aaef75d76c89bad7bb99b3d1a",
+    "previous_snapshot_sha256": "9d0cf9900315907db9a59ee4b02c60e1468b31b1c0810a26e5b32a4ceff45103",
+    "snapshot_sha256": "1b1a3ad48febf644741693e934a3ccb217ace569e31fa0eb382a8024a4844236",
+    "normalizations": [
+      "Retain nativeBearer security only.",
+      "Alias the server Meta schema to MyTripsMeta."
+    ]
+  },
+  "open_trip_detail_update": {
+    "date": "2026-12-24",
+    "scope": "GET /open-trips/{trip_id} 200",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "3.5.0",
+    "source_sha256": "ba11d4e63000c9d6e7a0a5c5541a827cddba44f9700fb4e3ce014ae0ee0ebb17",
+    "previous_snapshot_sha256": "1b1a3ad48febf644741693e934a3ccb217ace569e31fa0eb382a8024a4844236",
+    "snapshot_sha256": "9765dc1c38841a3e415fd61fa553f8768054daa73e5db821b7620f7ee92b44d8",
+    "normalizations": [
+      "Keep the native guest and bearer security options."
+    ]
+  },
+  "open_trip_schedule_update": {
+    "date": "2026-12-24",
+    "scope": "POST /itineraries/{id}/trips request and GET /open-trips/{trip_id}/spots 200",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "3.6.0",
+    "source_sha256": "ccb860c1a60a865d797876950c5a56c27bf74f6ba6525359f94bfd673965e529",
+    "previous_snapshot_sha256": "9765dc1c38841a3e415fd61fa553f8768054daa73e5db821b7620f7ee92b44d8",
+    "snapshot_sha256": "87a46f3f43e365d4f166cdbd1c846d0d1cfc86dc2d3d15365bf6c3a1489c0cca",
+    "schemas": [
+      "ApprovedOpenTripStop",
+      "CreateTripRequest",
+      "OpenTripRouteSpot",
+      "OpenTripSpotPage"
+    ],
+    "normalizations": [
+      "Keep the mobile snapshot version, native bearer security and guest access for public reads.",
+      "Retain the native create operation parameters without cookie or CSRF requirements."
+    ]
+  }
 }

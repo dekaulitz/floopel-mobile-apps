@@ -1,6 +1,6 @@
 # Floopel Mobile Apps
 
-Monorepo **Kotlin Multiplatform (KMP)** dan **Compose Multiplatform**. Android Traveler memakai runtime native dan UI/logika `commonMain`. Partner tetap host Android terpisah. Host iOS Traveler masih memakai layar scaffold; wiring layanan native dan verifikasi Mac merupakan tahap berikutnya.
+Monorepo **Kotlin Multiplatform (KMP)** dan **Compose Multiplatform**. Host Android dan iOS Traveler memasok integrasi platform ke UI dan logika di `commonMain`. Partner tetap host Android terpisah. Build dan pengujian iOS di Mac belum dijalankan.
 
 ## Kontrak API backend
 
@@ -12,17 +12,18 @@ Standar engineering disimpan bersama source agar dapat ditinjau dan digunakan ti
 
 | Dokumen | Kegunaan |
 | --- | --- |
-| [Skill Floopel Mobile Engineering](.agents/skills/floopel-mobile-engineering/SKILL.md) | Workflow implementasi, refactor, dan review yang mengikuti konteks produk/platform |
+| [Skill Mobile Engineering](.agents/skills/mobile-engineering/SKILL.md) | Workflow implementasi, refactor, dan review Android/iOS sesuai stack dan konteks repo |
 | [AGENTS.md](AGENTS.md) | Instruksi repositori yang ringkas untuk pekerjaan agent |
-| [Aturan engineering](.agents/skills/floopel-mobile-engineering/references/engineering-rules.md) | Aturan wajib/default untuk Kotlin, data, coroutine, keamanan, UI, test, dan rilis |
-| [Desain arsitektur](.agents/skills/floopel-mobile-engineering/references/architecture.md) | Batas modul, state/lifecycle, native adapter, design system, dan evolusi modular |
-| [Matriks verifikasi](.agents/skills/floopel-mobile-engineering/references/verification.md) | Pemeriksaan sesuai dampak serta bukti Android/iOS yang diperlukan |
-| [Referensi dan alasan](.agents/skills/floopel-mobile-engineering/references/sources.md) | Sumber resmi, keputusan lokal, alasan, dan tradeoff; ditinjau 6 November 2026 |
+| [Aturan engineering](.agents/skills/mobile-engineering/references/engineering-rules.md) | Kontrak, data, concurrency, keamanan, UI, test, dan rilis |
+| [Desain arsitektur](.agents/skills/mobile-engineering/references/architecture.md) | Batas modul, ownership state, repository, native adapter, dan evolusi modular |
+| [Android](.agents/skills/mobile-engineering/references/android.md), [iOS](.agents/skills/mobile-engineering/references/ios.md), [Multiplatform](.agents/skills/mobile-engineering/references/multiplatform.md) | Praktik platform yang dimuat sesuai perubahan |
+| [Matriks verifikasi](.agents/skills/mobile-engineering/references/verification.md) | Pemeriksaan sesuai dampak serta batas bukti Android/iOS |
+| [Referensi dan alasan](.agents/skills/mobile-engineering/references/sources.md) | Sumber resmi dan tradeoff; ditinjau 14 November 2026 |
 
-Skill berada di `.agents/skills/floopel-mobile-engineering` untuk penemuan dalam konteks repo. Contoh pemakaian:
+Skill berada di `.agents/skills/mobile-engineering` untuk penemuan dalam konteks repo. Batas produk Floopel tetap ditetapkan oleh `AGENTS.md`. Contoh pemakaian:
 
 ```text
-Gunakan $floopel-mobile-engineering untuk menambahkan pencarian destinasi Traveler.
+Gunakan $mobile-engineering untuk menambahkan pencarian destinasi Traveler.
 ```
 
 Standar ini menjadi panduan implementasi dan review. Build/test Android tidak membuktikan kesiapan provider, transaksi backend privat, iOS, signing, atau rilis. CI dan branch protection perlu konfigurasi tersendiri.
@@ -55,7 +56,7 @@ floopel-mobile-apps/
 │       └── traveler/                 # Native iOS host untuk Compose Traveler
 │           ├── FloopelTraveler.xcodeproj/
 │           │   └── xcshareddata/xcschemes/
-│           ├── Configuration/Config.xcconfig
+│           ├── Configuration/           # Pengaturan Xcode bersama, development, dan production
 │           └── Traveler/
 │               ├── FloopelTravelerApp.swift
 │               ├── ContentView.swift
@@ -107,7 +108,7 @@ floopel-mobile-apps/
 └── gradlew.bat
 ```
 
-Traveler kini memiliki kontrak domain, adapter API/session, state holder dan UI untuk katalog, Quest, itinerary, publikasi, Trip/admission serta inbox. Host Android menangani Android Keystore, lokasi, Photo Picker, Credential Manager dan Back. Fixture hanya berada pada source test. Partner dan host iOS masih scaffold; booking/payment belum diimplementasikan. Lihat [ADR runtime](docs/adr/0001-traveler-android-runtime.md) dan [provenance source](docs/handoff/traveler-source-provenance.json).
+Traveler memiliki kontrak domain, adapter API/sesi, state holder dan UI untuk katalog, Quest, itinerary, publikasi, Trip serta inbox. Host Android menangani Android Keystore, lokasi, Photo Picker, Credential Manager dan Back. Host iOS menghubungkan login email dan sandi melalui runtime Traveler dengan penyimpanan sesi di Keychain. Fixture berada pada source test. Partner masih scaffold. [ADR runtime Android](docs/adr/0001-traveler-android-runtime.md) dan [provenance source](docs/handoff/traveler-source-provenance.json).
 
 ## Batas tanggung jawab modul
 
@@ -197,15 +198,15 @@ Konfigurasi ini berlaku untuk sesi terminal tersebut. Jika `JAVA_TOOL_OPTIONS` s
 
 ## Menjalankan iOS Traveler
 
-Host iOS belum menerima wiring runtime Android pada perubahan ini. Kompilasi dan pengujian iOS berstatus `NOT_RUN` di Windows. Build iOS membutuhkan **macOS, Xcode yang kompatibel dengan Kotlin 2.4.0 (26.4 pada matriks kompatibilitas), dan JDK**. Simulator menggunakan Mac Apple Silicon; target simulator Intel tidak disediakan.
+Kompilasi dan pengujian iOS berstatus `NOT_RUN` di Windows. Build iOS membutuhkan **macOS, Xcode yang kompatibel dengan Kotlin 2.4.0 (26.4 pada matriks kompatibilitas), dan JDK**. Target simulator di proyek memakai Mac Apple Silicon.
 
 ```sh
 open apps/ios/traveler/FloopelTraveler.xcodeproj
 ```
 
-Pilih scheme **FloopelTraveler** dan simulator iPhone, lalu Run. Untuk perangkat fisik, atur Apple Development Team melalui **Signing & Capabilities**.
+Untuk Run dengan konfigurasi Debug, isi host API development di `Configuration/Development.local.xcconfig` atau override `FLOOPEL_IOS_API_HOST` saat build. Pilih scheme **FloopelTraveler** dan simulator iPhone. Untuk perangkat fisik, atur Apple Development Team melalui **Signing & Capabilities**. [Konfigurasi environment iOS](config/environments/README.md#environment-ios-traveler).
 
-Build Phase **Build Kotlin Framework** otomatis menjalankan `:shared:features:traveler:embedAndSignAppleFrameworkForXcode` sebelum kompilasi Swift. `ContentView.swift` memuat UI Compose melalui `MainViewController.kt`. Konfigurasi framework dan bundle ID berada di `Configuration/Config.xcconfig`; CocoaPods tidak diperlukan. Integrasi mengikuti [panduan direct integration Kotlin](https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html).
+Build Phase **Build Kotlin Framework** otomatis menjalankan `:shared:features:traveler:embedAndSignAppleFrameworkForXcode` sebelum kompilasi Swift. `ContentView.swift` memuat UI Compose melalui `MainViewController.kt` dan mempertahankan bridge Keychain serta share sheet. Pengaturan framework bersama berada di `Configuration/Config.xcconfig`. [Integrasi Kotlin dengan Xcode](https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html).
 
 Contoh build simulator dari root repositori di Mac:
 

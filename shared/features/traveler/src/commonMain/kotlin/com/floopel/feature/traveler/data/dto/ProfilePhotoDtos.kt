@@ -2,7 +2,6 @@ package com.floopel.feature.traveler.data.dto
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
-import kotlinx.serialization.json.JsonElement
 
 /** The protocol exposes no staging key, provider URL, expiry or Media asset identity. */
 @Serializable
@@ -16,10 +15,9 @@ internal enum class ProfilePhotoStatusDto {
     @SerialName("failed") FAILED,
 }
 
-/** Success must carry all three canonical envelope members. */
+/** Success carries the versioned data/meta members. */
 @Serializable
 internal data class ProfilePhotoEnvelopeDto(
     val meta: AppsMetaDto,
-    val error: JsonElement,
     val data: ProfilePhotoUploadDto,
 )

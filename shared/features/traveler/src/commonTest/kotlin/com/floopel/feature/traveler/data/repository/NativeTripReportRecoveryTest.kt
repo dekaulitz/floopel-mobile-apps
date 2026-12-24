@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.testing.problemFixture
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.TripRecoveryStore
@@ -187,7 +189,7 @@ private class ReportFixture {
                     onPost()
                     if (loseResponse) error("Synthetic lost response")
                 } else { operationReads += path; assertNull(request.headers["Idempotency-Key"]) }
-                return@MockEngine respond(response, status, headersOf(HttpHeaders.ContentType, "application/json"))
+                return@MockEngine respond(response, status, headersOf(HttpHeaders.ContentType, if (status.value >= 400) "application/problem+json" else "application/json"))
             }
         }
         respond(envelope("OK", data), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
@@ -201,8 +203,8 @@ private class ReportFixture {
     val repository = NativeModerationApi(api.catalogTransport(), session, store)
     suspend fun login() { session.login("fixture@example.invalid", "synthetic-password") }
     fun success(code: String) = envelope(code, """{"id":"$reportId","target_type":"trip","target_id":"$tripId","reason_code":"unsafe_guidance","status":"new","internal_note":"Must never leave Data"}""")
-    fun failure(code: String) = """{"meta":{"request_id":"$reportId","timestamp":1793000000,"code":"$code"},"error":{"message":"Synthetic failure","details":null},"data":null}"""
-    private fun envelope(code: String, data: String) = """{"meta":{"request_id":"$reportId","timestamp":1793000000,"code":"$code"},"error":null,"data":$data}"""
+    fun failure(code: String) = problemFixture(status.value, code)
+    private fun envelope(code: String, data: String) = """{"meta":{"request_id":"$reportId","timestamp":1793000000,"code":"$code"},"data":$data}"""
 }
 
 /** Storage failures are explicit so a failed preflight can be shown to issue zero HTTP writes. */

@@ -4,6 +4,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.floopel.feature.traveler.TravelerApp
@@ -25,17 +27,28 @@ class TravelerPublicationStateTest {
         ui.onNodeWithText("Tinjau publikasi").performScrollTo().performClick()
     }
     private fun publish() {
-        ui.onNodeWithText("Saya sudah meninjau catatan yang akan dipublikasikan.").performScrollTo().performClick()
-        ui.onNodeWithText("Tidak ada data pribadi yang tidak semestinya dibagikan.").performScrollTo().performClick()
+        ui.onNodeWithText("Saya telah meninjau catatan untuk publik.").performScrollTo().performClick()
+        ui.onNodeWithText("Saya memahami konten ini akan terbuka untuk publik.").performScrollTo().performClick()
         ui.onNodeWithTag("publication-submit").performClick()
         ui.onNodeWithTag("publication-confirm").performClick()
+    }
+    @Test fun reviewUsesOneCloneSwitchTwoAcknowledgementsAndEnablesPublishOnlyAfterBoth() {
+        val f = TravelerPublicationFixture(); launch(f)
+        ui.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).assertCountEquals(1)
+        ui.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).assertCountEquals(2)
+        ui.onNodeWithTag("publication-submit").performScrollTo().assertIsNotEnabled()
+        ui.onNodeWithText("Saya telah meninjau catatan untuk publik.").performScrollTo().performClick()
+        ui.onNodeWithTag("publication-submit").performScrollTo().assertIsNotEnabled()
+        ui.onNodeWithText("Saya memahami konten ini akan terbuka untuk publik.").performScrollTo().performClick()
+        ui.onNodeWithTag("publication-submit").performScrollTo().assertIsEnabled()
+        assertEquals(0, f.base.publicationCalls.get()); capture("review-controls")
     }
     @Test fun publishMetadataWithoutStopCountDoesNotRenderThePlanAsEmpty() {
         val f = TravelerPublicationFixture(); launch(f); publish()
         ui.waitUntil(8_000) { f.ownerReads.get() == 2 }
         ui.onNodeWithText("Publikasi dikonfirmasi oleh server.").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Rencana kosong belum dapat dipublikasikan. Tambahkan Spot terlebih dahulu.").assertDoesNotExist()
-        ui.onNodeWithText("1 hari · 1 Spot").assertExists()
+        ui.onNodeWithText("1 hari · 1 Spot · Sampul tersedia").assertExists()
         ui.onNodeWithText("Batalkan publikasi").assertExists()
         assertEquals(1, f.base.publicationCalls.get()); capture("confirmed-not-empty")
     }

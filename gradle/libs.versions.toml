@@ -4,6 +4,9 @@ kotlin = "2.4.0"
 compose = "1.11.0"
 material3 = "1.9.0"
 activity-compose = "1.12.4"
+fragment = "1.9.1"
+play-app-update = "2.1.0"
+work = "2.12.0"
 exifinterface = "1.4.2"
 androidx-core = "1.17.0"
 splashscreen = "1.2.0"
@@ -11,6 +14,7 @@ android-compileSdk = "36"
 android-targetSdk = "36"
 android-minSdk = "24"
 coroutines = "1.10.2"
+datetime = "0.7.1"
 serialization = "1.9.0"
 ktor = "3.4.0"
 lifecycle = "2.10.0"
@@ -21,11 +25,17 @@ test-runner = "1.6.2"
 play-integrity = "1.6.0"
 credentials = "1.6.0"
 google-id = "1.2.0"
+google-services = "4.6.0"
+firebase-bom = "35.2.0"
+play-services-maps = "20.1.0"
 qrcode = "4.5.0"
 zxing = "3.5.4"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
+play-app-update = { module = "com.google.android.play:app-update", version.ref = "play-app-update" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
 androidx-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
@@ -38,6 +48,7 @@ compose-icons = { module = "org.jetbrains.compose.material:material-icons-extend
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 ktor-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
@@ -56,6 +67,9 @@ play-integrity = { module = "com.google.android.play:integrity", version.ref = "
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 google-id = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "google-id" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+play-services-maps = { module = "com.google.android.gms:play-services-maps", version.ref = "play-services-maps" }
 qrcode-encoder = { module = "io.github.g0dkar:qrcode-kotlin", version.ref = "qrcode" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 
@@ -67,3 +81,4 @@ kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref 
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }

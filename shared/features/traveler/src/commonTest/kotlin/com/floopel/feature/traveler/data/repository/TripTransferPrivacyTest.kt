@@ -2,6 +2,7 @@ package com.floopel.feature.traveler.data.repository
 
 import com.floopel.feature.traveler.domain.model.CatalogFieldIssue
 import com.floopel.feature.traveler.domain.model.CatalogResult
+import com.floopel.feature.traveler.testing.problemFixture
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.*
@@ -32,7 +33,7 @@ class TripTransferPrivacyTest {
             fixture.status = HttpStatusCode.UnprocessableEntity
             val bodies = listOf("<html>public_profile_required</html>",
                 failure("""{"field":42,"code":"public_profile_required"}"""),
-                failure("""{"field":"profile_discoverable","code":"public_profile_required"}""").replace("\"data\":null", "\"data\":{}"))
+                failure("""{"field":"profile_discoverable","code":"public_profile_required","message":"Ignored"}""").replace("\"status\":422", "\"status\":409"))
             bodies.forEachIndexed { index, body ->
                 fixture.overrideBody = body
                 val result = assertIs<CatalogResult.HttpError>(fixture.repository.transferOrganizer("trip", "target", "invalid-$index"))
@@ -42,5 +43,5 @@ class TripTransferPrivacyTest {
         } finally { fixture.client.close() }
     }
 
-    private fun failure(detail: String) = """{"meta":{"request_id":"11111111-1111-4111-8111-111111111111","code":"VALIDATION","timestamp":1},"error":{"message":"Not UI copy","details":[$detail]},"data":null}"""
+    private fun failure(detail: String) = problemFixture(422, "VALIDATION", "[$detail]")
 }

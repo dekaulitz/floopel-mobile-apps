@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.core.network
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.NonCancellable
@@ -33,7 +35,7 @@ internal class TravelerReadCache(
     internal suspend fun put(key: Key, value: ApiOutcome.Success, epoch: Long) = lock.withLock {
         if (epoch != generation || value.responseBody.length > 262_144) return@withLock
         val envelope = runCatching { Json.parseToJsonElement(value.responseBody) as? JsonObject }.getOrNull()
-        if (envelope == null || envelope["error"] != JsonNull || "data" !in envelope) return@withLock
+        if (envelope == null || !envelope.isAppsSuccessEnvelope() || "data" !in envelope) return@withLock
         entries.remove(key)
         entries[key] = Entry(value, nowMillis())
         while (entries.size > maximumEntries || entries.values.sumOf { it.value.responseBody.length } > 2_097_152)

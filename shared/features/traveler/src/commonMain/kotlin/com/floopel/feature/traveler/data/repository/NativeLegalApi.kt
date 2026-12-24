@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.feature.auth.*
 
@@ -58,7 +60,7 @@ internal class NativeLegalApi(private val rest: FloopelRestClient, session: Trav
     }
     private fun envelope(raw: String): JsonElement {
         val value = json.parseToJsonElement(raw).jsonObject
-        require(value["error"] is JsonNull && value["meta"]!!.jsonObject.text("code").isNotBlank())
+        require(value.isAppsSuccessEnvelope() && value["meta"]!!.jsonObject.text("code").isNotBlank())
         return value["data"] ?: error("Missing data")
     }
 }

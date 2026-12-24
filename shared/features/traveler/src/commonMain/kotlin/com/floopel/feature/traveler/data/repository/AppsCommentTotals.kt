@@ -1,4 +1,6 @@
 package com.floopel.feature.traveler.data.repository
+
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
 import com.floopel.feature.traveler.core.network.*
 import io.ktor.http.encodeURLParameter
 import kotlinx.serialization.json.*
@@ -13,7 +15,7 @@ internal class AppsCommentTotals(private val rest: FloopelRestClient) {
    if (response !is ApiOutcome.Success) continue
    val batch = runCatching {
     val envelope = Json.parseToJsonElement(response.responseBody).jsonObject
-    require(envelope["error"] is JsonNull && envelope.getValue("meta").jsonObject.getValue("code").jsonPrimitive.content.isNotBlank())
+    require(envelope.isAppsSuccessEnvelope() && envelope.getValue("meta").jsonObject.getValue("code").jsonPrimitive.content.isNotBlank())
     envelope.getValue("data").jsonObject.getValue("items").jsonArray.mapNotNull { item ->
      val value = item.jsonObject
      val id = value.getValue("target_id").jsonPrimitive.also { require(it.isString) }.content

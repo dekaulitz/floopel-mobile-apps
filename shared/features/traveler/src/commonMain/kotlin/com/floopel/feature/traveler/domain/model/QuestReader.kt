@@ -23,7 +23,11 @@ data class QuestRunning(val id: String, val title: String, val status: String, v
     val total: Int, val steps: Map<String, String>, val mode: String? = null)
 enum class QuestActivityKind { GPS, QUESTION, UNSUPPORTED }
 data class QuestQuestion(val id: String, val title: String, val kind: QuestActivityKind, val instructions: String,
-    val options: List<Pair<String, String>>, val answerType: String?)
+    val options: List<Pair<String, String>>, val answerType: String?,
+    val participationId: String? = null, val spotId: String? = null, val ordinal: Int? = null)
+/** An in-memory mutation receipt attributed to its actual participation/activity, never a reward preview. */
+data class QuestCompletionReward(val completionId: String, val participationId: String, val activityId: String,
+    val granted: Boolean, val xp: Long, val badgeEffect: String, val badge: TravelerPassportBadge?)
 data class TravelerPassportBadge(val id: String, val name: String, val imageUrl: String?)
 data class TravelerPassportCompletion(val id: String, val title: String, val slug: String?,
     val shareAvailable: Boolean?, val rewardStatus: String?)
@@ -44,4 +48,5 @@ data class TravelerIdentityView(val signedIn: Boolean = false, val generation: L
     val gpsOutcome: String? = null,
     // The Session retains an unresolved submission for another target; do not offer a no-op collect.
     val gpsCollectionBlocked: Boolean = false,
-    val submittedAnswer: String? = null)
+    val submittedAnswer: String? = null, val completionReward: QuestCompletionReward? = null,
+    val googleRestartRequired: Boolean = false)

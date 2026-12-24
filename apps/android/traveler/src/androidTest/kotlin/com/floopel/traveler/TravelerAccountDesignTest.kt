@@ -14,6 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.floopel.feature.traveler.TravelerApp
 import com.floopel.feature.traveler.TravelerRuntime
 import com.floopel.feature.traveler.domain.model.*
+import com.floopel.feature.traveler.domain.repository.TravelerAccountRepository
 import com.floopel.feature.traveler.domain.repository.TravelerErasureRepository
 import com.floopel.feature.traveler.testing.TravelerFigmaFixture
 import java.util.concurrent.atomic.AtomicInteger
@@ -77,6 +78,45 @@ class TravelerAccountDesignTest {
     private fun profile() { ui.onNodeWithTag("navigation-profile").performClick() }
     private fun settings() { profile(); ui.onNodeWithContentDescription("Pengaturan").performClick() }
     private fun back() { ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() } }
+
+    @Test fun googleLinkRequiresPasswordConfirmationInAccountSecurity() {
+        val r = TravelerFigmaFixture().runtime
+        val challenge = GoogleSignInChallenge("A".repeat(43), "B".repeat(42) + "A")
+        val submissions = AtomicInteger()
+        val account = object : TravelerAccountRepository by r.account {
+            override suspend fun security() = CatalogResult.Ready(CredentialCapabilities(true, false))
+            override suspend fun requestGoogleLinkChallenge(expectedGeneration: Long) = CatalogResult.Ready(challenge)
+            override suspend fun linkGoogleIdentity(currentPassword: String, idToken: String, challengeId: String,
+                expectedGeneration: Long): CatalogResult<Unit> {
+                assertEquals("fixture-password", currentPassword)
+                assertEquals("fixture-google-token", idToken)
+                assertEquals(challenge.id, challengeId)
+                submissions.incrementAndGet()
+                return CatalogResult.Ready(Unit)
+            }
+        }
+        val runtime = TravelerRuntime(r.identity, r.catalog, r.itineraries, r.distribution, r.trips, r.notifications, account,
+            r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup)
+        ui.setContent {
+            TravelerApp(runtime, {}, googleSignIn = { nonce ->
+                assertEquals(challenge.nonce, nonce)
+                "fixture-google-token"
+            }, backHandler = { enabled, onBack -> BackHandler(enabled, onBack) })
+        }
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("navigation-profile").fetchSemanticsNodes().isNotEmpty() }
+        settings()
+        ui.onNodeWithText("Keamanan akun").performScrollTo().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Tautkan Google").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Tautkan Google").performScrollTo().performClick()
+        ui.onNodeWithText("Lanjutkan ke Google").assertIsNotEnabled()
+        assertEquals(0, submissions.get())
+        ui.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("fixture-password")
+        ui.onNodeWithText("Lanjutkan ke Google").assertIsEnabled().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Akun terhubung Google").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1, submissions.get())
+        ui.onNodeWithText("Tautkan Google").assertDoesNotExist()
+    }
+
     private fun authenticate() {
         ui.onNodeWithTag("erasure-email").performTextInput("fixture@example.invalid")
         ui.onNodeWithTag("erasure-password").performTextInput("fixture-password")
@@ -194,11 +234,18 @@ class TravelerAccountDesignTest {
         assertEquals(240 * density, ui.onNodeWithTag("spot-gallery-hero").fetchSemanticsNode().boundsInRoot.height, 1f)
         ui.onNodeWithText("Foto belum tersedia").assertExists(); capture("spot-gallery-error")
     }
-    @Test fun anAbsentPhotoKeepsFourDecorativeSlotsAndNoInteractiveFakePhotos() {
+    @Test fun anAbsentPhotoShowsTheHeroEmptyStateWithoutGallerySlots() {
         launch(f = TravelerFigmaFixture(emptyList())); ui.onAllNodesWithText("Spot simulasi").onFirst().performClick()
         ui.onAllNodesWithTag("spot-gallery-thumbnail").assertCountEquals(0)
-        ui.onAllNodesWithTag("spot-gallery-placeholder").assertCountEquals(4)
+        ui.onAllNodesWithTag("spot-gallery-placeholder").assertCountEquals(0)
         ui.onNodeWithText("Foto belum tersedia").assertExists(); capture("spot-gallery-absent")
+    }
+    @Test fun aSinglePhotoShowsOneThumbnailWithoutAdditionalSlotsOrADuplicateCover() {
+        launch(f = TravelerFigmaFixture(listOf("file:///floopel-synthetic-fixture/cover.jpg")))
+        ui.onAllNodesWithText("Spot simulasi").onFirst().performClick()
+        ui.onAllNodesWithTag("spot-gallery-thumbnail").assertCountEquals(1)
+        ui.onAllNodesWithTag("spot-gallery-placeholder").assertCountEquals(0)
+        capture("spot-gallery-single-photo")
     }
     @Test fun theMainSpotFrameUsesToolbarActionsAndOpeningReportDoesNotSubmit() {
         val f = TravelerFigmaFixture(); launch(f = f); ui.onAllNodesWithText("Spot simulasi").onFirst().performClick()

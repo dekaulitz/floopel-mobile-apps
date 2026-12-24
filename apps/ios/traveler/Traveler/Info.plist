@@ -5,13 +5,18 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>Floopel Traveler</string>
+    <string>$(FLOOPEL_IOS_DISPLAY_NAME)</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
     <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>id</string>
+        <string>en</string>
+    </array>
     <key>CFBundleName</key>
     <string>$(PRODUCT_NAME)</string>
     <key>CFBundlePackageType</key>
@@ -22,6 +27,10 @@
     <string>$(CURRENT_PROJECT_VERSION)</string>
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true/>
+    <key>FloopelApiHost</key>
+    <string>$(FLOOPEL_IOS_API_HOST)</string>
+    <key>FloopelPublicWebHost</key>
+    <string>$(FLOOPEL_IOS_PUBLIC_WEB_HOST)</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
     <key>UIApplicationSceneManifest</key>

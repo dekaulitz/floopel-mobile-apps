@@ -68,7 +68,7 @@ private class Fixture {
     private fun participation() = """{"id":"$participationId","status":"active","quest_title":"Quest fixture","quest_revision_id":"revision","quest_execution_status":"available","completed_activity_count":0,"total_activity_count":2,"activities":[{"activity_id":"$activityId","status":"available"},{"activity_id":"$otherActivityId","status":"available"}]}"""
     val client = HttpClient(MockEngine { request ->
         val path = request.url.encodedPath
-        fun ok(data: String) = respond("""{"error":null,"data":$data}""")
+        fun ok(data: String) = respond("""{"meta":{},"data":$data}""")
         when {
             path.endsWith("/login") -> ok("""{"tokens":{"token_type":"Bearer","access_token":"fixture","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"fixture-refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}}""")
             path.endsWith("/logout") -> ok("null")

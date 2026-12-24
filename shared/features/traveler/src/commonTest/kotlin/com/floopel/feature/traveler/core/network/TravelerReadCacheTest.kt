@@ -106,7 +106,7 @@ class TravelerReadCacheTest {
             } finally { client.close() }
         }
     }
-    private fun body(value: Int) = """{"meta":{"code":"OK"},"error":null,"data":{"value":$value}}"""
+    private fun body(value: Int) = """{"meta":{"code":"OK"},"data":{"value":$value}}"""
     private val path = "/api/apps/v1/spots?locale=id"
 
     @Test fun profileAvailabilityIsReadAgainAfterPrivacyChanges() = runBlocking {

@@ -37,6 +37,7 @@ kotlin {
             implementation(libs.compose.material3)
             implementation(libs.compose.resources)
             api(libs.coroutines.core)
+            implementation(libs.datetime)
             implementation(libs.serialization.json)
             implementation(libs.ktor.core)
             implementation(libs.lifecycle.viewmodel)

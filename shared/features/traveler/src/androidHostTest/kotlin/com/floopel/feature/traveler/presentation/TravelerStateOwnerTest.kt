@@ -12,6 +12,8 @@ import com.floopel.feature.traveler.testing.TravelerFixture
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import kotlin.test.*
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TravelerStateOwnerTest {
@@ -19,8 +21,15 @@ class TravelerStateOwnerTest {
     private val owners = mutableListOf<ViewModelStore>()
     @BeforeTest fun setUp() { Dispatchers.setMain(dispatcher) }
     @AfterTest fun tearDown() { owners.forEach(ViewModelStore::clear); Dispatchers.resetMain() }
-    private fun model(fixture: TravelerFixture, runtime: TravelerRuntime = fixture.runtime, restoredStack: String = ""): TravelerViewModel =
-        TravelerViewModel(runtime, restoredStack, worker = dispatcher).also { model -> owners += ViewModelStore().apply { put("test", model) } }
+    private fun model(
+        fixture: TravelerFixture,
+        runtime: TravelerRuntime = fixture.runtime,
+        restoredStack: String = "",
+        now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    ): TravelerViewModel =
+        TravelerViewModel(runtime, restoredStack, now = now, worker = dispatcher).also { model ->
+            owners += ViewModelStore().apply { put("test", model) }
+        }
 
     @Test fun firstInstallRetainsIntroProgressAndBlocksFeatureReads() = runTest {
         val f = TravelerFixture(); f.identityState.value = TravelerIdentityView(generation = 1); f.introProgress = TravelerIntroProgress()
@@ -236,16 +245,19 @@ class TravelerStateOwnerTest {
         val base = f.runtime
         val runtime = TravelerRuntime(base.identity, base.catalog, base.itineraries, base.distribution, trips,
             base.notifications, base.account, base.legal, base.registration, base.publicContent, base.savedSpots, base.questGroups, base.newOperationKey, base.startup)
-        val first = model(f, runtime); advanceUntilIdle()
+        val beforeTrip = Instant.parse("2026-11-13T00:00:00Z").toEpochMilliseconds()
+        val first = model(f, runtime, now = { beforeTrip }); advanceUntilIdle()
         first.open(TravelerRoute(Destination.TRIP_FORM, f.planId)); advanceUntilIdle()
         val savedBeforeSubmit = first.savedStack()
         val routeKey = first.state.value.route.operationKey
         assertTrue(routeKey.isNotBlank())
         val draft = TripDraft("Trip simulasi", "2026-11-14", "2026-11-15", "Asia/Jakarta")
-        first.createTrip(draft, TravelerImage(byteArrayOf(1), "image/png")); runCurrent(); bannerStarted.await()
+        first.createTrip(draft, TravelerImage(byteArrayOf(1), "image/png"))
+        runCurrent()
+        assertTrue(bannerStarted.isCompleted, "Banner upload must start after the Trip is created")
         assertNull(f.pendingCreatedTrip)
         owners.last().clear(); runCurrent()
-        val restored = model(f, runtime, savedBeforeSubmit); advanceUntilIdle()
+        val restored = model(f, runtime, savedBeforeSubmit, now = { beforeTrip }); advanceUntilIdle()
         assertEquals(routeKey, restored.state.value.route.operationKey)
         assertEquals(f.tripId, restored.state.value.tripRecovery.value?.trip?.id)
         restored.createTrip(draft); advanceUntilIdle()

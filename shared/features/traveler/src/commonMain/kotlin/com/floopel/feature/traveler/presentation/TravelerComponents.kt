@@ -3,7 +3,6 @@ package com.floopel.feature.traveler.presentation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,12 +13,15 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.floopel.core.designsystem.component.FloopelButton
 import com.floopel.core.designsystem.component.FloopelRatingRow
 import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.core.designsystem.theme.*
 import com.floopel.feature.traveler.domain.model.*
+import com.floopel.feature.traveler.feature.auth.GoogleLinkRequiredCode
+import com.floopel.feature.traveler.feature.auth.LogoutLifecyclePolicy
 import com.floopel.feature.traveler.presentation.catalog.catalogCount
 import com.floopel.feature.traveler.presentation.catalog.catalogScore
 import com.floopel.feature.traveler.resources.*
@@ -45,6 +47,18 @@ internal fun Body(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
+internal fun ReaderStatusLabel(label: String, filled: Boolean = false) {
+    Surface(shape = FloopelShape.chip, color = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        border = if (filled) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant)) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (filled) Icon(FloopelIcons.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            Text(label, style = MaterialTheme.typography.labelLarge,
+                color = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
 internal fun Media(url: String?, modifier: Modifier, description: String? = null,
     placeholderIcon: androidx.compose.ui.graphics.vector.ImageVector = FloopelIcons.CollectionsBookmark,
     contentScale: ContentScale = ContentScale.Crop, placeholderLabel: String? = null, placeholderIconSize: androidx.compose.ui.unit.Dp = 24.dp,
@@ -61,22 +75,24 @@ internal fun Media(url: String?, modifier: Modifier, description: String? = null
         if (url.isNullOrBlank()) Placeholder() else SubcomposeAsyncImage(url, description,
             modifier = Modifier.fillMaxSize(), contentScale = contentScale,
             onSuccess = { onImageReady(true) }, onError = { onImageReady(false) },
-            loading = { Placeholder() }, error = { Placeholder() })
+            loading = { LoadingBlock(Modifier.fillMaxSize()) }, error = { Placeholder() })
     }
 }
 
 @Composable
 internal fun ActionRow(title: String, subtitle: String? = null, onClick: () -> Unit,
-    leading: @Composable (() -> Unit)? = null, enabled: Boolean = true) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(FloopelShape.card)
-        .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
+    leading: @Composable (() -> Unit)? = null, enabled: Boolean = true,
+    titleStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleSmall,
+    minimumHeight: androidx.compose.ui.unit.Dp = 56.dp, verticalPadding: androidx.compose.ui.unit.Dp = 10.dp) {
+    Row(Modifier.fillMaxWidth().heightIn(min = minimumHeight).clip(FloopelShape.card)
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(vertical = verticalPadding),
         horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium), verticalAlignment = Alignment.CenterVertically) {
         leading?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(title, style = titleStyle)
             if (!subtitle.isNullOrBlank()) Body(subtitle)
         }
-        Icon(FloopelIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(FloopelIcons.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -88,7 +104,7 @@ internal fun InfoCard(text: String) {
 }
 
 @Composable
-internal fun ErrorPanel(failure: ReadFailure, retry: () -> Unit) {
+internal fun ErrorPanel(failure: ReadFailure, retry: (() -> Unit)?) {
     var current by remember(failure.retryAtMillis) { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
     LaunchedEffect(failure.retryAtMillis) {
         while (current < failure.retryAtMillis) { delay(1000); current = Clock.System.now().toEpochMilliseconds() }
@@ -103,7 +119,20 @@ internal fun ErrorPanel(failure: ReadFailure, retry: () -> Unit) {
         failure.code == "PENDING_OPERATION" -> s(Res.string.pending_operation)
         failure.code == "EXPIRED_OPERATION" -> s(Res.string.expired_operation)
         failure.code == "GOOGLE_UNAVAILABLE" -> s(Res.string.google_unavailable)
+        failure.code == "GOOGLE_CHALLENGE_INVALID" -> s(Res.string.google_challenge_expired)
+        failure.code == GoogleLinkRequiredCode -> s(Res.string.google_link_requires_account_sign_in)
+        failure.code == "GOOGLE_CREDENTIAL_INVALID" -> s(Res.string.google_link_verification_failed)
+        failure.code == "GOOGLE_LINK_CHALLENGE_EXPIRED" -> s(Res.string.google_link_challenge_expired)
+        failure.code == "GOOGLE_LINK_INCORRECT_PASSWORD" -> s(Res.string.google_link_password_invalid)
+        failure.code == "GOOGLE_LINK_CONFLICT" -> s(Res.string.google_link_conflict)
+        failure.code == "GOOGLE_LINK_NOT_CONFIRMED" -> s(Res.string.google_link_not_confirmed)
+        failure.code == LogoutLifecyclePolicy.UnconfirmedCode -> s(Res.string.logout_unconfirmed)
         failure.code == "OWN_PUBLICATION" -> s(Res.string.publication_copy_own)
+        failure.tripDescriptionChanged -> s(Res.string.trip_public_description_changed)
+        failure.code == "TRIP_END_DATE_IN_PAST" || failure.status == 422 && failure.code == "VALIDATION" &&
+            CatalogFieldIssue("ends_on", "not_in_past") in failure.fields -> s(Res.string.trip_end_date_past)
+        failure.code == "TRIP_DATES_INVALID" -> s(Res.string.trip_dates_invalid)
+        failure.code == "TRIP_TIMEZONE_INVALID" -> s(Res.string.trip_timezone_missing)
         failure.status == 401 -> s(Res.string.error_session)
         failure.status == 403 || failure.status == 404 -> s(Res.string.error_unavailable)
         failure.status == 409 -> s(Res.string.error_conflict)
@@ -113,48 +142,50 @@ internal fun ErrorPanel(failure: ReadFailure, retry: () -> Unit) {
         failure.status >= 500 -> s(Res.string.error_server)
         else -> s(Res.string.error_network)
     }
-    Column(Modifier.fillMaxWidth().padding(FloopelSpace.large).semantics { liveRegion = LiveRegionMode.Polite },
+    Column(Modifier.fillMaxWidth().clip(FloopelShape.card).background(MaterialTheme.colorScheme.errorContainer)
+        .padding(FloopelSpace.large).semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(FloopelSpace.small)) {
         Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        FloopelButton(s(Res.string.retry), retry, enabled = remaining == 0, secondary = true)
+        if (retry != null) FloopelButton(s(Res.string.retry), retry, enabled = remaining == 0, secondary = true)
     }
 }
 
 @Composable
 internal fun <T> ReadContent(read: ReadState<T>, retry: () -> Unit, content: @Composable (T) -> Unit) {
-    if (read.loading) LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = "" })
+    if (read.loading && read.value != null) LinearProgressIndicator(Modifier.fillMaxWidth())
     read.failure?.let { ErrorPanel(it, retry) }
     if (read.value != null) content(read.value)
-    else if (read.loading) Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { Text(s(Res.string.loading)) }
+    else if (read.loading) LoadingRows()
 }
 
 @Composable
 internal fun EmptyContent(title: String = s(Res.string.empty_title), body: String = s(Res.string.empty_body)) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().clip(FloopelShape.card).background(MaterialTheme.colorScheme.surfaceContainerLow)
+        .padding(FloopelSpace.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Body(body)
     }
 }
 
 @Composable
-internal fun CatalogCard(entry: CatalogEntry, onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = true, home: Boolean = false) {
+internal fun CatalogCard(entry: CatalogEntry, onClick: (() -> Unit)?, modifier: Modifier = Modifier, compact: Boolean = true, home: Boolean = false, framed: Boolean = true) {
     val clickLabel = entry.title
-    Surface(onClick = onClick, modifier = modifier, shape = if (home) FloopelShape.locationCard else FloopelShape.card,
-        color = if (compact) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface) {
+    val content: @Composable () -> Unit = {
         if (compact) Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = if (home) Alignment.CenterVertically else Alignment.Top) {
-            Media(entry.coverUrl, Modifier.size(72.dp, 80.dp).clip(FloopelShape.media))
+            Media(entry.coverUrl, Modifier.size(84.dp, 78.dp).clip(
+                if (!framed && entry.coverUrl.isNullOrBlank()) androidx.compose.ui.graphics.RectangleShape else FloopelShape.media))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(clickLabel, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = if (home) FloopelCatalogTypography.compactTitle else MaterialTheme.typography.titleSmall)
+                    style = if (home) FloopelCatalogTypography.compactTitle else MaterialTheme.typography.titleSmall.copy(lineHeight = 21.6.sp))
                 val subtitle = when (entry.kind) {
                     CatalogKind.SPOT -> entry.locationName ?: entry.locations.joinToString { it.name }.takeIf(String::isNotBlank)
                     CatalogKind.LOCATION -> entry.locationName
                     else -> entry.subtitle
                 }
-                subtitle?.let { Text(it, style = if (home) FloopelCatalogTypography.metadata else MaterialTheme.typography.bodySmall,
+                subtitle?.let { Text(it, style = if (home || !framed) FloopelCatalogTypography.metadata else MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                if (entry.kind != CatalogKind.LOCATION) Rating(entry)
+                if (entry.kind != CatalogKind.LOCATION) Rating(entry, showUnknown = !framed)
             }
         } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Media(entry.coverUrl, Modifier.fillMaxWidth().aspectRatio(1.8f).clip(FloopelShape.card))
@@ -162,10 +193,14 @@ internal fun CatalogCard(entry: CatalogEntry, onClick: () -> Unit, modifier: Mod
             entry.subtitle?.let { Body(it) }
         }
     }
+    val shape = if (home) FloopelShape.locationCard else FloopelShape.card
+    val color = if (compact && framed) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface
+    if (onClick == null) Surface(modifier, shape = shape, color = color, content = content)
+    else Surface(onClick = onClick, modifier = modifier, shape = shape, color = color, content = content)
 }
 
 @Composable
-internal fun Rating(entry: CatalogEntry, detail: Boolean = false, list: Boolean = false, compactComments: Boolean = false, inline: Boolean = false) {
+internal fun Rating(entry: CatalogEntry, detail: Boolean = false, list: Boolean = false, compactComments: Boolean = false, inline: Boolean = false, showUnknown: Boolean = false) {
     val decimal = s(Res.string.catalog_decimal_separator)
     val score = entry.aiReference?.takeUnless { it.suppressed }?.score
         ?.takeIf { it.isFinite() && it in 0.0..5.0 }?.let { catalogScore(it, decimal) }
@@ -173,7 +208,9 @@ internal fun Rating(entry: CatalogEntry, detail: Boolean = false, list: Boolean 
     val comments = count?.let { if (compactComments) catalogCount(it, decimal) else s(Res.string.catalog_comments_label, catalogCount(it, decimal)) }
     val description = listOfNotNull(score?.let { s(Res.string.reference_rating, it) },
         count?.let { s(Res.string.comments_count, it) }).joinToString(", ")
-    FloopelRatingRow(score, comments, description.ifBlank { s(Res.string.spot_rating_unavailable) },
+    FloopelRatingRow(if (list || showUnknown) score ?: s(Res.string.spot_rating_unknown) else score,
+        if (list || showUnknown) comments ?: s(Res.string.catalog_comments_label, s(Res.string.spot_rating_unknown)) else comments,
+        description.ifBlank { s(Res.string.spot_rating_unavailable) },
         modifier = Modifier.fillMaxWidth().testTag("catalog-rating-${entry.id}"), detail = detail, list = list,
         inlineSummary = if (inline) "${score ?: s(Res.string.spot_rating_unknown)} · ${comments ?: s(Res.string.catalog_comments_label, s(Res.string.spot_rating_unknown))}" else null)
 }

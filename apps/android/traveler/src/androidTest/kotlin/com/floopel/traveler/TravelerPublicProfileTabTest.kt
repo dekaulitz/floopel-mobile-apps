@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class TravelerPublicProfileTabTest {
+    @get:Rule val locale: org.junit.rules.TestRule = IndonesianLocaleRule()
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
     private val fixture = TravelerFigmaFixture()
     private val profileReads = AtomicInteger()
@@ -30,7 +31,11 @@ class TravelerPublicProfileTabTest {
         fixture.beforePublicProfile = { publicReads.incrementAndGet() }
         fixture.beforePublicProgress = { progressReads.incrementAndGet() }
         ui.runOnUiThread { WindowCompat.enableEdgeToEdge(ui.activity.window) }
-        ui.setContent { TravelerApp(fixture.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) }) }
+        ui.setContent {
+            IndonesianTestContent {
+                TravelerApp(fixture.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+            }
+        }
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("navigation-profile").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("navigation-profile").performClick()
         ui.onNodeWithText("Profil publik").performScrollTo().performClick()
@@ -53,7 +58,7 @@ class TravelerPublicProfileTabTest {
         val gate = CompletableDeferred<Unit>(); fixture.beforeBadge = { gate.await() }
         ui.onNodeWithTag("profile-tab-badges").performClick()
         ui.onNodeWithTag("profile-tab-badges").assertIsSelected()
-        ui.onNodeWithText("Memuat…").assertExists()
+        ui.onNodeWithTag("loading-rows").assertExists()
         assertEquals(avatar, ui.onNodeWithTag("public-profile-avatar").fetchSemanticsNode().boundsInRoot)
         assertEquals(manage, ui.onNodeWithTag("public-profile-manage").fetchSemanticsNode().boundsInRoot)
         assertEquals(tab, ui.onNodeWithTag("profile-tab-badges").fetchSemanticsNode().boundsInRoot)
@@ -93,5 +98,21 @@ class TravelerPublicProfileTabTest {
         ui.onNodeWithText("Coba lagi").performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Badge simulasi 1").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(counts, readCounts())
+    }
+    @Test fun publicBadgeGalleryShowsPublishedAwardsAndReturnsToTheSameProfile() {
+        launch()
+        ui.onNodeWithTag("profile-tab-badges").performScrollTo().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("all-public-badges").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("all-public-badges").performScrollTo().performClick()
+        ui.onNodeWithText("Lencana publik").assertIsDisplayed()
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Badge simulasi 1").fetchSemanticsNodes().isNotEmpty() }
+        capture("public-badges")
+        ui.onNodeWithText("Badge simulasi 1").performClick()
+        ui.onNodeWithTag("public-badge-detail").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Tutup").performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("public-badge-detail").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithTag("public-badge-gallery").assertIsDisplayed()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithTag("profile-tab-badges").assertIsSelected()
     }
 }

@@ -12,12 +12,16 @@ enum class OpenTripSchedule(val wire: String) {
     UPCOMING("upcoming"), ONGOING("ongoing"), ENDED("ended"), UNAVAILABLE("unavailable"), UNKNOWN("")
 }
 
-/** Public organizer identity; contact information and roster are absent. */
+/** Public organizer identity, separate from the list of active participants. */
 data class OpenTripOrganizer(val profileId: String, val username: String, val displayName: String,
     val appearance: TravelerAvatarIdentity? = null)
 
+/** A public display label and the permitted photo only. No member or account identifier. */
+data class OpenTripParticipant(val displayName: String, val photoUrl: String?)
+
 /** One public route item keeps its ordering alongside the canonical Spot card projection. */
-data class OpenTripStop(val spot: CatalogEntry, val location: LocationReference, val day: Int, val position: Int)
+data class OpenTripStop(val spot: CatalogEntry, val location: LocationReference, val day: Int, val position: Int,
+    val arriveTime: String? = null, val durationMinutes: Int? = null, val note: String? = null)
 
 /** Read-only server capabilities; the Android device clock is not an admission authority. */
 data class OpenTrip(
@@ -45,6 +49,7 @@ data class OpenTrip(
     val applyUnavailableReason: String?,
     val description: String? = null,
     val updatedAt: Instant? = null,
+    val participants: List<OpenTripParticipant>? = null,
 )
 
 /** Filters and cursor are passed to the server before pagination. */

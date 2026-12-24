@@ -8,6 +8,7 @@ import com.floopel.feature.traveler.data.dto.ProfilePhotoEnvelopeDto
 import com.floopel.feature.traveler.data.remote.validAppsId
 import com.floopel.feature.traveler.data.remote.requireCanonical
 import com.floopel.feature.traveler.data.remote.canonicalAppsFailureCode
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
 import com.floopel.feature.traveler.domain.model.CatalogResult
 import com.floopel.feature.traveler.domain.model.ProfilePhotoImage
 import com.floopel.feature.traveler.domain.model.ProfilePhotoPolicy
@@ -17,7 +18,7 @@ import com.floopel.feature.traveler.domain.model.ProfilePhotoUpload
 import com.floopel.feature.traveler.domain.repository.TravelerProfilePhotoRepository
 import com.floopel.feature.traveler.feature.auth.TravelerSession
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonObject
 
 /** Native-only photo contract on the single existing session; multipart writes are never silently replayed. */
 internal class NativeProfilePhotoApi(private val rest: FloopelRestClient, session: TravelerSession) : TravelerProfilePhotoRepository {
@@ -47,15 +48,17 @@ internal class NativeProfilePhotoApi(private val rest: FloopelRestClient, sessio
     private fun decode(outcome: ApiOutcome, expectedStatus: Int): CatalogResult<ProfilePhotoUpload> = when (outcome) {
         is ApiOutcome.Success -> runCatching {
             require(outcome.status == expectedStatus)
-            val envelope = json.decodeFromString<ProfilePhotoEnvelopeDto>(outcome.responseBody)
+            val root = json.parseToJsonElement(outcome.responseBody).jsonObject
+            require(root.isAppsSuccessEnvelope())
+            val envelope = json.decodeFromJsonElement(ProfilePhotoEnvelopeDto.serializer(), root)
             envelope.meta.requireCanonical()
-            require(envelope.meta.code == "OK" && envelope.error is JsonNull)
+            require(envelope.meta.code == "OK")
             val upload = envelope.data.toDomain()
             require(expectedStatus != Accepted || upload.status == ProfilePhotoStatus.PROCESSING)
             CatalogResult.Ready(upload)
         }.getOrElse { CatalogResult.InvalidResponse }
         is ApiOutcome.HttpFailure -> CatalogResult.HttpError(outcome.status, outcome.retryAfterSeconds,
-            outcome.code ?: canonicalAppsFailureCode(outcome.jsonErrorBody))
+            outcome.code ?: canonicalAppsFailureCode(outcome.jsonErrorBody, outcome.status))
         is ApiOutcome.Unavailable -> CatalogResult.Maintenance(outcome.retryAfterSeconds)
         ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
     }

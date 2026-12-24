@@ -1,0 +1,189 @@
+{
+  "capturedUtc": "2026-11-14T12:30:44.412469+00:00",
+  "branch": "feature/mobile-openapi-contracts",
+  "baseCommit": "0d4c75701275bea667df526829ce3ce6fe152439",
+  "sourceFiles": 487,
+  "sourceFreezeSha256": "19EAD151E552601FEAB7CF9D510C9985CB22A290F69A7E27E4A688C3DAD2AD72",
+  "sourceFreezeFile": "source-freeze.json",
+  "commitCreatedByThisTask": false,
+  "figmaSessionId": "7660cff4-38ae-4e23-bdf0-9a97ae1645c9",
+  "figmaNodes": {
+    "homeCover": "8:201",
+    "artwork": "304:4680",
+    "explorer": "5:284"
+  },
+  "applicationId": "com.floopel.traveler.dev",
+  "hostTests": {
+    "tests": 635,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native": {
+    "device": "emulator-5580",
+    "sdk": 35,
+    "pixels": [
+      1080,
+      2400
+    ],
+    "densityDpi": 420,
+    "uniquePassedCases": 10,
+    "historicalRuns": [
+      {
+        "file": "native-first.log",
+        "tests": 6,
+        "failures": 0,
+        "note": "Before strict structured date-message predicate; cover/map/Explorer source unchanged thereafter."
+      },
+      {
+        "file": "native-dates-final.log",
+        "tests": 2,
+        "failures": 0,
+        "note": "Final APK; repeated date UX plus new server-field localized-message case."
+      }
+    ],
+    "runs": [
+      {
+        "file": "native-final.log",
+        "tests": 7,
+        "failures": 0,
+        "note": "All seven cases on final APK after interrupted-command date recovery regression fix."
+      },
+      {
+        "file": "native-existing-date-cases.log",
+        "tests": 2,
+        "failures": 0,
+        "note": "Existing Trip creation/calendar cases updated to today/tomorrow in itinerary timezone instead of hardcoded day 14/15; product APK unchanged."
+      },
+      {
+        "file": "native-live-banner.log",
+        "tests": 1,
+        "failures": 0,
+        "note": "Real Android native adapters, local synthetic account, real HTTPS API and automatic processing worker; selected synthetic JPEG rendered through remote delivery and pixel assertion. In-memory credentials/journals; Google user store never read or replaced."
+      }
+    ]
+  },
+  "build": {
+    "log": "build-final.log",
+    "developmentAssemble": "PASS",
+    "developmentAndroidTestAssemble": "PASS",
+    "developmentLint": {
+      "errors": 0,
+      "warnings": 46
+    },
+    "productionAssemble": "PASS",
+    "productionLint": {
+      "errors": 0,
+      "warnings": 46
+    },
+    "androidTestDateMaintenance": {
+      "log": "android-test-date-maintenance-build.log",
+      "assembleDevelopmentDebugAndroidTest": "PASS",
+      "lintDevelopmentDebug": "PASS"
+    },
+    "androidLiveBanner": {
+      "log": "android-live-banner-build.log",
+      "assembleDevelopmentDebugAndroidTest": "PASS",
+      "lintDevelopmentDebug": "PASS"
+    }
+  },
+  "artifacts": {
+    "development": {
+      "path": "apps/android/traveler/build/outputs/apk/development/debug/traveler-development-debug.apk",
+      "bytes": 28202907,
+      "sha256": "90BD9321294C3381FCC383C0EB9734DF597171744471C4A338E3CB48990ECE10"
+    },
+    "instrumentation": {
+      "path": "apps/android/traveler/build/outputs/apk/androidTest/development/debug/traveler-development-debug-androidTest.apk",
+      "bytes": 2483646,
+      "sha256": "89FB2BE507C6024342D996BA2C216A4C6E1F5ECFD18E3C285809BADEDEF468E8"
+    },
+    "production": {
+      "path": "apps/android/traveler/build/outputs/apk/production/release/traveler-production-release.apk",
+      "bytes": 19065579,
+      "sha256": "7BD6FD22910DC1E4CD410E061F3329DAD3D3DD5583BA86A6D98FFC71CC797BBB"
+    }
+  },
+  "installedApkSha256": "90BD9321294C3381FCC383C0EB9734DF597171744471C4A338E3CB48990ECE10",
+  "drive": {
+    "id": "1kpCv0dCHpoCZ2pByePkdUvIG6t1VMvL9",
+    "name": "Floopel-Traveler-Dev-0.1.0-2026-11-14.apk",
+    "mimeType": "application/vnd.android.package-archive",
+    "size": 28202907,
+    "parent": "0AC-ujhbvWoHqUk9PVA",
+    "metadataVerified": true,
+    "remoteChecksumAvailable": false
+  },
+  "limitations": {
+    "ios": "NOT_RUN: Windows, requires Mac/Xcode",
+    "samsung": "NOT_RUN: device disconnected",
+    "gpsAccuracy": "NOT_RUN on physical Samsung",
+    "bannerBackendPipeline": "PASS: isolated backend probe, automatic worker probe, and real Android native UI banner rendering. Synthetic fixture only; not Google user account.",
+    "administrativeHomeLocation": "AF-10 pending geographic scope/source contract"
+  },
+  "backendBannerProbe": {
+    "source": "Reported by backend chat 01a1b5b3-9d1a-7011-8856-d12e9ac5db53; independent from Android fixture tests",
+    "result": "PASS",
+    "nativeLoginStatus": 200,
+    "tripCreateStatus": 201,
+    "multipartBannerUploadStatus": 202,
+    "processing": "Application WorkerService.ProcessOne bounded to fixture asset; four real libvips transforms",
+    "bannerStatus": "ready",
+    "descriptorVariants": 4,
+    "webpDeliveryStatus": 200,
+    "fixtureRowsRemaining": 0,
+    "preexistingMediaJobFingerprintUnchanged": true,
+    "globalWorkersStarted": false,
+    "environment": "development-local"
+  },
+  "backendMediaProcessingWorker": {
+    "source": "Reported by backend chat 01a1b5b3-9d1a-7011-8856-d12e9ac5db53",
+    "environment": "development-local",
+    "running": true,
+    "ready": true,
+    "flags": {
+      "MEDIA_PROCESSING_ONLY": true,
+      "MEDIA_WORKER_ENABLED": true,
+      "BACKGROUND_WORKERS_DISABLED": true,
+      "HTTP_SERVER_DISABLED": true
+    },
+    "globalBusinessSchedulersEnabled": false,
+    "cleanupWorkerEnabled": false,
+    "automaticBannerProbe": "PASS: fresh fixture create201 -> banner202 -> automatic worker ready -> four variants -> ngrok WebP200",
+    "windowsTests": {
+      "failures": 0,
+      "skipped": 357,
+      "passedTestsAndSubtests": 5653
+    },
+    "linuxRaceTests": {
+      "failures": 0,
+      "skipped": 357,
+      "passedTestsAndSubtests": 5653
+    },
+    "integrationTests": {
+      "failures": 0,
+      "skipped": 1,
+      "skip": "Live FCM",
+      "passedTestsAndSubtests": 1396
+    },
+    "linterIssues": 0,
+    "sourceAndLinuxBinaryGovulncheck": "PASS",
+    "nativeImagePatches": [
+      "libvips",
+      "PCRE2",
+      "zlib"
+    ],
+    "nativeImageScanLimitation": "Trivy completed; other OS/native advisories remain to triage. Development runtime; no production readiness claim.",
+    "mobileFixtureCleanup": {
+      "result": "PASS",
+      "businessRowsRemaining": 0,
+      "storageObjectsRemoved": 5,
+      "privateCredentialHandoffRemoved": true,
+      "privateOwnershipRegistryRemoved": true,
+      "existingCleanupJobCount": 188,
+      "existingCleanupJobFingerprintUnchanged": true
+    },
+    "sanitizedHandoffFile": "backend-media-handoff.json",
+    "originalSanitizedHandoffSha256": "0A6A2BF77265D70967561FF7D0217AEFFC7CC06ED67BA8668CADDDC1F4BCF8FC"
+  }
+}

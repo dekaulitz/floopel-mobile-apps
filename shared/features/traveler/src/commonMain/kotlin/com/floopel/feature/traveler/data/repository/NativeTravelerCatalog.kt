@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.dto.*
 import com.floopel.feature.traveler.data.remote.canonicalAppsFailureCode
@@ -32,7 +34,7 @@ internal class NativeTravelerCatalog(
                 val envelope = json.parseToJsonElement(reply.responseBody).jsonObject
                 val meta = json.decodeFromJsonElement<AppsMetaDto>(envelope.getValue("meta"))
                 meta.requireCanonical()
-                require(meta.code == "OK" && envelope.getValue("error") == JsonNull)
+                require(meta.code == "OK" && envelope.isAppsSuccessEnvelope())
                 val pageObject = envelope.getValue("meta").jsonObject.getValue("pagination").jsonObject
                 for (field in listOf("page", "total_pages")) {
                     val number = pageObject.getValue(field).jsonPrimitive
@@ -52,7 +54,7 @@ internal class NativeTravelerCatalog(
                 CatalogResult.Ready(LocationQuestPage(quests.map { it.toUntakenLocationQuest(rest) }, page, pagination.totalPages))
             }.getOrElse { CatalogResult.InvalidResponse }
             is ApiOutcome.HttpFailure -> CatalogResult.HttpError(reply.status, reply.retryAfterSeconds,
-                reply.code ?: canonicalAppsFailureCode(reply.jsonErrorBody))
+                reply.code ?: canonicalAppsFailureCode(reply.jsonErrorBody, reply.status))
             is ApiOutcome.Unavailable -> CatalogResult.Maintenance(reply.retryAfterSeconds)
             ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
         }

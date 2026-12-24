@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.testing.problemFixture
+
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.*
 import com.floopel.feature.traveler.core.network.*
@@ -25,7 +27,8 @@ class NativeRegistrationApiTest {
             val refs = assertIs<RegistrationResult.Ready<RegistrationReferences>>(fixture.repository.references("en")).value
             assertEquals("en", refs.terms.locale)
             assertEquals("terms-hash", refs.terms.hash)
-            assertEquals("Indonesia", refs.nationalities.single().label)
+            assertEquals("Indonesia", refs.nationalities.first().label)
+            assertEquals(NationalityOption("KR", "South Korea", "Korea Selatan"), refs.nationalities.last())
             assertEquals(RegistrationResult.Ready(UsernameAvailability(true, listOf("traveler1"))), fixture.repository.usernameAvailable("traveler"))
             val draft = RegistrationDraft("fixture@example.invalid", "ExamplePassword123", "Traveler", "Owner", "traveler", "1990-01-01", "ID", refs)
             assertEquals(RegistrationResult.Ready("f••@example.invalid"), fixture.repository.register(draft, "00000000-0000-4000-8000-000000000001"))
@@ -33,6 +36,7 @@ class NativeRegistrationApiTest {
             val payload = Json.parseToJsonElement(fixture.lastBody!!).jsonObject
             assertEquals("terms-hash", payload["consent"]!!.jsonObject["terms_hash"]!!.jsonPrimitive.content)
             assertEquals("privacy-hash", payload["consent"]!!.jsonObject["privacy_hash"]!!.jsonPrimitive.content)
+            assertEquals("ID", payload["nationality_country_code"]!!.jsonPrimitive.content)
             assertFalse(payload.containsKey("return_to"))
             assertFalse(draft.toString().contains("ExamplePassword123"))
             assertEquals(RegistrationResult.Ready(30), fixture.repository.resend(draft.email))
@@ -133,7 +137,7 @@ private class RegistrationFixture {
                 val type = path.substringAfterLast('/')
                 """{"doc_type":"$type","version":"1.0","locale_served":"en","content_html":"<p>Legal document</p>","content_hash":"$type-hash"}"""
             }
-            path.endsWith("/nationalities") -> """[{"code":"ID","name":"Indonesia","labels":{"id":"Indonesia","en":"Indonesia"}}]"""
+            path.endsWith("/nationalities") -> """[{"code":"ID","name":"Indonesia","labels":{"id":"Indonesia","en":"Indonesia"}},{"code":"KR","labels":{"id":"Korea Selatan","en":"South Korea"}}]"""
             path.endsWith("/username-available") -> """{"available":true,"suggestions":["traveler1"]}"""
             path.endsWith("/register") -> {
                 assertEquals("00000000-0000-4000-8000-000000000001", request.headers["Idempotency-Key"])
@@ -147,11 +151,11 @@ private class RegistrationFixture {
         }
         val code = if (status.value >= 400) failureCode else "OK"
         val responseData = if (status.value >= 400) "null" else data
-        val responseError = if (status.value >= 400) """{"message":"Safe fixture","details":null}""" else "null"
-        val headers = headersOf(HttpHeaders.ContentType, "application/json").let {
-            if (status == HttpStatusCode.TooManyRequests) headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.RetryAfter to listOf("40")) else it
+        val mediaType = if (status.value >= 400) "application/problem+json" else "application/json"
+        val headers = headersOf(HttpHeaders.ContentType, mediaType).let {
+            if (status == HttpStatusCode.TooManyRequests) headersOf(HttpHeaders.ContentType to listOf(mediaType), HttpHeaders.RetryAfter to listOf("40")) else it
         }
-        respond("""{"meta":{"code":"$code"},"error":$responseError,"data":$responseData}""", status, headers)
+        respond(if (status.value >= 400) problemFixture(status.value, code) else """{"meta":{"code":"$code"},"data":$responseData}""", status, headers)
     })
     private val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
     val session = TravelerSession(api, object : RefreshCredentialStore {

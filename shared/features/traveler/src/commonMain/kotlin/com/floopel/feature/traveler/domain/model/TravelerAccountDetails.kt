@@ -5,7 +5,8 @@ data class PersonalProfile(val firstName: String, val lastName: String, val user
     override fun toString() = "PersonalProfile([REDACTED])"
 }
 
-data class NationalityOption(val code: String, val label: String)
+/** Display the requested locale and keep the other supported label for local search. Only code is submitted. */
+data class NationalityOption(val code: String, val label: String, val alternateLabel: String = label)
 data class InterestOption(val id: String, val label: String)
 data class TravelerInterests(val options: List<InterestOption>, val selected: Set<String>)
 data class CredentialCapabilities(val hasPassword: Boolean, val googleConnected: Boolean)

@@ -7,6 +7,10 @@ import com.floopel.feature.traveler.domain.repository.*
 fun androidTravelerRuntime(origin: String, appVersion: String, refreshStore: RefreshCredentialStore,
     itineraryStore: ItineraryRecoveryStore, tripStore: TripRecoveryStore, distributionStore: TripRecoveryStore, questGroupStore: TripRecoveryStore,
     newOperationKey: () -> String, attestation: QuestAttestation? = null, location: QuestLocationSource? = null,
-    mediaStore: TripRecoveryStore, creationRouteStore: TripRecoveryStore, startup: TravelerStartupRepository): TravelerRuntime =
+    mediaStore: TripRecoveryStore, creationRouteStore: TripRecoveryStore, startup: TravelerStartupRepository,
+    beforeLogout: suspend () -> Unit = {},
+    updateTarget: com.floopel.feature.traveler.domain.model.AndroidAppUpdateTarget? = null,
+    updateCache: AppUpdatePolicyCache? = null): TravelerRuntime =
     travelerRuntime(androidNativeApi(origin, appVersion), refreshStore, itineraryStore, tripStore,
-        distributionStore, questGroupStore, newOperationKey, attestation, location, mediaStore, creationRouteStore, startup)
+        distributionStore, questGroupStore, newOperationKey, attestation, location, mediaStore, creationRouteStore, startup,
+        beforeLogout, updateTarget, updateCache, globalCatalogSearch = true)

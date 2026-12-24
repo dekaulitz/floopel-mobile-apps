@@ -5,6 +5,7 @@ import com.floopel.feature.traveler.data.remote.NativeApi
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.RefreshCredentialStore
 import com.floopel.feature.traveler.feature.auth.TravelerSession
+import com.floopel.feature.traveler.testing.problemFixture
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
@@ -54,11 +55,11 @@ class NativeProfilePhotoApiTest {
             for (body in listOf(
                 f.envelope().replace("\"OK\"", "\"ok\""),
                 f.envelope().replace("1792886400000", "-1"),
-                f.envelope().replace("\"request_id\":\"${f.id}\"", "\"request_id\":\"invalid\""),
+                f.envelope().replace("\"request_id\":\"${f.id}\"", "\"request_id\":\"invalid request\""),
                 f.envelope().replace("processing", "ready"),
                 f.envelope().replace("processing", "superseded"),
-                f.envelope().replace("\"error\":null,", ""),
-                f.envelope().replace("\"error\":null", "\"error\":{}"),
+                f.envelope().replace("\"meta\":", "\"missing_meta\":"),
+                f.envelope().replace("\"data\":", "\"error\":null,\"data\":"),
                 f.envelope().replace("\"id\":\"${f.id}\"", "\"id\":\"foreign/path\""),
             )) {
                 f.reply = body
@@ -80,11 +81,11 @@ class NativeProfilePhotoApiTest {
         } finally { f.client.close() }
     }
 
-    @Test fun canonicalCodesAndNullableDetailsSurviveNativeThrottleWithoutReplay() = runTest {
+    @Test fun canonicalCodesAndOptionalDetailsSurviveNativeThrottleWithoutReplay() = runTest {
         for ((status, code, details) in listOf(
-            Triple(422, "VALIDATION", "null"), Triple(422, "FUTURE_PHOTO_RULE", "[]"),
-            Triple(403, "FORBIDDEN", "null"), Triple(404, "NOT_FOUND", "[]"),
-            Triple(429, "RATE_LIMITED", "null"), Triple(401, "UNAUTHORIZED", "[]"),
+            Triple(422, "VALIDATION", null), Triple(422, "FUTURE_PHOTO_RULE", "[]"),
+            Triple(403, "FORBIDDEN", null), Triple(404, "NOT_FOUND", "[]"),
+            Triple(429, "RATE_LIMITED", null), Triple(401, "UNAUTHORIZED", "[]"),
         )) {
             val f = PhotoApiFixture()
             try {
@@ -165,14 +166,14 @@ private class PhotoApiFixture {
     var networkFailure = false
     val uploadStarted = CompletableDeferred<Unit>()
     private var credential: String? = null
-    fun envelope() = """{"meta":{"request_id":"$id","timestamp":1792886400000,"code":"OK"},"error":null,"data":{"id":"$id","status":"$photoState"}}"""
-    fun failure(code: String, details: String) = """{"meta":{"request_id":"$id","timestamp":1792886400000,"code":"$code"},"error":{"message":"Synthetic failure","details":$details},"data":null}"""
+    fun envelope() = """{"meta":{"request_id":"$id","timestamp":1792886400000,"code":"OK"},"data":{"id":"$id","status":"$photoState"}}"""
+    fun failure(code: String, details: String?) = problemFixture(status.value, code, details)
     val client = HttpClient(MockEngine { request ->
         val path = request.url.encodedPath
         when {
-            path.endsWith("/login") -> respond("""{"meta":{"code":"OK"},"error":null,"data":{"tokens":{"token_type":"Bearer","access_token":"fixture","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"protected","refresh_expires_at":"2099-02-01T00:00:00Z"}}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
-            path.endsWith("/progress") -> respond("""{"meta":{"code":"OK"},"error":null,"data":{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
-            path.endsWith("/me") -> respond("""{"meta":{"code":"OK"},"error":null,"data":{"profile":{"first_name":"Traveler","last_name":"Fixture","username":"fixture","nationality_country_code":"ID"$avatarField}}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            path.endsWith("/login") -> respond("""{"meta":{"code":"OK"},"data":{"tokens":{"token_type":"Bearer","access_token":"fixture","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"protected","refresh_expires_at":"2099-02-01T00:00:00Z"}}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            path.endsWith("/progress") -> respond("""{"meta":{"code":"OK"},"data":{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            path.endsWith("/me") -> respond("""{"meta":{"code":"OK"},"data":{"profile":{"first_name":"Traveler","last_name":"Fixture","username":"fixture","nationality_country_code":"ID"$avatarField}}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
             else -> {
                 photoCalls++; lastPath = path
                 assertEquals("Bearer fixture", request.headers[HttpHeaders.Authorization])
@@ -186,7 +187,7 @@ private class PhotoApiFixture {
                     blockUpload?.await()
                 }
                 val resultStatus = if (status == HttpStatusCode.Accepted && request.method == HttpMethod.Get) HttpStatusCode.OK else status
-                respond(reply ?: envelope(), resultStatus, headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.RetryAfter to listOf("5")))
+                respond(reply ?: envelope(), resultStatus, headersOf(HttpHeaders.ContentType to listOf(if (resultStatus.value >= 400) "application/problem+json" else "application/json"), HttpHeaders.RetryAfter to listOf("5")))
             }
         }
     })

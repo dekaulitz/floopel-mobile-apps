@@ -23,11 +23,11 @@ class CuratedCopyTest {
         for (source in listOf("curated", "traveler")) for (locale in listOf("id", "en")) {
             val client = FloopelRestClient("https://fixture.invalid", HttpClient(MockEngine { request ->
                 if (request.url.encodedPath.contains("/comment-totals/"))
-                    return@MockEngine respond("""{"meta":{"code":"OK"},"error":null,"data":{"items":[]}}""")
+                    return@MockEngine respond("""{"meta":{"code":"OK"},"data":{"items":[]}}""")
                 assertEquals(locale, request.url.parameters["locale"])
                 val row = buildJsonObject { put("id","plan");put("title","Ruang hijau / Green spaces");put("description",bilingual)
                     put("source",source);put("locations",JsonArray(emptyList())) }
-                respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"error":null,"data":[$row]}""")
+                respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":[$row]}""")
             }))
             try {
                 val entry = assertIs<CatalogResult.Ready<CatalogPage>>(AppsTravelerCatalog(client).curatedItineraries("",null,locale,1)).value.items.single()

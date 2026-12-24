@@ -3,13 +3,18 @@ package com.floopel.feature.traveler.data.repository
 import com.floopel.feature.traveler.core.network.ApiFailure
 import com.floopel.feature.traveler.data.dto.*
 import com.floopel.feature.traveler.data.remote.NativeApi
+import com.floopel.feature.traveler.data.remote.googleSignInChallenge
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.TravelerIdentity
 import com.floopel.feature.traveler.feature.auth.TravelerSession
+import com.floopel.feature.traveler.feature.auth.SessionView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal class NativeTravelerIdentity(private val session: TravelerSession, private val api: NativeApi) : TravelerIdentity {
+    private val restoreMutex = Mutex()
     override val generation get() = session.identityGeneration
     override val view = session.view.map { v ->
         // Results survive reader navigation for reconciliation/revisits, but belong to one
@@ -34,7 +39,8 @@ internal class NativeTravelerIdentity(private val session: TravelerSession, priv
         v.participation?.reader() ?: v.questOwner?.activeParticipation?.reader(),
         v.activity?.let { QuestQuestion(it.activity.id, it.activity.title, when (it.activity.type) {
             "gps" -> QuestActivityKind.GPS; "question" -> QuestActivityKind.QUESTION; else -> QuestActivityKind.UNSUPPORTED },
-            it.instructions, it.options.map { option -> option.id to option.text }, it.answerType) },
+            it.instructions, it.options.map { option -> option.id to option.text }, it.answerType,
+            v.participation?.id, it.spotId, it.activity.ordinal) },
         v.questOwner?.status, answerResult?.outcome, answerResult?.explanation,
         v.failure?.let { IdentityFailure(it.status, it.code, it.retryAfterSeconds) },
         v.retryAtMillis, session.executionAvailable, v.gpsCollecting && gpsProof != null,
@@ -42,17 +48,20 @@ internal class NativeTravelerIdentity(private val session: TravelerSession, priv
         v.participation?.status == "completed" || v.questOwner?.status == "completed",
         v.accountRecoveryRequired, v.googleOnboardingRequired,
         v.locationUnavailable && gpsProof != null, v.gpsSubmissionPending && gpsProof != null, gpsResult?.attempt?.status,
-        gpsCollectionBlocked = v.gpsSubmissionPending && gpsProof == null, submittedAnswer = submittedAnswer?.value)
+        gpsCollectionBlocked = v.gpsSubmissionPending && gpsProof == null, submittedAnswer = submittedAnswer?.value,
+        completionReward = v.completionReward(), googleRestartRequired = v.googleRestartRequired)
     }
-    override suspend fun restore() = session.restore()
+    // A background push job and UI startup must await the same refresh rotation.
+    override suspend fun restore() = restoreMutex.withLock { session.restore() }
     override suspend fun login(email: String, password: String) = session.login(email, password)
-    override suspend fun loginGoogle(idToken: String) = session.loginGoogle(idToken)
+    override suspend fun googleSignInChallenge(): CatalogResult<GoogleSignInChallenge> = readResult { api.googleSignInChallenge() }
+    override suspend fun loginGoogle(idToken: String, challengeId: String) = session.loginGoogle(idToken, challengeId)
     override suspend fun completeGoogle(draft: RegistrationDraft) = session.completeGoogle(draft)
     override suspend fun verifyEmail(email: String, code: String) = session.verifyEmail(email, code)
     override suspend fun logout() = session.logout()
     override suspend fun setLanguage(language: String) = session.setLanguage(language)
     override suspend fun passport() = session.loadPassport()
-    override suspend fun questCatalog(filter: QuestDiscoveryFilter, page: Int): CatalogResult<QuestCatalogPage> = questRead {
+    override suspend fun questCatalog(filter: QuestDiscoveryFilter, page: Int): CatalogResult<QuestCatalogPage> = readResult {
         val result = session.withIdentity(readOnly = true) { api.quests(page, session.currentLanguage, filter, it) }
         require(result.pagination.page == page && result.pagination.totalPages >= 0 &&
             (page <= result.pagination.totalPages || result.items.isEmpty()))
@@ -61,7 +70,7 @@ internal class NativeTravelerIdentity(private val session: TravelerSession, priv
                 item.locations.map { LocationReference(it.id, it.name, it.slug, it.level) }, item.participationMode, item.reward.badge?.name),
             item.availability, item.executionStatus, item.isTaken) }, page, result.pagination.totalPages)
     }
-    override suspend fun takenQuests(mode: String?): CatalogResult<List<QuestRunning>> = questRead {
+    override suspend fun takenQuests(mode: String?): CatalogResult<List<QuestRunning>> = readResult {
         require(mode == null || mode in setOf("personal", "group"))
         session.loadTakenQuests(mode)
         val view = session.view.value
@@ -101,6 +110,20 @@ internal class NativeTravelerIdentity(private val session: TravelerSession, priv
     override suspend fun background() = session.onBackground()
 }
 
+internal fun SessionView.completionReward(): QuestCompletionReward? {
+    val owner = participation?.takeIf { it.status == "completed" } ?: return null
+    val step = activity?.activity?.id ?: return null
+    if (owner.activities.isNotEmpty() && owner.activities.none { it.id == step }) return null
+    val receipt = gpsResult?.takeIf { result -> result.participation.id == owner.id && result.attempt.activityId == step &&
+        result.attempt.status in setOf("verified", "accepted") && gpsReceiptOwner?.let {
+            it.participationId == owner.id && it.activityId == step && it.proofSessionId == result.attempt.sessionId } == true }?.completion
+        ?: answerResult?.takeIf { it.participation.id == owner.id && it.outcome in setOf("correct", "accepted") &&
+            submittedAnswer?.participationId == owner.id && submittedAnswer.activityId == step }?.completion ?: return null
+    val badge = receipt.badge?.takeIf { it.id == receipt.grant.badgeId }?.let { TravelerPassportBadge(it.id, it.name, it.image?.url) }
+    return QuestCompletionReward(receipt.id, owner.id, step, receipt.grant.status == "granted", receipt.grant.xp,
+        receipt.grant.badgeEffect, badge)
+}
+
 private fun QuestParticipation.reader() = QuestRunning(id, title, status, completedCount, totalCount,
     activities.associate { it.id to it.status }, participationMode)
 private fun QuestOwnerState.readerOwner() = QuestReaderOwner(questId, status, activeParticipation?.reader())
@@ -110,7 +133,7 @@ private fun QuestDetail.reader() = QuestReader(QuestCard(id, slug, title, reward
     executionStatus, activities.map { QuestStep(it.id, it.title, it.type, it.ordinal, it.spotId) },
     travelers.map { it.displayName }, travelers.map { QuestTravelerPreview(it.username, it.displayName, it.avatarUrl) })
 
-private suspend fun <T> questRead(call: suspend () -> T): CatalogResult<T> = try { CatalogResult.Ready(call()) }
+private suspend fun <T> readResult(call: suspend () -> T): CatalogResult<T> = try { CatalogResult.Ready(call()) }
 catch (cancelled: CancellationException) { throw cancelled }
 catch (failure: ApiFailure) { if (failure.status == 0) CatalogResult.NetworkError else CatalogResult.HttpError(failure.status, failure.retryAfterSeconds, failure.code) }
 catch (_: IllegalArgumentException) { CatalogResult.InvalidResponse }

@@ -28,7 +28,13 @@ $env:FLOOPEL_PRODUCTION_API_ORIGIN = 'https://your-approved-production-api.examp
 .\gradlew.bat :apps:android:traveler:assembleProductionDebug
 ```
 
-Origin contoh di atas bukan endpoint Floopel yang diasumsikan tersedia. Production tidak memakai fallback development. Production Traveler menolak build tanpa origin HTTPS eksplisit. Production release kedua produk juga mensyaratkan empat nilai signing produknya. Tidak ada perubahan dependency/toolchain atau konfigurasi store/signing sungguhan pada template ini.
+Origin contoh di atas bukan endpoint Floopel yang diasumsikan tersedia. Production tidak memakai fallback development. Build production Traveler memerlukan origin API dan web publik HTTPS, Google server client ID, Maps API key, dan path client JSON Firebase production yang eksplisit. Production release kedua produk juga mensyaratkan empat nilai signing produknya. Nilai template tidak membuat project cloud, key, ataupun konfigurasi store/signing sungguhan.
+
+Jalankan tunnel development untuk API dengan inspeksi HTTP dimatikan agar kredensial dan koordinat lokasi tidak masuk ke rekaman agen.
+
+```powershell
+ngrok http --url=https://your-development-tunnel.ngrok-free.dev --inspect=false 8080
+```
 
 Gunakan path absolut untuk `KEYSTORE_FILE` dan file konfigurasi provider. Build `productionDebug` tetap memakai debug signing Android; hanya `productionRelease` yang memakai signing production. Jangan mendistribusikan artifact debug sebagai rilis store.
 
@@ -39,8 +45,14 @@ Ganti `<ENV>` dengan `DEVELOPMENT` atau `PRODUCTION`.
 | Environment variable | Pemakaian | Status jika kosong |
 | --- | --- | --- |
 | `FLOOPEL_<ENV>_API_ORIGIN` | Origin API Traveler | Development memakai emulator loopback; production gagal sebelum build |
-| `FLOOPEL_<ENV>_GOOGLE_SERVER_CLIENT_ID` | Google Sign-In, public server client identifier | Google Sign-In tidak tersedia |
+| `FLOOPEL_<ENV>_PUBLIC_WEB_ORIGIN` | URL berbagi publik dan host Android App Links; terpisah dari origin API | Development: aksi berbagi publik dinonaktifkan; production: build ditolak |
+| `FLOOPEL_<ENV>_GOOGLE_SERVER_CLIENT_ID` | Google Sign-In, public Web/server client identifier | Development: Google Sign-In tidak tersedia; production: build ditolak |
 | `FLOOPEL_<ENV>_PLAY_CLOUD_PROJECT_NUMBER` | Play Integrity, project number publik | `0`: eksekusi Quest belum dikonfigurasi |
+| `FLOOPEL_<ENV>_GOOGLE_MAPS_API_KEY` | Metadata API key Maps SDK Android Traveler | Development: Maps belum dikonfigurasi; production: build ditolak |
+| `FLOOPEL_<ENV>_GOOGLE_SERVICES_JSON` | Path client JSON Firebase Android Traveler; menghasilkan resource melalui Google services plugin | Development API-only diperbolehkan jika kedua path Firebase tidak diset; production: build ditolak |
+| `FLOOPEL_<ENV>_APP_UPDATE_POLICY_ENABLED` | Mengaktifkan consumer proposal minimum versi backend | `false`; endpoint/config operasional belum diaktifkan |
+| `FLOOPEL_<ENV>_APP_UPDATE_CHANNEL` | Channel distribusi eksplisit untuk policy; bukan nama flavor | Wajib bila policy diaktifkan; tidak ada fallback |
+| `FLOOPEL_<ENV>_APP_UPDATE_POLICY_ENVIRONMENT` | Deployment backend untuk query policy | Wajib bila diaktifkan: flavor development menerima `local`/`dev`/`staging`, production hanya `production` |
 | `FLOOPEL_TRAVELER_VERSION_CODE` / `VERSION_NAME` | Versi aplikasi Traveler | `1` / `0.1.0` |
 | `FLOOPEL_PARTNER_VERSION_CODE` / `VERSION_NAME` | Versi aplikasi Partner | `1` / `0.1.0` |
 | `FLOOPEL_<PRODUCT>_PRODUCTION_KEYSTORE_FILE` | File signing, `PRODUCT=TRAVELER/PARTNER` | Production release ditolak |
@@ -52,20 +64,44 @@ API/provider juga dapat diisi dengan properti Gradle spesifik environment: `floo
 
 Google/Integrity harus terdaftar untuk package dan signature flavor yang tepat. Package `.dev` memerlukan registrasi tersendiri. Identifier client/API origin dapat terlihat dalam APK. Password signing, credential backend, token akun, private key dan service-account JSON tidak menjadi BuildConfig/resource.
 
+Firebase/Maps juga mendukung properti Gradle spesifik `floopelDevelopmentGoogleServicesJson`, `floopelProductionGoogleServicesJson`, `floopelDevelopmentGoogleMapsApiKey`, dan `floopelProductionGoogleMapsApiKey`, dengan prioritas atas environment variable pasangannya.
+
+Web publik memakai properti `floopelDevelopmentPublicWebOrigin` / `floopelProductionPublicWebOrigin`, lalu environment variable pasangannya. Tidak ada fallback antar-environment. Path kanonis serta prasyarat asosiasi domain/signing dijelaskan pada [tautan publik Traveler](../../docs/architecture/traveler-public-links.md). Mengisi origin tidak menerbitkan halaman web atau memverifikasi domain secara otomatis.
+
+Google services plugin hanya diaktifkan bila salah satu path client JSON diberikan. Ketika aktif, setiap varian yang dibangun hanya mencari file environment-nya sendiri; file generik di root modul tidak menjadi fallback. Validator menolak service-account JSON, package yang berbeda, app ID/project number yang tidak cocok, client API key yang hilang, serta Web client ID yang tidak tercantum pada client Firebase terpilih. Unduh ulang client JSON setelah mengatur OAuth di console.
+
+Firebase diinisialisasi oleh host Android hanya ketika varian memiliki konfigurasi eksplisit yang lolos validasi. Auto-init FCM default dinonaktifkan; adapter native mengaktifkannya setelah sesi dan izin notifikasi memenuhi syarat. Permission, registrasi/rotasi token, binding akun, disable sebelum logout, penerimaan data-only dan validasi tap sudah dihubungkan. [Kontrak notifikasi perangkat](../../docs/architecture/traveler-device-notifications.md) membedakan implementasi, pengujian fixture dan delivery provider nyata yang belum diuji. Tidak ada service-account atau token perangkat di environment client. Explorer serta Detail Spot/Lokasi memakai Maps SDK Android melalui renderer native; [kontrak dan verifikasi peta](../../docs/architecture/traveler-maps.md) menjelaskan batas platform dan sumber datanya.
+
+Kebijakan minimum versi tetap opt-in sampai API backend dan keputusan fallback tersedia. [Kontrak pembaruan aplikasi](../../docs/architecture/traveler-app-updates.md) mencatat proposal Android/iOS, pemisahan wajib dari backend dan tawaran opsional Google Play. Mengisi flag tidak menerapkan API atau menetapkan minimum versi pada backend.
+
+Kebutuhan Maps Traveler adalah peta dasar dengan marker koordinat dari data Floopel, tanpa POI Google. Batasi key setiap environment ke **Maps SDK for Android** dan pasangan package/SHA-1 aplikasi tersebut. Places, Geocoding, Routes, dan Street View API tidak diperlukan untuk cakupan ini. Renderer memakai map type `normal`, menyembunyikan `poi` dan `transit`, menonaktifkan indoor/buildings/map toolbar, serta hanya menangani klik marker milik aplikasi. Menonaktifkan Places API saja tidak menyembunyikan POI pada basemap. Rujukan: [menyembunyikan fitur peta](https://developers.google.com/maps/documentation/android-sdk/hiding-features).
+
 ## Konfigurasi yang disiapkan untuk integrasi berikutnya
 
 | Variable template | Kebutuhan | Status implementasi |
 | --- | --- | --- |
-| `FLOOPEL_<ENV>_GOOGLE_MAPS_API_KEY` | Key Android Maps SDK yang dibatasi package/signature dan API | Disiapkan; peta ditunda pemilik, belum dikonsumsi dan SDK belum dipasang |
-| `FLOOPEL_<ENV>_GOOGLE_SERVICES_JSON` | Path `google-services.json` **client Android** untuk app ID flavor tersebut | Disiapkan; FCM transport/registration belum dihubungkan, belum dikonsumsi |
-| `FLOOPEL_<ENV>_PUBLIC_WEB_ORIGIN` | Origin web publik untuk share/deep link kanonis | Disiapkan; perlu origin serta kontrak path publik, belum dikonsumsi |
 | `FLOOPEL_<ENV>_IOS_GOOGLE_CLIENT_ID` | OAuth client ID khusus aplikasi iOS | Disiapkan; adapter Sign-In dan URL scheme iOS belum dihubungkan |
 | `FLOOPEL_<ENV>_IOS_GOOGLE_SERVICE_INFO_PLIST` | Path konfigurasi client Firebase iOS | Disiapkan; binding Xcode/FCM/APNs belum dihubungkan |
 | `FLOOPEL_<ENV>_IOS_GOOGLE_MAPS_API_KEY` | Key Maps khusus bundle ID iOS | Disiapkan; peta ditunda, belum dikonsumsi |
 
-Mengisi ketiga variable tersebut tidak otomatis mengaktifkan Maps, FCM atau tautan publik. Saat integrasinya dikerjakan, konsumsi build/runtime, pembatasan key, binding app ID dan test provider harus ditambahkan. Inbox in-app tetap terpisah dari izin/delivery push. Template ini tidak menambahkan Sentry, analytics atau provider yang belum dipilih proyek.
+Mengisi variabel yang dicadangkan tidak otomatis mengaktifkan SDK/tautan publik. Saat integrasinya dikerjakan, konsumsi build/runtime, pembatasan key, binding app ID dan test provider harus ditambahkan. Inbox in-app tetap terpisah dari izin/delivery push. Template ini tidak menambahkan Sentry atau analytics.
 
-iOS masih memerlukan konfigurasi host/scheme terpisah, client Firebase `.plist`, key Maps iOS dan signing Apple pada Mac/Xcode. Flavor Gradle Android tidak mengonfigurasi host iOS. Variabel iOS di atas adalah nama yang dicadangkan untuk pipeline berikutnya; implementasi dan verifikasi iOS belum dilakukan. APNs authentication key/certificate dikonfigurasi pada Firebase/server, bukan dimasukkan ke aplikasi.
+Pemeriksaan regresi konfigurasi dapat dijalankan dengan `python tools/config/test-google-provider-config.py`. Script membuat client JSON sintetis di `.gradle/google-provider-validation` lalu menjalankan task validasi Gradle untuk kasus valid, isolasi varian, input hilang/salah, dan credential server yang salah tempat. Ini pemeriksaan build dengan fixture, bukan bukti login Google, Maps, FCM nyata, atau enforcement CI.
+
+## Environment iOS Traveler
+
+Scheme `FloopelTraveler` menggunakan konfigurasi Xcode berikut. Setelan build ini dibaca dari `Info.plist` saat aplikasi berjalan.
+
+| Konfigurasi Xcode | Bundle ID | Host API |
+| --- | --- | --- |
+| Debug | `com.floopel.traveler.dev` | Diisi per pengembang atau CI |
+| Release | `com.floopel.traveler` | `api.floopel.com` |
+
+Isi `FLOOPEL_IOS_API_HOST` dengan nama host HTTPS, misalnya domain tunnel development. Aksi berbagi tautan kanonis memakai `FLOOPEL_IOS_PUBLIC_WEB_HOST`. Gunakan nama host saja tanpa skema, port, atau path. Untuk Debug, masukkan build setting di `apps/ios/traveler/Configuration/Development.local.xcconfig` yang diabaikan Git. CI dapat meneruskannya sebagai build setting `xcodebuild`. Jika host API kosong atau salah format, aplikasi menampilkan status konfigurasi.
+
+Host memakai Keychain berdasarkan bundle ID dan origin API untuk menyimpan refresh credential dan catatan pemulihan transaksi. Item hanya tersedia di perangkat yang sama saat perangkat tidak terkunci. Jika sistem mempertahankan item setelah instalasi ulang, pemulihan sesi tetap memvalidasi credential ke server. UserDefaults menyimpan progres pengenalan lokal dengan alasan `CA92.1` di privacy manifest. [Apple Keychain accessibility](https://developer.apple.com/documentation/security/ksecattraccessiblewhenunlockedthisdeviceonly) · [Apple required reason API](https://developer.apple.com/documentation/technotes/tn3183-adding-required-reason-api-entries-to-your-privacy-manifest).
+
+Google Login, Firebase/APNs, Maps, penandatanganan, dan penerimaan universal link iOS masih memerlukan integrasi dan verifikasi native masing-masing. APNs authentication key/certificate berada pada Firebase atau backend. Build dan pemeriksaan simulator iOS berstatus `NOT_RUN` di Windows.
 
 Registrasi provider memerlukan langkah di console: project Firebase terpisah untuk development/production, app Android dengan package flavor yang tepat, dan SHA certificate debug/release/Play App Signing yang digunakan distribusinya. Google Sign-In memakai server client ID bertipe Web untuk audience backend; client Android didaftarkan dengan package/SHA. Maps key dibatasi ke aplikasi Android dan API yang diperlukan. `google-services.json` berisi konfigurasi client; private key service account untuk pengiriman FCM tetap di server. Rujukan: [Firebase per environment](https://firebase.google.com/docs/projects/multiprojects), [setup Android Firebase](https://firebase.google.com/docs/android/setup), [Maps API key restrictions](https://developers.google.com/maps/documentation/android-sdk/get-api-key), dan [FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api).
 

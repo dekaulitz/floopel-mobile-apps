@@ -15,26 +15,35 @@ import com.floopel.core.designsystem.component.*
 import com.floopel.core.designsystem.theme.*
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
+import com.floopel.feature.traveler.presentation.search.HomeSearchLauncher
+import com.floopel.feature.traveler.presentation.search.HomeSearchType
 import com.floopel.feature.traveler.resources.*
 
 @Composable
-internal fun CatalogScreen(state: TravelerState, model: TravelerViewModel) {
-    if (state.route.destination == Destination.CATALOG && state.route.extra == CatalogKind.COLLECTION.name &&
+internal fun CatalogScreen(state: TravelerState, model: TravelerViewModel, onSearch: ((HomeSearchType) -> Unit)? = null) {
+    val collectionArchive = state.route.destination == Destination.CATALOG && state.route.extra == CatalogKind.COLLECTION.name
+    if (collectionArchive &&
         state.query.isBlank() && state.catalog.value?.items?.isEmpty() == true && !state.catalog.loading && state.catalog.failure == null) {
-        EmptyCollection { model.open(TravelerRoute(Destination.CATALOG, extra = CatalogKind.SPOT.name)) }
+        Column {
+            if (onSearch != null) HomeSearchLauncher(Modifier.padding(FloopelSpace.gutter).testTag("catalog-search")) {
+                onSearch(HomeSearchType.COLLECTION)
+            }
+            EmptyCollection { model.open(TravelerRoute(Destination.CATALOG, extra = CatalogKind.SPOT.name)) }
+        }
         return
     }
     if (state.route.destination == Destination.CATALOG && state.route.extra == CatalogKind.SPOT.name) {
-        AllSpotScreen(state, model)
+        AllSpotScreen(state, model, onSearch?.let { search -> { search(HomeSearchType.SPOT) } })
         return
     }
     val gutter = if (state.route.destination == Destination.COMMUNITY) FloopelSpace.large else FloopelSpace.gutter
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter), verticalArrangement = Arrangement.spacedBy(FloopelSpace.large)) {
         item {
-            FloopelSearchField(state.query, model::query, s(Res.string.search), Modifier.fillMaxWidth().testTag("catalog-search"))
-            if (state.route.destination == Destination.EXPLORER) InfoCard(s(Res.string.maps_unavailable))
+            val searchModifier = Modifier.fillMaxWidth().testTag("catalog-search")
+            if (collectionArchive && onSearch != null) HomeSearchLauncher(searchModifier) { onSearch(HomeSearchType.COLLECTION) }
+            else FloopelSearchField(state.query, model::query, s(Res.string.search), searchModifier)
         }
-        if (state.catalog.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        if (state.catalog.loading) item { LoadingRows(if (state.catalog.value == null) 3 else 1) }
         state.catalog.failure?.let { item { ErrorPanel(it, model::refresh) } }
         val page = state.catalog.value
         if (page != null) {
@@ -47,7 +56,7 @@ internal fun CatalogScreen(state: TravelerState, model: TravelerViewModel) {
                             Modifier.fillMaxWidth(), enabled = !state.busy)
                 }
             }
-            if (page.page < page.totalPages) item { FloopelButton(s(Res.string.more), model::more, Modifier.fillMaxWidth(), secondary = true, enabled = !state.catalog.loading) }
+            if (page.page < page.totalPages) item { NextPage(page.page, state.catalog, model::more) }
         }
     }
 }

@@ -25,7 +25,7 @@ class QuestCompletionReceiptTest {
         val client = HttpClient(MockEngine {
             val data = if (gps) """{"proof_attempt":{"id":"proof","status":"accepted","proof_session_id":"$id","activity_id":"$id"},"participation":$participation,"completion":$receipt}"""
                 else """{"outcome":"correct","explanation":null,"participation":$participation,"completion":$receipt}"""
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         })
         val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
         try {

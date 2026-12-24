@@ -129,7 +129,9 @@ class TravelerFixture {
         "publish" -> { publicationCalls.incrementAndGet(); CatalogResult.Ready(distributionValue("public")) }
         "read" -> CatalogResult.Ready(distributionValue("private"))
         "cover", "uploadCover" -> CatalogResult.Ready(ItineraryCoverStatus("cover", coverProcessing, false))
-        "shareLink", "rotateShareLink" -> CatalogResult.Ready(ItineraryShareLink("link", true, 1, "hint", "https://fixture.invalid/i/share/synthetic"))
+        "shareLink" -> CatalogResult.Ready(ItineraryShareLinkStatus(ItineraryShareLink("link", true, 1, "hint", null)))
+        "rotateShareLink" -> CatalogResult.Ready(ItineraryShareLink("link", true, 1, "hint",
+            "https://fixture.invalid/id/shared-itineraries/synthetic-only-qa-token-abc0123456789"))
         else -> CatalogResult.NetworkError
     } }
     val trips: TravelerTripRepository = double { name, _ -> when (name) {
@@ -148,7 +150,8 @@ class TravelerFixture {
         "ownedTripNotice" -> noticeResult
         "members" -> CatalogResult.Ready(emptyList<TripMember>())
         "openTrips" -> CatalogResult.Ready(OpenTripPage(listOf(openTrip), null))
-        "openTrip" -> CatalogResult.Ready(openTrip)
+        "openTrip" -> CatalogResult.Ready(openTrip.copy(participants = listOf(
+            OpenTripParticipant("Mira Sari", null), OpenTripParticipant("Bayu Aji", null))))
         "openTripStops" -> CatalogResult.Ready(OpenTripStopPage(emptyList(), null))
         else -> CatalogResult.NetworkError
     } }

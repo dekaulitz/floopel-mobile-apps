@@ -1,6 +1,6 @@
 # Floopel Mobile: instruksi repositori
 
-Gunakan skill [floopel-mobile-engineering](.agents/skills/floopel-mobile-engineering/SKILL.md) untuk implementasi, refactor, dan review Kotlin/Compose Floopel. Baca bagian referensi yang relevan dengan perubahan; koreksi dokumentasi sederhana tidak memerlukan pemeriksaan runtime.
+Gunakan skill [mobile-engineering](.agents/skills/mobile-engineering/SKILL.md) untuk implementasi, refactor, dan review Android/iOS Floopel, termasuk Kotlin/Compose, KMP, serta host Swift. Baca referensi platform yang relevan dengan perubahan; koreksi dokumentasi sederhana tidak memerlukan pemeriksaan runtime.
 
 ## Batas produk
 
@@ -26,10 +26,11 @@ Gunakan skill [floopel-mobile-engineering](.agents/skills/floopel-mobile-enginee
 
 Rincian normatif beserta alasannya:
 
-- [Aturan engineering](.agents/skills/floopel-mobile-engineering/references/engineering-rules.md).
-- [Desain arsitektur](.agents/skills/floopel-mobile-engineering/references/architecture.md).
-- [Matriks verifikasi](.agents/skills/floopel-mobile-engineering/references/verification.md).
-- [Referensi resmi dan keputusan lokal](.agents/skills/floopel-mobile-engineering/references/sources.md).
+- [Aturan engineering](.agents/skills/mobile-engineering/references/engineering-rules.md).
+- [Desain arsitektur](.agents/skills/mobile-engineering/references/architecture.md).
+- [Praktik Android](.agents/skills/mobile-engineering/references/android.md), [iOS](.agents/skills/mobile-engineering/references/ios.md), dan [Multiplatform](.agents/skills/mobile-engineering/references/multiplatform.md).
+- [Matriks verifikasi](.agents/skills/mobile-engineering/references/verification.md).
+- [Referensi resmi dan alasan keputusan](.agents/skills/mobile-engineering/references/sources.md).
 
 ## Verifikasi
 

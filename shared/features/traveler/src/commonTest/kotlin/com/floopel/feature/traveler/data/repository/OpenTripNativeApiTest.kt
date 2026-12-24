@@ -17,6 +17,24 @@ private const val publicMembershipId = "55555555-5555-4555-8555-555555555555"
 
 /** Native boundary tests use literal wire fields from the public/owned API projections. */
 class OpenTripNativeApiTest {
+    @Test fun publicDetailUsesOnlyThePublishedParticipantProjection() = runTest {
+        withFixture { f ->
+            fun detail(rows: String) = envelope("OPEN_TRIP", publicTripData().dropLast(1) + ""","participants":[$rows]}""")
+            f.overrideBody = detail("""{"display_name":"Mira Sari","photo_url":null,"avatar_url":"https://fixture.invalid/private"}""")
+            val person = assertIs<CatalogResult.Ready<OpenTrip>>(f.repository.openTrip(publicTripId)).value.participants?.single()
+            assertEquals(OpenTripParticipant("Mira Sari", null), person)
+            f.overrideBody = detail("""{"display_name":"Ayu Lestari","photo_url":"https://fixture.invalid/media/ayu.webp"}""")
+            val shared = assertIs<CatalogResult.Ready<OpenTrip>>(f.repository.openTrip(publicTripId)).value
+            assertEquals("https://fixture.invalid/media/ayu.webp", shared.participants?.single()?.photoUrl)
+            f.overrideBody = detail("""{"display_name":"Mira Sari","photo_url":"file:///local"}""")
+            assertNull(assertIs<CatalogResult.Ready<OpenTrip>>(f.repository.openTrip(publicTripId)).value.participants!!.single().photoUrl)
+            for (invalid in listOf("", """{"display_name":"","photo_url":null}""", """{"display_name":"Ayu","photo_url":true}""")) {
+                f.overrideBody = detail(invalid)
+                assertEquals(CatalogResult.InvalidResponse, f.repository.openTrip(publicTripId))
+            }
+        }
+    }
+
     @Test fun publicUpdateInstantIsParsedFromTheTripProjectionWithoutInventingLegacyMetadata() = runTest {
         withFixture { f ->
             val data = Json.parseToJsonElement(publicTripData()).jsonObject
@@ -178,6 +196,26 @@ class OpenTripNativeApiTest {
             val calls = f.paths.size
             assertEquals(CatalogResult.HttpError(422), f.repository.openTrips(OpenTripQuery("🌋".repeat(121))))
             assertEquals(calls, f.paths.size)
+        }
+    }
+
+    @Test fun publicRouteShowsOnlyApprovedFieldsWithoutLeakingThemIntoPreviewCards() = runTest {
+        withFixture { f ->
+            fun spot(extra: String) = publicSpotData().dropLast(1) + "," + extra + "}"
+            val rich = spot(""""arrive_time":"10:15","override_duration_min":35,"override_note":"  Pintu A  ","travel_note":"hidden","override_tips":"private"""")
+            f.overrideBody = envelope("OPEN_TRIP", publicTripData(spot = rich))
+            val preview = assertNotNull(assertIs<CatalogResult.Ready<OpenTrip>>(f.repository.openTrip(publicTripId)).value.previewSpot)
+            assertNull(preview.note)
+            assertNull(preview.arriveTime)
+            f.overrideBody = envelope("OPEN_TRIP_SPOTS", """{"items":[$rich],"next_cursor":null}""")
+            val stop = assertIs<CatalogResult.Ready<OpenTripStopPage>>(f.repository.openTripStops(publicTripId)).value.items.single()
+            assertEquals("  Pintu A  ", stop.note)
+            assertEquals("10:15", stop.arriveTime)
+            assertEquals(35, stop.durationMinutes)
+            for (bad in listOf(""""arrive_time":"25:15"""", """"override_duration_min":"50"""", """"override_duration_min":0""", """"override_note":false""")) {
+                f.overrideBody = envelope("OPEN_TRIP_SPOTS", """{"items":[${spot(bad)}],"next_cursor":null}""")
+                assertEquals(CatalogResult.InvalidResponse, f.repository.openTripStops(publicTripId))
+            }
         }
     }
 
@@ -351,7 +389,7 @@ class OpenTripNativeApiTest {
     }
 }
 
-private fun envelope(code: String, data: String) = """{"meta":{"code":"$code"},"error":null,"data":$data}"""
+private fun envelope(code: String, data: String) = """{"meta":{"code":"$code"},"data":$data}"""
 private fun publicTripData(spot: String = "null") = """{"id":"$publicTripId","name":"Public fixture","starts_on":"2026-11-04","ends_on":"2026-11-06","timezone":"Asia/Makassar","schedule_state":"upcoming","registration_opens_at":"2026-11-01T01:00:00Z","registration_closes_at":"2026-11-04T01:00:00Z","participant_count":1,"participant_limit":5,"organizer_count":1,"remaining_participants":4,"organizer":{"profile_id":"real-profile-id","username":"organizer","display_name":"Organizer"},"locations":[],"locations_truncated":false,"banner_image":null,"preview_spot":$spot,"viewer_role":"visitor","application_id":null,"application_status":null,"can_apply":true,"apply_unavailable_reason":null}"""
 private fun publicSpotData() = """{"spot_id":"$publicSpotId","name":"Public Spot","slug":"public-spot","location":{"id":"$publicLocationId","name":"City fixture","slug":"city-fixture","level":"city"},"day":1,"position":0,"latitude":-6.1,"longitude":106.8,"reference_rating":{"score":4.8,"confidence":0.9,"provided_at":"2026-11-01T01:00:00Z","origin":"ai","label":"AI rating","suppressed":false},"comment_total":0,"cover_image":null}"""
 private fun applicationData(currentMember: Boolean) = """{"id":"$publicApplicationId","trip_id":"$publicTripId","profile_id":"real-applicant-profile","applicant":{"username":"applicant","display_name":"Applicant"},"trip":{"name":"Public fixture","starts_on":"2026-11-04","ends_on":"2026-11-06","timezone":"Asia/Makassar","status":"active","registration_opens_at":"2026-11-01T01:00:00Z","registration_closes_at":"2026-11-04T01:00:00Z"},"status":"closed","message":"Private fixture message","membership_id":"$publicMembershipId","closed_reason":"joined_elsewhere","current_member":$currentMember,"can_approve":false,"approval_unavailable_reason":"application_resolved","can_withdraw":false,"admission_closed":false,"created_at":"2026-11-01T01:00:00Z","updated_at":"2026-11-01T02:00:00Z","decided_at":"2026-11-01T02:00:00Z"}"""

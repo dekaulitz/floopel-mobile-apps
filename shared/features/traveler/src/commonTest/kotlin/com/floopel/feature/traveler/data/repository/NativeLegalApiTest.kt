@@ -40,10 +40,10 @@ class NativeLegalApiTest {
                     val body = (request.body as TextContent).text
                     assertTrue(body.contains("\"locale\":\"id\"")); assertTrue(body.contains("served-id-hash"))
                     pending = false
-                    return@MockEngine respond("""{"meta":{"code":"OK"},"error":null,"data":null}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
+                    return@MockEngine respond("""{"meta":{"code":"OK"},"data":null}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
                 }
             }
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         })
         try {
             val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)

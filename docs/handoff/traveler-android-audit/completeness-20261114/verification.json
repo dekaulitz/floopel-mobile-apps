@@ -1,0 +1,796 @@
+{
+  "generated_at_utc": "2026-11-14T15:47:07.095907+00:00",
+  "scope": "Bounded Android Traveler audit and public sharing delivery. No overall Figma conformance, production deployment or iOS success is claimed.",
+  "source_freeze": {
+    "path": "source-freeze.json",
+    "sha256": "64b91b5ccd24ddb00edcde1dc7ca8de2cd2eb890dac4fbb074db47a245087624",
+    "mobile_files": 296,
+    "web_files": 24
+  },
+  "figma": {
+    "android_frames": 903,
+    "direct_context_screenshot": 39,
+    "targeted_headings": 186,
+    "classification": {
+      "navigation": 5,
+      "home": 12,
+      "community": 10,
+      "explorer": 24,
+      "open_trip": 90,
+      "public_profile": 8,
+      "passport": 15,
+      "spots": 36,
+      "locations": 14,
+      "quests": 106,
+      "quest_groups": 32,
+      "itinerary": 42,
+      "spot_plan": 22,
+      "publication": 49,
+      "trip": 110,
+      "settings": 40,
+      "auth": 69,
+      "erasure": 21,
+      "media": 16,
+      "system": 7,
+      "legal": 19,
+      "startup": 12,
+      "articles": 9,
+      "collection": 8,
+      "comments": 53,
+      "sharing": 1,
+      "notifications": 36,
+      "moderation": 37
+    },
+    "review_status": {
+      "STRUCTURAL_REFERENCE": 10,
+      "NOT_VERIFIED": 672,
+      "DIRECT_REVIEW_GAP": 21,
+      "DIRECT_REVIEW_BOUNDED": 18,
+      "HEADINGS_ONLY_NOT_VERIFIED": 182
+    },
+    "findings": 15,
+    "priority": {
+      "P1": 5,
+      "P2": 10
+    }
+  },
+  "android": {
+    "package": "com.floopel.traveler.dev",
+    "device": "emulator-5580",
+    "api_level": 35,
+    "apk": "apps/android/traveler/build/outputs/apk/development/debug/traveler-development-debug.apk",
+    "bytes": 28213271,
+    "sha256": "124ac46ba2595909b7cf13e37bfb552ca2ce8a8606fed7c7b613b32088fe91fc",
+    "installed_apk_sha256_matches": true,
+    "host": {
+      "tests": 652,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "lint_issue_instances_by_severity": {
+      "developmentDebug": {
+        "Warning": 47
+      },
+      "productionRelease": {
+        "Warning": 47
+      }
+    },
+    "checks": [
+      {
+        "path": ".gradle/provider-setup/nov14-public-link-final-dev.log",
+        "sha256": "01637da46d2218e8396e358fa5b53e8f8dd8cff2a787d2a7d422add6480bd802",
+        "bytes": 48493
+      },
+      {
+        "path": ".gradle/provider-setup/nov14-public-link-release-dev.log",
+        "sha256": "5156f9ccb0a9191b816d035de157c4ea233c76a9c7043010c871b67383c2cddb",
+        "bytes": 46341
+      },
+      {
+        "path": ".gradle/provider-setup/nov14-public-link-release-production.log",
+        "sha256": "d74d144762db57edd00b13c8d3afb353648ef0a7d699cd1a601d9f45b246e97f",
+        "bytes": 13286
+      }
+    ],
+    "test_apk_sha256": "ba2635abb7ceb63453181af39d5da241a04ab77f55060258b3dd4491f1213aa9"
+  },
+  "native_runs": [
+    {
+      "log": {
+        "path": ".gradle/provider-setup/nov14-crop-schedule-native-final.log",
+        "sha256": "e78c1708bde38424beaec8f3455207d49b468e8804c800bd1cf9a34ae89435c2",
+        "bytes": 12494
+      },
+      "checkpoint": "Historical pre-sharing artifact; APK hash not recorded in this manifest",
+      "counts": {
+        "PASS": 17
+      },
+      "cases": [
+        {
+          "class": "com.floopel.traveler.TravelerTripBannerCropTest",
+          "test": "movingPortraitToItsTopIsPreviewedAndOnlyTheConfirmedCropIsUploaded",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripBannerCropTest",
+          "test": "rotatedNativeExportIsBoundedAndMalformedJpegDoesNotBecomeAnUpload",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripBannerCropTest",
+          "test": "cancelingThePreviewKeepsTheFormAndDoesNotCreateOrUploadAnything",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripScheduleDesignTest",
+          "test": "completedLifecycleTakesPriorityOverAnOngoingScheduleSnapshot",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripScheduleDesignTest",
+          "test": "endedScheduleDoesNotPretendTheOrganizerHasCompletedTheTrip",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripScheduleDesignTest",
+          "test": "missingScheduleDoesNotInferAnActiveOrScheduledTripFromThePhoneClock",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripScheduleDesignTest",
+          "test": "upcomingTripUsesScheduledInHomeReaderAndOwnedListWithoutChangingLifecycle",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.AndroidProfilePhotoCodecTest",
+          "test": "quarterRotationChangesThePixelOrientation",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.AndroidProfilePhotoCodecTest",
+          "test": "squareCropZoomAndPanExportTheSelectedPixels",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.AndroidProfilePhotoCodecTest",
+          "test": "largeDecodeIsSampledAndMalformedBytesNeverBecomeAnUpload",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.AndroidProfilePhotoCodecTest",
+          "test": "nativeReaderReadsOnlyItsSelectedUriAndEnforcesTheSourceBudget",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.AndroidProfilePhotoCodecTest",
+          "test": "exifOrientationIsRespectedBeforeTheManualCrop",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerReaderFixDesignTest",
+          "test": "ownedTripCardOpens168DpHeroWithOrganizerCapacityAndInlineMembers",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerReaderFixDesignTest",
+          "test": "openTripShowsTheLocalRegistrationWindowAndUsesServerAdmissionInsteadOfThePhoneClock",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripRecoveryDesignTest",
+          "test": "terminalReaderCanReviewAndExplicitlyReleaseWithoutReplayingTheCancel",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripRecoveryDesignTest",
+          "test": "nativeBackDismissesReviewWithoutReleasingTheIntent",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripRecoveryDesignTest",
+          "test": "reviewFailureCannotEnableReleaseAndRetryOnlyReviews",
+          "status": "PASS",
+          "status_code": 0
+        }
+      ]
+    },
+    {
+      "log": {
+        "path": ".gradle/provider-setup/nov14-completeness-native-sample.log",
+        "sha256": "097959c01084a46ab57355b8e34c9f119ecd8ee58e6318a1aad9eb228c3c47b8",
+        "bytes": 11208
+      },
+      "checkpoint": "Historical pre-sharing artifact; APK hash not recorded in this manifest",
+      "counts": {
+        "PASS": 12,
+        "FAIL": 1
+      },
+      "cases": [
+        {
+          "class": "com.floopel.traveler.TravelerTripBannerCropTest",
+          "test": "movingPortraitToItsTopIsPreviewedAndOnlyTheConfirmedCropIsUploaded",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerAuthenticationJourneyTest",
+          "test": "loginIsRequiredAfterColdLaunchAndLogout",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerCollectionDesignTest",
+          "test": "readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerPassportDesignTest",
+          "test": "overviewUsesAccountValuesAndAScannable128DpSlotWithTheFigmaGutters",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerQuestDesignTest",
+          "test": "detailRewardPreviewTravelerAvatarsAndCheckpointUseTheFigmaGeometry",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerFigmaDesignTest",
+          "test": "allSpotArchiveGroupsResultsAndShowsTheExactThousandCommentBoundary",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerFigmaDesignTest",
+          "test": "inboxUses48DpFiltersAndGovernedReadStatusWithASeparateUnavailableDevicePage",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerFigmaDesignTest",
+          "test": "ownerPublicProfileHasAllFourStatesAndPrivateItinerariesOpenTheWorkingPlan",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerLocationDesignTest",
+          "test": "openTripRowsPreserveFigmaLineBoxesAndEightDpVerticalSeparation",
+          "status": "FAIL",
+          "status_code": -2
+        },
+        {
+          "class": "com.floopel.traveler.TravelerLegalDesignTest",
+          "test": "settingsKeepsBothCurrentDocumentsReadableWithoutRequestingConsentAgain",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerAuditFixDesignTest",
+          "test": "communityNetworkStateUsesTheFigmaArtworkAndRetryRestoresTheFeed",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerAuditFixDesignTest",
+          "test": "questSliderUses304DpCards44DpBadge12DpGapAndShowsNextPeek",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerReaderFixDesignTest",
+          "test": "curatedReaderCommentsAndReportMenuReachTheActualItineraryContracts",
+          "status": "PASS",
+          "status_code": 0
+        }
+      ]
+    },
+    {
+      "log": {
+        "path": ".gradle/provider-setup/nov14-native-observation.log",
+        "sha256": "2fbc8e4df1334955f936e5cd3d44f3af5c57b3244770242cfbf7d5661a0654f8",
+        "bytes": 4419
+      },
+      "checkpoint": "Historical pre-sharing artifact; APK hash not recorded in this manifest",
+      "counts": {
+        "PASS": 3,
+        "FAIL": 1
+      },
+      "cases": [
+        {
+          "class": "com.floopel.traveler.TravelerTripBannerCropTest",
+          "test": "movingPortraitToItsTopIsPreviewedAndOnlyTheConfirmedCropIsUploaded",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripBannerCropTest",
+          "test": "rotatedNativeExportIsBoundedAndMalformedJpegDoesNotBecomeAnUpload",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerTripBannerCropTest",
+          "test": "cancelingThePreviewKeepsTheFormAndDoesNotCreateOrUploadAnything",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerLocationDesignTest",
+          "test": "openTripRowsPreserveFigmaLineBoxesAndEightDpVerticalSeparation",
+          "status": "FAIL",
+          "status_code": -2
+        }
+      ]
+    },
+    {
+      "log": {
+        "path": ".gradle/provider-setup/nov14-location-spacing-final.log",
+        "sha256": "3c0e21ee7755879a7e384967baae59f24582135e9d197d4b97fb156db8d0c488",
+        "bytes": 854
+      },
+      "checkpoint": "Historical pre-sharing artifact; APK hash not recorded in this manifest",
+      "counts": {
+        "PASS": 1
+      },
+      "cases": [
+        {
+          "class": "com.floopel.traveler.TravelerLocationDesignTest",
+          "test": "openTripRowsPreserveFigmaLineBoxesAndEightDpVerticalSeparation",
+          "status": "PASS",
+          "status_code": 0
+        }
+      ]
+    },
+    {
+      "log": {
+        "path": ".gradle/provider-setup/nov14-public-link-native-final.log",
+        "sha256": "9c2f672689b7a0e34b364b8a300cab9ce0603c233e9e87f2bf123a7264bb0386",
+        "bytes": 3078
+      },
+      "checkpoint": "Previous public-links APK 2b2dab029e9157c41367dea444945765031e9094ba855f57d5a2a44422a7ab99; before equivalent manifest data-tag splitting",
+      "counts": {
+        "PASS": 4
+      },
+      "cases": [
+        {
+          "class": "com.floopel.traveler.TravelerPublicLinkDesignTest",
+          "test": "aColdLinkWaitsForLoginThenReadsThePublicTripWithoutApplying",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerPublicLinkDesignTest",
+          "test": "aWarmLinkChangesTheReaderOnceAndDoesNotReplayOnRecomposition",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerQuestDesignTest",
+          "test": "sharingForZeroOneAndMultipleLocationsForwardsTheExactLocalizedPayload",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerJourneyTest",
+          "test": "communitySearchKeepsItsGeometryAcrossAllTabsAndTheOpenTripCatalog",
+          "status": "PASS",
+          "status_code": 0
+        }
+      ]
+    },
+    {
+      "log": {
+        "path": ".gradle/provider-setup/nov14-public-link-delivery-native.log",
+        "sha256": "e95c7da98b02af498aac3b472001fb6c071550fc7eebc845fda7adf6e9b15a78",
+        "bytes": 3076
+      },
+      "checkpoint": "Final installed/delivered APK",
+      "apk_sha256": "124ac46ba2595909b7cf13e37bfb552ca2ce8a8606fed7c7b613b32088fe91fc",
+      "counts": {
+        "PASS": 4
+      },
+      "cases": [
+        {
+          "class": "com.floopel.traveler.TravelerPublicLinkDesignTest",
+          "test": "aColdLinkWaitsForLoginThenReadsThePublicTripWithoutApplying",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerPublicLinkDesignTest",
+          "test": "aWarmLinkChangesTheReaderOnceAndDoesNotReplayOnRecomposition",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerQuestDesignTest",
+          "test": "sharingForZeroOneAndMultipleLocationsForwardsTheExactLocalizedPayload",
+          "status": "PASS",
+          "status_code": 0
+        },
+        {
+          "class": "com.floopel.traveler.TravelerJourneyTest",
+          "test": "communitySearchKeepsItsGeometryAcrossAllTabsAndTheOpenTripCatalog",
+          "status": "PASS",
+          "status_code": 0
+        }
+      ]
+    }
+  ],
+  "native_latest_observed_by_case": {
+    "counts": {
+      "PASS": 33
+    },
+    "note": "Combines different artifacts/checkpoints and must not be called one full suite on the final APK. Historical failures remain in native_runs.",
+    "cases": [
+      {
+        "class": "com.floopel.traveler.TravelerTripBannerCropTest",
+        "test": "movingPortraitToItsTopIsPreviewedAndOnlyTheConfirmedCropIsUploaded",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-native-observation.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerTripBannerCropTest",
+        "test": "rotatedNativeExportIsBoundedAndMalformedJpegDoesNotBecomeAnUpload",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-native-observation.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerTripBannerCropTest",
+        "test": "cancelingThePreviewKeepsTheFormAndDoesNotCreateOrUploadAnything",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-native-observation.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerTripScheduleDesignTest",
+        "test": "completedLifecycleTakesPriorityOverAnOngoingScheduleSnapshot",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerTripScheduleDesignTest",
+        "test": "endedScheduleDoesNotPretendTheOrganizerHasCompletedTheTrip",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerTripScheduleDesignTest",
+        "test": "missingScheduleDoesNotInferAnActiveOrScheduledTripFromThePhoneClock",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerTripScheduleDesignTest",
+        "test": "upcomingTripUsesScheduledInHomeReaderAndOwnedListWithoutChangingLifecycle",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.AndroidProfilePhotoCodecTest",
+        "test": "quarterRotationChangesThePixelOrientation",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.AndroidProfilePhotoCodecTest",
+        "test": "squareCropZoomAndPanExportTheSelectedPixels",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.AndroidProfilePhotoCodecTest",
+        "test": "largeDecodeIsSampledAndMalformedBytesNeverBecomeAnUpload",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.AndroidProfilePhotoCodecTest",
+        "test": "nativeReaderReadsOnlyItsSelectedUriAndEnforcesTheSourceBudget",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.AndroidProfilePhotoCodecTest",
+        "test": "exifOrientationIsRespectedBeforeTheManualCrop",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerReaderFixDesignTest",
+        "test": "ownedTripCardOpens168DpHeroWithOrganizerCapacityAndInlineMembers",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerReaderFixDesignTest",
+        "test": "openTripShowsTheLocalRegistrationWindowAndUsesServerAdmissionInsteadOfThePhoneClock",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerTripRecoveryDesignTest",
+        "test": "terminalReaderCanReviewAndExplicitlyReleaseWithoutReplayingTheCancel",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerTripRecoveryDesignTest",
+        "test": "nativeBackDismissesReviewWithoutReleasingTheIntent",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerTripRecoveryDesignTest",
+        "test": "reviewFailureCannotEnableReleaseAndRetryOnlyReviews",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-crop-schedule-native-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerAuthenticationJourneyTest",
+        "test": "loginIsRequiredAfterColdLaunchAndLogout",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerCollectionDesignTest",
+        "test": "readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerPassportDesignTest",
+        "test": "overviewUsesAccountValuesAndAScannable128DpSlotWithTheFigmaGutters",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerQuestDesignTest",
+        "test": "detailRewardPreviewTravelerAvatarsAndCheckpointUseTheFigmaGeometry",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerFigmaDesignTest",
+        "test": "allSpotArchiveGroupsResultsAndShowsTheExactThousandCommentBoundary",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerFigmaDesignTest",
+        "test": "inboxUses48DpFiltersAndGovernedReadStatusWithASeparateUnavailableDevicePage",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerFigmaDesignTest",
+        "test": "ownerPublicProfileHasAllFourStatesAndPrivateItinerariesOpenTheWorkingPlan",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerLocationDesignTest",
+        "test": "openTripRowsPreserveFigmaLineBoxesAndEightDpVerticalSeparation",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-location-spacing-final.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerLegalDesignTest",
+        "test": "settingsKeepsBothCurrentDocumentsReadableWithoutRequestingConsentAgain",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerAuditFixDesignTest",
+        "test": "communityNetworkStateUsesTheFigmaArtworkAndRetryRestoresTheFeed",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerAuditFixDesignTest",
+        "test": "questSliderUses304DpCards44DpBadge12DpGapAndShowsNextPeek",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerReaderFixDesignTest",
+        "test": "curatedReaderCommentsAndReportMenuReachTheActualItineraryContracts",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-completeness-native-sample.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerPublicLinkDesignTest",
+        "test": "aColdLinkWaitsForLoginThenReadsThePublicTripWithoutApplying",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-public-link-delivery-native.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerPublicLinkDesignTest",
+        "test": "aWarmLinkChangesTheReaderOnceAndDoesNotReplayOnRecomposition",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-public-link-delivery-native.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerQuestDesignTest",
+        "test": "sharingForZeroOneAndMultipleLocationsForwardsTheExactLocalizedPayload",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-public-link-delivery-native.log"
+      },
+      {
+        "class": "com.floopel.traveler.TravelerJourneyTest",
+        "test": "communitySearchKeepsItsGeometryAcrossAllTabsAndTheOpenTripCatalog",
+        "status": "PASS",
+        "status_code": 0,
+        "run": "nov14-public-link-delivery-native.log"
+      }
+    ]
+  },
+  "web": {
+    "branch": "feature/mobile-public-sharing",
+    "base": "58a570799e47222fb0529c2e5d869bbb152f0390",
+    "node": "24.22.3",
+    "pnpm": "9.12.0",
+    "unit": {
+      "files": 2,
+      "tests": 7,
+      "failures": 0,
+      "skipped": 0
+    },
+    "typecheck": {
+      "successful": 9,
+      "cached": 6
+    },
+    "lint": {
+      "errors": 0,
+      "existing_warnings": 3
+    },
+    "production_build": "PASS",
+    "production_artifacts_checked": 2540,
+    "source_isolation": "PASS",
+    "isolation_tests": 3,
+    "contract": {
+      "operations": 1,
+      "referenced_components": 12,
+      "response_examples_schema_and_format_validated": 7
+    },
+    "logs": [
+      {
+        "path": ".gradle/provider-setup/nov14-web-sharing-final-tests.log",
+        "sha256": "2e647ba6609fc52c2341c4d37c37fde301d8bbdec88bdff0c90580343d30fd80",
+        "bytes": 423
+      },
+      {
+        "path": ".gradle/provider-setup/nov14-web-sharing-final-types.log",
+        "sha256": "31327c058473519e058641e31434c581348da980a0d5d3608f486f03ca396a20",
+        "bytes": 3614
+      },
+      {
+        "path": ".gradle/provider-setup/nov14-web-sharing-lint.log",
+        "sha256": "620be3b926e5a274fc21ff951efe359aba0e0062a337fed83ad69ff487fc55d0",
+        "bytes": 1425
+      },
+      {
+        "path": ".gradle/provider-setup/nov14-web-sharing-final-build.log",
+        "sha256": "bc5f4ae306bf26c33bd4805e277d6bd0726b433c94e8e4a2b46ba94b96b39ea2",
+        "bytes": 8479
+      },
+      {
+        "path": ".gradle/provider-setup/nov14-web-sharing-isolation.log",
+        "sha256": "4f173c333d6aa7cdaa0863b7bfbb07fc66c89971d4572cb623bf7421178b7013",
+        "bytes": 788
+      }
+    ]
+  },
+  "links": {
+    "development_origin": "https://77f6-103-145-244-255.ngrok-free.app",
+    "production_origin": "https://floopel.com",
+    "production_origin_source": "GitHub production environment TRAVELER_SITE_URL",
+    "development_assetlinks_http_status": 200,
+    "development_domain_android_verification": "verified",
+    "default_resolver": "com.floopel.traveler.dev/com.floopel.traveler.MainActivity",
+    "default_resolver_flags": 65536,
+    "verification_used_manual_set_app_links": false,
+    "production_http_observed": 503,
+    "production_retry_after_seconds": 60,
+    "production_deployed_by_this_task": false
+  },
+  "browser": {
+    "type": "IAB",
+    "live_api": "local backend8080",
+    "locales": [
+      "id",
+      "en"
+    ],
+    "observed": [
+      "public reader",
+      "preview Spot navigation",
+      "Back restoration",
+      "desktop1440",
+      "narrow320",
+      "final narrow320 after extra controls removed"
+    ],
+    "narrow_metrics": {
+      "viewport": 320,
+      "document_scroll_width": 305,
+      "h1_count": 1,
+      "image_width": 273,
+      "image_height": 182,
+      "image_loaded": true,
+      "robots": "noindex, follow"
+    },
+    "viewport_restored": true,
+    "screenshots": "Displayed in CUA tool output; no saved Web PNG artifact is claimed."
+  },
+  "drive": {
+    "id": "1kpCv0dCHpoCZ2pByePkdUvIG6t1VMvL9",
+    "name": "Floopel-Traveler-Dev-0.1.0-2026-11-14.apk",
+    "bytes": 28213271,
+    "parent_ids": [
+      "0AC-ujhbvWoHqUk9PVA"
+    ],
+    "modified_time": "2026-11-14T15:38:53.094Z",
+    "readback_verified": true,
+    "remote_checksum_returned": false,
+    "url": "https://drive.google.com/file/d/1kpCv0dCHpoCZ2pByePkdUvIG6t1VMvL9/view?usp=drivesdk",
+    "local_apk_sha256": "124ac46ba2595909b7cf13e37bfb552ca2ce8a8606fed7c7b613b32088fe91fc"
+  },
+  "limits": [
+    "14 audit findings remain OPEN; FC-11 is PARTIAL pending production deployment/association.",
+    "Actual MainActivity URI end-to-end with a real signed-in account NOT_RUN; ADB launch rejected blocked by policy, Chrome requires first-run consent. Compose fixture login/link behavior and resolver/domain proof are separate.",
+    "iOS compilation, Universal Links and native banner crop bridge NOT_RUN on Windows.",
+    "Samsung physical-device verification NOT_RUN for this delivery.",
+    "Whole903-frame acceptance, dark/theme/zoom matrix, accessibility assistive technology, push delivery and all production providers are not proven by these tests.",
+    "Earlier native setup/capture/crop timing failures are preserved; the unexplained earlier crop-ready timeout is not claimed to have a proven root cause.",
+    "No app data wipe, recording, commit, push, PR comment or production deployment was performed by this audit."
+  ]
+}

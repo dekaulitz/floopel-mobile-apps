@@ -1,15 +1,21 @@
 package com.floopel.feature.traveler.presentation.itinerary
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.floopel.feature.traveler.presentation.trip.*
+import com.floopel.core.designsystem.icons.FloopelIcons
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
 import com.floopel.core.designsystem.component.*
 import com.floopel.core.designsystem.theme.*
@@ -18,97 +24,119 @@ import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.resources.*
 
 @Composable
-internal fun FormLayout(footer: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { footer() }
-    }
-}
-
-@Composable
 internal fun ItineraryList(state: TravelerState, model: TravelerViewModel) {
+    if (state.route.destination == Destination.PICK_PLAN) { SpotPlanPicker(state, model); return }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (state.route.destination != Destination.PICK_PLAN)
-            FloopelButton(s(Res.string.new_itinerary), { model.open(TravelerRoute(Destination.ITINERARY_FORM)) }, Modifier.fillMaxWidth())
+        FloopelButton(s(Res.string.new_itinerary), { model.open(TravelerRoute(Destination.ITINERARY_FORM)) },
+            Modifier.fillMaxWidth(), leadingIcon = { TravelPlus() })
         state.pendingStop.value?.let { pending ->
             InfoCard(s(Res.string.pending_stop_body, pending.day))
             FloopelButton(s(Res.string.resume_action), { model.addSpot(pending.itineraryId, pending.spotId, pending.day) }, enabled = !state.busy)
         }
         ReadContent(state.itineraries, model::refresh) { items ->
             if (items.isEmpty()) EmptyContent(s(Res.string.itinerary_empty), s(Res.string.itinerary_start_body))
-            var selected by remember { mutableStateOf<OwnedItinerary?>(null) }
             items.forEach { item ->
-                ActionRow(item.title, s(Res.string.itinerary_summary, item.days, item.stops), {
-                    if (state.route.destination == Destination.PICK_PLAN) selected = item
-                    else model.open(TravelerRoute(Destination.ITINERARY, item.id))
-                })
-            }
-            selected?.let { itinerary ->
-                var day by remember(itinerary.id) { mutableStateOf("1") }
-                AlertDialog(onDismissRequest = { selected = null }, title = { Text(s(Res.string.choose_day)) },
-                    text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(itinerary.title)
-                        FloopelFormTextField(day, { day = it }, label = { Text(s(Res.string.stop_day)) }, singleLine = true,
-                            isError = day.toIntOrNull()?.let { it >= 1 } != true)
-                    } }, confirmButton = {
-                        TextButton({ day.toIntOrNull()?.takeIf { it >= 1 }?.let {
-                            model.addSpot(itinerary.id, state.route.extra, it); selected = null
-                        } }, enabled = !state.busy && day.toIntOrNull()?.let { it >= 1 } == true) { Text(s(Res.string.add_spot)) }
-                    }, dismissButton = { TextButton({ selected = null }) { Text(s(Res.string.cancel)) } })
+                Surface(onClick = { model.open(TravelerRoute(Destination.ITINERARY, item.id)) },
+                    modifier = Modifier.fillMaxWidth().testTag("owned-plan-${item.id}"), color = MaterialTheme.colorScheme.surface) {
+                    Row(Modifier.fillMaxWidth().testTag("owned-plan-action-${item.id}"),
+                        horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Media(item.coverUrl ?: item.previewUrls.firstOrNull(), Modifier.size(80.dp).clip(FloopelShape.publicationCover))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(item.title, style = MaterialTheme.typography.titleMedium)
+                            Body(s(Res.string.itinerary_summary, item.days, item.stops))
+                            if (item.visibility == "public") Body(s(Res.string.published))
+                        }
+                        Icon(FloopelIcons.ChevronRight, null)
+                    }
+                }
             }
         }
+        ActionRow(s(Res.string.itinerary_find_inspiration), onClick = {
+            model.open(TravelerRoute(Destination.COMMUNITY)); model.communityTab(2)
+        })
     }
 }
-
 @Composable
 internal fun ItineraryScreen(state: TravelerState, model: TravelerViewModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ReadContent(state.itinerary, model::refresh) { detail ->
             val itinerary = detail.itinerary
-            Media(itinerary.coverUrl, Modifier.fillMaxWidth().height(154.dp).testTag("itinerary-cover"))
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(itinerary.title, Modifier.testTag("itinerary-title"), style = MaterialTheme.typography.headlineMedium)
-                if (itinerary.description.isNotBlank()) Body(itinerary.description)
-                Surface(shape = FloopelShape.chip, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Text(s(if (itinerary.visibility == "public") Res.string.published else Res.string.private_plan),
-                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+            if (itinerary.id != state.route.id) return@ReadContent
+            val plan = remember(detail) { detail.schedule() }
+            val owner = itinerary.isOwner
+            val editable = owner && detail.stopsLoaded && !state.busy && !state.itinerary.loading &&
+                state.itinerary.failure == null && !state.itineraryMutationRecovery.required && !state.unknownOutcome
+            var selected by rememberSaveable(state.identity.generation, itinerary.id) {
+                mutableIntStateOf((state.feedback?.takeIf { it.itineraryId == itinerary.id }?.day ?: 1) - 1)
+            }
+            var duplicate by rememberSaveable(itinerary.id) { mutableStateOf(false) }
+            val day = selected.coerceIn(plan.days.indices)
+            val free = s(Res.string.travel_free)
+            val cover = itinerary.coverUrl ?: itinerary.previewUrls.firstOrNull() ?: state.stopCards[plan.first?.spotId]?.coverUrl
+            Box(Modifier.fillMaxWidth().heightIn(min = if (cover.isNullOrBlank()) 132.dp else 220.dp)) {
+                if (cover != null) Media(cover, Modifier.matchParentSize().testTag("itinerary-cover"))
+                val background = if (cover != null) Modifier.background(Brush.verticalGradient(
+                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f)))) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
+                Box(Modifier.matchParentSize().then(background))
+                val color = if (cover != null) Color.White else MaterialTheme.colorScheme.onSurface
+                Column(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (itinerary.visibility in setOf("private", "public"))
+                        Text(s(if (itinerary.visibility == "public") Res.string.published else Res.string.private_plan),
+                            color = color, style = MaterialTheme.typography.labelMedium)
+                    Text(itinerary.title, Modifier.testTag("itinerary-title"), style = MaterialTheme.typography.headlineMedium, color = color)
+                    Text(s(Res.string.itinerary_summary, plan.days.size, detail.stops.size),
+                        color = color, style = MaterialTheme.typography.bodyMedium)
                 }
-                if (itinerary.isOwner) ActionRow(s(Res.string.edit_info), s(Res.string.edit_info_body), {
-                    model.open(TravelerRoute(Destination.ITINERARY_FORM, itinerary.id))
-                })
-                val days = (detail.stops.map { it.day } + detail.dayTitles.keys + (1..maxOf(1, itinerary.days))).distinct().sorted()
-                val singleSpotPlan = detail.stopsLoaded && detail.stops.size == 1 && days.size == 1
-                days.forEach { day ->
-                    SectionTitle(detail.dayTitles[day]?.takeIf { it.isNotBlank() } ?: s(Res.string.day, day),
-                        if (itinerary.isOwner) s(Res.string.edit) else null) { model.editDayTitle(day) }
-                    detail.stops.filter { it.day == day }.sortedBy { it.position }.forEach { stop ->
-                        val card = state.stopCards[stop.spotId] ?: CatalogEntry(stop.spotId, stop.spotId,
-                            stop.label, null, CatalogKind.SPOT, null)
-                        CatalogCard(card, {
-                            if (itinerary.isOwner) model.open(TravelerRoute(Destination.STOP_FORM, itinerary.id, stop.id))
-                            else model.openEntry(card)
-                        }, modifier = Modifier.testTag("itinerary-stop"))
-                        val metadata = listOfNotNull(stop.arriveTime.takeIf(String::isNotBlank),
-                            stop.durationMinutes?.let { s(Res.string.duration) + ": $it" },
-                            s(Res.string.stop_order) + ": ${stop.position + 1}").joinToString(" · ")
-                        Body(metadata)
-                        if (stop.note.isNotBlank()) Body(stop.note)
-                    }
-                    if (itinerary.isOwner) FloopelButton(s(Res.string.add_spot), {
-                        model.open(TravelerRoute(Destination.ADD_SPOT, itinerary.id, CatalogKind.SPOT.name, day))
-                    }, Modifier.fillMaxWidth(), secondary = !singleSpotPlan)
+            }
+            Column(Modifier.fillMaxWidth().padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (state.writeFailureJournal == MutationJournal.ITINERARY && state.writeFailure != null)
+                    InfoCard(s(Res.string.travel_edits_incomplete))
+                TravelDays(plan, day, state.stopCards, if (owner) editable else !state.busy,
+                    select = { selected = it },
+                    change = { revised, focus ->
+                        if (editable) {
+                            selected = focus
+                            model.editItineraryDays(detail, revised)
+                        }
+                    },
+                    addDay = if (!owner) null else ({
+                        selected = plan.days.size
+                        model.editItineraryDays(detail, plan.copy(days = plan.days + VisitDay(free)))
+                    }),
+                    addSpot = if (!owner) null else ({
+                        model.open(TravelerRoute(Destination.ADD_SPOT, itinerary.id, CatalogKind.SPOT.name, day + 1))
+                    }),
+                    editStop = { stop ->
+                        if (editable) model.open(TravelerRoute(Destination.STOP_FORM, itinerary.id, stop.id))
+                        else if (!owner) model.openEntry(stopPreview(stop, state.stopCards[stop.spotId], stop.label))
+                    },
+                    editTitle = if (!owner) null else ({ model.editDayTitle(day + 1) }),
+                    duplicate = if (!owner) null else ({ duplicate = true }))
+                if (duplicate && editable) TravelSheet(s(Res.string.travel_day_duplicate), { duplicate = false }) {
+                    Body(s(Res.string.travel_day_duplicate_confirm, day + 1))
+                    FloopelButton(s(Res.string.travel_day_duplicate), {
+                        duplicate = false
+                        selected = plan.days.size
+                        model.duplicateItineraryDay(day + 1)
+                    }, Modifier.fillMaxWidth())
+                    FloopelButton(s(Res.string.cancel), { duplicate = false }, Modifier.fillMaxWidth(), secondary = true)
                 }
-                if (itinerary.isOwner) {
-                    FloopelButton(s(Res.string.manage_days), { model.editDayTitle((days.maxOrNull() ?: 0) + 1) }, Modifier.fillMaxWidth(), secondary = true)
+                if (owner) {
+                    val hasStops = editable && detail.stops.isNotEmpty()
                     if (detail.stops.isEmpty()) InfoCard(s(Res.string.itinerary_empty_body))
-                    FloopelButton(s(Res.string.create_trip), { model.open(TravelerRoute(Destination.TRIP_FORM, itinerary.id)) },
-                        Modifier.fillMaxWidth(), secondary = singleSpotPlan, enabled = detail.stopsLoaded && detail.stops.isNotEmpty())
                     FloopelButton(s(Res.string.review_publication), { model.open(TravelerRoute(Destination.PUBLICATION, itinerary.id)) },
-                        Modifier.fillMaxWidth(), secondary = true, enabled = detail.stopsLoaded && detail.stops.isNotEmpty())
-                    FloopelButton(s(Res.string.share_plan), { model.open(TravelerRoute(Destination.SHARE, itinerary.id)) }, Modifier.fillMaxWidth(), secondary = true)
+                        Modifier.fillMaxWidth(), enabled = hasStops)
+                    FloopelButton(s(Res.string.travel_private), { model.open(TravelerRoute(Destination.TRIP_FORM, itinerary.id)) },
+                        Modifier.fillMaxWidth().testTag("itinerary-create-private"), secondary = true, enabled = hasStops)
+                    FloopelButton(s(Res.string.travel_public), { model.open(TravelerRoute(Destination.TRIP_FORM, itinerary.id, "public")) },
+                        Modifier.fillMaxWidth().testTag("itinerary-create-public"), secondary = true, enabled = hasStops)
+                    ActionRow(s(Res.string.share_plan), onClick = { model.open(TravelerRoute(Destination.SHARE, itinerary.id)) },
+                        leading = { Icon(FloopelIcons.Send, null, tint = MaterialTheme.colorScheme.primary) })
+                    ActionRow(s(Res.string.edit_info), onClick = { model.open(TravelerRoute(Destination.ITINERARY_FORM, itinerary.id)) })
                 }
+                if (itinerary.description.isNotBlank()) Body(itinerary.description)
                 state.dayTitleDraft?.takeIf { it.itineraryId == itinerary.id && itinerary.isOwner }?.let { draft ->
                     val retryAt = state.writeFailure?.retryAtMillis ?: 0
                     var retryAllowed by remember(retryAt) { mutableStateOf(retryAt <= kotlin.time.Clock.System.now().toEpochMilliseconds()) }
@@ -117,7 +145,7 @@ internal fun ItineraryScreen(state: TravelerState, model: TravelerViewModel) {
                         if (remaining > 0) kotlinx.coroutines.delay(remaining)
                         retryAllowed = true
                     }
-                    AlertDialog(model::cancelDayTitle, modifier = Modifier.testTag("day-title-editor"), title = { Text(s(Res.string.day_title)) }, text = {
+                    ConfirmationSheet(model::cancelDayTitle, modifier = Modifier.testTag("day-title-editor"), title = { Text(s(Res.string.day_title)) }, text = {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             FloopelFormTextField(draft.value, model::dayTitleValue, Modifier.testTag("day-title-input"),
                                 enabled = !state.busy, label = { Text(s(Res.string.day, draft.day)) }, singleLine = true)
@@ -134,20 +162,20 @@ internal fun ItineraryScreen(state: TravelerState, model: TravelerViewModel) {
 
 @Composable
 internal fun ItineraryForm(state: TravelerState, model: TravelerViewModel, selectPhoto: TravelerImageSelection? = null) {
+    if (state.route.id.isBlank() && state.route.extra.isNotBlank()) { CreatePlanWithSpot(state, model); return }
     val initial = state.itinerary.value?.itinerary
     val pending = state.itineraryDraft.value
     if (state.route.id.isNotBlank() && initial == null) { ReadContent(state.itinerary, model::refresh) {}; return }
     var title by rememberSaveable(state.route.id, initial?.id, pending) { mutableStateOf(initial?.title ?: pending?.title.orEmpty()) }
     var description by rememberSaveable(state.route.id, initial?.id, pending) { mutableStateOf(initial?.description ?: pending?.description.orEmpty()) }
     var submitted by remember { mutableStateOf(false) }
-    FormLayout(footer = {
+    TravelerFormLayout(footer = {
         FloopelButton(s(if (initial == null) Res.string.new_itinerary else Res.string.save), {
             submitted = true
             if (title.isNotBlank()) model.saveItinerary(pending ?: ItineraryDraft(title.trim(), description, initial?.coverMediaId))
         }, Modifier.fillMaxWidth(), enabled = !state.busy && !state.itineraryDraft.loading && state.itineraryDraft.failure == null)
     }) {
-        Text(s(Res.string.itinerary_start), style = MaterialTheme.typography.headlineMedium)
-        Body(s(Res.string.itinerary_start_body))
+        if (initial == null) Body(s(Res.string.itinerary_start_body))
         if (pending != null) InfoCard(s(Res.string.trip_frozen_draft))
         state.itineraryDraft.failure?.let { ErrorPanel(it, model::refresh) }
         FloopelFormTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text(s(Res.string.itinerary_title)) },
@@ -155,7 +183,7 @@ internal fun ItineraryForm(state: TravelerState, model: TravelerViewModel, selec
         FloopelFormTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text(s(Res.string.description)) },
             minLines = 4, enabled = !state.busy && pending == null)
         if (initial != null) {
-            Media(initial.coverUrl, Modifier.fillMaxWidth().height(154.dp))
+            if (!initial.coverUrl.isNullOrBlank()) Media(initial.coverUrl, Modifier.fillMaxWidth().height(154.dp).testTag("itinerary-edit-cover"))
             ImageEditor(state, selectPhoto, model::refresh) { model.uploadImage(it) }
         }
     }
@@ -163,18 +191,50 @@ internal fun ItineraryForm(state: TravelerState, model: TravelerViewModel, selec
 
 @Composable
 internal fun StopForm(state: TravelerState, model: TravelerViewModel) {
-    val stop = state.itinerary.value?.stops?.firstOrNull { it.id == state.route.extra }
+    val stop = state.itinerary.value?.takeIf { it.itinerary.id == state.route.id }?.stops?.firstOrNull { it.id == state.route.extra }
     if (stop == null) { ReadContent(state.itinerary, model::refresh) {}; return }
-    var day by rememberSaveable(stop.id) { mutableStateOf(stop.day.toString()) }
-    var order by rememberSaveable(stop.id) { mutableStateOf((stop.position + 1).toString()) }
-    var arrival by rememberSaveable(stop.id) { mutableStateOf(stop.arriveTime) }
-    var duration by rememberSaveable(stop.id) { mutableStateOf(stop.durationMinutes?.toString().orEmpty()) }
-    var note by rememberSaveable(stop.id) { mutableStateOf(stop.note) }
-    var tips by rememberSaveable(stop.id) { mutableStateOf(stop.tips) }
-    var travel by rememberSaveable(stop.id) { mutableStateOf(stop.travelNote) }
+    var day by rememberSaveable(state.identity.generation, state.route.id, stop.id) { mutableStateOf(stop.day.toString()) }
+    var order by rememberSaveable(state.identity.generation, state.route.id, stop.id) { mutableStateOf((stop.position + 1).toString()) }
+    var arrival by rememberSaveable(state.identity.generation, state.route.id, stop.id) { mutableStateOf(stop.arriveTime) }
+    var duration by rememberSaveable(state.identity.generation, state.route.id, stop.id) { mutableStateOf(stop.durationMinutes?.toString().orEmpty()) }
+    var note by rememberSaveable(state.identity.generation, state.route.id, stop.id) { mutableStateOf(stop.note) }
+    var tips by rememberSaveable(state.identity.generation, state.route.id, stop.id) { mutableStateOf(stop.tips) }
+    var travel by rememberSaveable(state.identity.generation, state.route.id, stop.id) { mutableStateOf(stop.travelNote) }
     var invalid by remember { mutableStateOf(false) }
     var remove by remember { mutableStateOf(false) }
-    FormLayout(footer = {
+    var chooseTime by rememberSaveable(stop.id) { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().testTag("stop-editor").verticalScroll(rememberScrollState())
+        .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val card = stopPreview(stop, state.stopCards[stop.spotId], s(Res.string.stop_spot_fallback))
+        Row(Modifier.fillMaxWidth().testTag("stop-spot-preview"), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Media(card.coverUrl, Modifier.size(76.dp).clip(FloopelShape.publicationCover))
+            Column(Modifier.weight(1f)) {
+                PlanHeading(card.title)
+                Body(s(Res.string.day, stop.day) + " · " + s(Res.string.stop_order) + " " + (stop.position + 1))
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PlanHeading(s(Res.string.arrival_time), Modifier.weight(1f))
+            if (arrival.isNotEmpty()) PlanAction(s(Res.string.travel_clear_time), !state.busy) { arrival = "" }
+            VisitClock(arrival, card.title, !state.busy) { chooseTime = true }
+        }
+        if (chooseTime) VisitTimeSheet(stop.copy(label = card.title, arriveTime = arrival), { chooseTime = false }) {
+            arrival = it
+            chooseTime = false
+        }
+        if (invalid) Text(s(Res.string.stop_validation), color = MaterialTheme.colorScheme.error)
+        listOf(Triple(day, Res.string.stop_day, { v: String -> day = v }),
+            Triple(order, Res.string.stop_order, { v: String -> order = v }),
+            Triple(duration, Res.string.duration, { v: String -> duration = v })).forEach { (value, label, change) ->
+            FloopelFormTextField(value, change, Modifier.fillMaxWidth(), label = { Text(s(label)) }, singleLine = true, enabled = !state.busy)
+        }
+        listOf(Triple(note, Res.string.notes, { v: String -> note = v }), Triple(tips, Res.string.tips, { v: String -> tips = v }),
+            Triple(travel, Res.string.travel_notes, { v: String -> travel = v })).forEach { (value, label, change) ->
+            val caption = s(label)
+            Text(caption, style = MaterialTheme.typography.labelLarge)
+            FloopelMultilineField(value, change, caption, enabled = !state.busy)
+        }
         FloopelButton(s(Res.string.save_stop), {
             val time = arrival.trim(); val minutes = duration.trim()
             invalid = day.toIntOrNull()?.let { it >= 1 } != true || order.toIntOrNull()?.let { it >= 1 } != true ||
@@ -182,23 +242,9 @@ internal fun StopForm(state: TravelerState, model: TravelerViewModel) {
                 minutes.isNotEmpty() && minutes.toIntOrNull()?.let { it >= 0 } != true
             if (!invalid) model.saveStop(stop.copy(day = day.toInt(), position = order.toInt() - 1,
                 arriveTime = time, durationMinutes = minutes.toIntOrNull(), note = note, tips = tips, travelNote = travel))
-        }, Modifier.fillMaxWidth(), enabled = !state.busy)
-    }) {
-        Text(stop.label, style = MaterialTheme.typography.titleLarge)
-        if (invalid) Text(s(Res.string.stop_validation), color = MaterialTheme.colorScheme.error)
-        listOf(Triple(day, Res.string.stop_day, { v: String -> day = v }),
-            Triple(order, Res.string.stop_order, { v: String -> order = v }),
-            Triple(arrival, Res.string.arrival_time, { v: String -> arrival = v }),
-            Triple(duration, Res.string.duration, { v: String -> duration = v })).forEach { (value, label, change) ->
-            FloopelFormTextField(value, change, Modifier.fillMaxWidth(), label = { Text(s(label)) }, singleLine = true, enabled = !state.busy)
-            if (label == Res.string.arrival_time) Body(s(Res.string.arrival_hint))
-        }
-        listOf(Triple(note, Res.string.notes, { v: String -> note = v }), Triple(tips, Res.string.tips, { v: String -> tips = v }),
-            Triple(travel, Res.string.travel_notes, { v: String -> travel = v })).forEach { (value, label, change) ->
-            FloopelFormTextField(value, change, Modifier.fillMaxWidth(), label = { Text(s(label)) }, minLines = 3, enabled = !state.busy)
-        }
+        }, Modifier.fillMaxWidth().testTag("stop-save"), enabled = !state.busy)
         TextButton({ remove = true }, enabled = !state.busy) { Text(s(Res.string.remove_spot)) }
-        if (remove) AlertDialog({ remove = false }, title = { Text(s(Res.string.remove_spot)) }, text = { Text(stop.label) },
+        if (remove) ConfirmationSheet({ remove = false }, title = { Text(s(Res.string.remove_spot)) }, text = { Text(card.title) },
             confirmButton = { TextButton({ model.removeStop(stop.id); remove = false }) { Text(s(Res.string.confirm)) } },
             dismissButton = { TextButton({ remove = false }) { Text(s(Res.string.cancel)) } })
     }
@@ -231,66 +277,46 @@ internal fun PublicationScreen(state: TravelerState, model: TravelerViewModel, s
     var clone by rememberSaveable(item.updatedAt, pending) { mutableStateOf(pending?.allowClone ?: item.allowClone) }
     var confirm by remember { mutableStateOf(false) }
     val canPublish = notes && pii && hasSpots && readyCover && !state.busy && item.updatedAt != null &&
-        !state.distribution.loading && state.distribution.failure == null
-    FormLayout(footer = {
-        FloopelButton(s(Res.string.publish), { confirm = true }, Modifier.fillMaxWidth().testTag("publication-submit"), enabled = canPublish)
-    }) {
-        if (state.distribution.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        !state.distribution.loading && state.distribution.failure == null && (!state.unknownOutcome || pending != null)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (state.distribution.loading) LoadingRows(1)
         state.distribution.failure?.let { ErrorPanel(it, model::refresh) }
-        Text(item.title, style = MaterialTheme.typography.headlineMedium)
-        Media(item.coverUrls.firstOrNull(), Modifier.fillMaxWidth().height(128.dp))
-        ImageEditor(state, selectPhoto, model::refresh) { model.uploadImage(it) }
+        Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(s(Res.string.publication_review_heading), style = MaterialTheme.typography.titleLarge)
+                Text(s(Res.string.publication_body), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.55.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Media(item.coverUrls.firstOrNull(), Modifier.fillMaxWidth().height(128.dp).clip(FloopelShape.publicationCover))
+        ImageEditor(state, selectPhoto, model::refresh, chooseLabel = Res.string.publication_upload_cover, compact = true) { model.uploadImage(it) }
+        Text(item.title, style = MaterialTheme.typography.titleLarge)
         if (!readyCover) InfoCard(s(Res.string.publication_cover_required))
-        Body(item.description)
-        Body(s(Res.string.publication_body))
         ReadContent(state.itinerary, model::refresh) { detail ->
             if (detail.itinerary.id == item.id && detail.stopsLoaded)
-                Body(s(Res.string.itinerary_summary, detail.itinerary.days, detail.stops.size))
+                Text(s(if (readyCover) Res.string.publication_ready_summary else Res.string.itinerary_summary, detail.itinerary.days, detail.stops.size),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.55.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (state.publicationHasSpots == false) InfoCard(s(Res.string.publication_empty))
-        CheckRow(s(Res.string.publication_notes), notes, { notes = it }, pending == null && !state.busy)
-        CheckRow(s(Res.string.publication_pii), pii, { pii = it }, pending == null && !state.busy)
-        CheckRow(s(Res.string.allow_clone), clone, { clone = it }, pending == null && !state.busy)
+        FloopelSwitchRow(s(Res.string.allow_clone), clone, pending == null && !state.busy,
+            containerColor = MaterialTheme.colorScheme.surface, onChange = { clone = it })
+        FloopelCheckboxRow(notes, s(Res.string.publication_notes), { notes = it }, enabled = pending == null && !state.busy)
+        FloopelCheckboxRow(pii, s(Res.string.publication_pii), { pii = it }, enabled = pending == null && !state.busy)
+        FloopelButton(s(Res.string.publish), { confirm = true }, Modifier.fillMaxWidth().testTag("publication-submit"), enabled = canPublish)
+        Text(s(Res.string.publication_ack_hint), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.55.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (state.saved) InfoCard(s(Res.string.publication_done))
         if (item.visibility == "public") {
             var unpublish by remember { mutableStateOf(false) }
             FloopelButton(s(Res.string.unpublish), { unpublish = true }, Modifier.fillMaxWidth(), secondary = true, enabled = !state.busy)
-            if (unpublish) AlertDialog({ unpublish = false }, title = { Text(s(Res.string.unpublish)) }, text = { Text(s(Res.string.unpublish_body)) },
+            if (unpublish) ConfirmationSheet({ unpublish = false }, title = { Text(s(Res.string.unpublish)) }, text = { Text(s(Res.string.unpublish_body)) },
                 confirmButton = { TextButton({ model.unpublish(); unpublish = false }) { Text(s(Res.string.confirm)) } },
                 dismissButton = { TextButton({ unpublish = false }) { Text(s(Res.string.cancel)) } })
         }
     }
-    if (confirm) AlertDialog({ confirm = false }, title = { Text(s(Res.string.confirm_publish)) }, text = { Text(item.title) },
+    if (confirm) ConfirmationSheet({ confirm = false }, title = { Text(s(Res.string.confirm_publish)) }, text = { Text(item.title) },
         confirmButton = { TextButton({ if (canPublish) model.publish(clone, notes, pii); confirm = false },
             Modifier.testTag("publication-confirm"), enabled = canPublish) { Text(s(Res.string.publish)) } },
         dismissButton = { TextButton({ confirm = false }) { Text(s(Res.string.cancel)) } })
-}
-
-@Composable
-internal fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
-        .padding(vertical = 8.dp)) {
-        Checkbox(checked, null, enabled = enabled)
-        Text(label, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-internal fun ShareLinkScreen(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit) {
-    var confirmation by remember { mutableStateOf<Boolean?>(null) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Body(s(Res.string.link_body))
-        ReadContent(state.shareLink, model::refresh) { link ->
-            val url = link.url
-            if (link.active && url != null) {
-                Text(url, style = MaterialTheme.typography.bodyMedium)
-                FloopelButton(s(Res.string.share_link), { share(url) }, Modifier.fillMaxWidth())
-                FloopelButton(s(Res.string.revoke_link), { confirmation = false }, Modifier.fillMaxWidth(), secondary = true, enabled = !state.busy)
-            } else InfoCard(s(Res.string.link_unavailable))
-        }
-        FloopelButton(s(if (state.shareLink.value?.active == true) Res.string.rotate_link else Res.string.create_link), { confirmation = true }, Modifier.fillMaxWidth(), enabled = !state.busy)
-    }
-    confirmation?.let { create -> AlertDialog({ confirmation = null }, title = { Text(s(Res.string.confirm)) }, text = { Text(s(Res.string.link_rotation_body)) },
-        confirmButton = { TextButton({ if (create) model.shareLink(true) else model.revokeLink(); confirmation = null }) { Text(s(Res.string.confirm)) } },
-        dismissButton = { TextButton({ confirmation = null }) { Text(s(Res.string.cancel)) } }) }
 }

@@ -9,7 +9,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class LocationParentTest {
-    private fun envelope(data: String) = """{"meta":{"code":"OK"},"error":null,"data":$data}"""
+    private fun envelope(data: String) = """{"meta":{"code":"OK"},"data":$data}"""
     private val city = CatalogEntry("city", "city", "Magelang", null, CatalogKind.LOCATION, null, locationLevel = "city", parentLocationId = "region")
 
     @Test fun locationParentsAreOrderedAndSharedParentsAreReadOncePerBatch() = runTest {
@@ -72,7 +72,7 @@ class LocationParentTest {
                 if (request.url.encodedPath.contains("/comment-totals/")) return@MockEngine respond(envelope("""{"items":[]}"""))
                 assertEquals("/api/apps/v1/locations/city/content", request.url.encodedPath)
                 assertEquals("article", request.url.parameters["type"]); assertEquals("2", request.url.parameters["page"])
-                respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":2}},"error":null,"data":[{"id":"article","title":"Story","type":"$type","locations":[]}]}""")
+                respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":2}},"data":[{"id":"article","title":"Story","type":"$type","locations":[]}]}""")
             }))
             try {
                 val result = AppsTravelerCatalog(rest).browse(CatalogKind.STORY, "id", 2, StoryType.ARTICLE, "city")

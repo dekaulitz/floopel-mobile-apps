@@ -47,7 +47,7 @@ class QuestGpsScopeTest {
             dispatcher = StandardTestDispatcher(scope.testScheduler)
             addHandler { request ->
                 val path = request.url.encodedPath
-                fun ok(data: String) = respond("""{"error":null,"data":$data}""")
+                fun ok(data: String) = respond("""{"meta":{},"data":$data}""")
                 val p = if (path.contains(otherParticipation) || path.contains("gps-two")) otherParticipation else participation
                 val slug = if (p == otherParticipation) "gps-two" else "gps"
                 when {

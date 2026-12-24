@@ -8,13 +8,12 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import java.util.UUID
 
 /** Activity-owned explicit attempt. No silent sign-in, credential persistence or diagnostics. */
 class AndroidGoogleSignIn(private val context: Context, private val serverClientId: String) {
-    suspend fun token(): String? {
-        require(serverClientId.isNotBlank())
-        val option = GetSignInWithGoogleOption.Builder(serverClientId).setNonce(UUID.randomUUID().toString()).build()
+    suspend fun token(nonce: String): String? {
+        require(serverClientId.isNotBlank() && nonce.isNotBlank())
+        val option = GetSignInWithGoogleOption.Builder(serverClientId).setNonce(nonce).build()
         return try {
             val credential = CredentialManager.create(context).getCredential(context,
                 GetCredentialRequest.Builder().addCredentialOption(option).build()).credential

@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.testing.problemFixture
+
 import com.floopel.feature.traveler.core.network.AppPlatform
 import com.floopel.feature.traveler.data.remote.NativeApi
 import com.floopel.feature.traveler.domain.model.*
@@ -144,12 +146,12 @@ internal class QuestGroupRecoveryFixture {
             path.endsWith("/me") -> """{"profile":{"id":"$actor"}}"""
             request.method != HttpMethod.Get -> {
                 writeKeys += request.headers["Idempotency-Key"]
-                if (conflictWrite) return@MockEngine respond("""{"meta":{"code":"CONFLICT"},"error":{"code":"CONFLICT"},"data":null}""", HttpStatusCode.Conflict, headersOf(HttpHeaders.ContentType,"application/json"))
+                if (conflictWrite) return@MockEngine respond(problemFixture(409, "CONFLICT"), HttpStatusCode.Conflict, headersOf(HttpHeaders.ContentType,"application/problem+json"))
                 if(request.method==HttpMethod.Delete) return@MockEngine respond("",HttpStatusCode.NoContent)
                 if (request.method==HttpMethod.Put && path.contains("/quest-group-invitations/")) {
                     val body = (request.body as TextContent).text
                     decisionBodies += body; beforeDecision()
-                    if (decisionStatus!=HttpStatusCode.OK) return@MockEngine respond("""{"meta":{"code":"INVALID_REQUEST"},"error":{"code":"INVALID_REQUEST"},"data":null}""",decisionStatus,headersOf(HttpHeaders.ContentType,"application/json"))
+                    if (decisionStatus!=HttpStatusCode.OK) return@MockEngine respond(problemFixture(decisionStatus.value, "INVALID_REQUEST"),decisionStatus,headersOf(HttpHeaders.ContentType,"application/problem+json"))
                     val n = path.substringAfterLast('-').toInt()
                     invitationStatuses[n] = Json.parseToJsonElement(body).jsonObject.getValue("status").jsonPrimitive.content
                     if (loseDecisionReply) error("fixture decision accepted response lost")
@@ -179,7 +181,7 @@ internal class QuestGroupRecoveryFixture {
                         val filter = if (path.endsWith("/quest-group-invitations")) null else path.substringAfter("/quest-groups/").substringBefore('/')
                         invitationReads += Triple(filter, page, requireNotNull(request.url.parameters["locale"]))
                         beforeInvitations(filter, page)
-                        if (page == 2 && forbiddenPageTwo) return@MockEngine respond("""{"meta":{"code":"FORBIDDEN"},"error":{"code":"FORBIDDEN"},"data":null}""",HttpStatusCode.Forbidden,headersOf(HttpHeaders.ContentType,"application/json"))
+                        if (page == 2 && forbiddenPageTwo) return@MockEngine respond(problemFixture(403, "FORBIDDEN"),HttpStatusCode.Forbidden,headersOf(HttpHeaders.ContentType,"application/problem+json"))
                         if (page == 2 && failPageTwo) error("fixture page two offline")
                         assertEquals("20", request.url.parameters["per_page"])
                         pagination = ",\"pagination\":{\"page\":$page,\"per_page\":20,\"total\":$invitationTotal,\"total_pages\":${(invitationTotal+19)/20}}"
@@ -191,7 +193,7 @@ internal class QuestGroupRecoveryFixture {
                 }
             }
         }
-        respond("""{"meta":{"code":"OK","request_id":"44444444-4444-4444-8444-444444444444","timestamp":1792922400000$pagination},"error":null,"data":$data}""", status, headersOf(HttpHeaders.ContentType,"application/json"))
+        respond("""{"meta":{"code":"OK","request_id":"44444444-4444-4444-8444-444444444444","timestamp":1792922400000$pagination},"data":$data}""", status, headersOf(HttpHeaders.ContentType,"application/json"))
     })
     private val api = NativeApi(client,"https://fixture.invalid",AppPlatform.ANDROID)
     val session = TravelerSession(api, object : RefreshCredentialStore {

@@ -82,6 +82,8 @@ data class CatalogEntry(
     val locations: List<LocationReference> = emptyList(),
     val allowClone: Boolean? = null,
     val ancestors: List<LocationAncestor> = emptyList(),
+    val isCurated: Boolean = false,
+    val itineraryStops: List<PublicItineraryStop> = emptyList(),
 ) {
     val coverPhoto: CatalogPhoto? get() = coverUrl?.let { url -> photos.firstOrNull { it.url == url } ?: CatalogPhoto(url, title) }
 }

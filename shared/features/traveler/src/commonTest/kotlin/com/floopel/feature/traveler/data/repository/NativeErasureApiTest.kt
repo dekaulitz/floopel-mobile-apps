@@ -45,7 +45,7 @@ class NativeErasureApiTest {
                 path.endsWith("/refresh") -> { refreshes++; return@MockEngine respond("{}", HttpStatusCode.Unauthorized) }
                 else -> error("No deletion mutation or implicit authentication replay is allowed")
             }
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }), "https://fixture.invalid", AppPlatform.ANDROID)
         val session = TravelerSession(api, object : RefreshCredentialStore {
             override fun read(): String? = null; override fun write(credential: String) = Unit; override fun clear() = Unit
@@ -94,7 +94,7 @@ class NativeErasureApiTest {
                         """{"status":"pending","can_cancel":true,"grace_expires_at":null}"""
                     }
                 }
-                respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+                respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
             })
             val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
             val session = TravelerSession(api, object : RefreshCredentialStore {
@@ -133,7 +133,7 @@ class NativeErasureApiTest {
                 }
                 else -> error("Unexpected request $path")
             }
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         })
         val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
         val session = TravelerSession(api, object : RefreshCredentialStore {
@@ -153,7 +153,7 @@ class NativeErasureApiTest {
         val release = kotlinx.coroutines.CompletableDeferred<Unit>()
         val client = HttpClient(MockEngine {
             started.complete(Unit); release.await()
-            respond("""{"meta":{"code":"OK"},"error":null,"data":{"context_token":"limited","purpose":"cancel","expires_at":"2099-01-01T00:00:00Z"}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK"},"data":{"context_token":"limited","purpose":"cancel","expires_at":"2099-01-01T00:00:00Z"}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         })
         val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
         val session = TravelerSession(api, object : RefreshCredentialStore {
@@ -191,7 +191,7 @@ class NativeErasureApiTest {
                     """{"status":"pending","can_cancel":true,"grace_expires_at":"2099-01-01T00:00:00Z"}"""
                 }
             }
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""",headers=headersOf(HttpHeaders.ContentType,"application/json"))
+            respond("""{"meta":{"code":"OK"},"data":$data}""",headers=headersOf(HttpHeaders.ContentType,"application/json"))
         })
         val api=NativeApi(client,"https://fixture.invalid",AppPlatform.ANDROID)
         val session=TravelerSession(api,object:RefreshCredentialStore {override fun read():String?=null;override fun write(credential:String)=Unit;override fun clear()=Unit},"en")
@@ -224,7 +224,7 @@ class NativeErasureApiTest {
                 else -> """{"status":"pending","can_cancel":true,"grace_expires_at":"2099-01-01T00:00:00Z"}"""
             }
             if (!request.url.encodedPath.endsWith("-context")) assertEquals("limited",request.headers["X-Account-Deletion-Context"])
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""",headers=headersOf(HttpHeaders.ContentType,"application/json"))
+            respond("""{"meta":{"code":"OK"},"data":$data}""",headers=headersOf(HttpHeaders.ContentType,"application/json"))
         })
         val api = NativeApi(client,"https://fixture.invalid",AppPlatform.IOS, appVersion = "2.4.1-test")
         val session = TravelerSession(api, object:RefreshCredentialStore {override fun read():String?=null;override fun write(credential:String)=error("Restricted recovery must not store credentials");override fun clear()=Unit},"en")
@@ -250,7 +250,7 @@ class NativeErasureApiTest {
                 assertEquals("status-only", request.headers["X-Account-Deletion-Context"])
                 """{"status":"erasing","can_cancel":false,"grace_expires_at":null}"""
             }
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }), "https://fixture.invalid", AppPlatform.ANDROID)
         val session = TravelerSession(api, object : RefreshCredentialStore {
             override fun read(): String? = null; override fun write(credential: String) = error("No normal credentials allowed"); override fun clear() = Unit

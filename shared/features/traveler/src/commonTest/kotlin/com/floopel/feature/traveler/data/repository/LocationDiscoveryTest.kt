@@ -19,7 +19,7 @@ class LocationDiscoveryTest {
             assertEquals("2", request.url.parameters["page"])
             assertEquals("8", request.url.parameters["per_page"])
             assertEquals("en", request.url.parameters["locale"])
-            respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":3}},"error":null,"data":[{"id":"q","slug":"walk","locations":[],"title":"Walk","reward_preview":{"xp":500}}]}""")
+            respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":3}},"data":[{"id":"q","slug":"walk","locations":[],"title":"Walk","reward_preview":{"xp":500}}]}""")
         })
         try {
             val api = AppsTravelerCatalog(FloopelRestClient("https://fixture.invalid", client))
@@ -31,7 +31,7 @@ class LocationDiscoveryTest {
 
     @Test fun questBadgeImageUsesTheExistingMediaResolver() = runTest {
         val client = HttpClient(MockEngine {
-            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"error":null,"data":[{"id":"q","slug":"walk","locations":[],"title":"Walk","reward_preview":{"xp":500,"badge":{"name":"Explorer","image":{"url":"https://fixture.invalid/media/badge.webp"}}}}]}""")
+            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":[{"id":"q","slug":"walk","locations":[],"title":"Walk","reward_preview":{"xp":500,"badge":{"name":"Explorer","image":{"url":"https://fixture.invalid/media/badge.webp"}}}}]}""")
         })
         try {
             val api = AppsTravelerCatalog(FloopelRestClient("https://fixture.invalid", client))
@@ -41,7 +41,7 @@ class LocationDiscoveryTest {
     }
 
     @Test fun emptyErrorsAndMalformedResponsesStayDistinct() = runTest {
-        var body = """{"meta":{"code":"OK","pagination":{"page":1,"total_pages":0}},"error":null,"data":[]}"""
+        var body = """{"meta":{"code":"OK","pagination":{"page":1,"total_pages":0}},"data":[]}"""
         var status = HttpStatusCode.OK
         var network = false
         val client = HttpClient(MockEngine {

@@ -166,10 +166,10 @@ private class CommunityFixture {
                     path.endsWith("/appeal") -> appeal
                     else -> """{"id":"report","status":"open","internal_notes":"internal-secret"}"""
                 }
-                return@MockEngine respond("""{"meta":{"code":"OK"},"error":null,"data":$payload}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
+                return@MockEngine respond("""{"meta":{"code":"OK"},"data":$payload}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
             }
         }
-        respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
     })
     private val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
     val session = TravelerSession(api, object : RefreshCredentialStore {

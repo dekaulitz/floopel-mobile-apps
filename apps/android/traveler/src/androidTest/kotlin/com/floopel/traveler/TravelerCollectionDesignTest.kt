@@ -76,7 +76,8 @@ class TravelerCollectionDesignTest {
     @Test fun readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro() {
         launch(); ready(); val density = ui.activity.resources.displayMetrics.density
         val cover = ui.onNodeWithTag("collection-cover", true).fetchSemanticsNode().boundsInRoot
-        assertEquals(20f*density, cover.left, 1f); assertEquals(360f*density, cover.width, 1f); assertEquals(184f*density, cover.height, 1f)
+        val viewport = ui.onNodeWithTag("collection-content").fetchSemanticsNode().boundsInRoot
+        assertEquals(20f*density, cover.left, 1f); assertEquals(viewport.width - 40f*density, cover.width, 1f); assertEquals(184f*density, cover.height, 1f)
         val member = ui.onNodeWithTag("collection-member-${f.spot.id}").fetchSemanticsNode().boundsInRoot
         val media = ui.onNodeWithTag("collection-member-media-${f.spot.id}", true).fetchSemanticsNode().boundsInRoot
         assertEquals(32f*density, media.left, 1f); assertEquals(72f*density, media.width, 1f); assertEquals(80f*density, media.height, 1f)

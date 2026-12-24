@@ -94,7 +94,7 @@ internal class NativeTripReportRequests(rest: FloopelRestClient, private val ses
                 val envelope = json.parseToJsonElement(outcome.responseBody).jsonObject
                 val meta = json.decodeFromJsonElement<AppsMetaDto>(envelope.getValue("meta")).also { it.requireCanonical() }
                 require(meta.code == if (method == RestMethod.POST) "REPORT_CREATED" else "REPORT")
-                require(envelope["error"] is JsonNull)
+                require(envelope.isAppsSuccessEnvelope())
                 val dto = json.decodeFromJsonElement<TripReportReceiptDto>(envelope.getValue("data"))
                 require(validAppsId(dto.id) && dto.targetType == "trip" && dto.targetId == saved.intent(json).tripId)
                 require(dto.reasonCode == saved.intent(json).reason.wire)
@@ -102,7 +102,7 @@ internal class NativeTripReportRequests(rest: FloopelRestClient, private val ses
                 ReportReceipt(dto.id, dto.status)
             }.fold({ CatalogResult.Ready(it) }, { CatalogResult.InvalidResponse })
             is ApiOutcome.HttpFailure -> CatalogResult.HttpError(outcome.status, outcome.retryAfterSeconds,
-                outcome.code ?: canonicalAppsFailureCode(outcome.jsonErrorBody))
+                outcome.code ?: canonicalAppsFailureCode(outcome.jsonErrorBody, outcome.status))
             is ApiOutcome.Unavailable -> CatalogResult.Maintenance(outcome.retryAfterSeconds)
             ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
         }
@@ -115,10 +115,10 @@ internal class NativeTripReportRequests(rest: FloopelRestClient, private val ses
         return when (outcome) {
             is ApiOutcome.Success -> runCatching {
                 val value = json.parseToJsonElement(outcome.responseBody).jsonObject
-                require(value["error"] is JsonNull)
+                require(value.isAppsSuccessEnvelope())
                 value.getValue("data").jsonObject.getValue("profile").jsonObject.getValue("id").jsonPrimitive.also { require(it.isString && validAppsId(it.content)) }.content
             }.fold({ CatalogResult.Ready(it) }, { CatalogResult.InvalidResponse })
-            is ApiOutcome.HttpFailure -> CatalogResult.HttpError(outcome.status, outcome.retryAfterSeconds, outcome.code ?: canonicalAppsFailureCode(outcome.jsonErrorBody))
+            is ApiOutcome.HttpFailure -> CatalogResult.HttpError(outcome.status, outcome.retryAfterSeconds, outcome.code ?: canonicalAppsFailureCode(outcome.jsonErrorBody, outcome.status))
             is ApiOutcome.Unavailable -> CatalogResult.Maintenance(outcome.retryAfterSeconds)
             ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
         }

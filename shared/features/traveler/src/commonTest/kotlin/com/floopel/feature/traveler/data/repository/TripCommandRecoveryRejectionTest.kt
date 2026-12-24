@@ -1,6 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
 import com.floopel.feature.traveler.domain.model.*
+import com.floopel.feature.traveler.testing.problemFixture
 import com.floopel.feature.traveler.domain.repository.TravelerTripRepository
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
@@ -39,5 +40,5 @@ class TripCommandRecoveryRejectionTest {
         } finally { f.client.close() }
     }
 
-    private fun failure(field: String, code: String) = """{"meta":{"request_id":"33333333-3333-4333-8333-333333333333","timestamp":0,"code":"CONFLICT"},"error":{"message":"Synthetic localized text","details":[{"field":"$field","code":"$code","message":"Ignored UI copy"}]},"data":null}"""
+    private fun failure(field: String, code: String) = problemFixture(409, "CONFLICT", """[{"field":"$field","code":"$code","message":"Ignored UI copy"}]""")
 }

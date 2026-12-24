@@ -14,3 +14,10 @@ data class ItineraryCoverStatus(val mediaId: String, val processing: CoverProces
 data class ItineraryShareLink(val id: String, val active: Boolean, val generation: Int, val hint: String, val url: String?) {
     override fun toString() = "ItineraryShareLink(id=$id, active=$active, generation=$generation, url=[redacted])"
 }
+
+/** A successful owner read can have no link yet. A pending write is still bound to its original key. */
+data class ItineraryShareLinkStatus(val link: ItineraryShareLink?, val pending: PendingShareLinkAction? = null)
+
+enum class ShareLinkAction { CREATE_OR_ROTATE, REVOKE }
+
+data class PendingShareLinkAction(val action: ShareLinkAction, val expired: Boolean)

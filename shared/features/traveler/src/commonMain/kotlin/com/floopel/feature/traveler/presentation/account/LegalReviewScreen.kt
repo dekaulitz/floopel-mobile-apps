@@ -21,15 +21,22 @@ import com.floopel.feature.traveler.resources.*
 /** Figma 136:2187/2451 and 266:4105. Settings keeps accepted documents readable without re-consent. */
 @Composable
 internal fun LegalReviewScreen(runtime: TravelerRuntime, language: String, fromSettings: Boolean,
-    close: () -> Unit, logout: () -> Unit, backHandler: @Composable (Boolean, () -> Unit) -> Unit) {
-    val model = viewModel(key = "legal-review") {
+    close: () -> Unit, logout: () -> Unit, backHandler: @Composable (Boolean, () -> Unit) -> Unit,
+    foreground: LegalReviewViewModel? = null) {
+    val model = foreground ?: viewModel(key = "legal-review") {
         LegalReviewViewModel(runtime.legal, runtime.legalDocuments, runtime.identity, runtime.newOperationKey)
     }
     val state by model.state.collectAsStateWithLifecycle()
-    LaunchedEffect(model, language, fromSettings) { model.open(language, fromSettings) }
-    DisposableEffect(model) { onDispose { model.close() } }
-    LaunchedEffect(state.completed) { if (state.completed) close() }
-    backHandler(true) { if (!state.submitting) { if (state.selected != null) model.backToList() else close() } }
+    if (foreground == null) {
+        LaunchedEffect(model, language, fromSettings) { model.open(language, fromSettings) }
+        DisposableEffect(model) { onDispose { model.close() } }
+        LaunchedEffect(state.completed) { if (state.completed) close() }
+    }
+    backHandler(true) {
+        if (!state.submitting) {
+            if (state.selected != null) model.backToList() else if (fromSettings) close()
+        }
+    }
     val selected = state.selected
     Column(Modifier.fillMaxSize().testTag("legal-review")) {
         if (selected != null || fromSettings) FloopelTopBar(s(when (selected?.type) {
@@ -50,12 +57,24 @@ internal fun LegalReviewScreen(runtime: TravelerRuntime, language: String, fromS
                 Spacer(Modifier.height(8.dp))
                 Icon(FloopelIcons.Shield, null, Modifier.size(32.dp).testTag("legal-shield"), tint = MaterialTheme.colorScheme.primary)
                 Text(s(if (state.readOnly) Res.string.legal_documents_heading else if (state.changed) Res.string.legal_changed_heading else Res.string.legal_review_heading),
-                    Modifier.testTag("legal-heading"), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 37.8.sp, fontWeight = FontWeight.Bold))
+                    Modifier.testTag("legal-heading"), style = MaterialTheme.typography.headlineMedium)
                 Body(s(if (state.readOnly) Res.string.legal_read_only else Res.string.legal_review_body))
                 if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("legal-loading"))
                 if (!state.loading) state.documents.forEach { document ->
-                    ActionRow(s(if (document.type == "terms") Res.string.legal_terms_label else Res.string.legal_privacy_label),
-                        s(Res.string.legal_version_locale, document.version, document.locale.uppercase()), { model.select(document) }, enabled = !state.submitting)
+                    val title = s(if (document.type == "terms") Res.string.legal_terms_label else Res.string.legal_privacy_label)
+                    Surface(shape = com.floopel.core.designsystem.theme.FloopelShape.card,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
+                            ActionRow(title, s(Res.string.legal_version_locale, document.version, document.locale.uppercase()),
+                                { model.select(document) }, enabled = !state.submitting)
+                            if (!state.readOnly) {
+                                HorizontalDivider()
+                                FloopelCheckboxRow(document in state.approvals, s(Res.string.legal_agree_document, title),
+                                    { model.agree(document, it) }, Modifier.fillMaxWidth().testTag("legal-acknowledgement-" + document.type),
+                                    enabled = !state.submitting && !state.loading && !state.uncertain)
+                            }
+                        }
+                    }
                 }
                 if (state.changed && !state.readOnly) InfoCard(s(Res.string.legal_changed_body))
                 state.failure?.let { failure ->
@@ -63,8 +82,6 @@ internal fun LegalReviewScreen(runtime: TravelerRuntime, language: String, fromS
                     ErrorPanel(failure, model::refresh)
                 }
                 if (!state.readOnly && state.documents.isNotEmpty()) {
-                    FloopelCheckboxRow(state.agreed, s(Res.string.legal_acknowledgement), model::agree,
-                        Modifier.fillMaxWidth().testTag("legal-acknowledgement"), enabled = !state.submitting && !state.loading && !state.uncertain)
                     FloopelButton(s(if (state.submitting) Res.string.legal_saving else Res.string.accept_continue), model::accept,
                         Modifier.fillMaxWidth().testTag("legal-accept"), enabled = state.agreed && !state.submitting && !state.loading && !state.uncertain && state.failure == null,
                         colors = ButtonDefaults.buttonColors(

@@ -2,7 +2,10 @@ package com.floopel.feature.traveler.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.floopel.feature.traveler.presentation.quest.activityContext
 import com.floopel.feature.traveler.TravelerRuntime
+import com.floopel.feature.traveler.TravelerMapLocationStatus
+import com.floopel.feature.traveler.links.*
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.TravelerIntroProgress
 import com.floopel.feature.traveler.domain.repository.TravelerTripRepository
@@ -14,11 +17,18 @@ import com.floopel.feature.traveler.presentation.catalog.SpotContentState
 import com.floopel.feature.traveler.presentation.catalog.SpotReportState
 import com.floopel.feature.traveler.presentation.quest.*
 import com.floopel.feature.traveler.presentation.passport.*
+import com.floopel.feature.traveler.presentation.trip.TripPlanner
+import com.floopel.feature.traveler.presentation.trip.TripSchedule
+import com.floopel.feature.traveler.presentation.trip.ScheduleSharing
+import com.floopel.feature.traveler.presentation.trip.scheduleChangedIssue
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
+
+private const val DEVICE_LOCATION_READ = "device-location"
+private val Destination.showsDeviceArea: Boolean get() = this == Destination.HOME || this == Destination.PROFILE
 
 /** One retained screen state owner; every remote operation crosses a domain repository boundary. */
 internal class TravelerViewModel(
@@ -41,9 +51,14 @@ internal class TravelerViewModel(
         questGroupMutationRecovery = QuestGroupMutationRecoveryState(required = restored?.lastOrNull()?.destination == Destination.QUEST_GROUP_RECOVERY),
         identityRestored = !autoStart))
     val state = mutable.asStateFlow()
+    val commentsAvailable get() = runtime.comments != null
+    val itineraryReportsAvailable get() = runtime.moderation != null
     private val reads = mutableMapOf<String, Job>()
+    private var deviceLocationVersion = 0L
     private val acknowledgements = mutableSetOf<Pair<Long, String>>()
+    internal val tripPlanner = TripPlanner(runtime, viewModelScope, worker)
     private var writeJob: Job? = null
+    private var queuedTripProfileCheck: Job? = null
     private var registrationKey: String? = null
     private var startupJob: Job? = null
     private val locationQueries = mutableMapOf<TravelerRoute, String>()
@@ -54,6 +69,7 @@ internal class TravelerViewModel(
 
     private var language = "id"
     private val spotReports = mutableMapOf<Pair<Long, String>, SpotReportState>()
+    private val itineraryReports = mutableMapOf<Pair<Long, String>, ItineraryReportState>()
 
     init {
         if (autoStart) {
@@ -63,8 +79,9 @@ internal class TravelerViewModel(
                         reads.values.forEach(Job::cancel); reads.clear()
                         writeJob?.cancel()
                         acknowledgements.clear()
-                        locationQueries.clear(); spotQueries.clear(); discoveryQueries.clear(); dayTitleValues.clear(); spotReports.clear()
+                        locationQueries.clear(); spotQueries.clear(); discoveryQueries.clear(); dayTitleValues.clear(); tripPlanner.clear(); spotReports.clear(); itineraryReports.clear()
                         groupInvitationsRoute = null
+                        profileRetry = null; profileReadback = null
                     }
                     mutable.update { current ->
                         if (current.identity.generation != identity.generation) {
@@ -78,6 +95,7 @@ internal class TravelerViewModel(
                         else current.copy(identity = identity)
                     }
                     if (state.value.identityRestored && !identity.signedIn) requireLogin()
+                    state.value.activityContext()?.question?.spotId?.takeIf { state.value.questSpots[it] == null }?.let(::loadQuestSpot)
                 }
             }
             startupJob = viewModelScope.launch {
@@ -103,7 +121,8 @@ internal class TravelerViewModel(
         if (language == value) return
         language = value
         reads.values.forEach(Job::cancel); reads.clear()
-        mutable.update { it.copy(home = HomeState(), nationalities = ReadState(), interests = ReadState(),
+        mutable.update { it.copy(home = HomeState(),
+            deviceLocation = DeviceLocationState(), nationalities = ReadState(), interests = ReadState(),
             catalog = ReadState(), spotScopeLocation = ReadState(), detail = ReadState(), locationBrowser = ReadState(),
             locationCountries = ReadState(), locationContent = LocationContentState(), spotContent = SpotContentState(),
             quests = ReadState(), quest = ReadState(), questSpots = emptyMap(), publicBadges = ReadState(),
@@ -153,6 +172,50 @@ internal class TravelerViewModel(
         }
     }
 
+    fun openItineraryReport() {
+        if (!itineraryReportsAvailable) return
+        val s = state.value
+        val id = when (s.route.destination) {
+            Destination.PUBLIC_PLAN -> s.publicPlan.value?.id
+            Destination.DETAIL -> s.detail.value?.takeIf { it.kind == CatalogKind.ITINERARY }?.id
+            else -> null
+        } ?: return
+        open(TravelerRoute(Destination.READER_REPORT, id))
+    }
+    fun itineraryReportReason(reason: ItineraryReportReason?) {
+        val current = state.value.itineraryReport
+        if (!current.uncertain && !current.result.loading && current.result.value == null)
+            mutable.update { it.copy(itineraryReport = current.copy(reason = reason)) }
+    }
+    fun itineraryReportDetails(details: String) {
+        val current = state.value.itineraryReport
+        if (!current.uncertain && !current.result.loading && current.result.value == null)
+            mutable.update { it.copy(itineraryReport = current.copy(details = details)) }
+    }
+    fun submitItineraryReport() {
+        val s = state.value; val current = s.itineraryReport; val reason = current.reason ?: return
+        if (s.busy || (s.writeFailure?.retryAtMillis ?: 0) > now() || s.route.destination != Destination.READER_REPORT || s.route.id != current.id || current.preview.value == null ||
+            current.preview.loading || current.preview.failure != null || current.uncertain || current.result.loading ||
+            current.result.value != null || visibleCharacterCount(current.details) > 1000) return
+        val epoch = runtime.identity.generation
+        val key = runtime.newOperationKey()
+        write({
+            mutable.update { it.copy(itineraryReport = current.copy(result = ReadState(loading = true))) }
+            val result = try { runtime.moderation?.itineraryReport(current.id, reason, current.details.trim(), key) ?: CatalogResult.HttpError(503) }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { CatalogResult.NetworkError }
+            if (runtime.identity.generation == epoch && result !is CatalogResult.Ready) {
+                val failed = current.copy(result = ReadState<ReportReceipt>().result(result.failure(), now()), uncertain = result.uncertainWriteResult())
+                itineraryReports[epoch to current.id] = failed
+                mutable.update { it.copy(itineraryReport = failed) }
+            }
+            result
+        }) {
+            val updated = current.copy(result = ReadState(it))
+            itineraryReports[epoch to current.id] = updated
+            mutable.update { state -> state.copy(itineraryReport = updated) }
+        }
+    }
     fun savedStack(): String = Json.encodeToString(state.value.stack)
     private suspend fun loadIntro() {
         mutable.update { it.copy(startupFailure = null) }
@@ -222,15 +285,17 @@ internal class TravelerViewModel(
         if (route.destination in rootTabs && route.id.isEmpty() && route.extra.isEmpty()) { tab(route.destination); return }
         state.value.discoverySearchOrigin?.let { discoveryQueries[it] = state.value.query }
         reads.values.forEach(Job::cancel); reads.clear()
+        closeSpotComments()
         mutable.update { it.copy(stack = it.stack + route, writeFailure = null, saved = false,
+            discoveryLocationPickerOpen = false, discoveryDatesOpen = false, tripCalendar = null, tripCreationPanels = emptyList(), tripPublicProfilePhase = null,
             query = spotQueries[route].orEmpty(), feedback = null, detail = ReadState(), spotScopeLocation = ReadState(), quest = if (route.destination == Destination.QUEST) ReadState() else it.quest,
             questSpots = if (route.destination == Destination.QUEST) emptyMap() else it.questSpots, itinerary = ReadState(),
-            distribution = ReadState(), shareLink = ReadState(), trip = ReadState(), plan = ReadState(),
+            distribution = ReadState(), shareLink = ReadState(), trip = ReadState(), plan = ReadState(), members = ReadState(),
             openTrip = it.openTrip.takeIf { previous -> route.destination == Destination.APPLICATION &&
                 it.route.destination == Destination.APPLY && previous.value?.applicationId == route.id } ?: ReadState(),
             openTripStops = ReadState(), application = ReadState(), notice = ReadState(), notification = ReadState(), ownerModeration = ReadState(), tripTimezone = null,
-            tripRecovery = ReadState(), media = ReadState(), mediaPartial = false,
-            itineraryDraft = ReadState(), pendingStop = ReadState(), applicationDraft = ReadState(),
+            tripRecovery = ReadState(), tripFormBanner = null, tripAction = null, media = ReadState(), mediaPartial = false,
+            itineraryDraft = ReadState(), planSpot = ReadState(), pendingStop = ReadState(), applicationDraft = ReadState(),
             pendingPublication = ReadState(), isSpotSaved = ReadState(), publicPlan = ReadState(), publicProfile = ReadState(),
             publicProgress = ReadState(), publicPlans = if (route.destination == Destination.PUBLIC_PROFILE) ReadState() else it.publicPlans,
             publicBadges = ReadState(), publicPrivatePlans = ReadState(),
@@ -245,11 +310,35 @@ internal class TravelerViewModel(
         if (!state.value.identityRestored || state.value.intro == null || state.value.showIntro || !state.value.identity.signedIn) { requireLogin(); return }
         if (state.value.busy) return
         reads.values.forEach(Job::cancel); reads.clear()
+        closeSpotComments()
         mutable.update { it.copy(tab = destination, stack = listOf(TravelerRoute(destination)), query = spotQueries[TravelerRoute(destination)].orEmpty(),
-            writeFailure = null, saved = false, feedback = null) }
+            discoveryLocationPickerOpen = false, discoveryDatesOpen = false, tripCalendar = null, tripCreationPanels = emptyList(), tripPublicProfilePhase = null,
+            writeFailure = null, saved = false, feedback = null, shareLink = ReadState()) }
         refresh()
     }
     fun back() {
+        if (state.value.tripAction != null && !state.value.busy) { closeTripAction(); return }
+        if (state.value.route.destination in setOf(Destination.PROFILE_EDIT, Destination.PROFILE_INTERESTS,
+                Destination.PROFILE_EMERGENCY, Destination.PROFILE_PREFERENCES) && state.value.writeFailure != null) {
+            dismissProfileResult(); return
+        }
+        if (state.value.route.destination == Destination.REGISTER && state.value.registrationDocument != null) {
+            registrationDocument(null); return
+        }
+        if (state.value.discoveryLocationPickerOpen) { closeDiscoveryLocations(); return }
+        if (state.value.discoveryDatesOpen) { closeDiscoveryDates(); return }
+        if (state.value.tripCalendar != null) { tripCalendar(null); return }
+        if (state.value.tripCreationPanel != null && !state.value.busy) {
+            mutable.update {
+                when {
+                    it.tripCreationPanel != TripCreationPanel.PUBLIC_PROFILE -> it.copy(tripCreationPanels = it.tripCreationPanels.dropLast(1))
+                    it.tripPublicProfilePhase == TripPublicProfilePhase.CONFIRM ->
+                        it.copy(tripPublicProfilePhase = TripPublicProfilePhase.REQUIRED, writeFailure = null)
+                    else -> it.copy(tripCreationPanels = it.tripCreationPanels.dropLast(1), tripPublicProfilePhase = null, writeFailure = null)
+                }
+            }
+            return
+        }
         if (state.value.route.destination == Destination.PASSPORT &&
             (state.value.passportContent.expandedQr || state.value.passportContent.badgeId != null)) {
             closePassportDetail(); return
@@ -259,15 +348,13 @@ internal class TravelerViewModel(
         if (state.value.spotContent.comments.open && !state.value.busy) { closeSpotComments(); return }
         if (state.value.busy) return
         val current = state.value
-        if (current.route.destination == Destination.REGISTER && current.registrationStep > 1) {
-            mutable.update { it.copy(registrationStep = it.registrationStep - 1) }; return
-        }
         val previous = current.stack.dropLast(1).lastOrNull()
-        if (current.route.destination == Destination.ITINERARY && previous?.destination != Destination.OWNER_MODERATION &&
+        if (current.route.destination == Destination.ITINERARY && previous?.destination !in setOf(Destination.OWNER_MODERATION, Destination.TRIP) &&
             !(previous?.destination == Destination.DETAIL && previous.extra == CatalogKind.SPOT.name)) {
             mutable.update { it.copy(stack = listOf(TravelerRoute(it.tab), TravelerRoute(Destination.ITINERARIES)),
                 writeFailure = null, saved = false, feedback = null) }
-        } else if (current.stack.size > 1) mutable.update { it.copy(stack = it.stack.dropLast(1), writeFailure = null, saved = false, feedback = null) }
+        } else if (current.stack.size > 1) mutable.update { it.copy(stack = it.stack.dropLast(1), writeFailure = null, saved = false, feedback = null,
+            shareLink = if (current.route.destination == Destination.SHARE_LINK) ReadState() else it.shareLink) }
         else if (current.tab != Destination.HOME) tab(Destination.HOME)
         if (state.value.route.retainsSpotQuery) mutable.update { it.copy(query = spotQueries[it.route].orEmpty()) }
         else if (state.value.discoverySearchOrigin != null)
@@ -280,7 +367,13 @@ internal class TravelerViewModel(
             state.value.route == groupInvitationsRoute && state.value.groupInvitations.value != null
         if (!returningToInvitations) refresh()
     }
-    fun background() { viewModelScope.launch(worker) { runtime.identity.background() } }
+    fun background() {
+        reads.remove(DEVICE_LOCATION_READ)?.cancel()
+        deviceLocationVersion++
+        mutable.update { it.copy(deviceLocation = it.deviceLocation.copy(locating = false,
+            location = it.deviceLocation.location.copy(loading = false))) }
+        viewModelScope.launch(worker) { runtime.identity.background() }
+    }
     fun clearFeedback() { mutable.update { it.copy(feedback = null, saved = false) } }
     fun refreshAfterWriteFailure() {
         val current = state.value
@@ -311,6 +404,13 @@ internal class TravelerViewModel(
         if (!state.value.identity.signedIn && !state.value.route.destination.isAuthenticationScreen()) { requireLogin(); return }
         val route = state.value.route
         when (route.destination) {
+            Destination.READER_REPORT -> {
+                if (state.value.itineraryReport.id != route.id) mutable.update { it.copy(itineraryReport =
+                    itineraryReports[runtime.identity.generation to route.id] ?: ItineraryReportState(route.id)) }
+                fetch("itinerary-report-preview", { it.itineraryReport.preview }, { old, r -> old.copy(itineraryReport = old.itineraryReport.copy(preview = r)) }) {
+                    runtime.moderation?.itineraryPreview(route.id) ?: CatalogResult.HttpError(503)
+                }
+            }
             Destination.HOME -> home()
             Destination.PROFILE -> fetch("profile", { it.profile }, { s, r -> s.copy(profile = r) }) { runtime.account.profile() }
             Destination.PROFILE_SETTINGS -> fetch("profile", { it.profile }, { s, r -> s.copy(profile = r) }) { runtime.account.profile() }
@@ -319,13 +419,20 @@ internal class TravelerViewModel(
                 fetch("nationalities", { it.nationalities }, { s, r -> s.copy(nationalities = r) }) { runtime.account.nationalities(language) }
             }
             Destination.PROFILE_INTERESTS -> fetch("interests", { it.interests }, { s, r -> s.copy(interests = r) }) { runtime.account.interests(language) }
-            Destination.PROFILE_SECURITY -> fetch("security", { it.security }, { s, r -> s.copy(security = r) }) { runtime.account.security() }
+            Destination.PROFILE_SECURITY -> loadProfileSecurity()
             Destination.PROFILE_EMERGENCY -> {
                 fetch("emergency", { it.emergency }, { s, r -> s.copy(emergency = r) }) { runtime.account.emergencyContact() }
                 fetch("nationalities", { it.nationalities }, { s, r -> s.copy(nationalities = r) }) { runtime.account.nationalities(language) }
             }
             Destination.PROFILE_PREFERENCES -> fetch("preferences", { it.preferences }, { s, r -> s.copy(preferences = r) }) { runtime.settings?.load() ?: CatalogResult.HttpError(503) }
-            Destination.COMMUNITY -> when (state.value.communityTab) { 0 -> publicPlans(); 1 -> loadOpenTrips(); else -> catalog() }
+            Destination.COMMUNITY -> {
+                if (state.value.profile.value == null) fetch("profile", { it.profile }, { s, r -> s.copy(profile = r) }) { runtime.account.profile() }
+                when (state.value.communityTab) {
+                    0 -> publicPlans()
+                    1 -> loadOpenTrips()
+                    else -> catalog()
+                }
+            }
             Destination.EXPLORER, Destination.ADD_SPOT -> catalog()
             Destination.CATALOG -> if (route.extra == CatalogKind.LOCATION.name) loadLocationBrowser() else {
                 catalog()
@@ -336,16 +443,26 @@ internal class TravelerViewModel(
             }
             Destination.COUNTRIES -> fetch("locationCountries", { it.locationCountries }, { s, r -> s.copy(locationCountries = r) }) { locationCountries() }
             Destination.DETAIL -> {
-                fetch("detail", { it.detail }, { s, r -> s.copy(detail = r) }, ready = { if (it.kind == CatalogKind.SPOT) loadSpotContent(it) }) {
+                fetch("detail", { it.detail }, { s, r -> s.copy(detail = r) }, ready = { entry ->
+                    if (entry.kind == CatalogKind.LOCATION && entry.locationLevel in setOf("city", "district")) {
+                        loadLocationChildren(entry.id)
+                    }
+                    if (entry.kind == CatalogKind.SPOT) {
+                        canonicalPublicReaderIdentity(entry.id, entry.slug)
+                        loadSpotContent(entry)
+                        if (state.value.identity.signedIn) fetch("isSaved", { it.isSpotSaved }, { s, r -> s.copy(isSpotSaved = r) }) {
+                            runtime.savedSpots.isSaved(entry.id)
+                        }
+                    }
+                }) {
                 runtime.catalog.detail(CatalogEntry(route.id, route.slug.ifBlank { route.id }, "", null,
                     CatalogKind.entries.firstOrNull { it.name == route.extra } ?: CatalogKind.SPOT, null), language) }
-                if (route.extra == CatalogKind.SPOT.name && state.value.identity.signedIn)
-                    fetch("isSaved", { it.isSpotSaved }, { s, r -> s.copy(isSpotSaved = r) }) { runtime.savedSpots.isSaved(route.id) }
                 if (route.extra == CatalogKind.LOCATION.name) loadLocationContent(route.id)
             }
             Destination.QUESTS -> { initializeQuestCatalog(); loadQuestCatalog(); loadQuestFilterLocation() }
             Destination.QUEST_FILTER -> loadQuestFilterLocation()
             Destination.QUEST -> fetch("quest", { it.quest }, { s, r -> s.copy(quest = r) }, ready = { quest ->
+                canonicalPublicReaderIdentity(quest.card.id, quest.card.slug)
                 quest.steps.mapNotNull { it.spotId }.distinct().forEach(::loadQuestSpot)
             }) { runtime.identity.quest(route.id) }
             Destination.PASSPORT -> {
@@ -360,31 +477,58 @@ internal class TravelerViewModel(
             Destination.ITINERARIES, Destination.PICK_PLAN -> {
                 fetch("itineraries", { it.itineraries }, { s, r -> s.copy(itineraries = r) }) { runtime.itineraries.mine() }
                 fetch("pendingStop", { it.pendingStop }, { s, r -> s.copy(pendingStop = r) }) { runtime.itineraries.pendingStop() }
+                if (route.destination == Destination.PICK_PLAN) {
+                    loadPlanSpot(route.extra, route.slug)
+                    if (route.id.isNotBlank()) loadItinerary(route.id)
+                }
             }
             Destination.ITINERARY, Destination.STOP_FORM -> loadItinerary(route.id)
             Destination.ITINERARY_FORM -> if (route.id.isNotBlank()) { loadItinerary(route.id); loadMedia(false) }
-                else fetch("itineraryDraft", { it.itineraryDraft }, { s, r -> s.copy(itineraryDraft = r) }) { runtime.itineraries.pendingDraft() }
+                else {
+                    fetch("itineraryDraft", { it.itineraryDraft }, { s, r -> s.copy(itineraryDraft = r) }) { runtime.itineraries.pendingDraft() }
+                    if (route.extra.isNotBlank()) loadPlanSpot(route.extra, route.slug)
+                }
             Destination.SHARE, Destination.PUBLICATION -> {
                 loadItinerary(route.id)
                 if (route.destination == Destination.PUBLICATION) loadMedia(false)
                 fetch("distribution", { it.distribution }, { s, r -> s.copy(distribution = r) }) { runtime.distribution.read(route.id) }
                 fetch("pendingPublication", { it.pendingPublication }, { s, r -> s.copy(pendingPublication = r) }) { runtime.distribution.pendingPublication(route.id) }
             }
-            Destination.SHARE_LINK -> fetch("link", { it.shareLink }, { s, r -> s.copy(shareLink = r) }) { runtime.distribution.shareLink(route.id) }
-            Destination.TRIPS -> fetch("trips", { it.trips }, { s, r -> s.copy(trips = r) }) { runtime.trips.mine() }
+            Destination.SHARE_LINK -> loadShareLink(route.id)
+            Destination.TRIPS -> {
+                loadMyTrips()
+                loadRecipientInvitations()
+            }
             Destination.TRIP -> {
                 fetch("trip", { it.trip }, { s, r -> s.copy(trip = r) }, ready = { trip ->
-                    if (trip.role != TripCallerRole.INVITEE)
+                    if (trip.role != TripCallerRole.INVITEE) {
                         fetch("plan", { it.plan }, { s, r -> s.copy(plan = r) }) {
                             runtime.trips.workingPlan(route.id).also { if (it is CatalogResult.Ready) hydrate(it.value.stops) }
                         }
-                    else mutable.update { it.copy(plan = ReadState()) }
+                        fetch("members", { it.members }, { s, r -> s.copy(members = r) }) { runtime.trips.members(route.id) }
+                    } else mutable.update { it.copy(plan = ReadState(), members = ReadState()) }
                     if (trip.role == TripCallerRole.ORGANIZER) loadMedia(true)
                 }) { runtime.trips.detail(route.id) }
             }
-            Destination.TRIP_FORM -> {
-                loadItinerary(route.id)
+            Destination.TRIP_FORM -> if (route.extra == "edit") {
+                fetch("trip", { it.trip }, { s, r -> s.copy(trip = r) }) { runtime.trips.detail(route.id) }
+                fetch("plan", { it.plan }, { s, r -> s.copy(plan = r) }) { runtime.trips.workingPlan(route.id) }
                 fetch("tripRecovery", { it.tripRecovery }, { s, r -> s.copy(tripRecovery = r) }) {
+                    when (val result = runtime.trips.pendingDraft(route.id, false)) {
+                        is CatalogResult.Ready -> CatalogResult.Ready(TripCreationRecovery(result.value, null))
+                        else -> result.failure()
+                    }
+                }
+                loadMedia(true)
+            } else if (route.id.isBlank()) {
+                // A fresh route has no server itinerary or mutation recovery record yet.
+                mutable.update { it.copy(tripRecovery = ReadState(TripCreationRecovery(null, null)), itinerary = ReadState()) }
+            } else {
+                loadItinerary(route.id)
+                fetch("tripRecovery", { it.tripRecovery }, { s, r ->
+                    val frozen = r.value?.let { it.draft != null || it.trip != null } == true
+                    s.copy(tripRecovery = r, tripCreationPanels = if (frozen) emptyList() else s.tripCreationPanels)
+                }) {
                     val draft = runtime.trips.pendingDraft(route.id, true)
                     if (draft !is CatalogResult.Ready) draft.failure()
                     else when (val trip = createdTrip(route)) {
@@ -410,7 +554,10 @@ internal class TravelerViewModel(
                 else fetch("invitations", { it.invitations }, { s, r -> s.copy(invitations = r) }) { runtime.trips.invitations(route.id) }
                 if (route.id.isNotBlank()) fetch("trip", { it.trip }, { s, r -> s.copy(trip = r) }) { runtime.trips.detail(route.id) }
             }
-            Destination.OPEN_TRIPS -> loadOpenTrips()
+            Destination.OPEN_TRIPS -> {
+                loadOpenTrips()
+                if (route.id.isBlank() && state.value.identity.signedIn) loadRecipientInvitations()
+            }
             Destination.APPLY -> if (route.extra == "form" && state.value.identity.signedIn)
                 fetch("applicationDraft", { it.applicationDraft }, { s, r -> s.copy(applicationDraft = r) }) { runtime.trips.pendingOpenTripApplication(route.id) }
             Destination.APPLICATIONS, Destination.TRIP_APPLICATIONS -> fetch("applications", { it.applications }, { s, r -> s.copy(applications = r) }) {
@@ -436,7 +583,11 @@ internal class TravelerViewModel(
                 runtime.notifications.notification(route.id, language)
             }
             Destination.OWNER_MODERATION -> loadOwnerModeration()
-            Destination.PUBLIC_PLAN -> fetch("publicPlan", { it.publicPlan }, { s, r -> s.copy(publicPlan = r) }) { runtime.publicContent.itinerary(route.id) }
+            Destination.PUBLIC_PLAN -> {
+                fetch("publicPlan", { it.publicPlan }, { s, r -> s.copy(publicPlan = r) }) { runtime.publicContent.itinerary(route.id) }
+                if (state.value.profile.value == null)
+                    fetch("profile", { it.profile }, { s, r -> s.copy(profile = r) }) { runtime.account.profile() }
+            }
             Destination.PUBLIC_PROFILE -> {
                 fetch("publicProfile", { it.publicProfile }, { s, r -> s.copy(publicProfile = r) }, settled = { loadPublicProfileContent() }, routeKey = { it.copy(extra = "") }) { runtime.publicContent.profile(route.id) }
                 fetch("profile", { it.profile }, { s, r -> s.copy(profile = r) }, settled = { loadPublicProfileContent() }, routeKey = { it.copy(extra = "") }) { runtime.account.profile() }
@@ -469,6 +620,37 @@ internal class TravelerViewModel(
     fun openTrip(id: String) {
         open(TravelerRoute(Destination.APPLY, id, "reader"))
     }
+    /** Called only for a validated public URL after session/intro recovery; it never submits an action. */
+    fun openPublicLink(link: TravelerPublicLink): Boolean {
+        val s = state.value
+        if (!s.identityRestored || !s.identity.signedIn || s.identity.accountRecoveryRequired || s.busy ||
+            s.unknownOutcome || s.tripMutationRecovery.required || s.itineraryMutationRecovery.required ||
+            s.questGroupMutationRecovery.required) return false
+        val route = when (val target = link.target) {
+            is TravelerPublicTarget.OpenTrip -> TravelerRoute(Destination.APPLY, target.id, "reader")
+            is TravelerPublicTarget.Spot -> {
+                if (s.route.destination == Destination.DETAIL && s.route.extra == CatalogKind.SPOT.name &&
+                    s.detail.value?.slug == target.slug && s.detail.failure == null) return true
+                TravelerRoute(Destination.DETAIL, target.slug, CatalogKind.SPOT.name, slug = target.slug)
+            }
+            is TravelerPublicTarget.Quest -> {
+                if (s.route.destination == Destination.QUEST && s.quest.value?.card?.slug == target.slug && s.quest.failure == null) return true
+                TravelerRoute(Destination.QUEST, target.slug, slug = target.slug)
+            }
+            is TravelerPublicTarget.Profile -> TravelerRoute(Destination.PUBLIC_PROFILE, target.username)
+            is TravelerPublicTarget.Publication -> TravelerRoute(Destination.PUBLIC_PLAN, target.slug)
+        }
+        if (s.route != route) open(route)
+        return state.value.route == route
+    }
+    private fun canonicalPublicReaderIdentity(id: String, slug: String) {
+        val route = state.value.route
+        if (route.destination != Destination.QUEST &&
+            !(route.destination == Destination.DETAIL && route.extra == CatalogKind.SPOT.name)) return
+        if (id.isBlank() || route.id == id && route.slug == slug) return
+        mutable.update { current -> if (current.route != route) current else current.copy(
+            stack = current.stack.dropLast(1) + route.copy(id = id, slug = slug)) }
+    }
     private fun loadOpenTrip(id: String) {
         fetch("openTrip", { it.openTrip }, { s, r -> s.copy(openTrip = r) }) { runtime.trips.openTrip(id) }
         fetch("openTripStops", { it.openTripStops }, { s, r -> s.copy(openTripStops = r) }) { runtime.trips.openTripStops(id) }
@@ -483,22 +665,74 @@ internal class TravelerViewModel(
                 coroutineScope { group.map { stop -> async {
                     val result = runtime.catalog.detail(CatalogEntry(stop.spotId, stop.spotId, stop.label,
                         null, CatalogKind.SPOT, null), language)
-                    if (result is CatalogResult.Ready && state.value.route == route && runtime.identity.generation == epoch)
+                    if (result is CatalogResult.Ready && result.value.id == stop.spotId && result.value.kind == CatalogKind.SPOT &&
+                        state.value.route == route && runtime.identity.generation == epoch)
                         mutable.update { it.copy(stopCards = it.stopCards + (stop.spotId to result.value)) }
                 } }.awaitAll() }
             }
         }
     }
     private fun home() {
-        fetch("homeSpots", { it.home.spots }, { s, r -> s.copy(home = s.home.copy(spots = r)) }) { runtime.catalog.discoverySpots(language) }
-        fetch("homeLocations", { it.home.locations }, { s, r -> s.copy(home = s.home.copy(locations = r)) }) { runtime.catalog.topLocations(language) }
-        fetch("homeCollections", { it.home.collections }, { s, r -> s.copy(home = s.home.copy(collections = r)) }) { runtime.catalog.collections(language, 8) }
-        fetch("homeStories", { it.home.stories }, { s, r -> s.copy(home = s.home.copy(stories = r)) }) { runtime.catalog.stories(language, perPage = com.floopel.feature.traveler.presentation.home.HOME_ARTICLE_LIMIT) }
-        fetch("homeQuests", { it.home.quests }, { s, r -> s.copy(home = s.home.copy(quests = r)) }) { runtime.catalog.activeQuests(language, 1) }
+        loadHomeCatalog()
         if (state.value.identity.signedIn) {
             fetch("profile", { it.profile }, { s, r -> s.copy(profile = r) }) { runtime.account.profile() }
             fetch("trips", { it.trips }, { s, r -> s.copy(trips = r) }) { runtime.trips.mine() }
             fetch("unread", { it.unread }, { s, r -> s.copy(unread = r) }) { runtime.notifications.unreadNotifications() }
+        }
+    }
+
+    private fun loadHomeCatalog() {
+        fetch("homeSpots", { it.home.spots }, { s, r -> s.copy(home = s.home.copy(spots = r)) }) { runtime.catalog.discoverySpots(language) }
+        fetch("homeLocations", { it.home.locations }, { s, r -> s.copy(home = s.home.copy(locations = r)) }) { runtime.catalog.topLocations(language) }
+        fetch("homeCollections", { it.home.collections }, { s, r -> s.copy(home = s.home.copy(collections = r)) }) { runtime.catalog.collections(language, 8) }
+        fetch("homeStories", { it.home.stories }, { s, r -> s.copy(home = s.home.copy(stories = r)) }) { runtime.catalog.stories(language, perPage = com.floopel.feature.traveler.presentation.home.HOME_ARTICLE_LIMIT) }
+        fetch("homeQuests", { it.home.quests }, { s, r -> s.copy(home = s.home.copy(quests = r)) }) {
+            runtime.identity.questCatalog(QuestDiscoveryFilter(excludeTaken = true, availability = "active"), 1)
+        }
+    }
+
+    /** Home and Profile share a foreground-only area. Only an explicit action may launch a native prompt. */
+    fun locateDeviceArea(source: (suspend () -> GeoPoint?)?, status: () -> TravelerMapLocationStatus, requested: Boolean = false) {
+        val initial = state.value
+        if (!initial.identity.signedIn || !initial.route.destination.showsDeviceArea || reads[DEVICE_LOCATION_READ]?.isActive == true) return
+        val current = status()
+        if (source == null || current != TravelerMapLocationStatus.READY && !requested) {
+            mutable.update { it.copy(deviceLocation = DeviceLocationState(current, checked = true)) }
+            return
+        }
+        if ((initial.deviceLocation.location.failure?.retryAtMillis ?: 0) > now()) return
+        val generation = runtime.identity.generation
+        val version = ++deviceLocationVersion
+        fun ownsRequest(): Boolean {
+            val state = state.value
+            return runtime.identity.generation == generation && version == deviceLocationVersion &&
+                state.identity.signedIn && state.route.destination.showsDeviceArea
+        }
+        mutable.update { it.copy(deviceLocation = DeviceLocationState(current, locating = true, checked = true,
+            location = it.deviceLocation.location.copy(loading = true, failure = null))) }
+        reads[DEVICE_LOCATION_READ] = viewModelScope.launch {
+            try {
+                val point = source()
+                ensureActive()
+                if (!ownsRequest()) return@launch
+                val result = if (point == null || status() != TravelerMapLocationStatus.READY) CatalogResult.Ready(null)
+                    else withContext(worker) { runtime.catalog.deviceAdministrativeArea(point, language) }
+                ensureActive()
+                if (!ownsRequest()) return@launch
+                val latestStatus = status()
+                val area = if (latestStatus == TravelerMapLocationStatus.READY) ReadState<DeviceAdministrativeArea?>().result(result, now())
+                    else ReadState()
+                mutable.update { it.copy(deviceLocation = DeviceLocationState(latestStatus, checked = true, location = area)) }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) {
+                ensureActive()
+                if (ownsRequest()) mutable.update { it.copy(deviceLocation = DeviceLocationState(status(), checked = true,
+                    location = ReadState(failure = ReadFailure()))) }
+            } finally {
+                if (runtime.identity.generation == generation && version == deviceLocationVersion)
+                    mutable.update { it.copy(deviceLocation = it.deviceLocation.copy(locating = false,
+                        location = it.deviceLocation.location.copy(loading = false))) }
+            }
         }
     }
     fun query(value: String) {
@@ -523,13 +757,14 @@ internal class TravelerViewModel(
     }
     private fun catalog(page: Int = 1) {
         val route = state.value.route; val query = state.value.query
-        val locationId = route.id.takeIf { route.destination == Destination.CATALOG && it.isNotBlank() }
+        val locationId = if (route.destination == Destination.COMMUNITY) state.value.discoveryFilter.locationId
+            else route.id.takeIf { route.destination == Destination.CATALOG && it.isNotBlank() }
         val kind = if (route.destination == Destination.COMMUNITY) CatalogKind.ITINERARY
             else CatalogKind.entries.firstOrNull { it.name == route.extra } ?: CatalogKind.SPOT
         fetch("catalog", { if (page == 1) ReadState() else it.catalog }, { s, r ->
             s.copy(catalog = if (page > 1 && r.value != null && s.catalog.value != null)
                 r.copy(value = r.value.copy(items = (s.catalog.value.items + r.value.items).distinctBy { it.id })) else r) }) {
-            if (kind == CatalogKind.ITINERARY) runtime.catalog.curatedItineraries(query, null, language, page)
+            if (kind == CatalogKind.ITINERARY) runtime.catalog.curatedItineraries(query, locationId, language, page)
             else if (query.isNotBlank() && kind == CatalogKind.SPOT && route.destination != Destination.EXPLORER)
                 runtime.catalog.searchSpotPage(query, locationId, language, page)
             else if (query.isNotBlank()) when (val r = runtime.catalog.search(query, language)) {
@@ -571,35 +806,171 @@ internal class TravelerViewModel(
         }
     }
 
+    private var profileRetry: (() -> Unit)? = null
+    private var profileReadback: (suspend () -> CatalogResult<Boolean>)? = null
+    private fun rememberProfileRetry(retry: () -> Unit, readback: suspend () -> CatalogResult<Boolean>) {
+        val route = state.value.route
+        val generation = runtime.identity.generation
+        profileRetry = { if (state.value.route == route && runtime.identity.generation == generation) retry() }
+        profileReadback = readback
+    }
+    fun retryProfileSave() { if (!state.value.unknownOutcome) profileRetry?.invoke() }
+    fun checkProfileSaveOutcome() {
+        val current = state.value
+        val readback = profileReadback ?: return
+        if (!current.unknownOutcome || current.busy || !current.identity.signedIn || current.identity.generation != runtime.identity.generation ||
+            current.route.destination !in setOf(Destination.PROFILE_EDIT, Destination.PROFILE_INTERESTS, Destination.PROFILE_EMERGENCY, Destination.PROFILE_PREFERENCES) ||
+            current.tripMutationRecovery.required || current.itineraryMutationRecovery.required || current.questGroupMutationRecovery.required) return
+        val generation = runtime.identity.generation
+        val route = current.route
+        mutable.update { it.copy(busy = true) }
+        reads["profile-save-check"] = viewModelScope.launch {
+            try {
+                val result = withContext(worker) { readback() }
+                if (runtime.identity.generation != generation || state.value.route != route) return@launch
+                if (result is CatalogResult.Ready && result.value) {
+                    mutable.update { it.copy(unknownOutcome = false, writeFailure = null, saved = true) }
+                    refresh()
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { /* Keep the unknown result and draft; do not resend the write. */ }
+            finally { if (runtime.identity.generation == generation && state.value.route == route) mutable.update { it.copy(busy = false) } }
+        }
+    }
+    fun dismissProfileResult() {
+        if (!state.value.busy) mutable.update { it.copy(writeFailure = null, saved = false) }
+    }
+
     fun saveProfile(changed: PersonalProfile) {
         val previous = state.value.profile.value ?: return
-        if (state.value.route.destination != Destination.PROFILE_EDIT) return
+        if (state.value.route.destination != Destination.PROFILE_EDIT || state.value.unknownOutcome) return
+        rememberProfileRetry({ saveProfile(changed) }) {
+            when (val result = runtime.account.profile()) {
+                is CatalogResult.Ready -> CatalogResult.Ready(result.value.let { it.firstName == changed.firstName && it.lastName == changed.lastName &&
+                    it.username == changed.username && it.nationalityCode == changed.nationalityCode })
+                else -> result.failure()
+            }
+        }
         write({ runtime.account.updateProfile(previous, changed) }) { confirmed ->
             mutable.update { s -> s.copy(profile = ReadState(confirmed), stack = s.stack.map { route ->
                 if (route.destination == Destination.PUBLIC_PROFILE && route.id == previous.username) route.copy(id = confirmed.username) else route
             }) }
-            back()
+            mutable.update { it.copy(saved = true) }
         }
     }
     fun saveProfileInterests(selected: Set<String>) {
         val known = state.value.interests.value ?: return
-        if (state.value.route.destination != Destination.PROFILE_INTERESTS || selected.size < 3 || selected.any { id -> known.options.none { it.id == id } }) return
+        if (state.value.route.destination != Destination.PROFILE_INTERESTS || state.value.unknownOutcome || selected.size < 3 || selected.any { id -> known.options.none { it.id == id } }) return
+        rememberProfileRetry({ saveProfileInterests(selected) }) {
+            when (val result = runtime.account.interests(language)) {
+                is CatalogResult.Ready -> CatalogResult.Ready(result.value.selected == selected)
+                else -> result.failure()
+            }
+        }
         write({ runtime.account.saveInterests(selected) }) { confirmed -> mutable.update { it.copy(interests = ReadState(known.copy(selected = confirmed)), saved = true) } }
     }
     fun saveEmergency(contact: EmergencyContact) {
-        if (state.value.route.destination != Destination.PROFILE_EMERGENCY) return
+        if (state.value.route.destination != Destination.PROFILE_EMERGENCY || state.value.unknownOutcome) return
+        rememberProfileRetry({ saveEmergency(contact) }) {
+            when (val result = runtime.account.emergencyContact()) {
+                is CatalogResult.Ready -> CatalogResult.Ready(result.value?.let { it.name == contact.name && it.relationship == contact.relationship &&
+                    it.region == contact.region && it.nationalNumber == contact.nationalNumber } == true)
+                else -> result.failure()
+            }
+        }
         write({ runtime.account.saveEmergencyContact(contact) }) { confirmed -> mutable.update { it.copy(emergency = ReadState(confirmed), saved = true) } }
     }
     fun saveProfilePreferences(changed: TravelerSettings) {
         val repository = runtime.settings ?: return
-        if (state.value.route.destination != Destination.PROFILE_PREFERENCES) return
+        if (state.value.route.destination != Destination.PROFILE_PREFERENCES || state.value.unknownOutcome) return
         val previous = state.value.preferences.value ?: return
         val known = changed.copy(tripUpdates = changed.tripUpdates.takeIf { previous.tripUpdates != null }, marketing = changed.marketing.takeIf { previous.marketing != null },
             product = changed.product.takeIf { previous.product != null }, profileDiscoverable = changed.profileDiscoverable.takeIf { previous.profileDiscoverable != null })
+        rememberProfileRetry({ saveProfilePreferences(known) }) {
+            when (val result = repository.load()) {
+                is CatalogResult.Ready -> CatalogResult.Ready(result.value == known)
+                else -> result.failure()
+            }
+        }
         write({ repository.save(known) }) { confirmed -> mutable.update { it.copy(preferences = ReadState(confirmed), saved = true) } }
     }
+    private fun loadProfileSecurity() = fetch("security", { it.security }, { current, read -> current.copy(security = read) },
+        ready = { security ->
+            mutable.update { current ->
+                if (!current.googleLink.awaitingStatus || current.googleLink.inProgress) current
+                else current.copy(googleLink = GoogleLinkState(failure =
+                    if (security.googleConnected) null else ReadFailure(code = "GOOGLE_LINK_NOT_CONFIRMED")))
+            }
+        }) { runtime.account.security() }
+
+    suspend fun linkProfileGoogle(currentPassword: String, signIn: suspend (String) -> String?) {
+        val initial = state.value
+        val security = initial.security.value ?: return
+        if (initial.route.destination != Destination.PROFILE_SECURITY || !initial.identity.signedIn || initial.identity.busy ||
+            initial.busy || initial.security.loading || initial.security.failure != null || !security.hasPassword || security.googleConnected ||
+            initial.googleLink.inProgress || initial.googleLink.awaitingStatus || currentPassword.isEmpty() || currentPassword.length > 128 ||
+            maxOf(initial.identity.retryAtMillis, initial.googleLink.failure?.retryAtMillis ?: 0L) > now()) return
+
+        val generation = initial.identity.generation
+        fun ownsScreen(): Boolean {
+            val current = state.value
+            return runtime.identity.generation == generation && current.identity.generation == generation &&
+                current.route == initial.route && current.identity.signedIn
+        }
+        if (!ownsScreen()) return
+        mutable.update { it.copy(googleLink = GoogleLinkState(inProgress = true)) }
+        try {
+            val challenge = withContext(worker) { runtime.account.requestGoogleLinkChallenge(generation) }
+            if (!ownsScreen()) return
+            if (challenge !is CatalogResult.Ready) {
+                showGoogleLinkFailure(challenge)
+                return
+            }
+            val token = signIn(challenge.value.nonce) ?: return
+            currentCoroutineContext().ensureActive()
+            if (!ownsScreen()) return
+            // A cancelled or lost completion may still commit. Only a status read can resolve it.
+            mutable.update { it.copy(googleLink = it.googleLink.copy(awaitingStatus = true)) }
+            val result = withContext(worker) {
+                runtime.account.linkGoogleIdentity(currentPassword, token, challenge.value.id, generation)
+            }
+            if (!ownsScreen()) return
+            when (result) {
+                is CatalogResult.Ready -> {
+                    reads.remove("security")?.cancel()
+                    mutable.update { it.copy(security = ReadState(security.copy(googleConnected = true)), googleLink = GoogleLinkState()) }
+                }
+                is CatalogResult.HttpError -> if (result.status < 500) showGoogleLinkFailure(result)
+                is CatalogResult.Maintenance, CatalogResult.NetworkError, CatalogResult.InvalidResponse -> Unit
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            if (ownsScreen() && !state.value.googleLink.awaitingStatus)
+                showGoogleLinkFailure(CatalogResult.HttpError(401, code = "GOOGLE_CREDENTIAL_INVALID"))
+        } finally {
+            if (runtime.identity.generation == generation) {
+                mutable.update { it.copy(googleLink = it.googleLink.copy(inProgress = false)) }
+                if (currentCoroutineContext().isActive && ownsScreen() && state.value.googleLink.awaitingStatus)
+                    loadProfileSecurity()
+            }
+        }
+    }
+
+    private fun showGoogleLinkFailure(result: CatalogResult<*>) {
+        val failure = ReadState<Any?>().result(result, now()).failure ?: return
+        val code = when {
+            failure.status == 422 && failure.fields.any { it.field == "current_password" } -> "GOOGLE_LINK_INCORRECT_PASSWORD"
+            failure.status == 409 -> "GOOGLE_LINK_CONFLICT"
+            failure.code == "GOOGLE_CHALLENGE_INVALID" -> "GOOGLE_LINK_CHALLENGE_EXPIRED"
+            else -> failure.code
+        }
+        mutable.update { it.copy(googleLink = it.googleLink.copy(awaitingStatus = false, failure = failure.copy(code = code))) }
+    }
+
     fun changeProfilePassword(current: String, replacement: String) {
-        if (state.value.route.destination != Destination.PROFILE_SECURITY || state.value.security.value?.hasPassword != true || !validTravelerPassword(replacement)) return
+        if (state.value.route.destination != Destination.PROFILE_SECURITY || state.value.googleLink.inProgress ||
+            state.value.security.value?.hasPassword != true || !validTravelerPassword(replacement)) return
         write({ runtime.account.changePassword(current, replacement) }) { }
     }
     fun setupProfilePassword() {
@@ -613,7 +984,7 @@ internal class TravelerViewModel(
             s.publicProfile.loading || s.profile.loading) return
         val username = s.route.id
         when {
-            s.route.extra == "badges" -> fetch("public-profile-content", { it.publicBadges }, { old, r ->
+            s.route.extra in setOf("badges", "badge-gallery") -> fetch("public-profile-content", { it.publicBadges }, { old, r ->
                 old.copy(publicBadges = if (page > 1 && r.value != null) r.copy(value = r.value.copy(
                     items = (old.publicBadges.value?.items.orEmpty() + r.value.items).distinctBy { it.id })) else r)
             }) { runtime.publicContent.badges(username, language, page) }
@@ -721,6 +1092,21 @@ internal class TravelerViewModel(
         mutable.update { it.copy(stack = stack, query = "", locationBrowser = ReadState()) }
         refresh()
     }
+    private fun loadLocationChildren(id: String, page: Int = 1) {
+        if (state.value.route.id != id || state.value.route.destination != Destination.DETAIL) return
+        if (state.value.locationContent.id != id) mutable.update { it.copy(locationContent = LocationContentState(id)) }
+        fetch("locationChildren", { it.locationContent.children }, { s, r ->
+            val children = if (page > 1 && r.value != null) r.copy(value = r.value.copy(
+                items = (s.locationContent.children.value?.items.orEmpty() + r.value.items).distinctBy { it.id })) else r
+            s.copy(locationContent = s.locationContent.copy(children = children))
+        }) { runtime.catalog.browse(CatalogKind.LOCATION, language, page, parentId = id) }
+    }
+
+    fun moreLocationChildren() {
+        val content = state.value.locationContent
+        val page = content.children.value ?: return
+        if (!content.children.loading && page.page < page.totalPages) loadLocationChildren(content.id, page.page + 1)
+    }
     private fun loadLocationContent(id: String) {
         if (state.value.locationContent.id != id) mutable.update { it.copy(locationContent = LocationContentState(id)) }
         fetch("locationSpots", { it.locationContent.spots }, { s, r -> s.copy(locationContent = s.locationContent.copy(spots = r)) }) {
@@ -756,11 +1142,31 @@ internal class TravelerViewModel(
         }
     }
 
-    fun openSpotComments() {
+    fun openSpotComments() = openReaderComments()
+    fun openReaderComments() {
         if (runtime.comments == null) return
         val s = state.value
-        if (s.route.destination != Destination.DETAIL || s.route.extra != CatalogKind.SPOT.name || s.spotContent.id != s.route.id) return
-        mutable.update { it.copy(spotContent = it.spotContent.copy(comments = it.spotContent.comments.copy(open = true))) }
+        val scope = when (s.route.destination) {
+            Destination.DETAIL -> s.detail.value?.takeIf { !s.detail.loading && s.detail.failure == null }?.let { entry ->
+                val target = when (entry.kind) {
+                    CatalogKind.SPOT -> CommentTarget.SPOT
+                    CatalogKind.STORY -> CommentTarget.CONTENT
+                    CatalogKind.ITINERARY -> CommentTarget.ITINERARY
+                    else -> return
+                }
+                com.floopel.feature.traveler.presentation.catalog.ReaderCommentScope(target, entry.id, entry.title, entry.commentCount, s.route)
+            }
+            Destination.PUBLIC_PLAN -> s.publicPlan.value?.takeIf { !s.publicPlan.loading && s.publicPlan.failure == null }?.let {
+                com.floopel.feature.traveler.presentation.catalog.ReaderCommentScope(CommentTarget.ITINERARY, it.id, it.title, it.commentCount, s.route)
+            }
+            else -> null
+        } ?: return
+        mutable.update { current ->
+            val previous = current.spotContent.comments
+            val comments = if (previous.scope?.target == scope.target && previous.scope.id == scope.id) previous
+                else com.floopel.feature.traveler.presentation.catalog.SpotCommentsState()
+            current.copy(spotContent = current.spotContent.copy(comments = comments.copy(open = true, scope = scope)))
+        }
         loadSpotComments()
     }
     fun closeSpotComments() {
@@ -771,46 +1177,52 @@ internal class TravelerViewModel(
     fun loadSpotComments(more: Boolean = false) {
         val repository = runtime.comments ?: return
         val s = state.value
-        if (s.route.destination != Destination.DETAIL || s.route.id != s.spotContent.id || !s.spotContent.comments.open) return
+        val scope = s.spotContent.comments.scope ?: return
+        if (s.route != scope.route || !s.spotContent.comments.open) return
         val cursor = if (more) s.spotContent.comments.page.value?.nextCursor ?: return else null
         if (more && s.spotContent.comments.page.loading) return
         fetch("spot-comments", { it.spotContent.comments.page }, { old, r -> old.copy(spotContent = old.spotContent.copy(comments = old.spotContent.comments.copy(
             page = if (cursor != null && r.value != null) r.copy(value = r.value.copy(items = (old.spotContent.comments.page.value?.items.orEmpty() + r.value.items).distinctBy { it.id })) else r))) }) {
-            repository.page(CommentTarget.SPOT, s.route.id, cursor)
+            repository.page(scope.target, scope.id, cursor)
         }
     }
     fun sendSpotComment() {
         val repository = runtime.comments ?: return
         val s = state.value; val comments = s.spotContent.comments
+        val scope = comments.scope ?: return
         val parent = comments.replyTo?.let { it.parentId ?: it.id }; val body = comments.draft.trim()
-        if (s.route.destination != Destination.DETAIL || s.route.id != s.spotContent.id || !comments.open ||
+        if (s.route != scope.route || !comments.open ||
             visibleCharacterCount(body) !in 1..100 || comments.uncertainDraft == (parent to body)) return
-        write({ (try { repository.create(CommentTarget.SPOT, s.route.id, body, parent) }
+        write({ (try { repository.create(scope.target, scope.id, body, parent) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { CatalogResult.NetworkError }).also { result ->
             if (result !is CatalogResult.Ready) mutable.update { current ->
-                if (current.spotContent.id == s.route.id && runtime.identity.generation == s.identity.generation)
+                if (current.spotContent.comments.scope == scope && runtime.identity.generation == s.identity.generation)
                     current.copy(spotContent = current.spotContent.copy(comments = current.spotContent.comments.copy(writeFailure = ReadState<Unit>().result(result.failure(), now()).failure))) else current
             }
             if (result == CatalogResult.NetworkError || result == CatalogResult.InvalidResponse || result is CatalogResult.Maintenance ||
                 result is CatalogResult.HttpError && result.status >= 500) mutable.update { current ->
-                if (current.spotContent.id == s.route.id && runtime.identity.generation == s.identity.generation)
+                if (current.spotContent.comments.scope == scope && runtime.identity.generation == s.identity.generation)
                     current.copy(spotContent = current.spotContent.copy(comments = current.spotContent.comments.copy(uncertainDraft = parent to body))) else current
             }
         } }) {
             mutable.update { it.copy(spotContent = it.spotContent.copy(comments = it.spotContent.comments.copy(draft = "", replyTo = null, writeFailure = null))) }
             loadSpotComments()
-            fetch("spot-comment-total", { it.detail }, { old, r -> old.copy(detail = r) }) {
-                when (val total = repository.total(CommentTarget.SPOT, s.route.id)) {
-                    is CatalogResult.Ready -> CatalogResult.Ready((state.value.detail.value ?: return@fetch CatalogResult.InvalidResponse).copy(commentCount = total.value))
-                    else -> total.failure()
-                }
-            }
+            loadReaderCommentTotal(scope)
         }
+    }
+    private fun loadReaderCommentTotal(scope: com.floopel.feature.traveler.presentation.catalog.ReaderCommentScope) {
+        val repository = runtime.comments ?: return
+        fetch("spot-comment-total", { ReadState(it.spotContent.comments.scope?.count) }, { old, r ->
+            if (r.value == null || old.spotContent.comments.scope?.route != scope.route) old else old.copy(
+                detail = old.detail.copy(value = old.detail.value?.let { if (it.id == scope.id) it.copy(commentCount = r.value) else it }),
+                publicPlan = old.publicPlan.copy(value = old.publicPlan.value?.let { if (it.id == scope.id) it.copy(commentCount = r.value) else it }),
+                spotContent = old.spotContent.copy(comments = old.spotContent.comments.copy(scope = scope.copy(count = r.value))))
+        }) { repository.total(scope.target, scope.id) }
     }
     fun likeSpotComment(comment: TravelerComment) {
         val repository = runtime.comments ?: return
-        if (!state.value.spotContent.comments.open) return
+        if (!state.value.spotContent.comments.open || state.value.spotContent.comments.scope?.route != state.value.route) return
         val key = runtime.newOperationKey()
         write({ repository.like(comment.id, !comment.liked, key) }) { confirmed ->
             if (confirmed.commentId != comment.id) { mutable.update { it.copy(writeFailure = ReadFailure(502)) }; return@write }
@@ -826,16 +1238,144 @@ internal class TravelerViewModel(
     fun spotCommentReplies(parentId: String, more: Boolean = false) {
         val repository = runtime.comments ?: return
         val s = state.value
-        if (!s.spotContent.comments.open || s.route.id != s.spotContent.id) return
+        val scope = s.spotContent.comments.scope ?: return
+        if (!s.spotContent.comments.open || s.route != scope.route) return
         val previous = s.spotContent.comments.replyPages[parentId]
         if (previous?.loading == true) return
         val cursor = if (more) previous?.value?.nextCursor ?: return else null
         fetch("spot-replies-$parentId", { it.spotContent.comments.replyPages[parentId] ?: ReadState() }, { old, r ->
             val combined = if (cursor != null && r.value != null) r.copy(value = r.value.copy(items = (previous?.value?.items.orEmpty() + r.value.items).distinctBy { it.id })) else r
             old.copy(spotContent = old.spotContent.copy(comments = old.spotContent.comments.copy(replyPages = old.spotContent.comments.replyPages + (parentId to combined))))
-        }) { repository.page(CommentTarget.SPOT, s.route.id, cursor, parentId) }
+        }) { repository.page(scope.target, scope.id, cursor, parentId) }
     }
+    fun openDiscoveryLocations() {
+        val current = state.value
+        if (current.busy || current.discoveryKey == null) return
+        mutable.update { it.copy(discoveryLocationPickerOpen = true, discoveryLocationQuery = "", discoveryLocationResults = ReadState()) }
+    }
+    fun closeDiscoveryLocations() {
+        reads.remove("discovery-location-delay")?.cancel(); reads.remove("discovery-locations")?.cancel()
+        mutable.update { it.copy(discoveryLocationPickerOpen = false) }
+    }
+    fun discoveryLocationQuery(value: String) {
+        if (!state.value.discoveryLocationPickerOpen) return
+        reads.remove("discovery-location-delay")?.cancel(); reads.remove("discovery-locations")?.cancel()
+        mutable.update { it.copy(discoveryLocationQuery = value, discoveryLocationResults = ReadState()) }
+        if (value.isBlank()) return
+        reads["discovery-location-delay"] = viewModelScope.launch { delay(350); loadDiscoveryLocations() }
+    }
+    fun loadDiscoveryLocations() {
+        if (!state.value.discoveryLocationPickerOpen || state.value.discoveryLocationQuery.isBlank()) return
+        val query = state.value.discoveryLocationQuery
+        fetch("discovery-locations", { it.discoveryLocationResults }, { old, r ->
+            old.copy(discoveryLocationResults = r)
+        }) { runtime.catalog.searchLocations(query, language) }
+    }
+    fun selectDiscoveryLocation(location: CatalogEntry?) {
+        if (location != null && location.kind != CatalogKind.LOCATION) return
+        val s = state.value
+        val key = s.discoveryKey ?: return
+        closeDiscoveryLocations()
+        applyDiscoveryFilter(key, s.discoveryFilter.copy(locationId = location?.id, locationName = location?.title))
+    }
+    fun openDiscoveryDates() {
+        if (state.value.discoveryKey == null || state.value.busy) return
+        mutable.update { it.copy(discoveryDatesOpen = true) }
+    }
+    fun closeDiscoveryDates() { mutable.update { it.copy(discoveryDatesOpen = false) } }
+    fun selectDiscoveryDates(from: String?, to: String?) {
+        val s = state.value; val key = s.discoveryKey ?: return
+        if ((from == null) != (to == null) || from != null && !com.floopel.feature.traveler.presentation.trip.validTripDates(from, to.orEmpty())) return
+        applyDiscoveryFilter(key, s.discoveryFilter.copy(fromDate = from, toDate = to))
+    }
+    private fun applyDiscoveryFilter(key: String, filter: DiscoveryFilter) {
+        listOf("searchDelay", "publicPlans", "openTrips", "catalog").forEach { reads.remove(it)?.cancel() }
+        mutable.update { it.copy(discoveryFilters = it.discoveryFilters + (key to filter), discoveryDatesOpen = false,
+            publicPlans = ReadState(), publicPage = 1, publicCanRequestNext = true, openTrips = ReadState(), catalog = ReadState()) }
+        refresh()
+    }
+    fun tripCalendar(field: TripCalendarField?) {
+        if (state.value.route.destination == Destination.TRIP_FORM && !state.value.busy)
+            mutable.update { it.copy(tripCalendar = field) }
+    }
+
+    fun showTripCreationPanel(panel: TripCreationPanel?) {
+        val current = state.value
+        if (current.route.destination != Destination.TRIP_FORM || current.route.extra == "edit" ||
+            current.busy || current.tripRecovery.loading || current.tripRecovery.failure != null ||
+            current.tripRecovery.value?.let { it.draft == null && it.trip == null } != true) return
+        val panels = when {
+            panel == null -> emptyList()
+            panel == TripCreationPanel.REGISTRATION && current.tripCreationPanel == TripCreationPanel.REVIEW ->
+                listOf(TripCreationPanel.REVIEW, panel)
+            else -> listOf(panel)
+        }
+        mutable.update { it.copy(tripCreationPanels = panels, tripPublicProfilePhase = null) }
+    }
+
+    fun confirmTripPublicProfile() {
+        val current = state.value
+        if (current.tripCreationPanel == TripCreationPanel.PUBLIC_PROFILE &&
+            current.tripPublicProfilePhase == TripPublicProfilePhase.REQUIRED && !current.busy) {
+            mutable.update { it.copy(tripPublicProfilePhase = TripPublicProfilePhase.CONFIRM) }
+        }
+    }
+
+    fun makeTripProfilePublic() {
+        val current = state.value
+        val repository = runtime.settings ?: return
+        if (current.tripCreationPanel != TripCreationPanel.PUBLIC_PROFILE ||
+            current.tripPublicProfilePhase !in setOf(TripPublicProfilePhase.CONFIRM, TripPublicProfilePhase.FAILED)) return
+        write(
+            call = { repository.save(TravelerSettings(null, null, null, profileDiscoverable = true)) },
+            handleFailure = { result ->
+                mutable.update {
+                    it.copy(tripPublicProfilePhase = if (result.uncertainWriteResult()) TripPublicProfilePhase.UNKNOWN else TripPublicProfilePhase.FAILED,
+                        writeFailure = ReadState<TravelerSettings>().result(result, now()).failure)
+                }
+                true
+            },
+        ) { settings ->
+            mutable.update { it.copy(preferences = ReadState(settings), tripPublicProfilePhase = tripProfilePhase(settings.profileDiscoverable)) }
+        }
+    }
+
+    fun checkTripPublicProfile() {
+        val current = state.value
+        val repository = runtime.settings ?: return
+        if (current.tripCreationPanel != TripCreationPanel.PUBLIC_PROFILE) return
+        if (current.busy) {
+            val update = writeJob ?: return
+            if (queuedTripProfileCheck?.isActive == true) return
+            val generation = runtime.identity.generation
+            queuedTripProfileCheck = viewModelScope.launch {
+                update.join()
+                if (runtime.identity.generation == generation && state.value.route == current.route) checkTripPublicProfile()
+            }
+            return
+        }
+        if (current.tripPublicProfilePhase != TripPublicProfilePhase.UNKNOWN) return
+        fetch("trip-public-profile", { it.preferences }, { state, read ->
+            val phase = when {
+                state.tripCreationPanel != TripCreationPanel.PUBLIC_PROFILE ||
+                    state.tripPublicProfilePhase !in setOf(TripPublicProfilePhase.UNKNOWN, TripPublicProfilePhase.CHECKING) ->
+                    state.tripPublicProfilePhase
+                read.loading -> TripPublicProfilePhase.CHECKING
+                read.failure != null -> TripPublicProfilePhase.UNKNOWN
+                else -> tripProfilePhase(read.value?.profileDiscoverable)
+            }
+            state.copy(preferences = read, tripPublicProfilePhase = phase)
+        }) { repository.load() }
+    }
+
+    private fun tripProfilePhase(discoverable: Boolean?) = when (discoverable) {
+        true -> TripPublicProfilePhase.SUCCESS
+        false -> TripPublicProfilePhase.FAILED
+        null -> TripPublicProfilePhase.UNKNOWN
+    }
+
     fun communityTab(index: Int) {
+        if (index == state.value.communityTab) return
         val selected = index.coerceIn(0, 2)
         listOf("searchDelay", "publicPlans", "openTrips", "catalog").forEach { reads.remove(it)?.cancel() }
         discoveryQueries.remove(DiscoverySearchOrigin(state.value.route, selected))
@@ -844,12 +1384,13 @@ internal class TravelerViewModel(
     }
     private fun publicPlans(page: Int = 1) {
         val query = state.value.query
+        val locationId = state.value.discoveryFilter.locationId
         fetch("publicPlans", { if (page == 1) ReadState() else it.publicPlans }, { s, r ->
             val values = r.value
             val combined = if (page > 1 && values != null) (s.publicPlans.value.orEmpty() + values).distinctBy { it.id } else values
             s.copy(publicPlans = r.copy(value = combined), publicPage = if (values != null) page else s.publicPage,
                 publicCanRequestNext = values != null && values.isNotEmpty() && (page == 1 || combined?.size != s.publicPlans.value?.size))
-        }) { runtime.publicContent.searchItineraries(query, null, page) }
+        }) { runtime.publicContent.searchItineraries(query, locationId, page) }
     }
     private fun loadSaved(page: Int = 1) = fetch("savedSpots", { it.savedSpots }, { s, r ->
         s.copy(savedSpots = if (page > 1 && r.value != null) r.copy(value = r.value.copy(spots = (s.savedSpots.value?.spots.orEmpty() + r.value.spots).distinctBy { it.id })) else r)
@@ -954,11 +1495,12 @@ internal class TravelerViewModel(
     }
     private fun loadOpenTrips(cursor: String? = null) {
         val query = state.value.query
-        val locationId = state.value.route.takeIf { it.destination == Destination.OPEN_TRIPS }?.id?.takeIf(String::isNotBlank)
+        val filter = state.value.discoveryFilter
         fetch("openTrips", { if (cursor == null) ReadState() else it.openTrips }, { s, r ->
             s.copy(openTrips = if (cursor != null && r.value != null && s.openTrips.value != null)
                 r.copy(value = r.value.copy(items = (s.openTrips.value.items + r.value.items).distinctBy { it.id })) else r) }) {
-            runtime.trips.openTrips(OpenTripQuery(query = query, locationId = locationId, cursor = cursor)) }
+            runtime.trips.openTrips(OpenTripQuery(query = query, locationId = filter.locationId,
+                fromDate = filter.fromDate, toDate = filter.toDate, cursor = cursor)) }
     }
     private fun moreApplications(cursor: String) {
         val route = state.value.route
@@ -968,8 +1510,27 @@ internal class TravelerViewModel(
             else runtime.trips.tripApplications(route.id, cursor)
         }
     }
+    private fun loadMyTrips(cursor: String? = null) {
+        if (cursor != null && (state.value.trips.loading || state.value.tripListCursor != cursor)) return
+        val previous = if (cursor == null) emptyList() else state.value.trips.value.orEmpty()
+        fetch<MyTripPage>("trips", { current ->
+            ReadState(current.trips.value?.let { MyTripPage(it, current.tripListCursor) },
+                current.trips.loading, current.trips.failure)
+        }, { current, result ->
+            val loaded = result.value
+            val succeeded = !result.loading && result.failure == null
+            val items = if (succeeded && loaded != null) (previous + loaded.items).distinctBy { it.id } else loaded?.items
+            current.copy(trips = ReadState(items, result.loading, result.failure), tripListCursor = when {
+                loaded == null -> null
+                !succeeded -> current.tripListCursor
+                (items?.size ?: 0) <= previous.size -> null
+                else -> loaded.nextCursor
+            })
+        }) { runtime.trips.myTripPage(cursor) }
+    }
+
     private fun loadRecipientInvitations(cursor: String? = null) {
-        if (state.value.route.destination != Destination.INVITATIONS || state.value.route.id.isNotBlank()) return
+        if (state.value.route.destination !in setOf(Destination.INVITATIONS, Destination.TRIPS, Destination.OPEN_TRIPS) || state.value.route.id.isNotBlank()) return
         fetch("recipient-invitations", { s -> if (cursor == null) s.recipientInvitations else
             ReadState(s.recipientInvitations.value, s.recipientInvitationsAppending, s.recipientInvitationsAppendFailure) }, { s, r ->
             when {
@@ -1003,6 +1564,7 @@ internal class TravelerViewModel(
     fun more() {
         val s = state.value
         when (s.route.destination) {
+            Destination.TRIPS -> if (!s.trips.loading && s.trips.failure == null) s.tripListCursor?.let(::loadMyTrips)
             Destination.INVITATIONS -> if (s.route.id.isBlank() && !s.recipientInvitations.loading &&
                 !s.recipientInvitationsAppending && s.recipientInvitationsAppendFailure == null)
                 s.recipientInvitations.value?.nextCursor?.let(::loadRecipientInvitations)
@@ -1024,7 +1586,7 @@ internal class TravelerViewModel(
             Destination.QUESTS -> if (!s.questBrowse.taken) s.quests.value?.takeIf { !s.quests.loading && s.quests.failure == null && it.page < it.totalPages }?.let { loadQuestCatalog(it.page + 1) }
             Destination.NOTIFICATIONS -> s.notifications.value?.takeIf { !s.notifications.loading && it.page < it.totalPages }?.let { loadNotifications(it.page + 1) }
             Destination.PUBLIC_PROFILE -> when {
-                s.route.extra == "badges" -> s.publicBadges.value?.takeIf { !s.publicBadges.loading && it.page < it.totalPages }?.let { loadPublicProfileContent(it.page + 1) }
+                s.route.extra in setOf("badges", "badge-gallery") -> s.publicBadges.value?.takeIf { !s.publicBadges.loading && it.page < it.totalPages }?.let { loadPublicProfileContent(it.page + 1) }
                 s.route.extra == "saved" && s.ownsPublicProfile -> s.savedSpots.value?.takeIf { !s.savedSpots.loading && it.page < it.totalPages }?.let { loadPublicProfileContent(it.page + 1) }
                 else -> Unit
             }
@@ -1033,10 +1595,36 @@ internal class TravelerViewModel(
     }
 
     fun login(email: String, password: String) = auth { runtime.identity.login(email, password) }
-    fun loginGoogle(idToken: String) = auth { runtime.identity.loginGoogle(idToken) }
+    suspend fun googleSignInChallenge(): GoogleSignInChallenge? {
+        val initial = state.value
+        if (initial.route.destination != Destination.LOGIN || initial.identity.signedIn || initial.busy || initial.identity.busy ||
+            maxOf(initial.identity.retryAtMillis, initial.writeFailure?.retryAtMillis ?: 0L) > now()) return null
+        val epoch = runtime.identity.generation
+        mutable.update { it.copy(writeFailure = null) }
+        val result = withContext(worker) { runtime.identity.googleSignInChallenge() }
+        if (state.value.route != initial.route || runtime.identity.generation != epoch) return null
+        val challenge = ReadState<GoogleSignInChallenge>().result(result, now())
+        mutable.update { it.copy(writeFailure = challenge.failure) }
+        return challenge.value
+    }
+    fun loginGoogle(idToken: String, challengeId: String) {
+        if (state.value.route.destination == Destination.LOGIN)
+            auth { runtime.identity.loginGoogle(idToken, challengeId) }
+    }
     fun googleUnavailable() { mutable.update { it.copy(writeFailure = ReadFailure(0, "GOOGLE_UNAVAILABLE")) } }
     fun imageUnavailable() { mutable.update { it.copy(writeFailure = ReadFailure(422, "IMAGE_UNAVAILABLE")) } }
-    fun verify(email: String, code: String) = auth { runtime.identity.verifyEmail(email, code) }
+    fun verify(email: String, code: String) {
+        if (!email.contains('@') || !validVerificationCode(code)) return
+        mutable.update { it.copy(verificationResent = false) }
+        auth { runtime.identity.verifyEmail(email.trim(), code) }
+    }
+    fun resendVerification(email: String) {
+        if (state.value.route.destination != Destination.VERIFY || !email.contains('@') || now() < state.value.verificationRetryAt) return
+        write(checkConsent = false, call = { runtime.registration.resend(email.trim()).catalog() }) { seconds ->
+            mutable.update { it.copy(verificationRetryAt = now() + seconds.coerceAtLeast(0).toLong() * 1000,
+                verificationEmail = email.trim(), verificationResent = true) }
+        }
+    }
     private fun auth(action: suspend () -> Unit) {
         if (state.value.busy) return
         mutable.update { it.copy(busy = true, writeFailure = null) }
@@ -1048,11 +1636,14 @@ internal class TravelerViewModel(
                 if (identity.signedIn) {
                     mutable.update { current ->
                         val stack = signedInStack(current.stack)
-                        current.copy(registrationStep = 1, stack = stack, tab = rootTab(stack))
+                        current.copy(stack = stack, tab = rootTab(stack))
                     }
                     refresh()
                 }
-                else if (identity.googleOnboardingRequired) { open(TravelerRoute(Destination.REGISTER)); registrationStep(2) }
+                else if (identity.googleRestartRequired && state.value.route.destination == Destination.REGISTER) {
+                    mutable.update { it.copy(stack = listOf(TravelerRoute(Destination.LOGIN)),
+                        registrationDocument = null) }
+                } else if (identity.googleOnboardingRequired) { open(TravelerRoute(Destination.REGISTER)) }
             } finally { mutable.update { it.copy(busy = false) } }
         }
     }
@@ -1169,7 +1760,10 @@ internal class TravelerViewModel(
         reads.remove("quest-picker")?.cancel()
     }
     fun loadQuestSpot(id: String) {
-        if (state.value.route.destination != Destination.QUEST || state.value.quest.value?.steps?.none { it.spotId == id } != false) return
+        val current = state.value
+        val readerSpot = current.route.destination == Destination.QUEST && current.quest.value?.steps?.any { it.spotId == id } == true
+        val activitySpot = current.activityContext()?.question?.spotId == id
+        if (!readerSpot && !activitySpot) return
         fetch("quest-spot-$id", { it.questSpots[id] ?: ReadState() }, { old, r -> old.copy(questSpots = old.questSpots + (id to r)) }) {
             when (val result = runtime.catalog.detail(CatalogEntry(id, id, "", null, CatalogKind.SPOT, null), language)) {
                 is CatalogResult.Ready -> if (result.value.id == id && result.value.kind == CatalogKind.SPOT) result else CatalogResult.InvalidResponse
@@ -1219,12 +1813,36 @@ internal class TravelerViewModel(
     fun saveItinerary(draft: ItineraryDraft) {
         val route = state.value.route
         write({ if (route.id.isBlank()) runtime.itineraries.create(draft).catalog() else runtime.itineraries.update(route.id, draft) }, journal = if (route.id.isBlank()) MutationJournal.ITINERARY else null) { result ->
-            replace(TravelerRoute(Destination.ITINERARY, result.itinerary.id))
+            if (draft.initialSpotId != null) finishSpotAdded(draft.initialSpotId, result.itinerary.id, result.itinerary.title, 1)
+            else replace(TravelerRoute(Destination.ITINERARY, result.itinerary.id))
         }
     }
     fun addSpot(itineraryId: String, spotId: String, day: Int) = itineraryWrite({ runtime.itineraries.addStop(itineraryId, spotId, day).catalog() }) { result ->
-        if (state.value.route.destination == Destination.PICK_PLAN) back() else replace(TravelerRoute(Destination.ITINERARY, itineraryId))
-        mutable.update { it.copy(feedback = SpotAdded(itineraryId, result.itinerary.title, day)) }
+        if (state.value.route.destination == Destination.PICK_PLAN) finishSpotAdded(spotId, itineraryId, result.itinerary.title, day)
+        else { replace(TravelerRoute(Destination.ITINERARY, itineraryId)); mutable.update { it.copy(feedback = SpotAdded(itineraryId, result.itinerary.title, day)) } }
+    }
+    private fun loadPlanSpot(id: String, slug: String) {
+        if (id.isBlank()) return
+        fetch("plan-spot", { it.planSpot }, { s, r -> s.copy(planSpot = r) }) {
+            runtime.catalog.detail(CatalogEntry(id, slug.ifBlank { id }, "", null, CatalogKind.SPOT, null), language)
+        }
+    }
+    fun chooseItineraryForSpot(itinerary: OwnedItinerary) {
+        val route = state.value.route
+        if (route.destination != Destination.PICK_PLAN || !itinerary.isOwner) return
+        open(route.copy(id = itinerary.id))
+    }
+    fun createPlanForSpot() {
+        val route = state.value.route
+        if (route.destination == Destination.PICK_PLAN && route.extra.isNotBlank())
+            open(TravelerRoute(Destination.ITINERARY_FORM, extra = route.extra, slug = route.slug))
+    }
+    private fun finishSpotAdded(spotId: String, id: String, title: String, day: Int) {
+        val index = state.value.stack.indexOfLast { it.destination == Destination.DETAIL && it.extra == CatalogKind.SPOT.name && it.id == spotId }
+        if (index >= 0) {
+            mutable.update { it.copy(stack = it.stack.take(index + 1), feedback = SpotAdded(id, title, day), busy = false, writeFailure = null) }
+            refresh()
+        } else { replace(TravelerRoute(Destination.ITINERARY, id)); mutable.update { it.copy(feedback = SpotAdded(id, title, day)) } }
     }
     fun saveStop(stop: OwnedStop) = write({ runtime.itineraries.updateStop(state.value.route.id, stop) }) { back() }
     fun editDayTitle(day: Int) {
@@ -1265,6 +1883,7 @@ internal class TravelerViewModel(
     }
 
     fun publish(allowClone: Boolean, notes: Boolean, pii: Boolean) {
+        if (state.value.unknownOutcome && state.value.pendingPublication.value == null) return
         val route = state.value.route
         val id = route.id
         val revision = state.value.distribution.value?.updatedAt ?: return
@@ -1282,10 +1901,80 @@ internal class TravelerViewModel(
             reloadPublication(id)
         }
     }
-    fun shareLink(create: Boolean) = write({
-        val id = state.value.route.id
-        if (create) runtime.distribution.rotateShareLink(id, runtime.newOperationKey()) else runtime.distribution.shareLink(id)
-    }) { link -> mutable.update { it.copy(shareLink = ReadState(link), saved = true) } }
+    private fun loadShareLink(id: String) {
+        if (state.value.busy) return
+        forgetShareUrl()
+        fetch("link", { it.shareLink }, { state, read -> state.copy(shareLink = read) }) {
+            runtime.distribution.shareLink(id)
+        }
+    }
+
+    private fun forgetShareUrl() {
+        mutable.update { state ->
+            val status = state.shareLink.value ?: return@update state
+            val link = status.link?.takeIf { it.url != null } ?: return@update state
+            state.copy(shareLink = state.shareLink.copy(value = status.copy(link = link.copy(url = null))))
+        }
+    }
+
+    private fun readyShareLink(current: TravelerState): ItineraryShareLinkStatus? =
+        current.shareLink.value?.takeIf {
+            current.identity.signedIn && current.identity.generation == runtime.identity.generation &&
+                current.route.destination == Destination.SHARE_LINK &&
+                !current.busy && !current.shareLink.loading && current.shareLink.failure == null
+        }
+
+    fun sendShareLink(share: (String) -> Unit) {
+        val current = readyShareLink(state.value)?.takeIf { it.pending == null } ?: return
+        current.link?.takeIf { it.active }?.url?.let(share)
+    }
+
+    fun changeShareLink(action: ShareLinkAction, resumePending: Boolean = false) {
+        val current = state.value
+        val status = readyShareLink(current) ?: return
+        val pending = status.pending
+        if (resumePending) {
+            if (pending == null || pending.action != action || pending.expired) return
+        } else if (pending != null || action == ShareLinkAction.REVOKE && status.link?.active != true) return
+        if (current.writeFailure != null) return
+        val route = current.route
+        forgetShareUrl()
+        when (action) {
+            ShareLinkAction.CREATE_OR_ROTATE -> write({
+                runtime.distribution.rotateShareLink(route.id, runtime.newOperationKey())
+            }, handleFailure = { reconcileShareLinkFailure(route, it) }) { link ->
+                if (state.value.route != route) return@write
+                if (link.url != null) mutable.update { it.copy(shareLink = ReadState(ItineraryShareLinkStatus(link)), saved = true) }
+                else refreshShareLinkAfterMutation(route)
+            }
+            ShareLinkAction.REVOKE -> write({
+                runtime.distribution.revokeShareLink(route.id, runtime.newOperationKey())
+            }, handleFailure = { reconcileShareLinkFailure(route, it) }) { refreshShareLinkAfterMutation(route) }
+        }
+    }
+
+    fun releaseExpiredShareLink() {
+        val current = state.value
+        if (readyShareLink(current)?.pending?.expired != true || current.writeFailure != null) return
+        val route = current.route
+        write({ runtime.distribution.releaseExpiredShareLinkAction(route.id) }, checkConsent = false,
+            handleFailure = { reconcileShareLinkFailure(route, it) }) { refreshShareLinkAfterMutation(route) }
+    }
+
+    private fun refreshShareLinkAfterMutation(route: TravelerRoute) {
+        if (state.value.route != route) return
+        mutable.update { it.copy(shareLink = ReadState()) }
+        loadShareLink(route.id)
+    }
+
+    private fun reconcileShareLinkFailure(route: TravelerRoute, result: CatalogResult<*>): Boolean {
+        if (state.value.route != route) return true
+        if (!result.uncertainWriteResult() && !(result is CatalogResult.HttpError && result.status in setOf(401, 403, 404, 409)))
+            return false
+        // A lost acknowledgement or changed access requires a fresh read before any further write.
+        mutable.update { it.copy(shareLink = ReadState(failure = ReadState<Unit>().result(result.failure(), now()).failure)) }
+        return true
+    }
     fun unpublish() {
         val route = state.value.route
         write({ runtime.distribution.unpublish(route.id, runtime.newOperationKey()) }) { result ->
@@ -1298,14 +1987,80 @@ internal class TravelerViewModel(
         loadItinerary(id)
         fetch("distribution", { it.distribution }, { s, r -> s.copy(distribution = r) }) { runtime.distribution.read(id) }
     }
-    fun revokeLink() = write({ runtime.distribution.revokeShareLink(state.value.route.id, runtime.newOperationKey()) }) { refresh() }
-    fun createTrip(draft: TripDraft, image: TravelerImage? = null) {
+    fun duplicateItineraryDay(day: Int) {
         val route = state.value.route
+        val source = state.value.itinerary.value ?: return
+        if (route.destination != Destination.ITINERARY || route.id != source.itinerary.id ||
+            !source.itinerary.isOwner || day < 1) return
+        write({ runtime.itineraries.duplicateDay(route.id, day) }, journal = MutationJournal.ITINERARY) {
+            if (state.value.route == route) refresh()
+        }
+    }
+
+    fun editItineraryDays(source: OwnedItineraryDetail, schedule: TripSchedule) {
+        val route = state.value.route
+        if (route.destination != Destination.ITINERARY || route.id != source.itinerary.id ||
+            state.value.itinerary.value != source || !source.itinerary.isOwner) return
+        write({ tripPlanner.revise(source, schedule) }, journal = MutationJournal.ITINERARY,
+            handleFailure = { if (state.value.route == route) refresh(); false }) {
+            if (state.value.route == route) refresh()
+        }
+    }
+
+    fun submitTripPlan(draft: TripDraft, image: TravelerImage?, plan: TripSchedule, sharing: ScheduleSharing = ScheduleSharing()) {
+        val current = state.value
+        val route = current.route
+        if (route.destination != Destination.TRIP_FORM || route.extra == "edit" || route.operationKey.isBlank() ||
+            current.tripRecovery != ReadState(TripCreationRecovery(null, null)) || draft.approvedSchedule.isNotEmpty() ||
+            (sharing.enabled && draft.visibility != TripVisibility.PUBLIC) ||
+            (draft.visibility == TripVisibility.PUBLIC && current.tripCreationPanel != TripCreationPanel.REVIEW)) return
+        write(call = {
+            when (val saved = tripPlanner.save(route.operationKey, draft.name, plan)) {
+                is CatalogResult.Ready -> {
+                    val approved = sharing.bind(plan, saved.value)
+                    if (approved == null) CatalogResult.HttpError(422, fieldIssues = listOf(scheduleChangedIssue))
+                    else CatalogResult.Ready(saved.value to draft.copy(approvedSchedule = approved))
+                }
+                else -> saved.failure()
+            }
+        }, journal = MutationJournal.ITINERARY) { (detail, request) ->
+            if (state.value.route != route) return@write
+            val next = route.copy(id = detail.itinerary.id)
+            mutable.update { it.copy(stack = it.stack.dropLast(1) + next, itinerary = ReadState(detail), tripTimezone = draft.timezone) }
+            // Reuse the creation and recovery path after the itinerary write has settled.
+            val generation = runtime.identity.generation
+            val prior = writeJob
+            viewModelScope.launch {
+                prior?.join()
+                if (runtime.identity.generation == generation && state.value.route == next) createTrip(request, image)
+            }
+        }
+    }
+
+    fun createTrip(draft: TripDraft, image: TravelerImage? = null) {
+        val current = state.value
+        val route = current.route
         if (route.destination != Destination.TRIP_FORM || route.operationKey.isBlank()) return
+        // An interrupted command keeps its frozen key/body. The server must settle that
+        // command even if midnight passed while its outcome was unknown.
+        val recoveringDraft = current.tripRecovery.value?.draft != null
+        if (draft.approvedSchedule.isNotEmpty() && draft.visibility != TripVisibility.PUBLIC) return
+        if (!recoveringDraft && current.tripRecovery.value?.trip == null && draft.visibility == TripVisibility.PUBLIC) {
+            if (draft.approvedSchedule.isNotEmpty()) {
+                val stops = current.itinerary.value?.takeIf { it.stopsLoaded && it.itinerary.isOwner }?.stops ?: return
+                if (draft.approvedSchedule.any { approved -> stops.none(approved::matches) }) return
+            }
+            val source = current.itinerary.value?.itinerary?.takeIf { it.id == route.id }
+            if (current.tripCreationPanel != TripCreationPanel.REVIEW || source == null ||
+                current.itinerary.loading || current.itinerary.failure != null || (draft.approvedDescription != null && draft.approvedDescription != source.description)
+            ) return
+        }
         write({
             val recovered = createdTrip(route)
             val result = when (recovered) {
                 is CatalogResult.Ready -> recovered.value?.let { CatalogResult.Ready(it) }
+                    ?: (if (recoveringDraft) null else tripCreationDateIssue(draft.startsOn, draft.endsOn, draft.timezone, kotlin.time.Instant.fromEpochMilliseconds(now())))
+                        ?.let { CatalogResult.HttpError(422, code = it.code) }
                     ?: runtime.trips.create(route.id, draft, route.operationKey)
                 else -> recovered.failure()
             }
@@ -1318,13 +2073,27 @@ internal class TravelerViewModel(
                 val banner = image?.let { runtime.trips.uploadBanner(result.value.id, it.bytes(), it.mimeType, runtime.newOperationKey()) }
                 CatalogResult.Ready(result.value to banner)
             }
-        }, journal = MutationJournal.TRIP) { (trip, banner) ->
+        }, journal = MutationJournal.TRIP, handleFailure = { result ->
+            val profileRequired = draft.visibility == TripVisibility.PUBLIC && !recoveringDraft &&
+                state.value.route == route && state.value.tripCreationPanel == TripCreationPanel.REVIEW &&
+                result is CatalogResult.HttpError && result.status == 422 &&
+                CatalogFieldIssue("profile_discoverable", "public_profile_required") in result.fieldIssues
+            if (profileRequired) {
+                mutable.update { it.copy(tripCreationPanels = listOf(TripCreationPanel.REVIEW, TripCreationPanel.PUBLIC_PROFILE),
+                    tripPublicProfilePhase = TripPublicProfilePhase.REQUIRED, writeFailureJournal = null) }
+            }
+            profileRequired
+        }) { (trip, banner) ->
             replace(TravelerRoute(Destination.TRIP, trip.id))
             if (banner != null) {
                 mutable.update { it.copy(media = ReadState<CoverProcessing?>().result(banner.bannerProcessing(), now()), mediaPartial = banner !is CatalogResult.Ready) }
                 if (banner is CatalogResult.Ready) watchMedia(true, banner.value.processing)
             }
         }
+    }
+    fun stageTripBanner(image: TravelerImage?) {
+        if (state.value.route.destination == Destination.TRIP_FORM && !state.value.busy)
+            mutable.update { it.copy(tripFormBanner = image) }
     }
     private suspend fun createdTrip(route: TravelerRoute): CatalogResult<TravelerTrip?> =
         when (val exact = runtime.trips.createdTripForOperation(route.operationKey)) {
@@ -1385,7 +2154,88 @@ internal class TravelerViewModel(
     fun decision(decision: TripApplicationDecision) = tripWrite({ runtime.trips.decideTripApplication(state.value.route.id, decision, runtime.newOperationKey()) }) { result ->
         mutable.update { it.copy(application = ReadState(result), saved = true) }
     }
-    fun lifecycle(action: TripLifecycleAction) = tripWrite({ runtime.trips.lifecycle(state.value.route.id, action, runtime.newOperationKey()) }) { back() }
+    fun requestTripLifecycle(action: TripLifecycleAction) {
+        val current = state.value
+        val trip = current.trip.value ?: return
+        if (current.busy || current.tripMutationRecovery.required || current.trip.failure != null || current.trip.loading ||
+            trip.status != TripStatus.ACTIVE || current.route.destination != Destination.TRIP) return
+        if (action == TripLifecycleAction.LEAVE && trip.role != TripCallerRole.PARTICIPANT ||
+            action != TripLifecycleAction.LEAVE && trip.role != TripCallerRole.ORGANIZER) return
+        mutable.update { it.copy(tripAction = TripActionState(when (action) {
+            TripLifecycleAction.COMPLETE -> TripActionKind.COMPLETE
+            TripLifecycleAction.CANCEL -> TripActionKind.CANCEL
+            TripLifecycleAction.LEAVE -> TripActionKind.LEAVE
+        })) }
+    }
+    fun lifecycle(action: TripLifecycleAction) = tripWrite({ runtime.trips.lifecycle(state.value.route.id, action, runtime.newOperationKey()) }) {
+        mutable.update { old -> old.copy(tripAction = TripActionState(when (action) {
+            TripLifecycleAction.COMPLETE -> TripActionKind.COMPLETE
+            TripLifecycleAction.CANCEL -> TripActionKind.CANCEL
+            TripLifecycleAction.LEAVE -> TripActionKind.LEAVE
+        }, TripActionPhase.SUCCESS)) }
+        if (action != TripLifecycleAction.LEAVE) refresh()
+    }
+    fun requestTripTransfer(memberId: String, label: String) {
+        val current = state.value
+        if (current.route.destination != Destination.MEMBERS || current.busy || current.tripMutationRecovery.required ||
+            current.trip.loading || current.trip.failure != null || current.members.loading || current.members.failure != null ||
+            current.trip.value?.role != TripCallerRole.ORGANIZER || current.trip.value?.status != TripStatus.ACTIVE ||
+            current.members.value?.none { it.profileId == memberId && it.active && it.role == TripRole.PARTICIPANT } != false) return
+        mutable.update { it.copy(tripAction = TripActionState(TripActionKind.TRANSFER, memberId = memberId, memberLabel = label)) }
+    }
+    fun confirmTripEdit(draft: TripDraft) {
+        if (state.value.route.extra == "edit" && state.value.trip.value?.role == TripCallerRole.ORGANIZER && !state.value.busy)
+            mutable.update { it.copy(tripAction = TripActionState(TripActionKind.EDIT, draft = draft)) }
+    }
+    fun confirmTripAction() {
+        val current = state.value
+        val action = current.tripAction ?: return
+        if (action.phase != TripActionPhase.CONFIRM || current.busy || current.tripMutationRecovery.required) return
+        when (action.kind) {
+            TripActionKind.EDIT -> action.draft?.let { updateTrip(it, current.tripFormBanner) }
+            TripActionKind.TRANSFER -> {
+                if (current.trip.value?.role != TripCallerRole.ORGANIZER ||
+                    current.members.value?.none { it.profileId == action.memberId && it.active && it.role == TripRole.PARTICIPANT } != false) return
+                tripWrite({ runtime.trips.transferOrganizer(current.route.id, action.memberId, runtime.newOperationKey()) }) {
+                    mutable.update { it.copy(tripAction = action.copy(phase = TripActionPhase.SUCCESS), members = ReadState(), trip = ReadState()) }
+                    refresh() // Capabilities and membership come from fresh authoritative reads.
+                }
+            }
+            TripActionKind.COMPLETE -> lifecycle(TripLifecycleAction.COMPLETE)
+            TripActionKind.CANCEL -> lifecycle(TripLifecycleAction.CANCEL)
+            TripActionKind.LEAVE -> lifecycle(TripLifecycleAction.LEAVE)
+        }
+    }
+    fun closeTripAction() {
+        val action = state.value.tripAction ?: return
+        if (state.value.busy) return
+        mutable.update { it.copy(tripAction = null) }
+        if (action.phase != TripActionPhase.CONFIRM) {
+            if (action.kind == TripActionKind.EDIT) replace(TravelerRoute(Destination.TRIP, state.value.route.id))
+            else if (action.kind == TripActionKind.LEAVE || action.phase == TripActionPhase.DENIED) open(TravelerRoute(Destination.TRIPS))
+        }
+    }
+    private fun updateTrip(draft: TripDraft, image: TravelerImage?) {
+        val current = state.value
+        if (current.route.destination != Destination.TRIP_FORM || current.route.extra != "edit" ||
+            current.trip.value?.role != TripCallerRole.ORGANIZER) return
+        tripWrite({
+            when (val result = runtime.trips.update(current.route.id, draft, runtime.newOperationKey())) {
+                is CatalogResult.Ready -> {
+                    val banner = image?.let { runtime.trips.uploadBanner(result.value.id, it.bytes(), it.mimeType, runtime.newOperationKey()) }
+                    CatalogResult.Ready(result.value to banner)
+                }
+                else -> result.failure()
+            }
+        }) { (trip, banner) ->
+            mutable.update { it.copy(trip = ReadState(trip), tripAction = TripActionState(TripActionKind.EDIT, TripActionPhase.SUCCESS),
+                media = if (banner == null) it.media else ReadState<CoverProcessing?>().result(banner.bannerProcessing(), now()),
+                mediaPartial = banner != null && banner !is CatalogResult.Ready, tripFormBanner = null,
+                unknownOutcome = banner?.uncertainWriteResult() == true,
+                tripMutationRecovery = if (banner?.uncertainWriteResult() == true) TripMutationRecoveryState(true) else it.tripMutationRecovery) }
+            if (banner is CatalogResult.Ready) watchMedia(true, banner.value.processing)
+        }
+    }
     fun invite(recipient: String) = tripWrite({ runtime.trips.invite(state.value.route.id, recipient, runtime.newOperationKey()) }) { refresh() }
     fun invitationDecision(id: String, decision: InvitationDecision) = tripWrite({ runtime.trips.decide(id, decision, runtime.newOperationKey()) }) { refresh() }
     fun removeMember(id: String) = tripWrite({ runtime.trips.removeMember(state.value.route.id, id, runtime.newOperationKey()) }) { refresh() }
@@ -1561,6 +2411,15 @@ internal class TravelerViewModel(
             runtime.notifications.notifications(page, filter, language)
         }
     }
+    /** Foreground delivery refreshes inbox-owned reads only; it cannot navigate or acknowledge. */
+    fun notificationPushReceived() {
+        val current = state.value
+        if (!current.identityRestored || !current.identity.signedIn || current.identity.generation != runtime.identity.generation) return
+        fetch("unread", { it.unread }, { old, read -> old.copy(unread = read) },
+            routeKey = { TravelerRoute(Destination.NOTIFICATIONS) }) { runtime.notifications.unreadNotifications() }
+        // Keep later infinite-scroll batches anchored while the user is reading them.
+        if (current.route.destination == Destination.NOTIFICATIONS && (current.notifications.value?.page ?: 0) <= 1) loadNotifications()
+    }
     fun openNotification(id: String) = open(TravelerRoute(Destination.NOTIFICATION_OPEN, id))
     /** A restored static destination must revalidate its source; another owner action is not proof of this notification's target. */
     private fun loadOwnerModeration() {
@@ -1611,20 +2470,26 @@ internal class TravelerViewModel(
     }
 
     fun register(draft: RegistrationDraft) {
-        if (state.value.identity.googleOnboardingRequired) { auth { runtime.identity.completeGoogle(draft) }; return }
+        if (state.value.identity.googleOnboardingRequired && state.value.route.extra != "email") { auth { runtime.identity.completeGoogle(draft) }; return }
         val key = registrationKey ?: runtime.newOperationKey().also { registrationKey = it }
         write(checkConsent = false, call = { runtime.registration.register(draft, key).catalog() }) {
             registrationKey = null; mutable.update { it.copy(verificationEmail = draft.email) }; replace(TravelerRoute(Destination.VERIFY))
         }
     }
-    fun registrationStep(step: Int) { mutable.update { it.copy(registrationStep = step.coerceIn(1, 4)) } }
+    suspend fun checkRegistrationUsername(username: String): RegistrationResult<UsernameAvailability> =
+        withContext(worker) { runtime.registration.usernameAvailable(username) }
+    fun registrationDocument(type: String?) {
+        if (state.value.route.destination == Destination.REGISTER && !state.value.busy && type in listOf(null, "terms", "privacy"))
+            mutable.update { it.copy(registrationDocument = type) }
+    }
     fun notificationFilter(filter: NotificationClass?) { mutable.update { it.copy(notificationClass = filter, notifications = ReadState()) }; refresh() }
     fun forgot(email: String) = write(checkConsent = false, call = { runtime.registration.forgotPassword(email).catalog() }) {
         mutable.update { it.copy(saved = true) }
     }
 
     private fun replace(route: TravelerRoute) {
-        mutable.update { it.copy(busy = false, stack = it.stack.dropLast(1) + route, writeFailure = null, saved = true) }
+        mutable.update { it.copy(busy = false, stack = it.stack.dropLast(1) + route, writeFailure = null, saved = true,
+            tripCreationPanels = emptyList(), tripPublicProfilePhase = null) }
         refresh()
     }
     private fun <T> fetch(key: String, current: (TravelerState) -> ReadState<T>,
@@ -1647,7 +2512,8 @@ internal class TravelerViewModel(
             }
         }
     }
-    private fun <T> write(call: suspend () -> CatalogResult<T>, checkConsent: Boolean = true, journal: MutationJournal? = null, success: suspend (T) -> Unit) {
+    private fun <T> write(call: suspend () -> CatalogResult<T>, checkConsent: Boolean = true, journal: MutationJournal? = null,
+        handleFailure: (CatalogResult<T>) -> Boolean = { false }, success: suspend (T) -> Unit) {
         if (checkConsent && !state.value.identity.signedIn) { requireLogin(); return }
         if (state.value.busy || writeJob?.isActive == true || (state.value.writeFailure?.retryAtMillis ?: 0) > now()) return
         val epoch = runtime.identity.generation
@@ -1675,7 +2541,7 @@ internal class TravelerViewModel(
                     tripMutationRecovery = if (journal == MutationJournal.TRIP) TripMutationRecoveryState() else it.tripMutationRecovery,
                     itineraryMutationRecovery = if (journal == MutationJournal.ITINERARY) ItineraryMutationRecoveryState() else it.itineraryMutationRecovery,
                     questGroupMutationRecovery = if (journal == MutationJournal.QUEST_GROUP) QuestGroupMutationRecoveryState() else it.questGroupMutationRecovery) }; success(result.value) }
-                else {
+                else if (!handleFailure(result)) {
                     mutable.update { it.copy(writeFailure = ReadState<T>().result(result, now()).failure,
                         unknownOutcome = result.uncertainWriteResult(),
                         tripMutationRecovery = if (journal == MutationJournal.TRIP && (result.uncertainWriteResult() || result is CatalogResult.HttpError && result.code == TravelerTripRepository.PENDING_MUTATION_CODE))
@@ -1686,11 +2552,19 @@ internal class TravelerViewModel(
                         questGroupMutationRecovery = if (journal == MutationJournal.QUEST_GROUP && (result.uncertainWriteResult() || result is CatalogResult.HttpError && result.code in setOf(
                             TravelerQuestGroupRepository.PENDING_MUTATION_CODE, TravelerQuestGroupRepository.EXPIRED_MUTATION_CODE)))
                             it.questGroupMutationRecovery.copy(required = true) else it.questGroupMutationRecovery) }
+                    if (journal == MutationJournal.TRIP && state.value.tripMutationRecovery.required && state.value.tripAction?.kind != TripActionKind.EDIT)
+                        mutable.update { it.copy(tripAction = null) } // The read-back reader replaces an unresolved confirmation; no replay.
+                    if (state.value.tripAction?.kind == TripActionKind.COMPLETE && result is CatalogResult.HttpError &&
+                        result.code.equals("trip_not_started", ignoreCase = true))
+                        mutable.update { it.copy(tripAction = it.tripAction?.copy(phase = TripActionPhase.DENIED), writeFailure = null) }
                     if (journal == MutationJournal.QUEST_GROUP && state.value.questGroupMutationRecovery.required) showQuestGroupRecovery()
                     else if (state.value.unknownOutcome) refresh() // Read recovery only. Never replay a write.
+                    else if (journal == MutationJournal.TRIP && state.value.tripCreationPanel == TripCreationPanel.REVIEW &&
+                        state.value.writeFailure?.tripDescriptionChanged == true) loadItinerary(state.value.route.id)
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { if (runtime.identity.generation == epoch) mutable.update { it.copy(writeFailure = ReadFailure(), unknownOutcome = true,
+            catch (_: Exception) { if (runtime.identity.generation == epoch && !handleFailure(CatalogResult.NetworkError)) mutable.update { it.copy(writeFailure = ReadFailure(), unknownOutcome = true,
+                tripAction = if (journal == MutationJournal.TRIP && it.tripAction?.kind != TripActionKind.EDIT) null else it.tripAction,
                 tripMutationRecovery = if (journal == MutationJournal.TRIP) TripMutationRecoveryState(true) else it.tripMutationRecovery,
                 itineraryMutationRecovery = if (journal == MutationJournal.ITINERARY) ItineraryMutationRecoveryState(true) else it.itineraryMutationRecovery,
                 questGroupMutationRecovery = if (journal == MutationJournal.QUEST_GROUP) it.questGroupMutationRecovery.copy(required = true) else it.questGroupMutationRecovery) } }
@@ -1713,7 +2587,7 @@ private val TravelerRoute.retainsSpotQuery get() = destination == Destination.EX
 private data class DiscoverySearchOrigin(val route: TravelerRoute, val communityTab: Int? = null)
 private val TravelerState.discoverySearchOrigin get() = when {
     route.destination == Destination.OPEN_TRIPS -> DiscoverySearchOrigin(route)
-    route.destination == Destination.COMMUNITY && communityTab in 0..1 -> DiscoverySearchOrigin(route, communityTab)
+    route.destination == Destination.COMMUNITY && communityTab in 0..2 -> DiscoverySearchOrigin(route, communityTab)
     else -> null
 }
 

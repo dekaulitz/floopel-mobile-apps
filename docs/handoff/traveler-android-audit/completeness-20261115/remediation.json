@@ -1,0 +1,184 @@
+{
+  "date": "2026-11-15",
+  "platform": "Android Traveler",
+  "scope": "14 previously OPEN findings; bounded source/native-fixture evidence, not a full 903-frame acceptance",
+  "counts": {
+    "PARTIAL": 2,
+    "RESOLVED": 12
+  },
+  "findings": [
+    {
+      "id": "FC-01",
+      "priority": "P1",
+      "title": "Izin notifikasi dan push perangkat belum tersambung",
+      "initial_status": "OPEN",
+      "status": "PARTIAL",
+      "frames": [
+        "386:7783",
+        "389:9242",
+        "389:9346"
+      ],
+      "resolution": "Permission/settings, token binding/rotation, logout invalidation, data-only receiver, validated tap and background WorkManager are wired. Native permission fixtures and owner/read-only tests pass; actual FCM provider delivery is NOT_RUN."
+    },
+    {
+      "id": "FC-02",
+      "priority": "P1",
+      "title": "Edit Trip umum belum tersedia",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "114:1827",
+        "315:17127"
+      ],
+      "resolution": "Organizer editor shows current itinerary/name/dates/banner, stages crop, confirms once and shows the mapped result. Metadata and banner outcomes remain separate; an unknown upload requires journal read-back before another upload."
+    },
+    {
+      "id": "FC-03",
+      "priority": "P2",
+      "title": "Registrasi profil/data diri belum mengikuti komposisi dan pemilih tanggal Figma",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "235:3251",
+        "235:3534"
+      ],
+      "resolution": "Registration has per-step title/help, username guidance, a DOB picker/localized date and existing age validation; Back retains the draft."
+    },
+    {
+      "id": "FC-04",
+      "priority": "P2",
+      "title": "Registrasi menyederhanakan alur baca dokumen dan persetujuan",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "235:3861",
+        "235:3981",
+        "235:4106",
+        "235:4236"
+      ],
+      "resolution": "Separate legal-document readers retain registration state. Read/agree state is keyed by each document version, locale and hash; busy/unknown submit stays disabled."
+    },
+    {
+      "id": "FC-05",
+      "priority": "P2",
+      "title": "Hasil simpan pengaturan masih berupa teks/panel generik",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "318:5582",
+        "318:5945",
+        "318:6400",
+        "318:7316"
+      ],
+      "resolution": "Settings use mapped result illustrations/actions, retain the form underneath and provide read-only outcome checks for unknown saves without automatic resubmission."
+    },
+    {
+      "id": "FC-06",
+      "priority": "P2",
+      "title": "Konfirmasi dan hasil lifecycle Trip belum mengikuti state khusus Figma",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "315:20924",
+        "315:18977",
+        "315:19255"
+      ],
+      "resolution": "Complete/cancel/leave have specific confirm/result pages and trip_not_started denial. Unknown lifecycle results reveal the authoritative reader and journal recovery rather than an obsolete confirmation."
+    },
+    {
+      "id": "FC-07",
+      "priority": "P2",
+      "title": "Nama pengelola/anggota Trip dapat kosong",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "316:5971",
+        "316:7398"
+      ],
+      "resolution": "Organizer/member labels use nonblank public display name, then @username, then a localized generic label; no private-profile lookup was added."
+    },
+    {
+      "id": "FC-08",
+      "priority": "P2",
+      "title": "Kota administratif aktual GPS di Home belum terhubung",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "9:210"
+      ],
+      "resolution": "Revised product decision: existing nearby catalogue endpoint is used temporarily, explicitly labelled nearest catalogue location. Administrative containment/geocoding is not claimed."
+    },
+    {
+      "id": "FC-09",
+      "priority": "P2",
+      "title": "Draft Edit profil hilang saat Activity dibuat ulang",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "116:2594",
+        "318:5582"
+      ],
+      "resolution": "Small non-secret profile drafts use owner-bound rememberSaveable and remain mounted under result pages. Native StateRestorationTester passes; full Activity recreation/process-death for this draft was NOT_RUN."
+    },
+    {
+      "id": "FC-10",
+      "priority": "P2",
+      "title": "Tinjau publikasi belum mengikuti hierarki dan jenis kontrol Figma",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "113:2058"
+      ],
+      "resolution": "Publication follows callout/rounded cover/upload/meta order, mapped clone switch and two acknowledgements. Server readiness, nonempty plan and pending-write freeze are preserved."
+    },
+    {
+      "id": "FC-12",
+      "priority": "P1",
+      "title": "Pemindahan pengelola Trip belum bisa dilakukan dari UI",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "315:16226",
+        "315:18517",
+        "315:18699"
+      ],
+      "resolution": "Active organizer can select an eligible participant, confirm role transfer once, see mapped success and refresh membership/capabilities. Unknown outcomes are read back without replay."
+    },
+    {
+      "id": "FC-13",
+      "priority": "P1",
+      "title": "Maintenance sistem belum mempunyai overlay dan jalur pemulihan UI",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "135:2181",
+        "135:2269",
+        "267:4312"
+      ],
+      "resolution": "Maintenance has mapped illustration, countdown and explicit read-only checking; underlying draft/scroll stay mounted and Back cannot change the blocked route."
+    },
+    {
+      "id": "FC-14",
+      "priority": "P2",
+      "title": "Halaman wajib pembaruan aplikasi belum tersedia",
+      "initial_status": "OPEN_SERVER_TRIGGER_UNSPECIFIED",
+      "status": "PARTIAL",
+      "frames": [
+        "135:2445",
+        "135:2533"
+      ],
+      "resolution": "Android update/store-failure gate and optional Play FLEXIBLE flow are wired. Android/iOS backend proposal daf33ae8 is coordinated; runtime endpoint/minimum/fallback are not activated. Both binary policy flags remain false."
+    },
+    {
+      "id": "FC-15",
+      "priority": "P2",
+      "title": "Urutan intro dan aksi komentar artikel terbalik",
+      "initial_status": "OPEN",
+      "status": "RESOLVED",
+      "frames": [
+        "276:7976"
+      ],
+      "resolution": "Article intro precedes the comments action; no author or publish date was introduced. Native bounds assertion passes."
+    }
+  ]
+}

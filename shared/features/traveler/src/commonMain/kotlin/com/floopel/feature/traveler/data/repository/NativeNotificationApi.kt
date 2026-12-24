@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.ApiOutcome
 import com.floopel.feature.traveler.core.network.FloopelRestClient
 import com.floopel.feature.traveler.core.network.NativeAuthorizedRequests
@@ -77,7 +79,7 @@ internal class NativeNotificationApi(rest: FloopelRestClient, session: TravelerS
                 val envelope = json.parseToJsonElement(result.responseBody).jsonObject
                 val meta = json.decodeFromJsonElement<AppsMetaDto>(envelope.getValue("meta"))
                 meta.requireCanonical()
-                require(envelope.getValue("error") is JsonNull && meta.code == "OK")
+                require(envelope.isAppsSuccessEnvelope() && meta.code == "OK")
                 CatalogResult.Ready(decode(envelope))
             }.getOrElse { CatalogResult.InvalidResponse }
             else -> result.failure()
@@ -94,7 +96,7 @@ private fun validLocale(value: String): Boolean = value == "id" || value == "en"
 /** Existing transport failures retain maintenance and retry metadata. */
 private fun ApiOutcome.failure(): CatalogResult<Nothing> = when (this) {
     is ApiOutcome.Unavailable -> CatalogResult.Maintenance(retryAfterSeconds)
-    is ApiOutcome.HttpFailure -> CatalogResult.HttpError(status, retryAfterSeconds, code ?: canonicalAppsFailureCode(jsonErrorBody))
+    is ApiOutcome.HttpFailure -> CatalogResult.HttpError(status, retryAfterSeconds, code ?: canonicalAppsFailureCode(jsonErrorBody, status))
     is ApiOutcome.Success -> CatalogResult.InvalidResponse
     ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
 }

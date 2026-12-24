@@ -106,7 +106,8 @@ class TravelerHomeArticleDesignTest {
         assertEquals(first.left, media.left, 1f); assertEquals(first.right, media.right, 1f)
         assertEquals(171f * density, media.height, 1f)
         assertEquals(12f * density, second.left - first.right, 1f)
-        assertEquals(52f * density, second.width, 1f)
+        val slider = ui.onNodeWithTag("home-article-slider").fetchSemanticsNode().boundsInRoot
+        assertEquals(slider.width - (304f + 12f) * density, second.width, 1f)
         capture("home-articles-two")
         ui.onNodeWithTag("home-article-slider").performScrollToIndex(1); card(2).assertIsDisplayed()
         ui.onNodeWithTag("home-article-slider").performScrollToIndex(0); card(1).assertIsDisplayed()
@@ -144,6 +145,14 @@ class TravelerHomeArticleDesignTest {
         result = CatalogResult.Ready(entries(1))
         ui.onNode(hasText("Coba lagi") and hasAnyAncestor(hasTestTag("home-rail-STORY"))).performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-article-slider").fetchSemanticsNodes().isNotEmpty() }; card(1).assertExists()
+    }
+    @Test fun articleIntroAppearsBeforeTheCommentsActionWithoutAuthorOrPublishDate() {
+        launch(entries(1)); card(1).performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("article-intro").fetchSemanticsNodes().isNotEmpty() }
+        val intro = ui.onNodeWithTag("article-intro").fetchSemanticsNode().boundsInRoot
+        val comments = ui.onNodeWithTag("article-comments").fetchSemanticsNode().boundsInRoot
+        assertTrue("Figma puts the intro before comments", intro.bottom <= comments.top)
+        capture("article-intro-order")
     }
     @Test fun profileFailureDoesNotBlockExistingGlobalArticlesAndEnglishMetadata() {
         f.profileResult = CatalogResult.NetworkError; launch(entries(1), language = "en")

@@ -8,17 +8,18 @@ import com.floopel.feature.traveler.presentation.catalog.LocationContentState
 import com.floopel.feature.traveler.presentation.catalog.SpotContentState
 import com.floopel.feature.traveler.presentation.quest.QuestBrowseState
 import com.floopel.feature.traveler.presentation.passport.PassportContentState
+import com.floopel.feature.traveler.TravelerMapLocationStatus
 
 @Serializable
 internal enum class Destination {
-    HOME, COMMUNITY, EXPLORER, OPEN_TRIPS, PROFILE,
+    HOME, SEARCH, COMMUNITY, EXPLORER, OPEN_TRIPS, PROFILE,
     PROFILE_SETTINGS, PROFILE_EDIT, PROFILE_INTERESTS, PROFILE_SECURITY, PROFILE_EMERGENCY, PROFILE_PREFERENCES,
     QUESTS, QUEST_FILTER, QUEST, QUEST_PROGRESS, QUEST_ACTIVITY, PASSPORT,
     ITINERARIES, ITINERARY, ITINERARY_FORM, ADD_SPOT, PICK_PLAN, STOP_FORM,
     SHARE, PUBLICATION, SHARE_LINK, TRIP_FORM, TRIPS, TRIP, MEMBERS, INVITATIONS,
     TRIP_APPLICATIONS, APPLICATIONS, APPLICATION, APPLY, NOTICE, NOTIFICATIONS,
     NOTIFICATION_DEVICE, NOTIFICATION_OPEN, NOTIFICATION_DETAIL, OWNER_MODERATION,
-    CATALOG, COUNTRIES, DETAIL, LOGIN, REGISTER, VERIFY, FORGOT, LEGAL,
+    CATALOG, COUNTRIES, DETAIL, LOGIN, REGISTER, VERIFY, FORGOT, LEGAL, READER_REPORT,
     PUBLIC_PLAN, PUBLIC_PROFILE, SAVED_SPOTS, QUEST_GROUPS, QUEST_GROUP, QUEST_GROUP_INVITATIONS, QUEST_GROUP_INVITATION, QUEST_GROUP_RECOVERY,
 }
 
@@ -29,13 +30,37 @@ internal data class TravelerRoute(val destination: Destination, val id: String =
     val countryId: String = "", val locationContextId: String = "")
 
 internal data class ReadState<T>(val value: T? = null, val loading: Boolean = false, val failure: ReadFailure? = null)
+internal data class GoogleLinkState(val inProgress: Boolean = false, val awaitingStatus: Boolean = false,
+    val failure: ReadFailure? = null)
 internal data class ReadFailure(val status: Int = 0, val code: String? = null, val retryAtMillis: Long = 0,
-    val fields: List<CatalogFieldIssue> = emptyList())
+    val fields: List<CatalogFieldIssue> = emptyList()) {
+    val tripDescriptionChanged get() = CatalogFieldIssue("approved_description", "source_description_changed") in fields
+}
 internal data class HomeState(val spots: ReadState<List<CatalogEntry>> = ReadState(),
     val locations: ReadState<List<CatalogEntry>> = ReadState(), val collections: ReadState<List<CatalogEntry>> = ReadState(),
-    val stories: ReadState<List<CatalogEntry>> = ReadState(), val quests: ReadState<LocationQuestPage> = ReadState())
+    val stories: ReadState<List<CatalogEntry>> = ReadState(), val quests: ReadState<QuestCatalogPage> = ReadState())
+internal data class DeviceLocationState(val status: TravelerMapLocationStatus = TravelerMapLocationStatus.UNAVAILABLE,
+    val locating: Boolean = false, val checked: Boolean = false, val location: ReadState<DeviceAdministrativeArea?> = ReadState()) {
+    val label: String? get() = location.value?.let { area ->
+        listOfNotNull(area.city, area.region).distinct().joinToString(", ")
+            .ifBlank { area.country.ifBlank { area.catalogLocation?.name.orEmpty() } }
+            .takeIf(String::isNotBlank)
+    }
+}
 internal data class SpotAdded(val itineraryId: String, val title: String, val day: Int)
 internal data class TripCreationRecovery(val draft: TripDraft?, val trip: TravelerTrip?)
+internal data class DiscoveryFilter(val locationId: String? = null, val locationName: String? = null,
+    val fromDate: String? = null, val toDate: String? = null)
+internal enum class TripCalendarField { TRAVEL, REGISTRATION_OPEN, REGISTRATION_CLOSE }
+internal enum class TripCreationPanel { TYPE, REGISTRATION, REVIEW, CONFIRM_PRIVATE, PUBLIC_PROFILE }
+internal enum class TripPublicProfilePhase { REQUIRED, CONFIRM, UPDATING, SUCCESS, FAILED, UNKNOWN, CHECKING }
+internal enum class TripActionKind { EDIT, TRANSFER, COMPLETE, CANCEL, LEAVE }
+internal enum class TripActionPhase { CONFIRM, SUCCESS, DENIED }
+internal data class TripActionState(val kind: TripActionKind, val phase: TripActionPhase = TripActionPhase.CONFIRM,
+    val memberId: String = "", val memberLabel: String = "", val draft: TripDraft? = null)
+internal data class ItineraryReportState(val id: String = "", val preview: ReadState<ItineraryReportPreview> = ReadState(),
+    val reason: ItineraryReportReason? = null, val details: String = "", val result: ReadState<ReportReceipt> = ReadState(),
+    val uncertain: Boolean = false)
 internal data class TripMutationRecoveryState(val required: Boolean = false, val review: ReadState<List<TravelerTrip>> = ReadState())
 internal data class ItineraryMutationRecoveryState(val required: Boolean = false, val review: ReadState<List<OwnedItinerary>> = ReadState())
 internal data class ItineraryDayTitleDraft(val itineraryId: String, val day: Int, val value: String)
@@ -55,11 +80,22 @@ internal data class TravelerState(
     val introSaving: Boolean = false,
     val startupFailure: ReadFailure? = null,
     val home: HomeState = HomeState(),
+    val deviceLocation: DeviceLocationState = DeviceLocationState(),
+    val discoveryFilters: Map<String, DiscoveryFilter> = emptyMap(),
+    val discoveryLocationPickerOpen: Boolean = false,
+    val discoveryLocationQuery: String = "",
+    val discoveryLocationResults: ReadState<List<CatalogEntry>> = ReadState(),
+    val discoveryDatesOpen: Boolean = false,
+    val tripCalendar: TripCalendarField? = null,
+    val tripCreationPanels: List<TripCreationPanel> = emptyList(),
+    val tripPublicProfilePhase: TripPublicProfilePhase? = null,
+    val itineraryReport: ItineraryReportState = ItineraryReportState(),
     val profile: ReadState<PersonalProfile> = ReadState(),
     val passportContent: PassportContentState = PassportContentState(),
     val nationalities: ReadState<List<NationalityOption>> = ReadState(),
     val interests: ReadState<TravelerInterests> = ReadState(),
     val security: ReadState<CredentialCapabilities> = ReadState(),
+    val googleLink: GoogleLinkState = GoogleLinkState(),
     val emergency: ReadState<EmergencyContact?> = ReadState(),
     val preferences: ReadState<TravelerSettings> = ReadState(),
     val passwordSetupRetryAt: Long = 0,
@@ -77,11 +113,13 @@ internal data class TravelerState(
     val itineraries: ReadState<List<OwnedItinerary>> = ReadState(),
     val itinerary: ReadState<OwnedItineraryDetail> = ReadState(),
     val itineraryDraft: ReadState<ItineraryDraft?> = ReadState(),
+    val planSpot: ReadState<CatalogEntry> = ReadState(),
     val dayTitleDraft: ItineraryDayTitleDraft? = null,
     val pendingStop: ReadState<PendingItineraryStop?> = ReadState(),
     val distribution: ReadState<ItineraryDistribution> = ReadState(),
-    val shareLink: ReadState<ItineraryShareLink> = ReadState(),
+    val shareLink: ReadState<ItineraryShareLinkStatus> = ReadState(),
     val trips: ReadState<List<TravelerTrip>> = ReadState(),
+    val tripListCursor: String? = null,
     val trip: ReadState<TravelerTrip> = ReadState(),
     val plan: ReadState<TripWorkingPlan> = ReadState(),
     val members: ReadState<List<TripMember>> = ReadState(),
@@ -115,11 +153,15 @@ internal data class TravelerState(
     val query: String = "",
     val tripTimezone: String? = null,
     val tripRecovery: ReadState<TripCreationRecovery> = ReadState(),
+    val tripFormBanner: TravelerImage? = null,
+    val tripAction: TripActionState? = null,
     val media: ReadState<CoverProcessing?> = ReadState(),
     val mediaPartial: Boolean = false,
     val stopCards: Map<String, CatalogEntry> = emptyMap(),
-    val registrationStep: Int = 1,
+    val registrationDocument: String? = null,
     val verificationEmail: String = "",
+    val verificationRetryAt: Long = 0,
+    val verificationResent: Boolean = false,
     val unread: ReadState<Int> = ReadState(),
     val notificationClass: NotificationClass? = null,
     val pendingPublication: ReadState<ItineraryPublicationReview?> = ReadState(),
@@ -146,6 +188,17 @@ internal data class TravelerState(
     val groupInvitation: ReadState<QuestGroupInvitation> = ReadState(),
 ) {
     val route get() = stack.last()
+    val tripCreationPanel get() = tripCreationPanels.lastOrNull()?.takeIf {
+        route.destination == Destination.TRIP_FORM && route.extra != "edit" &&
+            tripRecovery.value?.let { recovery -> recovery.draft == null && recovery.trip == null } == true
+    }
+    val discoveryKey get() = when (route.destination) {
+        Destination.COMMUNITY -> "community:$communityTab"
+        Destination.OPEN_TRIPS -> "open-trips:${route.id}"
+        else -> null
+    }
+    val discoveryFilter get() = discoveryFilters[discoveryKey] ?: DiscoveryFilter(
+        locationId = route.id.takeIf { route.destination == Destination.OPEN_TRIPS && it.isNotBlank() })
     val pendingOwnApplication get() = route.destination == Destination.APPLICATION && application.value?.let {
         it.id == route.id && it.viewer == TripApplicationViewer.APPLICANT && it.status == TripApplicationStatus.PENDING && !it.currentMember
     } == true

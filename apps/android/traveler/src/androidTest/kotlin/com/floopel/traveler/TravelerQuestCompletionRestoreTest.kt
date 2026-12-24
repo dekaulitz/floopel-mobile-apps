@@ -54,7 +54,7 @@ class TravelerQuestCompletionRestoreTest {
         ui.onNodeWithText("Jejak budaya simulasi").performScrollTo().performClick()
         ui.onNodeWithTag("quest-take").performClick()
         completed()
-        ui.onNodeWithText("Passport").performScrollTo().performClick()
+        ui.onNodeWithTag("quest-completion-summary").performScrollTo().performClick()
         ui.onNodeWithTag("passport-screen").assertIsDisplayed()
         ui.waitForIdle()
     }
@@ -73,10 +73,10 @@ class TravelerQuestCompletionRestoreTest {
     private fun back() { ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }; ui.waitForIdle() }
     private fun completed() {
         ui.waitUntil(8_000) { ui.onAllNodesWithText("Quest selesai").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Quest selesai").assertIsDisplayed()
+        ui.onNodeWithTag("quest-completion-heading").assertTextEquals("Quest selesai")
         ui.onNodeWithText("Completed owner fixture").assertExists()
         ui.onNodeWithText("2 dari 2 aktivitas selesai").assertExists()
-        ui.onNode(hasText("Passport") and hasClickAction()).assertExists()
+        ui.onNodeWithTag("quest-completion-summary").assertExists()
     }
     private fun capture(name: String) {
         ui.waitForIdle()
@@ -110,8 +110,8 @@ class TravelerQuestCompletionRestoreTest {
         restoredOwnerStatus = 404
         launchAtPassport(); restoreFresh(); back()
         ui.waitUntil(8_000) { instances.last().base.identityState.value.failure?.status == 404 }
-        ui.onNodeWithText("Quest selesai").assertDoesNotExist()
-        ui.onNode(hasText("Passport") and hasClickAction()).assertDoesNotExist()
+        ui.onNodeWithTag("quest-completion-heading").assertDoesNotExist()
+        ui.onNodeWithTag("quest-completion-summary").assertDoesNotExist()
         assertNull(instances.last().base.identityState.value.running)
         assertEquals(listOf(c), instances.last().ownerReads); assertEquals(0, instances.last().businessWrites.get())
         capture("restored-owner-denied")

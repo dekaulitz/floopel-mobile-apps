@@ -20,8 +20,7 @@ internal class NativeRegistrationApi(private val api: NativeApi) : TravelerRegis
         val privacy = legal("privacy", locale)
         require(terms.locale == privacy.locale)
         val countries = api.registrationRequest("/api/mobile/v1/auth/nationalities").jsonArray.map { element ->
-            val value = element.jsonObject
-            NationalityOption(value.text("code"), value["labels"]!!.jsonObject.text(locale))
+            element.jsonObject.nationalityOption(locale)
         }
         RegistrationReferences(terms, privacy, countries)
     }
@@ -72,3 +71,11 @@ internal class NativeRegistrationApi(private val api: NativeApi) : TravelerRegis
 }
 private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.also { require(it.isString) }.content
 private fun JsonObject.seconds(key: String): Int = getValue(key).jsonPrimitive.also { require(!it.isString) }.int.also { require(it >= 0) }
+
+/** Both native registration and the account editor consume the same localized country projection. */
+internal fun JsonObject.nationalityOption(locale: String): NationalityOption {
+    val labels = getValue("labels").jsonObject
+    val label = labels.text(locale)
+    val other = if (locale == "en") "id" else "en"
+    return NationalityOption(text("code"), label, labels[other]?.jsonPrimitive?.contentOrNull ?: label)
+}

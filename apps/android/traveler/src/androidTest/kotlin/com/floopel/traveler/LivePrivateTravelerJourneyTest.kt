@@ -80,7 +80,7 @@ class LivePrivateTravelerJourneyTest {
         ui.onNode(hasSetTextAction() and hasText("Urutan")).assertTextContains("1")
         ui.onNode(hasSetTextAction() and hasText("Waktu tiba")).performScrollTo().performTextReplacement("08:00")
         ui.onNode(hasSetTextAction() and hasText("Durasi (menit)")).performScrollTo().performTextReplacement("0")
-        ui.onNodeWithText("Simpan Spot").performClick()
+        ui.onNodeWithText("Simpan Spot").performScrollTo().performClick()
         ui.waitUntil(30_000) { ui.onAllNodesWithTag("itinerary-title").fetchSemanticsNodes().isNotEmpty() }
         ui.waitUntil(30_000) { ui.onAllNodesWithText("08:00", substring = true).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Durasi (menit): 0", substring = true).assertExists()

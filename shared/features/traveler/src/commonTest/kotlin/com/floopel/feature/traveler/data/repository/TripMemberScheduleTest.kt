@@ -43,5 +43,5 @@ class TripMemberScheduleTest {
         } finally { fixture.client.close() }
     }
 
-    private fun envelope(data: String) = """{"meta":{"code":"TRIP"},"error":null,"data":$data}"""
+    private fun envelope(data: String) = """{"meta":{"code":"TRIP"},"data":$data}"""
 }

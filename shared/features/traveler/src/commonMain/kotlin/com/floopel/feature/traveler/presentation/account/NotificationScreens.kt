@@ -9,6 +9,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.floopel.feature.traveler.domain.repository.TravelerDeviceNotifications
+import com.floopel.feature.traveler.domain.repository.DeviceNotificationState
+import com.floopel.feature.traveler.domain.repository.DeviceNotificationStatus
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -23,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.floopel.core.designsystem.component.FloopelButton
+import com.floopel.core.designsystem.component.FloopelTopBar
 import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.feature.traveler.domain.model.*
@@ -30,30 +35,60 @@ import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.resources.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-/** Inbox reads and OS/provider delivery are separate capabilities. FCM is not configured yet. */
+/** Inbox reads and OS/provider delivery are separate capabilities; delivery never acknowledges an item. */
 @Composable
-internal fun NotificationScreen(state: TravelerState, model: TravelerViewModel) {
+internal fun NotificationScreen(state: TravelerState, model: TravelerViewModel, device: TravelerDeviceNotifications? = null) {
+    val deviceState = device?.state?.collectAsStateWithLifecycle()?.value ?: DeviceNotificationState()
+
     Column(Modifier.fillMaxSize()) {
         val opening = state.route.destination == Destination.NOTIFICATION_OPEN
         val unavailable = opening && state.notification.failure?.status in setOf(403, 404)
         val title = when (state.route.destination) {
-            Destination.NOTIFICATION_DEVICE -> Res.string.notification_device
+            Destination.NOTIFICATION_DEVICE -> if (deviceState.status == DeviceNotificationStatus.PERMISSION_REQUIRED) Res.string.notification_activate else Res.string.notification_device
             Destination.NOTIFICATION_DETAIL -> Res.string.notification_detail
             Destination.NOTIFICATION_OPEN -> if (unavailable) Res.string.notification_unavailable_title else Res.string.notification_opening
             else -> Res.string.notifications
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconButton(model::back, Modifier.size(48.dp)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back), Modifier.size(24.dp)) }
-            Text(s(title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            if (state.route.destination == Destination.NOTIFICATIONS) IconButton({ model.open(TravelerRoute(Destination.NOTIFICATION_DEVICE)) },
-                Modifier.size(48.dp)) { Icon(FloopelIcons.Settings, s(Res.string.notification_device_settings), tint = MaterialTheme.colorScheme.primary) }
-        }
+        FloopelTopBar(
+            title = s(title),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            navigationIcon = {
+                IconButton(model::back, Modifier.size(48.dp)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back), Modifier.size(24.dp)) }
+            },
+            actions = {
+                if (state.route.destination == Destination.NOTIFICATIONS) {
+                    IconButton({ model.open(TravelerRoute(Destination.NOTIFICATION_DEVICE)) }, Modifier.size(48.dp)) {
+                        Icon(FloopelIcons.Settings, s(Res.string.notification_device_settings), tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            },
+        )
         when (state.route.destination) {
-            Destination.NOTIFICATIONS -> NotificationInbox(state, model)
-            Destination.NOTIFICATION_DEVICE -> FullNotificationStatus(s(Res.string.notification_device_unavailable), s(Res.string.notification_device_unavailable_body),
-                    s(Res.string.notification_view), model::returnToNotifications,
-                    s(Res.string.notification_return), model::returnToNotifications)
+            Destination.NOTIFICATIONS -> NotificationInbox(state, model, deviceState, device != null)
+            Destination.NOTIFICATION_DEVICE -> {
+                val status = deviceState.status
+                FullNotificationStatus(s(when (status) {
+                    DeviceNotificationStatus.PERMISSION_REQUIRED -> Res.string.notification_permission_heading
+                    DeviceNotificationStatus.DENIED -> Res.string.notification_permission_denied
+                    DeviceNotificationStatus.ENABLED -> Res.string.notification_enabled
+                    DeviceNotificationStatus.REGISTERING -> Res.string.notification_registering
+                    else -> Res.string.notification_device_unavailable
+                }), s(when (status) {
+                    DeviceNotificationStatus.PERMISSION_REQUIRED -> Res.string.notification_permission_body
+                    DeviceNotificationStatus.DENIED -> Res.string.notification_permission_denied_body
+                    DeviceNotificationStatus.ENABLED -> Res.string.notification_enabled_body
+                    else -> Res.string.notification_device_unavailable_body
+                }), s(when (status) {
+                    DeviceNotificationStatus.PERMISSION_REQUIRED -> Res.string.notification_activate
+                    DeviceNotificationStatus.DENIED, DeviceNotificationStatus.ENABLED -> Res.string.notification_open_settings
+                    DeviceNotificationStatus.REGISTRATION_FAILED -> Res.string.retry
+                    else -> Res.string.notification_view
+                }), { when (status) {
+                    DeviceNotificationStatus.PERMISSION_REQUIRED, DeviceNotificationStatus.REGISTRATION_FAILED -> device?.activate()
+                    DeviceNotificationStatus.DENIED, DeviceNotificationStatus.ENABLED -> device?.openSettings()
+                    else -> model.returnToNotifications()
+                } }, s(Res.string.notification_return), model::returnToNotifications)
+            }
             Destination.NOTIFICATION_DETAIL -> NotificationDetail(state, model)
             else -> {
                 when {
@@ -70,7 +105,7 @@ internal fun NotificationScreen(state: TravelerState, model: TravelerViewModel) 
 }
 
 @Composable
-private fun NotificationInbox(state: TravelerState, model: TravelerViewModel) {
+private fun NotificationInbox(state: TravelerState, model: TravelerViewModel, device: DeviceNotificationState, available: Boolean) {
     val page = state.notifications.value
     val scroll = rememberLazyListState()
     LaunchedEffect(state.notificationClass) { scroll.scrollToItem(0) }
@@ -91,6 +126,19 @@ private fun NotificationInbox(state: TravelerState, model: TravelerViewModel) {
                     Text(s(Res.string.notification_unread_summary), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
             } }
+            if (available && device.status != DeviceNotificationStatus.ENABLED) item(key = "push-permission") {
+                Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(FloopelIcons.NotificationsNone, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                            Text(s(Res.string.notification_device_card), style = MaterialTheme.typography.titleSmall)
+                        }
+                        Text(s(Res.string.notification_device_card_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        FloopelButton(s(Res.string.notification_activate), { model.open(TravelerRoute(Destination.NOTIFICATION_DEVICE)) },
+                            Modifier.fillMaxWidth().testTag("notification-enable"), secondary = true)
+                    }
+                }
+            }
             item(key = "filters") {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(Triple(null, Res.string.all, 80.dp), Triple(NotificationClass.ACTIVITY, Res.string.filter_activity, 104.dp),
@@ -117,7 +165,7 @@ private fun NotificationInbox(state: TravelerState, model: TravelerViewModel) {
                             Text(s(Res.string.notification_append_error), style = MaterialTheme.typography.titleSmall)
                             Text(s(Res.string.notification_append_error_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (failure.retryAtMillis > 0) ErrorPanel(failure, if (state.notificationAppending) model::more else model::refresh)
-                            else FloopelButton(s(Res.string.more), if (state.notificationAppending) model::more else model::refresh, Modifier.fillMaxWidth())
+                            else FloopelButton(s(Res.string.retry), if (state.notificationAppending) model::more else model::refresh, Modifier.fillMaxWidth())
                         }
                     }
                 } }
@@ -178,9 +226,9 @@ private fun NotificationDetail(state: TravelerState, model: TravelerViewModel) {
 private fun NotificationStatus(minHeight: Dp, title: String?, body: String, action: String? = null, onAction: () -> Unit = {},
     secondaryAction: String? = null, onSecondary: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
         AsyncImage(Res.getUri("files/notification_status.svg"), null, Modifier.size(176.dp, 117.333.dp), contentScale = ContentScale.Fit)
-        if (title != null) Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        if (title != null) Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 32.4.sp, fontWeight = FontWeight.Bold), textAlign = TextAlign.Center)
         Text(body, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (action != null) FloopelButton(action, onAction, Modifier.fillMaxWidth())
         if (secondaryAction != null) FloopelButton(secondaryAction, onSecondary, Modifier.fillMaxWidth(), secondary = true)
@@ -190,7 +238,10 @@ private fun NotificationStatus(minHeight: Dp, title: String?, body: String, acti
 @Composable
 private fun FullNotificationStatus(title: String?, body: String, action: String? = null, onAction: () -> Unit = {},
     secondaryAction: String? = null, onSecondary: () -> Unit = {}) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-        NotificationStatus(799.dp, title, body, action, onAction, secondaryAction, onSecondary)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val height = maxHeight
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            NotificationStatus(height, title, body, action, onAction, secondaryAction, onSecondary)
+        }
     }
 }

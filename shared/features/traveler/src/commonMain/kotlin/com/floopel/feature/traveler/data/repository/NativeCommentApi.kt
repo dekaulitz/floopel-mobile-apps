@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.feature.auth.*
 
@@ -63,7 +65,7 @@ internal class NativeCommentApi(private val rest: FloopelRestClient, private val
         return when (val result = http.execute(method, "/api/apps/v1$path", body, key?.let { mapOf("Idempotency-Key" to it) } ?: emptyMap(), expectedGeneration = epoch)) {
             is ApiOutcome.Success -> runCatching {
                 val envelope = json.parseToJsonElement(result.responseBody).jsonObject
-                require(envelope["error"] is JsonNull && envelope["meta"]!!.jsonObject.text("code").isNotBlank())
+                require(envelope.isAppsSuccessEnvelope() && envelope["meta"]!!.jsonObject.text("code").isNotBlank())
                 CatalogResult.Ready(decode(envelope["data"] ?: error("Missing data")))
             }.getOrElse { CatalogResult.InvalidResponse }
             is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds)

@@ -12,7 +12,9 @@ internal sealed interface ApiOutcome {
         val jsonErrorBody: String? = null,
         val retryAfterSeconds: Long? = null,
         val code: String? = null,
-    ) : ApiOutcome
+    ) : ApiOutcome {
+        override fun toString(): String = "HttpFailure(status=$status, retryAfterSeconds=$retryAfterSeconds, code=$code, jsonErrorBody=[redacted])"
+    }
     data class Unavailable(val retryAfterSeconds: Long?) : ApiOutcome
     data object NetworkFailure : ApiOutcome
 }

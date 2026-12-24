@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.dto.*
 import com.floopel.feature.traveler.data.remote.canonicalAppsFailureCode
@@ -34,10 +36,10 @@ internal class NativeQuestSharingApi(rest: FloopelRestClient, private val sessio
                 val envelope = json.parseToJsonElement(reply.responseBody).jsonObject
                 val meta = json.decodeFromJsonElement<AppsMetaDto>(envelope.getValue("meta"))
                 meta.requireCanonical()
-                require(envelope.getValue("error") == JsonNull && meta.code == "OK")
+                require(envelope.isAppsSuccessEnvelope() && meta.code == "OK")
                 CatalogResult.Ready(json.decodeFromJsonElement<T>(envelope.getValue("data")))
             }.getOrElse { CatalogResult.InvalidResponse }
-            is ApiOutcome.HttpFailure -> CatalogResult.HttpError(reply.status, reply.retryAfterSeconds, reply.code ?: canonicalAppsFailureCode(reply.jsonErrorBody))
+            is ApiOutcome.HttpFailure -> CatalogResult.HttpError(reply.status, reply.retryAfterSeconds, reply.code ?: canonicalAppsFailureCode(reply.jsonErrorBody, reply.status))
             is ApiOutcome.Unavailable -> CatalogResult.Maintenance(reply.retryAfterSeconds)
             ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
         }

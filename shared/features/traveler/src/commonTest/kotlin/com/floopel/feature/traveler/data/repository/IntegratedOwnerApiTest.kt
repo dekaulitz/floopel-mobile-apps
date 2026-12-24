@@ -47,8 +47,12 @@ class IntegratedOwnerApiTest {
                     }
                 }
             }
-            val pagination = if (path.endsWith("/saved-spots") && savedPaginationValid) ",\"pagination\":{\"page\":${savedPageSeen ?: 1},\"total_pages\":2}" else ""
-            respond("""{"meta":{"code":"OK"$pagination},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            val pagination = when {
+                path.endsWith("/saved-spots") && savedPaginationValid -> ",\"pagination\":{\"page\":${savedPageSeen ?: 1},\"total_pages\":2}"
+                path.endsWith("/me/itineraries") -> ",\"pagination\":{\"page\":1,\"per_page\":20,\"total\":1,\"total_pages\":1}"
+                else -> ""
+            }
+            respond("""{"meta":{"code":"OK"$pagination},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         })
         val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
         val session = TravelerSession(api, object : RefreshCredentialStore {

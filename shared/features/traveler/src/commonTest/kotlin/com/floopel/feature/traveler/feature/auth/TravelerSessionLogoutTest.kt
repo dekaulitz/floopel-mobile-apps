@@ -118,21 +118,58 @@ class TravelerSessionLogoutTest {
         } finally { client.close() }
     }
 
+    @Test fun unconfirmedSignOutBlocksRestoreAndKeepsTheCredentialOnlyForARevocationRetry() = runTest {
+        val store = Store()
+        var revokeAttempts = 0
+        val client = client {
+            revokeAttempts++
+            if (revokeAttempts == 1) error("Fixture revocation unavailable")
+        }
+        val session = TravelerSession(NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID), store, "en", { 0L })
+        try {
+            session.login("fixture@example.invalid", "fixture")
+            store.clearFails = true
+            session.logout()
+            assertEquals(LogoutLifecyclePolicy.UnconfirmedCode, session.view.value.failure?.code)
+            assertFalse(session.view.value.signedIn)
+            assertFalse(session.view.value.busy)
+            assertNotNull(store.value)
+
+            val readsAfterSignOut = store.reads
+            session.restore()
+            assertEquals(readsAfterSignOut, store.reads)
+            assertFalse(session.view.value.signedIn)
+            session.logout()
+            assertEquals(2, revokeAttempts)
+            assertNull(session.view.value.failure)
+            assertFalse(session.view.value.signedIn)
+            assertFalse(session.view.value.busy)
+        } finally { client.close() }
+    }
+
     private fun TestScope.client(onRevoke: suspend () -> Unit = {}) = HttpClient(MockEngine(MockEngineConfig().apply {
         dispatcher = StandardTestDispatcher(testScheduler)
         addHandler { request ->
         when {
-            request.url.encodedPath.endsWith("/login") -> respond("""{"error":null,"data":{"tokens":{"token_type":"Bearer","access_token":"fixture-access","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"fixture-refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}}}""")
+            request.url.encodedPath.endsWith("/login") -> respond("""{"meta":{},"data":{"tokens":{"token_type":"Bearer","access_token":"fixture-access","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"fixture-refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}}}""")
             request.url.encodedPath.endsWith("/logout") -> { onRevoke(); respond("", HttpStatusCode.NoContent) }
-            else -> respond("""{"error":null,"data":{"level":1,"current_xp":0,"xp_to_next_level":100,"badges":[],"quests":[]}}""")
+            else -> respond("""{"meta":{},"data":{"level":1,"current_xp":0,"xp_to_next_level":100,"badges":[],"quests":[]}}""")
         }
         }
     }))
 
     private class Store : RefreshCredentialStore {
         var value: String? = null
-        override fun read() = value
+        var clearFails = false
+        var reads = 0
+        override fun read(): String? {
+            reads++
+            return value
+        }
         override fun write(credential: String) { value = credential }
-        override fun clear() { value = null }
+        override fun clear() {
+            check(!clearFails)
+            value = null
+        }
     }
 }

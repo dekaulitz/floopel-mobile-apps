@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mobile Engineering"
+  short_description: "Standar Android, iOS, dan Kotlin Multiplatform"
+  default_prompt: "Gunakan $mobile-engineering untuk mengerjakan perubahan mobile sesuai arsitektur repo, praktik Android/iOS, dan verifikasi platform yang relevan."

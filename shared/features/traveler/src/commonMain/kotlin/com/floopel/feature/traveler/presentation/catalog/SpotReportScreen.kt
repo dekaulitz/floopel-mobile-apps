@@ -56,10 +56,10 @@ internal fun SpotReportScreen(state: TravelerState, model: TravelerViewModel) {
                 }
                 else -> {
                     Text(s(Res.string.report_reason, s(reasons[report.reason.ordinal])), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    Text(s(Res.string.report_details), style = MaterialTheme.typography.labelLarge)
-                    OutlinedTextField(report.details, model::spotReportDetails, Modifier.fillMaxWidth().heightIn(min = 112.dp).testTag("spot-report-details"),
-                        placeholder = { Text(s(Res.string.report_placeholder)) }, enabled = !report.result.loading,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    val label = s(Res.string.report_details)
+                    Text(label, style = MaterialTheme.typography.labelLarge)
+                    FloopelMultilineField(report.details, model::spotReportDetails, label, Modifier.testTag("spot-report-details"),
+                        placeholder = s(Res.string.report_placeholder), enabled = !report.result.loading)
                     Body(s(Res.string.report_privacy))
                     if (report.result.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                     report.result.failure?.let { ErrorPanel(it, model::submitSpotReport) }

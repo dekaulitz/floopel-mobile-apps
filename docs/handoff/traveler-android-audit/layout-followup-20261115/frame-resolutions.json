@@ -1,0 +1,115 @@
+{
+  "figmaFileKey": "ifQcOxbjGTXw9aNH2JGl9g",
+  "date": "2026-11-15",
+  "platform": "Android Traveler",
+  "frames": [
+    {
+      "nodeId": "220:3121",
+      "name": "Quest selesai",
+      "status": "RESOLVED_SCOPED_SOURCE_AND_LOCAL_NATIVE",
+      "metrics": {
+        "viewportPaddingHorizontalDp": 20,
+        "viewportPaddingVerticalDp": 24,
+        "gapDp": 16,
+        "artDp": [
+          280,
+          188
+        ],
+        "haloDp": [
+          184,
+          184
+        ],
+        "medallionDp": [
+          128,
+          128
+        ],
+        "rewardCardRadiusDp": 16,
+        "badgeDp": [
+          48,
+          56
+        ],
+        "buttonMinHeightDp": 48
+      },
+      "behavior": "Only matching granted completion receipt renders actual XP and matching badge. Passport restore without receipt remains neutral. One 2000 ms Figma timeline cohort; native Reduce Motion produces static art.",
+      "screens": [
+        "quest-completed-receipt-reduced.png",
+        "quest-completed-neutral-font200.png",
+        "quest-celebration-motion.png"
+      ]
+    },
+    {
+      "nodeId": "218:3040",
+      "name": "Aktivitas Quest",
+      "status": "RESOLVED_SCOPED_SOURCE_AND_LOCAL_NATIVE",
+      "metrics": {
+        "contentPaddingHorizontalDp": 20,
+        "contentPaddingTopDp": 20,
+        "contentPaddingBottomDp": 24,
+        "gapDp": 16,
+        "spotImageDp": [
+          72,
+          80
+        ],
+        "spotImageRadiusDp": 10,
+        "spotCardRadiusDp": 16,
+        "spotCardPaddingDp": 12
+      },
+      "behavior": "Optional Quest/progress/ordinal and hydrated Spot must match both active participation and step. GPS and answer guards preserved; unsubmitted answer survives Spot read and Back.",
+      "screens": [
+        "quest-activity-no-spot.png",
+        "quest-activity-hydrated.png",
+        "quest-activity-foreign-context.png"
+      ]
+    },
+    {
+      "nodeId": "290:5233",
+      "name": "Itinerary tanpa sampul",
+      "status": "RESOLVED_REQUESTED_GAP_ONLY",
+      "metrics": {
+        "emptyCoverReservedHeightDp": 0,
+        "existingCoverHeightDp": 154
+      },
+      "behavior": "Empty/blank cover URL removes the entire hero slot; existing cover and editor to add/change a cover remain available.",
+      "residual": "Existing builder management/sharing controls and wording have not been redesigned; this status is limited to the cover gap.",
+      "screens": [
+        "builder-no-cover.png",
+        "builder-with-cover.png",
+        "builder-cover-editor.png"
+      ]
+    },
+    {
+      "nodeId": "113:1882",
+      "name": "Atur Spot",
+      "status": "RESOLVED_SCOPED_SOURCE_AND_LOCAL_NATIVE",
+      "metrics": {
+        "contentPaddingHorizontalDp": 20,
+        "contentPaddingTopDp": 20,
+        "contentPaddingBottomDp": 28,
+        "gapDp": 16,
+        "spotImageDp": [
+          72,
+          80
+        ],
+        "multilineMinHeightDp": 112,
+        "multilineRadiusDp": 8,
+        "multilinePaddingDp": [
+          16,
+          14
+        ]
+      },
+      "behavior": "Hydrated matching Spot preview uses nonblank title, then stored stop label, then localized fallback. Late hydration cannot reset the keyed draft. Save follows fields within scroll and remains above a docked native IME at OS font 200%.",
+      "residual": "Existing Remove Spot action retained below Save.",
+      "screens": [
+        "stop-font200-ime.png",
+        "stop-hydrated-draft.png",
+        "stop-font100-top-fallback.png",
+        "stop-font100-top-hydrated.png",
+        "stop-font100-top-label-fallback.png",
+        "stop-font100-review-save.png",
+        "stop-font100-scroll-end.png"
+      ],
+      "additionalReviewNodeId": "113:2485",
+      "additionalComparison": "stop-default-comparison.json"
+    }
+  ]
+}

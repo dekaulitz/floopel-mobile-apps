@@ -30,13 +30,23 @@ import com.floopel.feature.traveler.resources.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
-internal fun QuestToolbar(title: String, model: TravelerViewModel, share: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp).testTag("quest-toolbar"),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        IconButton(model::back, Modifier.size(48.dp)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
-        Text(title, Modifier.weight(1f), style = FloopelCatalogTypography.toolbar)
-        if (share != null) IconButton(share, Modifier.size(48.dp)) { Icon(FloopelIcons.Share, s(Res.string.quest_share)) }
-    }
+internal fun QuestToolbar(title: String, onBack: () -> Unit, share: (() -> Unit)? = null) {
+    FloopelTopBar(
+        title = title,
+        modifier = Modifier.testTag("quest-toolbar"),
+        titleStyle = FloopelCatalogTypography.toolbar,
+        minimumHeight = FloopelControlSize.touchTarget,
+        contentPadding = PaddingValues(start = 8.dp, end = 12.dp),
+        spacing = FloopelSpace.small,
+        navigationIcon = {
+            IconButton(onBack, Modifier.size(FloopelControlSize.touchTarget)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
+        },
+        actions = {
+            if (share != null) {
+                IconButton(share, Modifier.size(FloopelControlSize.touchTarget)) { Icon(FloopelIcons.Share, s(Res.string.quest_share)) }
+            }
+        },
+    )
 }
 
 /** Figma 95:1089/1253/1519/1674; paging and personalization remain repository-owned. */
@@ -53,7 +63,7 @@ internal fun QuestList(state: TravelerState, model: TravelerViewModel) {
                 .distinctUntilChanged().collect { if (it) model.more() }
     }
     Column(Modifier.fillMaxSize()) {
-        QuestToolbar(s(Res.string.quest_catalog_title), model)
+        QuestToolbar(s(Res.string.quest_catalog_title), model::back)
         LazyColumn(Modifier.fillMaxSize().testTag("quest-catalog"), state = scroll,
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -61,7 +71,7 @@ internal fun QuestList(state: TravelerState, model: TravelerViewModel) {
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(false to Res.string.quest_catalog_available, true to Res.string.quest_catalog_taken).forEach { (taken, label) ->
-                            FloopelCompactButton(s(label), { model.questCollection(taken) },
+                            FloopelButton(s(label), { model.questCollection(taken) },
                                 Modifier.semantics { selected = browse.taken == taken }.testTag(if (taken) "quest-tab-taken" else "quest-tab-available"),
                                 enabled = !state.busy, secondary = browse.taken != taken)
                         }
@@ -90,7 +100,7 @@ internal fun QuestList(state: TravelerState, model: TravelerViewModel) {
                 }
             }
             if (!browse.taken) {
-                if (read.loading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (read.loading) item(key = "loading") { LoadingRows(if (read.value == null) 3 else 1) }
                 read.failure?.let { item(key = "error") { ErrorPanel(it, model::retryQuestCatalog) } }
                 if (page != null) {
                     if (page.items.isEmpty() && !read.loading && read.failure == null) item(key = "empty") { QuestCatalogEmpty(browse.filter.participationMode, model) }
@@ -98,7 +108,7 @@ internal fun QuestList(state: TravelerState, model: TravelerViewModel) {
                     if (page.items.isNotEmpty()) item(key = "reward-note") { Box(Modifier.padding(top = 4.dp)) { Body(s(Res.string.quest_reward_body)) } }
                 }
             } else {
-                if (browse.takenRows.loading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (browse.takenRows.loading) item(key = "loading") { LoadingRows(if (browse.takenRows.value == null) 3 else 1) }
                 browse.takenRows.failure?.let { item(key = "error") { ErrorPanel(it, model::refresh) } }
                 val rows = browse.takenRows.value
                 if (rows != null) {
@@ -178,10 +188,10 @@ internal fun questAvailability(value: String): String = s(when (value) {
 internal fun QuestFilterScreen(state: TravelerState, model: TravelerViewModel) {
     val draft = state.questBrowse.draft ?: QuestFilterDraft()
     Column(Modifier.fillMaxSize()) {
-        QuestToolbar(s(Res.string.quest_filter_title), model)
+        QuestToolbar(s(Res.string.quest_filter_title), model::back)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text(s(Res.string.quest_filter_title), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 35.1.sp))
+            Text(s(Res.string.quest_filter_title), style = MaterialTheme.typography.headlineMedium)
             Body(s(Res.string.quest_filter_body))
             QuestXpInput(s(Res.string.quest_filter_minimum), draft.minimum, { model.questXpDraft(minimum = it) }, "quest-filter-min")
             QuestXpInput(s(Res.string.quest_filter_maximum), draft.maximum, { model.questXpDraft(maximum = it) }, "quest-filter-max")
@@ -196,7 +206,7 @@ internal fun QuestFilterScreen(state: TravelerState, model: TravelerViewModel) {
             FloopelButton(s(Res.string.quest_filter_apply), model::applyQuestFilter, Modifier.fillMaxWidth().testTag("quest-filter-apply"), enabled = draft.valid && !state.busy)
         }
     }
-    if (state.questBrowse.pickerOpen) AlertDialog(model::closeQuestLocationPicker, title = { Text(s(Res.string.quest_filter_choose_location)) }, text = {
+    if (state.questBrowse.pickerOpen) TravelerSheet(s(Res.string.quest_filter_choose_location), model::closeQuestLocationPicker) {
         Column(Modifier.heightIn(max = 440.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FloopelSearchField(state.questBrowse.pickerQuery, model::questLocationQuery, s(Res.string.quest_filter_search_location), Modifier.fillMaxWidth())
             ReadContent(state.questBrowse.pickerRows, model::loadQuestPickerLocations) { rows ->
@@ -206,8 +216,8 @@ internal fun QuestFilterScreen(state: TravelerState, model: TravelerViewModel) {
                 }
             }
         }
-    }, confirmButton = { TextButton(model::closeQuestLocationPicker) { Text(s(Res.string.close)) } },
-        dismissButton = { TextButton({ model.selectQuestFilterLocation(null) }) { Text(s(Res.string.quest_filter_remove_location)) } })
+        TextButton({ model.selectQuestFilterLocation(null) }) { Text(s(Res.string.quest_filter_remove_location)) }
+    }
 }
 
 @Composable

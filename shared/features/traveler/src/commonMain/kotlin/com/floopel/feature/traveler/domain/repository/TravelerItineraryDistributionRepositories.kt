@@ -9,9 +9,10 @@ interface TravelerItineraryDistributionRepository {
     suspend fun publish(id: String, review: ItineraryPublicationReview, key: String): CatalogResult<ItineraryDistribution>
     suspend fun unpublish(id: String, key: String): CatalogResult<ItineraryDistribution>
     suspend fun clonePolicy(id: String, allow: Boolean, key: String): CatalogResult<ItineraryDistribution>
-    suspend fun shareLink(id: String): CatalogResult<ItineraryShareLink>
+    suspend fun shareLink(id: String): CatalogResult<ItineraryShareLinkStatus>
     suspend fun rotateShareLink(id: String, key: String): CatalogResult<ItineraryShareLink>
     suspend fun revokeShareLink(id: String, key: String): CatalogResult<Unit>
+    suspend fun releaseExpiredShareLinkAction(id: String): CatalogResult<Unit> = CatalogResult.HttpError(409)
     suspend fun cover(id: String): CatalogResult<ItineraryCoverStatus>
     suspend fun uploadCover(id: String, bytes: ByteArray, mimeType: String, key: String): CatalogResult<ItineraryCoverStatus>
 }

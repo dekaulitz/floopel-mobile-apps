@@ -3,7 +3,6 @@ package com.floopel.feature.traveler.data.dto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 
 /** Canonical Apps metadata projected only within the Data layer. */
 @Serializable
@@ -13,14 +12,15 @@ internal data class AppsMetaDto(
     val code: String,
 )
 
-/** Error detail arrays and null are both valid runtime forms; messages are not business codes. */
+/** The versioned HTTP problem profile carries its application code at the root. */
 @Serializable
-internal data class AppsErrorBodyDto(val message: String, val details: JsonArray? = null)
-
-/** Canonical failure data is required-nullable and validated before exposing meta.code. */
-@Serializable
-internal data class AppsFailureEnvelopeDto(
-    val meta: AppsMetaDto,
-    val error: AppsErrorBodyDto,
-    val data: JsonElement,
+internal data class AppsProblemDto(
+    val type: String,
+    val title: String,
+    val status: Int,
+    val code: String,
+    val detail: String? = null,
+    val details: JsonArray? = null,
+    @SerialName("request_id") val requestId: String? = null,
+    val timestamp: Long? = null,
 )

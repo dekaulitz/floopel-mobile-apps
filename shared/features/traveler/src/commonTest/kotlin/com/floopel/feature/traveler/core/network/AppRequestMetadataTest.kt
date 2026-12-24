@@ -18,7 +18,7 @@ class AppRequestMetadataTest {
                 assertEquals(listOf("2.4.1-test"), request.headers.getAll("X-App-Version"))
                 if (request.url.encodedPath.endsWith("/me"))
                     assertEquals("Bearer owner", request.headers[HttpHeaders.Authorization])
-                respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"error":null,"data":[]}""",
+                respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":[]}""",
                     headers = headersOf(HttpHeaders.ContentType, "application/json"))
             }), "https://fixture.invalid", platform, appVersion = "2.4.1-test")
             try {

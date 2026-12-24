@@ -17,7 +17,7 @@ class QuestBadgeMediaTest {
             "http://localhost:8080/media/badge.webp" to null,
             "http://remote.example.test/media/badge.webp" to null,
         )) {
-            val payload = """{"meta":{"code":"OK"},"error":null,"data":{"id":"quest","slug":"test","locations":[],"title":"Test","description":"Test","availability":"active","execution_status":"available","proof_summary":"Visit","reward_preview":{"xp":100,"badge":{"id":"badge","code":"test","name":"Test","image":{"url":"$url","width":160,"height":160}}},"quota":null,"activities":[]}}"""
+            val payload = """{"meta":{"code":"OK"},"data":{"id":"quest","slug":"test","locations":[],"title":"Test","description":"Test","availability":"active","execution_status":"available","proof_summary":"Visit","reward_preview":{"xp":100,"badge":{"id":"badge","code":"test","name":"Test","image":{"url":"$url","width":160,"height":160}}},"quota":null,"activities":[]}}"""
             val api = NativeApi(HttpClient(MockEngine { respond(payload, headers = headersOf("Content-Type", "application/json")) }), "http://10.0.2.2:8084", AppPlatform.ANDROID)
             try { assertEquals(expected, api.quest("test", "en").reward.badge?.image?.url) }
             finally { api.close() }

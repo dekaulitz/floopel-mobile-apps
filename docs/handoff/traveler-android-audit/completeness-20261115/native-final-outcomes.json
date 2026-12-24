@@ -1,0 +1,246 @@
+{
+  "com.floopel.traveler.TravelerCompletenessDesignTest#profileDraftSurvivesSavedStateRestorationAndShowsTheMappedSuccessPage": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerCompletenessDesignTest#registrationHasStepHeadersCalendarAndVersionBoundDocumentReaders": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerCompletenessDesignTest#devicePermissionStatesKeepTheInboxReadableAndSettingsActionWired": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerCompletenessDesignTest#editConfirmationBackKeepsTheDraftAndOnlySavingCommitsIt": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerCompletenessDesignTest#requiredUpdateAndStoreFailureStayBlockingUntilAnAuthoritativeSupportedVerdict": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerCompletenessDesignTest#memberTransferIsConfirmedOnceAndRefreshesTheOrganizersCapabilities": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerCompletenessDesignTest#maintenanceChecksDoNotDiscardTheUnderlyingDraftOrReplayASave": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.AndroidUpdateStoreTest#correctPackageUsesPlayThenTheSameHttpsListingWhenPlayIsUnavailable": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.AndroidUpdateStoreTest#noNativeOrWebHandlerReturnsFailureForTheFigmaRecoveryState": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.AndroidUpdateStoreTest#wrongEnvironmentPackageDuplicateIdAndUnsafeTargetsNeverOpenAHandler": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#longTextAndMissingMediaRemainUsableAt200Percent": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#seeAllArchiveRemainsUncappedAboveTen": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#loadingRetainsSectionThenResolvesOnlyRealData": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#failedReadOffersRetryAndRecoversWithoutSamples": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#profileFailureDoesNotBlockExistingGlobalArticlesAndEnglishMetadata": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#excessAndDuplicateResponsesKeepFirstTenUniqueWithoutReordering": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#articleIntroAppearsBeforeTheCommentsActionWithoutAuthorOrPublishDate": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#cardOpensExistingReaderAndBackReturnsToSlider": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#zeroKeepsEmptyStateAndSeeAllWithoutSampleCards": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#tenArticlesCanReachBothEndsInApiOrder": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#twoCardsUse304WideFullBleed16By9Media12GapAndNextPeek": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#oneRealArticleDoesNotDuplicateOrInventComments": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerHomeArticleDesignTest#longTextAndMissingMediaRemainUsableAt130Percent": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerPublicationStateTest#publishMetadataWithoutStopCountDoesNotRenderThePlanAsEmpty": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerPublicationStateTest#ownerReadFailureAfterConfirmedPublishOffersOnlyReadRecovery": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerPublicationStateTest#reviewUsesOneCloneSwitchTwoAcknowledgementsAndEnablesPublishOnlyAfterBoth": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#coversUseViewportWidthAndTitleKeepsItsOwnGutter": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#emptyPlanCannotEnterPublication": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#curatedCardUsesItsOwnPublicationLayoutAndFullWidthActions": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#removedMemberReadsOwnNoticeAndAcknowledgesOnlyTheInboxId": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#profilePublicationKeepsItsOwnCardWhenFeedCopyIsAllowed": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#uncertainGpsSubmissionOffersExplicitRetryWithoutAQuestionForm": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#communitySearchKeepsItsGeometryAcrossAllTabsAndTheOpenTripCatalog": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#publicCardActionsHaveEqualTargetsAndCopyTheSelectedPublication": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#processingCoverBlocksPublishEvenAfterBothAcknowledgements": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#addFeedbackReservesViewportAndReturnsToTheChosenPlan": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#confirmedPublicTripRecoveryKeepsItsTypeAndRegistrationWindow": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#forbiddenTargetRemainsUnread": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerJourneyTest#invalidArrivalIsRetainedAndZeroMinutesAreSavedAsZero": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#anUnknownRequestCanOnlyReadItsOutcomeAndConfirmedPendingClearsTheNormalContent": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#cancellationFailureOffersAReadWithoutAnAutomaticSecondCancellation": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#languageAndErasureMenusOpenRealFlowsWithoutSubmittingAnything": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#anAbsentPhotoShowsTheHeroEmptyStateWithoutGallerySlots": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#failedVerificationUsesTheFigmaFeedbackAndRetryDoesNotSubmit": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#restrictedPendingRecoveryRequiresReauthenticationAndShowsCancellationWithoutNormalContent": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#theMainSpotFrameUsesToolbarActionsAndOpeningReportDoesNotSubmit": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#expiredRequestProofRequiresVerificationAndNeverRepeatsTheRequest": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#activeTripsUseTheFigmaBlockedStateWithoutSubmission": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#twoHundredPercentTextKeepsVerificationAndReviewControlsReachable": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#aKnownDeadlineUsesThePendingArtworkAndRequiresCancellationConsent": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#restrictedErasingRecoveryUsesTheFigmaArtworkAndNeverOffersCancellation": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#aSinglePhotoShowsOneThumbnailWithoutAdditionalSlotsOrADuplicateCover": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#profilePublicProfileAndItineraryKeepTheSamePinnedToolbarPosition": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#otherActiveProfilesUseTheirOwnFigmaMessageWithoutSubmission": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#erasureReviewRequiresConsentAndAcceptedRequestClearsTheNormalContentTree": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerAccountDesignTest#theMainSpotFrameKeepsItsFullBleedGalleryWhenAPhotoLoadsOrFails": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerTripRecoveryDesignTest#terminalReaderCanReviewAndExplicitlyReleaseWithoutReplayingTheCancel": {
+    "status_code": 0,
+    "source_run": "native-recovery-final.log"
+  },
+  "com.floopel.traveler.TravelerTripRecoveryDesignTest#nativeBackDismissesReviewWithoutReleasingTheIntent": {
+    "status_code": 0,
+    "source_run": "native-recovery-final.log"
+  },
+  "com.floopel.traveler.TravelerTripRecoveryDesignTest#reviewFailureCannotEnableReleaseAndRetryOnlyReviews": {
+    "status_code": 0,
+    "source_run": "native-recovery-final.log"
+  },
+  "com.floopel.traveler.TravelerPublicLinkDesignTest#aColdLinkWaitsForLoginThenReadsThePublicTripWithoutApplying": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  },
+  "com.floopel.traveler.TravelerPublicLinkDesignTest#aWarmLinkChangesTheReaderOnceAndDoesNotReplayOnRecomposition": {
+    "status_code": 0,
+    "source_run": "native-final-2.log"
+  }
+}

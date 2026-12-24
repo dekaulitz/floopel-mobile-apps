@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.testing.problemFixture
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.dto.*
 import com.floopel.feature.traveler.data.remote.*
@@ -130,7 +132,7 @@ class NativeTripApiTest {
             fixture.login()
             fixture.status = HttpStatusCode.UnprocessableEntity
             for (code in listOf("VALIDATION", "FUTURE_TRIP_RULE")) {
-                fixture.overrideBody = """{"meta":{"request_id":"$noticeId","timestamp":1,"code":"$code"},"error":{"message":"Synthetic failure","details":null},"data":null}"""
+                fixture.overrideBody = problemFixture(422, code)
                 val failure = assertIs<CatalogResult.HttpError>(fixture.repository.ownedTripNotice(noticeId))
                 assertEquals(code, failure.code)
                 assertEquals(422, failure.status)
@@ -138,14 +140,14 @@ class NativeTripApiTest {
         } finally { fixture.client.close() }
     }
 
-    private fun noticeEnvelope(data: String) = """{"meta":{"code":"TRIP_NOTICE"},"error":null,"data":$data}"""
+    private fun noticeEnvelope(data: String) = """{"meta":{"code":"TRIP_NOTICE"},"data":$data}"""
     private fun ownedNoticeData() = """{"id":"$noticeId","trip_id":"$noticeTripId","outcome":"member_removed","trip_name":"Synthetic Trip","starts_on":"2026-11-04","ends_on":"2026-11-06","timezone":"Asia/Makassar","occurred_at":"2026-11-04T01:00:00Z","trip_status":"active","membership_id":"$noticeMemberId","application_id":null,"membership_status":"removed","application_status":null,"current_member":false}"""
 
     @Test fun invitationSummaryAllowsEmptyWorkingPlansButRejectsNegativeCounts() = runTest {
         val fixture = TripFixture()
         try {
             fixture.login()
-            fun response(days: Int, stops: Int) = """{"meta":{"code":"OK"},"error":null,"data":[{"id":"invitation","trip_id":"trip","target_label":"traveler","status":"pending","expires_at":"2099-01-01T00:00:00Z","itinerary_summary":{"id":"plan","title":"Plan","day_count":$days,"stop_count":$stops}}]}"""
+            fun response(days: Int, stops: Int) = """{"meta":{"code":"OK"},"data":[{"id":"invitation","trip_id":"trip","target_label":"traveler","status":"pending","expires_at":"2099-01-01T00:00:00Z","itinerary_summary":{"id":"plan","title":"Plan","day_count":$days,"stop_count":$stops}}]}"""
             fixture.overrideBody = response(0, 0)
             val invitation = assertIs<CatalogResult.Ready<TripInvitationPage>>(fixture.repository.myInvitations()).value.items.single()
             assertEquals(0, invitation.itinerary?.days)
@@ -164,7 +166,7 @@ class NativeTripApiTest {
                 .replace("\"status\":\"active\"", "\"status\":\"completed\"")
                 .replace("\"can_invite\":true", "\"can_invite\":false")
                 .replace("\"invite_unavailable_reason\":null", "\"invite_unavailable_reason\":\"trip_closed\"")
-            fun response(data: String) = """{"meta":{"code":"OK"},"error":null,"data":$data}"""
+            fun response(data: String) = """{"meta":{"code":"OK"},"data":$data}"""
             fixture.overrideBody = response(canonical)
             val trip = assertIs<CatalogResult.Ready<TravelerTrip>>(fixture.repository.detail("trip")).value
             assertEquals(TripStatus.COMPLETED, trip.status)
@@ -181,7 +183,7 @@ class NativeTripApiTest {
         val fixture = TripFixture()
         try {
             fixture.login()
-            fixture.overrideBody = """{"meta":{"code":"OK"},"error":null,"data":[{"profile_id":"member","username":"traveler","display_name":"Traveler","role":"participant","status":"active"}]}"""
+            fixture.overrideBody = """{"meta":{"code":"OK"},"data":[{"profile_id":"member","username":"traveler","display_name":"Traveler","role":"participant","status":"active"}]}"""
             val member = assertIs<CatalogResult.Ready<List<TripMember>>>(fixture.repository.members("trip")).value.single()
             assertEquals(2, member.level)
             assertEquals("https://fixture.invalid/media/traveler.webp", member.avatarUrl)
@@ -200,13 +202,13 @@ class NativeTripApiTest {
             val preview = fixture.trip.replace("\"caller_role\":\"organizer\"", "\"caller_role\":\"invitee\",\"invitation_id\":\"$invitationId\"")
                 .replace("\"can_invite\":true", "\"can_invite\":false")
                 .replace("\"invite_unavailable_reason\":null", "\"invite_unavailable_reason\":\"organizer_required\"")
-            fixture.overrideBody = """{"meta":{"code":"OK"},"error":null,"data":$preview}"""
+            fixture.overrideBody = """{"meta":{"code":"OK"},"data":$preview}"""
             val trip = assertIs<CatalogResult.Ready<TravelerTrip>>(fixture.repository.detail("trip")).value
             assertEquals(TripCallerRole.INVITEE, trip.role)
             assertEquals(invitationId, trip.invitationId)
-            fixture.overrideBody = """{"meta":{"code":"OK"},"error":null,"data":[{"profile_id":"member","username":"traveler","display_name":"Traveler","role":"invitee","status":"active"}]}"""
+            fixture.overrideBody = """{"meta":{"code":"OK"},"data":[{"profile_id":"member","username":"traveler","display_name":"Traveler","role":"invitee","status":"active"}]}"""
             assertEquals(CatalogResult.InvalidResponse, fixture.repository.members("trip"))
-            fixture.overrideBody = """{"meta":{"code":"OK"},"error":null,"data":${preview.replace("\"invitee\"", "\"participant\"")}}"""
+            fixture.overrideBody = """{"meta":{"code":"OK"},"data":${preview.replace("\"invitee\"", "\"participant\"")}}"""
             assertEquals(CatalogResult.InvalidResponse, fixture.repository.detail("trip"))
         } finally { fixture.client.close() }
     }
@@ -259,6 +261,37 @@ class NativeTripApiTest {
         } finally { fixture.client.close() }
     }
 
+    @Test fun onlyExplicitPublicApprovalsReachCreationAndRetriesReuseTheSameStopIdsAndSpacing() = runTest {
+        val fixture = TripFixture()
+        try {
+            fixture.login()
+            val row = ApprovedTripStop(noticeId, noticeTripId, 2, 0, "09:10", 45, "  Lantai dua  ")
+            val public = draft.copy(visibility = TripVisibility.PUBLIC,
+                registrationOpensAt = "2026-10-15T01:00:00Z", registrationClosesAt = "2026-10-21T16:00:00Z",
+                approvedSchedule = listOf(row))
+            assertEquals(CatalogResult.HttpError(422), fixture.repository.create("plan", draft.copy(approvedSchedule = listOf(row)), firstKey))
+            assertEquals(CatalogResult.HttpError(422), fixture.repository.update("trip", public, firstKey))
+            listOf(listOf(row, row), listOf(row.copy(note = " ")), listOf(row.copy(stopId = "")),
+                listOf(row.copy(arriveTime = "24:00")), listOf(row.copy(durationMinutes = 0)),
+                listOf(row.copy(arriveTime = null, durationMinutes = null, note = null))).forEach { invalid ->
+                assertEquals(CatalogResult.HttpError(422), fixture.repository.create("plan", public.copy(approvedSchedule = invalid), firstKey))
+            }
+            assertEquals(0, fixture.writes)
+            fixture.networkFailure = true
+            assertEquals(CatalogResult.NetworkError, fixture.repository.create("plan", public, firstKey))
+            val body = requireNotNull(fixture.lastBody)
+            val approved = Json.parseToJsonElement(body).jsonObject.getValue("approved_schedule").jsonArray.single().jsonObject
+            assertEquals(setOf("stop_id", "spot_id", "day", "position", "arrive_time", "override_duration_min", "override_note"), approved.keys)
+            assertEquals("  Lantai dua  ", approved.getValue("override_note").jsonPrimitive.content)
+            assertEquals(45, approved.getValue("override_duration_min").jsonPrimitive.int)
+            assertEquals(public, assertIs<CatalogResult.Ready<TripDraft?>>(fixture.repository.pendingDraft("plan", true)).value)
+            fixture.networkFailure = false
+            assertIs<CatalogResult.Ready<TravelerTrip>>(fixture.repository.create("plan", public, nextKey))
+            assertEquals(body, fixture.lastBody)
+            assertEquals(listOf(firstKey, firstKey), fixture.keys)
+        } finally { fixture.client.close() }
+    }
+
     @Test fun publicCreationRestoresExactAdmissionFieldsAndKeyWithoutAnotherPost() = runTest {
         val fixture = TripFixture()
         try {
@@ -273,6 +306,7 @@ class NativeTripApiTest {
             assertEquals("public", json.getValue("visibility").jsonPrimitive.content)
             assertEquals(public.registrationClosesAt, json.getValue("registration_closes_at").jsonPrimitive.content)
             assertEquals(public.approvedDescription, json.getValue("approved_description").jsonPrimitive.content)
+            assertFalse("approved_schedule" in json)
             assertEquals(public, assertIs<CatalogResult.Ready<TripDraft?>>(fixture.repository.pendingDraft("plan", true)).value)
             val writes = fixture.writes
             fixture.networkFailure = false
@@ -395,7 +429,7 @@ class NativeTripApiTest {
                     .processing,
             )
             fixture.overrideBody =
-                """{"error":null,"data":{"media_id":"banner","processing_status":"unknown","retryable":false}}"""
+                """{"meta":{},"data":{"media_id":"banner","processing_status":"unknown","retryable":false}}"""
             assertEquals(CatalogResult.InvalidResponse, fixture.repository.bannerStatus("trip"))
         } finally {
             fixture.client.close()
@@ -860,9 +894,9 @@ class NativeTripApiTest {
                 ),
             )
             fixture.status = HttpStatusCode.OK
-            fixture.overrideBody = """{"meta":{"code":"OK"},"error":null,"data":[]}"""
+            fixture.overrideBody = """{"meta":{"code":"OK"},"data":[]}"""
             assertEquals(CatalogResult.InvalidResponse, fixture.repository.detail("trip"))
-            fixture.overrideBody = """{"meta":{"code":"OK"},"error":null,"data":{"id":"trip"}}"""
+            fixture.overrideBody = """{"meta":{"code":"OK"},"data":{"id":"trip"}}"""
             assertEquals(CatalogResult.InvalidResponse, fixture.repository.detail("trip"))
             fixture.overrideBody = null
             fixture.networkFailure = true
@@ -944,7 +978,7 @@ internal class TripFixture {
                             }
                             if (path == "/api/apps/v1/me")
                                 return@MockEngine respond(
-                                    """{"meta":{"code":"ME"},"error":null,"data":{"profile":{"id":"$owner"}}}""",
+                                    """{"meta":{"code":"ME"},"data":{"profile":{"id":"$owner"}}}""",
                                     headers = headersOf(HttpHeaders.ContentType, "application/json"),
                                 )
                             if (networkFailure) error("Fixture network failure")
@@ -956,10 +990,10 @@ internal class TripFixture {
                             if (path.startsWith("/api/apps/v1/me/trip-creation-operations/")) {
                                 val committed = path.substringAfterLast('/') in committedCreationKeys
                                 return@MockEngine respond(
-                                    if (committed) """{"meta":{"code":"TRIP"},"error":null,"data":$trip}"""
-                                    else """{"meta":{"request_id":"$noticeId","timestamp":1,"code":"NOT_FOUND"},"error":{"message":"Synthetic absent operation","details":null},"data":null}""",
+                                    if (committed) """{"meta":{"code":"TRIP"},"data":$trip}"""
+                                    else problemFixture(404, "NOT_FOUND"),
                                     if (committed) HttpStatusCode.OK else HttpStatusCode.NotFound,
-                                    headersOf(HttpHeaders.ContentType, "application/json"),
+                                    headersOf(HttpHeaders.ContentType, if (committed) "application/json" else "application/problem+json"),
                                 )
                             }
                             val response =
@@ -997,14 +1031,14 @@ internal class TripFixture {
                             val failure = mutationFailure?.takeIf { request.method != HttpMethod.Get }
                             return@MockEngine respond(
                                 failure?.second ?: overrideBody
-                                    ?: """{"meta":{"code":"OK"},"error":null,"data":$response}""",
+                                    ?: """{"meta":{"code":"OK"},"data":$response}""",
                                 failure?.first ?: actualStatus,
-                                headersOf(HttpHeaders.ContentType, "application/json"),
+                                headersOf(HttpHeaders.ContentType, if ((failure?.first ?: actualStatus).value >= 400) "application/problem+json" else "application/json"),
                             )
                         }
                     }
                 respond(
-                    """{"meta":{"code":"OK"},"error":null,"data":$data}""",
+                    """{"meta":{"code":"OK"},"data":$data}""",
                     headers = headersOf(HttpHeaders.ContentType, "application/json"),
                 )
             }

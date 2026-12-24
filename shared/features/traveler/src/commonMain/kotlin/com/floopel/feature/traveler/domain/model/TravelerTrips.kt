@@ -31,3 +31,5 @@ data class TripWorkingPlan(val title: String, val stops: List<OwnedStop>, val co
 
 /** Trip-owned image readiness, independent from the working itinerary cover. */
 data class TripBannerStatus(val mediaId: String, val processing: CoverProcessing, val retryable: Boolean)
+
+data class MyTripPage(val items: List<TravelerTrip>, val nextCursor: String?)

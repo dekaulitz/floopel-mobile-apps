@@ -152,12 +152,12 @@ class TravelerSessionRestoreTest {
                 when {
                     request.url.encodedPath.endsWith("/refresh") -> {
                         beforeRefresh()
-                        if (status() == HttpStatusCode.OK) respond("""{"data":$tokens,"error":null}""")
-                        else respond("""{"data":null,"error":null}""", status(), headersOf(HttpHeaders.RetryAfter, "1"))
+                        if (status() == HttpStatusCode.OK) respond("""{"meta":{},"data":$tokens}""")
+                        else respond("""{"meta":{},"data":null}""", status(), headersOf(HttpHeaders.RetryAfter, "1"))
                     }
-                    request.url.encodedPath.endsWith("/login") -> respond("""{"data":{"tokens":$tokens},"error":null}""")
+                    request.url.encodedPath.endsWith("/login") -> respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                     request.url.encodedPath.endsWith("/logout") -> respond("", HttpStatusCode.NoContent)
-                    else -> respond("""{"data":{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]},"error":null}""")
+                    else -> respond("""{"meta":{},"data":{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]}}""")
                 }
             }
         }))

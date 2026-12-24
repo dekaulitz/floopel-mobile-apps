@@ -10,7 +10,8 @@ data class OwnedStop(val id: String, val spotId: String, val label: String, val 
 data class OwnedItineraryDetail(val itinerary: OwnedItinerary, val stops: List<OwnedStop>, val dayTitles: Map<Int, String> = emptyMap(), val stopsLoaded: Boolean = true)
 data class PendingItineraryStop(val itineraryId: String, val spotId: String, val day: Int)
 
-data class ItineraryDraft(val title: String, val description: String, val coverMediaId: String? = null)
+/** initialSpotId is a local create-and-add continuation, never an undeclared API field. */
+data class ItineraryDraft(val title: String, val description: String, val coverMediaId: String? = null, val initialSpotId: String? = null)
 
 /** Unknown POST outcomes keep the exact input/key until explicit recovery or a new action. */
 sealed interface ItineraryWriteResult<out T> {

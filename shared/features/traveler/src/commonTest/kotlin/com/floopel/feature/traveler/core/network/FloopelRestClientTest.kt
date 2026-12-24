@@ -1,6 +1,7 @@
 package com.floopel.feature.traveler.core.network
 
 import com.floopel.feature.traveler.data.remote.*
+import com.floopel.feature.traveler.testing.problemFixture
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -18,10 +19,38 @@ import kotlin.test.assertNull
 
 /** Every JUnit test has a Unit return type, including coroutine-based tests. */
 class FloopelRestClientTest {
+    @Test fun onlyProblemMediaTypesPreserveFailureBodiesForReadsAndMultipartWrites() = runBlocking {
+        val body = problemFixture(422, "VALIDATION")
+        for ((mediaType, accepted) in listOf(
+            "application/problem+json" to true,
+            "Application/Problem+Json; charset=utf-8" to true,
+            "application/json" to false,
+            "application/problem+json-unsafe" to false,
+            "text/html" to false,
+        )) {
+            var calls = 0
+            val client = FloopelRestClient("https://fixture.invalid", HttpClient(MockEngine {
+                calls++
+                respond(body, HttpStatusCode.UnprocessableEntity, headersOf(HttpHeaders.ContentType, mediaType))
+            }))
+            try {
+                val read = assertIs<ApiOutcome.HttpFailure>(client.execute(RestMethod.GET, "/api/apps/v1/spots"))
+                val write = assertIs<ApiOutcome.HttpFailure>(client.upload("/api/apps/v1/me/profile-photo-uploads", byteArrayOf(1), "image/png", emptyMap()))
+                for (result in listOf(read, write)) {
+                    assertEquals(422, result.status)
+                    assertEquals(if (accepted) body else null, result.jsonErrorBody)
+                    assertEquals(if (accepted) "VALIDATION" else null, canonicalAppsFailureCode(result.jsonErrorBody, result.status))
+                    kotlin.test.assertFalse(result.toString().contains("mobile-request:1"))
+                }
+                assertEquals(2, calls)
+            } finally { client.close() }
+        }
+    }
+
     @Test
     fun returnsSuccessAndPreservesContractResponse() {
         runBlocking {
-            val body = """{"meta":{"code":"OK"},"error":null,"data":{}}"""
+            val body = """{"meta":{"code":"OK"},"data":{}}"""
             val client = FloopelRestClient(
                 "https://api.example.test",
                 HttpClient(MockEngine { request ->

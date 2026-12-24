@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.presentation
 
+import com.floopel.feature.traveler.testing.problemFixture
+
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import com.floopel.feature.traveler.TravelerRuntime
@@ -47,6 +49,20 @@ class TravelerModerationNotificationTest {
     private suspend fun refresh(m: TravelerViewModel) { act { m.refresh() }; ready(m) }
     private suspend fun visible(m: TravelerViewModel) { act { m.targetVisible(m.state.value.route) }; withContext(ui) { yield() } }
     private suspend fun ack(f: ModerationNavigationFixture) = withTimeout(10_000) { while (f.writes.isEmpty()) delay(5) }
+    @Test fun foregroundPushRefreshesUnreadWithoutNavigatingOrAcknowledgingTheMessage() = runBlocking {
+        val f = ModerationNavigationFixture()
+        try {
+            f.login(); val m = model(f)
+            val route = m.state.value.route
+            val previous = f.requests.count { it.endsWith("/unread-count") }
+            act { m.notificationPushReceived() }
+            withTimeout(10_000) { while (f.requests.count { it.endsWith("/unread-count") } <= previous) delay(5) }
+            m.awaitState { !it.unread.loading }
+            assertEquals(route, m.state.value.route)
+            assertTrue(f.writes.isEmpty())
+            assertTrue(f.requests.none { it.endsWith("/notifications/${f.id}") })
+        } finally { f.client.close() }
+    }
     @Test fun bothCanonicalKindsLoadTheActualOwnerAdapterAndAckOnlyTheVisibleInboxIdOnce() = runBlocking {
         for (kind in listOf("itinerary.moderation_decided", "itinerary.appeal_decided")) {
             val f = ModerationNavigationFixture()
@@ -189,9 +205,9 @@ private class ModerationNavigationFixture {
             }
         }
         val ok = responseStatus == HttpStatusCode.OK
-        respond("""{"meta":{"code":"${if (ok) "OK" else "FORBIDDEN"}","request_id":"11111111-1111-4111-8111-111111111111","timestamp":1792922400000$pagination},"error":${if (ok) "null" else "{\"message\":\"Unavailable\",\"details\":null}"},"data":${if (ok) response else "null"}}""",
+        respond(if (ok) """{"meta":{"code":"OK","request_id":"11111111-1111-4111-8111-111111111111","timestamp":1792922400000$pagination},"data":$response}""" else problemFixture(responseStatus.value, "FORBIDDEN"),
             responseStatus, Headers.build {
-                append(HttpHeaders.ContentType, "application/json")
+                append(HttpHeaders.ContentType, if (ok) "application/json" else "application/problem+json")
                 retryAfter?.let { append(HttpHeaders.RetryAfter, it) }
             })
     })

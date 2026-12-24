@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  * Shared REST transport for Traveler consumers.
  *
  * Approved OpenAPI operation adapters own paths, request/response DTOs, auth and
- * canonical meta/error/data decoding; this transport never invents endpoints.
+ * success data/meta and HTTP problem decoding; this transport never invents endpoints.
  * The application owner must close the instance when its lifecycle ends.
  */
 internal class FloopelRestClient internal constructor(
@@ -81,7 +81,7 @@ internal class FloopelRestClient internal constructor(
                 else -> ApiOutcome.HttpFailure(
                     response.status.value,
                     response.headers[HttpHeaders.ContentType]
-                        ?.takeIf { it.startsWith("application/json") }
+                        ?.takeIf(::isAppsProblemContentType)
                         ?.let { response.bodyAsText() },
                     if (response.status.value == 429) parseRetryAfter(response.headers[HttpHeaders.RetryAfter]) else null,
                 )
@@ -129,7 +129,7 @@ internal class FloopelRestClient internal constructor(
             when (response.status.value) {
                 in 200..299 -> ApiOutcome.Success(response.status.value, response.bodyAsText())
                 503 -> ApiOutcome.Unavailable(parseRetryAfter(response.headers[HttpHeaders.RetryAfter]))
-                else -> ApiOutcome.HttpFailure(response.status.value, response.headers[HttpHeaders.ContentType]?.takeIf { it.startsWith("application/json") }?.let { response.bodyAsText() }, if (response.status.value == 429) parseRetryAfter(response.headers[HttpHeaders.RetryAfter]) else null)
+                else -> ApiOutcome.HttpFailure(response.status.value, response.headers[HttpHeaders.ContentType]?.takeIf(::isAppsProblemContentType)?.let { response.bodyAsText() }, if (response.status.value == 429) parseRetryAfter(response.headers[HttpHeaders.RetryAfter]) else null)
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { ApiOutcome.NetworkFailure }

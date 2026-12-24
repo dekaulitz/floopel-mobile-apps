@@ -24,8 +24,10 @@ class TravelerLocationDesignTest {
         val f = TravelerLocationFixture()
         f.visibleTrips = (1..3).map { index -> f.base.openTrip.copy(id = "spacing-trip-$index", name =
             "Open Trip Tangerang Selatan 0$index: Situ Gintung dan Situ Pondok Jagung") }
-        launch(f); visible("home-location-${f.magelang.id}")
-        ui.onNodeWithTag("home-location-${f.magelang.id}").performClick()
+        launch(f)
+        ui.onNodeWithText("Jelajahi semua lokasi").performClick()
+        ui.onNodeWithTag("location-row-${f.centralJava.id}").performClick()
+        ui.onNodeWithTag("location-row-${f.magelang.id}").performClick()
         ui.onNodeWithTag("location-trip-spacing-trip-1").performScrollTo()
         val title = ui.onNodeWithTag("location-trip-title-spacing-trip-1", true)
         val metadata = ui.onNode(hasText("kursi tersedia", substring = true) and

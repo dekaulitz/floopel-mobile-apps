@@ -74,11 +74,11 @@ private class RecommendationFixture {
                 else {
                     recommendationCalls++
                     assertEquals("20", request.url.parameters["per_page"])
-                    return@MockEngine respond(if(status == HttpStatusCode.NoContent) "" else """{"meta":{"code":"OK"},"error":null,"data":${response ?: collection}}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
+                    return@MockEngine respond(if(status == HttpStatusCode.NoContent) "" else """{"meta":{"code":"OK"},"data":${response ?: collection}}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
                 }
             }
         }
-        respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
     })
     val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
     val session = TravelerSession(api, object : RefreshCredentialStore {

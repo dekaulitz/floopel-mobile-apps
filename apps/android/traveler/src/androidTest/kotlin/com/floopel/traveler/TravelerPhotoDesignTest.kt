@@ -238,7 +238,7 @@ class TravelerPhotoDesignTest {
         ui.onAllNodesWithText("Profile").onLast().performClick(); ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
         ui.onNodeWithText(f.base.plan.itinerary.title).performClick()
         ui.onNodeWithText("Buat Trip dari itinerary").performScrollTo().performClick()
-        ui.onNodeWithText("Zona waktu: Asia/Jakarta").performScrollTo().assertExists()
+        ui.onNodeWithText("Zona mengikuti Spot pertama · WIB (Asia/Jakarta)").performScrollTo().assertExists()
         ui.onNodeWithText("Pilih banner Trip (opsional)").performScrollTo().performClick(); cancelExternalPicker()
         assertEquals(0, f.base.bannerCalls.get()); assertEquals(0, f.base.tripCreateCalls.get())
     }
@@ -267,9 +267,15 @@ class TravelerPhotoDesignTest {
         ui.onAllNodesWithText("Profile").onLast().performClick(); ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
         ui.onNodeWithText(f.base.plan.itinerary.title).performClick(); ui.onNodeWithText("Buat Trip dari itinerary").performScrollTo().performClick()
         ui.onNode(hasSetTextAction() and hasText("Nama Trip")).performScrollTo().performTextReplacement("Trip fixture baru")
-        ui.onNode(hasSetTextAction() and hasText("Tanggal mulai (YYYY-MM-DD)")).performScrollTo().performTextReplacement("2026-11-14")
-        ui.onNode(hasSetTextAction() and hasText("Tanggal selesai (YYYY-MM-DD)")).performScrollTo().performTextReplacement("2026-11-15")
-        ui.onNode(hasText("Buat Trip dari itinerary") and hasClickAction()).performClick()
+        ui.onNode(hasClickAction() and hasText("Pilih tanggal mulai dan selesai", substring = true)).performScrollTo().performClick()
+        val firstDate = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Jakarta"))
+        val lastDate = firstDate.plusDays(1)
+        ui.onNodeWithTag("trip-date-$firstDate").performClick()
+        if (firstDate.month != lastDate.month) ui.onNodeWithTag("trip-calendar-months").performTouchInput { swipeLeft() }
+        ui.onNodeWithTag("trip-date-$lastDate").performClick()
+        ui.onNodeWithTag("trip-dates-confirm").performScrollTo().performClick()
+        ui.onNodeWithTag("trip-create-submit").performScrollTo().performClick()
+        ui.onNodeWithTag("action-result-primary").performScrollTo().performClick()
         ui.waitUntil(8_000) { f.base.tripCreateCalls.get() == 1 }
         assertEquals(0, f.base.bannerCalls.get())
     }

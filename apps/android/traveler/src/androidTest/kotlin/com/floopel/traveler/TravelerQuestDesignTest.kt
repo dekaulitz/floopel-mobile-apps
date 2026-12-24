@@ -33,7 +33,8 @@ class TravelerQuestDesignTest {
         ui.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, scale)) {
-                TravelerApp(f.runtime, share, backHandler = { enabled, back -> BackHandler(enabled, back) })
+                TravelerApp(f.runtime, share, publicWebOrigin = "https://traveler.example.test",
+                    backHandler = { enabled, back -> BackHandler(enabled, back) })
             }
         }
         ui.waitUntil(5_000) { ui.onAllNodesWithContentDescription("Notifikasi").fetchSemanticsNodes().isNotEmpty() }
@@ -66,7 +67,8 @@ class TravelerQuestDesignTest {
         ui.onNodeWithTag("quest-filter-location").performScrollTo().performClick()
         ui.onNodeWithText("Jawa Barat \u00B7 Indonesia").assertExists()
         back(); back()
-        val expected = listOf(f.card.title + "\n", f.card.title + "\nBandung", f.card.title + "\nBandung \u00B7 Jakarta")
+        val expected = listOf(f.card.title, f.card.title + "\nBandung", f.card.title + "\nBandung \u00B7 Jakarta")
+            .map { it + "\n\nhttps://traveler.example.test/id/quests/" + f.card.slug }
         expected.forEachIndexed { count, text ->
             if (count > 0) {
                 back()
@@ -124,8 +126,14 @@ class TravelerQuestDesignTest {
         ui.onNodeWithTag("quest-checkpoint-spot-${f.spot.id}").assertExists()
         val density = ui.activity.resources.displayMetrics.density
         val stars = ui.onNodeWithTag("checkpoint-stars", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertEquals(64f * density, stars.width, 1f); assertEquals(12f * density, stars.height, 1f)
+        // Five icons and four gaps round independently: at most 4.5 px accumulated error.
+        assertEquals(64f * density, stars.width, 5f); assertEquals(12f * density, stars.height, 1f)
         (0..4).forEach { index -> assertEquals(12f * density, ui.onNodeWithTag("checkpoint-star-$index", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width, 1f) }
+        (1..4).forEach { index ->
+            val previous = ui.onNodeWithTag("checkpoint-star-" + (index - 1), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val next = ui.onNodeWithTag("checkpoint-star-$index", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertEquals(density, next.left - previous.right, 1f)
+        }
         ui.onNodeWithContentDescription("Referensi AI: 4,8, 1200 komentar").assertExists(); capture("detail-ready-checkpoints")
         assertEquals(0, f.activityCalls.get()); ui.onNodeWithTag("quest-checkpoint-spot-${f.spot.id}").performClick()
         ui.onNodeWithTag("traveler-top-bar").assert(hasAnyDescendant(hasText("Spot detail")))

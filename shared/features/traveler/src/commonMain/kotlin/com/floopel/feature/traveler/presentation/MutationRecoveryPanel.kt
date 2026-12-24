@@ -31,7 +31,7 @@ internal fun MutationRecoveryPanel(read: ReadState<List<String>>, labels: Mutati
 @Composable
 internal fun MutationRecoveryDecision(read: ReadState<List<String>>, labels: MutationRecoveryLabels, prefix: String,
     busy: Boolean, release: () -> Unit, dismiss: () -> Unit) {
-    if (read.value != null && read.failure == null) AlertDialog(
+    if (read.value != null && read.failure == null) ConfirmationSheet(
         onDismissRequest = dismiss,
         title = { Text(labels.title) },
         text = {

@@ -26,7 +26,7 @@ class HiddenQuestLifecycleTest {
             override suspend fun current() = QuestLocation(point.latitude, (++fixes) * 0.00001, point.accuracyMeters, point.capturedAt)
         }) { request ->
             when {
-                request.url.encodedPath.endsWith("/reveal") -> respond("""{"error":null,"data":[$detail],"meta":{"pagination":{"page":1,"total_pages":1}}}""")
+                request.url.encodedPath.endsWith("/reveal") -> respond("""{"data":[$detail],"meta":{"pagination":{"page":1,"total_pages":1}}}""")
                 request.url.encodedPath.endsWith("/me") -> respond("{}", HttpStatusCode.NotFound)
                 request.url.encodedPath.endsWith("/start") -> {
                     starts++
@@ -44,7 +44,7 @@ class HiddenQuestLifecycleTest {
                             assertEquals(originalKey, request.headers["Idempotency-Key"])
                             assertEquals(originalBody, body)
                         }
-                        respond("""{"error":null,"data":$participation}""")
+                        respond("""{"meta":{},"data":$participation}""")
                     }
                 }
                 else -> error("Unexpected request")
@@ -73,7 +73,7 @@ class HiddenQuestLifecycleTest {
     }
     private fun session(location: QuestLocationSource, handler: suspend MockRequestHandleScope.(io.ktor.client.request.HttpRequestData) -> io.ktor.client.request.HttpResponseData): TravelerSession {
         val engine = MockEngine { request ->
-            fun ok(data: String) = respond("""{"error":null,"data":$data}""")
+            fun ok(data: String) = respond("""{"meta":{},"data":$data}""")
             when {
                 request.url.encodedPath.endsWith("/login") -> ok("""{"tokens":{"token_type":"Bearer","access_token":"identity","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}}""")
                 request.url.encodedPath.endsWith("/progress") -> ok("""{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]}""")
@@ -123,12 +123,12 @@ class HiddenQuestLifecycleTest {
             }
         }) { request ->
             when {
-                request.url.encodedPath.endsWith("/reveal") -> respond("""{"error":null,"data":[$detail],"meta":{"pagination":{"page":1,"total_pages":1}}}""")
+                request.url.encodedPath.endsWith("/reveal") -> respond("""{"data":[$detail],"meta":{"pagination":{"page":1,"total_pages":1}}}""")
                 request.url.encodedPath.endsWith("/me") -> respond("{}", HttpStatusCode.NotFound)
                 request.url.encodedPath.endsWith("/start") -> {
                     starts++
                     assertEquals(4, fixes)
-                    respond("""{"error":null,"data":$participation}""")
+                    respond("""{"meta":{},"data":$participation}""")
                 }
                 else -> error("Unexpected request")
             }
@@ -158,11 +158,11 @@ class HiddenQuestLifecycleTest {
         var owned = false
         val session = session(object : QuestLocationSource { override suspend fun current() = point }) { request ->
             when {
-                request.url.encodedPath.endsWith("/reveal") -> respond("""{"error":null,"data":[$detail],"meta":{"pagination":{"page":1,"total_pages":1}}}""")
-                request.url.encodedPath.endsWith("/me") -> if (owned) respond("""{"error":null,"data":{"quest_id":"$questId","locations":[],"quest_slug":"hidden","status":"active","active_participation":$participation}}""") else respond("{}", HttpStatusCode.NotFound)
+                request.url.encodedPath.endsWith("/reveal") -> respond("""{"data":[$detail],"meta":{"pagination":{"page":1,"total_pages":1}}}""")
+                request.url.encodedPath.endsWith("/me") -> if (owned) respond("""{"meta":{},"data":{"quest_id":"$questId","locations":[],"quest_slug":"hidden","status":"active","active_participation":$participation}}""") else respond("{}", HttpStatusCode.NotFound)
                 request.url.encodedPath.endsWith("/start") -> {
                     starts++; started.complete(Unit); finish.await(); owned = true
-                    respond("""{"error":null,"data":$participation}""")
+                    respond("""{"meta":{},"data":$participation}""")
                 }
                 else -> error("Unexpected request")
             }

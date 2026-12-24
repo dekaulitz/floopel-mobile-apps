@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.remote.canonicalAppsFailureCode
 import com.floopel.feature.traveler.domain.model.*
@@ -32,6 +34,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
 
 /**
  * Public read adapter for application/api-contract/openapi-apps.json.
@@ -44,6 +47,25 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
         if (radiusMeters !in TravelerExploreRadius.OPTIONS_METERS || page < 1 || !point.latitude.isFinite() || !point.longitude.isFinite() || point.latitude !in -90.0..90.0 || point.longitude !in -180.0..180.0) return CatalogResult.HttpError(422)
         return catalogPage("/spots?locale=${localeParam(locale)}&lat=${point.latitude}&lng=${point.longitude}&radius_m=$radiusMeters&page=$page&per_page=${TravelerDiscoveryLimits.SPOTS}", CatalogKind.SPOT, locale, page)
     }
+
+    // The backend selects a public catalog node. Its actual parents supply the wider area.
+    override suspend fun deviceAdministrativeArea(point: GeoPoint, locale: String): CatalogResult<DeviceAdministrativeArea?> =
+        when (val result = nearestLocation(point)) {
+            is CatalogResult.Ready -> CatalogResult.Ready(result.value?.let { entry ->
+                val parents = locationAncestors(entry) { readLocationObject(it, locale) }
+                fun nameAt(level: String): String? = if (entry.locationLevel == level) entry.title
+                    else parents.firstOrNull { it.level == level }?.name
+                DeviceAdministrativeArea(
+                    city = nameAt("city"), region = nameAt("region"), country = nameAt("country").orEmpty(),
+                    countryCode = "", catalogLocation = LocationReference(entry.id, entry.title, entry.slug, entry.locationLevel.orEmpty()),
+                    source = DeviceAreaSource.NEARBY_CATALOG,
+                )
+            })
+            is CatalogResult.HttpError -> result
+            is CatalogResult.Maintenance -> result
+            CatalogResult.NetworkError -> CatalogResult.NetworkError
+            CatalogResult.InvalidResponse -> CatalogResult.InvalidResponse
+        }
 
     override suspend fun nearestLocation(point: GeoPoint): CatalogResult<CatalogEntry?> {
         if (!point.latitude.isFinite() || !point.longitude.isFinite() || point.latitude !in -90.0..90.0 || point.longitude !in -180.0..180.0) return CatalogResult.HttpError(422)
@@ -76,7 +98,12 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
                     val marker = requireNotNull(item.obj())
                     require(marker.string("kind") == "spot")
                     val id = requireNotNull(marker.string("id"))
-                    CatalogEntry(id, id, requireNotNull(marker.string("name")), null, CatalogKind.SPOT, null,
+                    val cover = marker["cover_url"]?.takeUnless { it is JsonNull }?.let {
+                        val primitive = it as? JsonPrimitive ?: error("Invalid marker cover")
+                        require(primitive.isString)
+                        rest.resolveMediaUrl(primitive.content)
+                    }
+                    CatalogEntry(id, id, requireNotNull(marker.string("name")), null, CatalogKind.SPOT, cover,
                         geo = requireNotNull(readGeo(marker["geo"])), categorySlug = marker.string("category_slug")?.takeUnless { it == "null" })
                 }.distinctBy { it.id }
                 CatalogMapPage(markers, truncated)
@@ -227,33 +254,49 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
         locale: String,
         sort: SearchSort,
         category: String?,
-    ): CatalogResult<List<CatalogEntry>> = searchEntries(query, locale, sort, category, false)
-
-    override suspend fun searchLocations(query: String, locale: String): CatalogResult<List<CatalogEntry>> =
-        searchEntries(query, locale, SearchSort.RELEVANCE, null, true)
-
-    private suspend fun searchEntries(query: String, locale: String, sort: SearchSort, category: String?, locationsOnly: Boolean): CatalogResult<List<CatalogEntry>> {
+        locationScope: String?,
+        kind: CatalogKind?,
+    ): CatalogResult<List<CatalogEntry>> {
         val trimmed = query.trim()
-        if (trimmed.length < 3) return CatalogResult.Ready(emptyList())
-        val categoryParam = category?.takeIf { it.isNotBlank() }
+        if (searchKeywordLength(trimmed) < 3) return CatalogResult.Ready(emptyList())
+        val kindParam = when (kind) {
+            null -> ""
+            CatalogKind.LOCATION -> "&kinds=location"
+            CatalogKind.SPOT -> "&kinds=spot"
+            CatalogKind.COLLECTION -> "&kinds=collection"
+            else -> return CatalogResult.InvalidResponse
+        }
+        val scope = locationScope?.trim()
+        val scopeParam = scope?.let {
+            if (it.isEmpty()) return CatalogResult.InvalidResponse
+            "&location_scope=" + it.encodeURLParameter()
+        }.orEmpty()
+        val categoryParam = category?.takeIf { it.isNotBlank() && (kind == null || kind == CatalogKind.SPOT) }
             ?.let { "&category=" + it.encodeURLParameter() }.orEmpty()
         val result = decode(
             "/search?q=" + trimmed.encodeURLParameter() +
                 "&locale=" + localeParam(locale) +
-                "&sort=" + sort.wireValue +
-                categoryParam + if (locationsOnly) "&kinds=location" else "",
+                "&sort=" + sort.wireValue + categoryParam + scopeParam + kindParam,
         ) { data ->
-            val groups = data.obj()?.get("groups") as? JsonArray ?: return@decode null
+            val body = data.obj() ?: return@decode null
+            // Fail closed rather than show global hits under an explicit area label.
+            if (scope != null) {
+                val appliedScope = (body["location_scope"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return@decode null
+                if (!validNotificationId(appliedScope) || (validNotificationId(scope) && scope != appliedScope)) {
+                    return@decode null
+                }
+            }
+            val groups = body["groups"] as? JsonArray ?: return@decode null
             groups.flatMap { group ->
                 val hits = group.obj()?.get("items") as? JsonArray ?: return@flatMap emptyList()
                 hits.mapNotNull { hit ->
-                    val kind = when (hit.obj()?.string("kind")) {
+                    val hitKind = when (hit.obj()?.string("kind")) {
                         "location" -> CatalogKind.LOCATION
                         "spot" -> CatalogKind.SPOT
                         "collection" -> CatalogKind.COLLECTION
                         else -> null
                     }
-                    kind?.let { hitKind ->
+                    hitKind?.takeIf { kind == null || it == kind }?.let {
                         readEntry(hit, hitKind, titleOverride = hit.obj()?.string("name"), requiresLocations = false)?.copy(
                             // SearchHit.type is a Spot's category_slug per OpenAPI.
                             category = if (hitKind == CatalogKind.SPOT) hit.obj()?.string("type")
@@ -269,6 +312,9 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
         }
         return if (result is CatalogResult.Ready) CatalogResult.Ready(withStoryLevels(withCommentTotals(result.value))) else result
     }
+
+    override suspend fun searchLocations(query: String, locale: String): CatalogResult<List<CatalogEntry>> =
+        search(query, locale, kind = CatalogKind.LOCATION)
 
     override suspend fun detail(item: CatalogEntry, locale: String): CatalogResult<CatalogEntry> {
         val segment = when (item.kind) {
@@ -309,7 +355,8 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
                 }.orEmpty()
                 else -> emptyList()
             }
-            main.copy(detailLoaded = true, related = related,
+            val stops = if (item.kind == CatalogKind.ITINERARY) readItineraryStops(obj, locale) ?: return@decode null else emptyList()
+            main.copy(detailLoaded = true, related = related, itineraryStops = stops,
                 locationName = main.locationName ?: item.locationName,
                 visitNotes = if (item.kind == CatalogKind.SPOT) obj.string("visit_notes")?.takeUnless { it == "null" } else null,
                 collections = if (item.kind == CatalogKind.SPOT) (obj["collections"] as? JsonArray)?.mapNotNull { appearance -> appearance.obj()?.get("collection")?.let { readEntry(it, CatalogKind.COLLECTION) } }.orEmpty() else emptyList(),
@@ -322,6 +369,14 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
             }))
         }
         if (result !is CatalogResult.Ready) return result
+        if (item.kind == CatalogKind.ITINERARY) {
+            // The itinerary endpoint supplies navigation identity/cover. Reuse the bounded public
+            // card reader for localized Location/rating metadata, retaining stops if a card fails.
+            val cards = withCommentTotals(publicSpotCards(result.value.itineraryStops.map { it.spot }, locale)).associateBy { it.id }
+            return CatalogResult.Ready(result.value.copy(itineraryStops = result.value.itineraryStops.map {
+                it.copy(spot = cards[it.spot.id] ?: it.spot)
+            }))
+        }
         // SpotCollectionSummary intentionally omits media. Resolve the cover from its public parent.
         val collections = result.value.collections.map { collection ->
             if (collection.coverUrl != null) collection else {
@@ -346,6 +401,26 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
         } else result.value.related
         val enriched = withStoryLevels(withSpotLocations(listOf(result.value) + related, locale))
         return CatalogResult.Ready(enriched.first().copy(collections = collections, related = enriched.drop(1)))
+    }
+
+    private fun readItineraryStops(obj: JsonObject, locale: String): List<PublicItineraryStop>? {
+        val values = obj["stops"] as? JsonArray ?: return null
+        val stops = values.map { element ->
+            val stop = element.obj() ?: return null
+            val id = stop.string("id")?.takeIf { it.isNotBlank() && it != "null" } ?: return null
+            val spot = readEntry(stop["spot"] ?: return null, CatalogKind.SPOT, locale = locale) ?: return null
+            if (spot.id != stop.string("spot_id")) return null
+            val day = (stop["day"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull?.takeIf { it >= 1 } ?: return null
+            val position = (stop["position"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull?.takeIf { it >= 0 } ?: return null
+            val duration = stop["override_duration_min"]?.takeUnless { it is JsonNull }?.let {
+                (it as? JsonPrimitive)?.takeUnless { value -> value.isString }?.intOrNull?.takeIf { value -> value >= 0 } ?: return null
+            }
+            fun text(key: String) = stop.string(key)?.takeUnless { it.isBlank() || it == "null" }
+            PublicItineraryStop(id, spot, day, position, text("override_note"), text("override_tips"), duration,
+                text("arrive_time"), text("travel_note"))
+        }
+        if (stops.distinctBy { it.id }.size != stops.size) return null
+        return stops.sortedWith(compareBy(PublicItineraryStop::day, PublicItineraryStop::position))
     }
 
     /** Editorial author badges share the same bounded lookup as other traveler identities. */
@@ -397,34 +472,40 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
                 trail.takeIf { it.isNotEmpty() }?.joinToString(" · ")
             }
         val hydrated = entries.map { entry ->
-            val ancestors = mutableListOf<LocationAncestor>()
-            if (entry.kind == CatalogKind.LOCATION) {
-                val visited = mutableSetOf(entry.id)
-                var parent = entry.parentLocationId
-                while (parent != null && ancestors.size < 8 && visited.add(parent)) {
-                    val key = parent
-                    if (!resolved.containsKey(key)) resolved[key] = when (val result = decode(
-                        "/locations/" + key.encodeURLParameter() + "?locale=" + localeParam(locale)) { it.obj() }) {
-                        is CatalogResult.Ready -> result.value
-                        else -> null
-                    }
-                    val value = resolved[key] ?: break
-                    if (value.string("id") != key) break
-                    val name = value.string("name")?.takeUnless { it.isBlank() || it == "null" } ?: break
-                    val level = value.string("level")?.takeUnless { it.isBlank() || it == "null" } ?: break
-                    ancestors += LocationAncestor(key, name, level)
-                    if (level == "country") break
-                    parent = value.string("parent_id")?.takeUnless { it.isBlank() || it == "null" }
-                }
-            }
+            val ancestors = if (entry.kind == CatalogKind.LOCATION) locationAncestors(entry) { id ->
+                if (!resolved.containsKey(id)) resolved[id] = readLocationObject(id, locale)
+                resolved[id]
+            } else entry.ancestors
             entry.copy(
             locationName = entry.locationName ?: names[entry.locationId],
             // Trip creation asserts the first Spot's own Location, never an ancestor or device zone.
             timezone = entry.timezone ?: if (entry.kind == CatalogKind.SPOT) resolved[entry.locationId]?.string("timezone")
                 ?.takeUnless { it.isBlank() || it == "null" } else null,
-            ancestors = if (entry.kind == CatalogKind.LOCATION) ancestors else entry.ancestors,
+            ancestors = ancestors,
         ) }
         return withCommentTotals(hydrated)
+    }
+
+    private suspend fun readLocationObject(id: String, locale: String): JsonObject? =
+        when (val result = decode("/locations/" + id.encodeURLParameter() + "?locale=" + localeParam(locale)) { it.obj() }) {
+            is CatalogResult.Ready -> result.value
+            else -> null
+        }
+
+    private suspend fun locationAncestors(entry: CatalogEntry, read: suspend (String) -> JsonObject?): List<LocationAncestor> {
+        val ancestors = mutableListOf<LocationAncestor>()
+        val visited = mutableSetOf(entry.id)
+        var parent = entry.parentLocationId.takeUnless { entry.locationLevel == "country" }
+        while (parent != null && ancestors.size < 8 && visited.add(parent)) {
+            val value = read(parent) ?: break
+            if (value.string("id") != parent) break
+            val name = value.string("name")?.takeUnless { it.isBlank() || it == "null" } ?: break
+            val level = value.string("level")?.takeUnless { it.isBlank() || it == "null" } ?: break
+            ancestors += LocationAncestor(parent, name, level)
+            if (level == "country") break
+            parent = value.string("parent_id")?.takeUnless { it.isBlank() || it == "null" }
+        }
+        return ancestors
     }
 
     /** Only distinct public stops are hydrated, with four requests at most in flight. */
@@ -434,7 +515,9 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
             limit.withPermit {
                 val result = decode("/spots/${original.slug.encodeURLParameter()}?locale=${localeParam(locale)}") { readEntry(it,CatalogKind.SPOT) }
                 when (result) {
-                    is CatalogResult.Ready -> result.value.copy(title = original.title, geo = original.geo ?: result.value.geo)
+                    is CatalogResult.Ready -> result.value.copy(title = original.title, geo = original.geo ?: result.value.geo,
+                        coverUrl = result.value.coverUrl ?: original.coverUrl,
+                        photos = result.value.photos.ifEmpty { original.photos })
                     else -> original
                 }
             }
@@ -465,12 +548,12 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
     private suspend fun readEnvelope(path: String): CatalogResult<JsonObject> = when (val result = rest.execute(RestMethod.GET, "/api/apps/v1$path")) {
         is ApiOutcome.Success -> {
             val envelope = runCatching { json.parseToJsonElement(result.responseBody).obj() }.getOrNull()
-            if (envelope == null || envelope["meta"].obj()?.string("code").isNullOrBlank() || envelope["error"] !is JsonNull || !envelope.containsKey("data")) CatalogResult.InvalidResponse
+            if (envelope == null || envelope["meta"].obj()?.string("code").isNullOrBlank() || !envelope.isAppsSuccessEnvelope() || !envelope.containsKey("data")) CatalogResult.InvalidResponse
             else CatalogResult.Ready(envelope)
         }
         is ApiOutcome.Unavailable -> CatalogResult.Maintenance(result.retryAfterSeconds)
         is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds,
-            result.code ?: canonicalAppsFailureCode(result.jsonErrorBody))
+            result.code ?: canonicalAppsFailureCode(result.jsonErrorBody, result.status))
         ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
     }
 
@@ -520,6 +603,7 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
         val kind = entry.kind
         val title = entry.title
         return entry.copy(
+            isCurated = kind == CatalogKind.ITINERARY && obj.string("source") == "curated",
             allowClone = if (kind == CatalogKind.ITINERARY) (obj["allow_clone"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull else null,
             commentCount = (obj["comment_count"] as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toLongOrNull()?.takeIf { it >= 0 },
             itineraryDays = (obj["day_count"] as? JsonPrimitive)?.content?.toIntOrNull()?.takeIf { it >= 0 },

@@ -51,9 +51,9 @@ class TravelerTripRecoveryDesignTest {
         ui.runOnUiThread { WindowCompat.enableEdgeToEdge(ui.activity.window) }
         ui.setContent { TravelerApp(runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) }) }
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("home-content").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Lanjutkan trip").performScrollTo().performClick()
+        ui.onNodeWithText("Lihat Trip").performScrollTo().performClick()
         ui.onNodeWithText("Batalkan Trip").performScrollTo().performClick()
-        ui.onNode(hasText("Konfirmasi") and hasClickAction()).performClick()
+        ui.onNodeWithTag("action-result-primary").performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("trip-mutation-recovery").fetchSemanticsNodes().isNotEmpty() }
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Dibatalkan").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Batalkan Trip").assertDoesNotExist()
@@ -83,7 +83,10 @@ class TravelerTripRecoveryDesignTest {
     }
     @Test fun nativeBackDismissesReviewWithoutReleasingTheIntent() {
         launch(); ui.onNodeWithTag("trip-recovery-review").performClick(); ui.onNodeWithTag("trip-recovery-continue").assertExists()
+        // The dialog must own the native window before an injected hardware Back is delivered.
+        ui.waitUntil(5_000) { !ui.activity.hasWindowFocus() }
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("trip-recovery-continue").fetchSemanticsNodes().isEmpty() }
         ui.onNodeWithTag("trip-recovery-continue").assertDoesNotExist(); ui.onNodeWithTag("trip-recovery-review").assertExists()
         assertEquals(0, releases.get()); assertEquals(1, cancels.get())
     }

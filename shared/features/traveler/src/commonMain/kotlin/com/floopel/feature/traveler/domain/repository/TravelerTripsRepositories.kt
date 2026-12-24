@@ -44,6 +44,18 @@ interface TravelerTripRepository {
     suspend fun reviewPendingMutation(): CatalogResult<List<TravelerTrip>> = mine()
     suspend fun startNewAction(): CatalogResult<Unit> = CatalogResult.Ready(Unit)
     suspend fun mine(): CatalogResult<List<TravelerTrip>>
+
+    /** Unpaged providers can return their entire list in a single terminal page. */
+    suspend fun myTripPage(cursor: String? = null): CatalogResult<MyTripPage> {
+        if (cursor != null) return CatalogResult.HttpError(422)
+        return when (val result = mine()) {
+            is CatalogResult.Ready -> CatalogResult.Ready(MyTripPage(result.value, null))
+            is CatalogResult.HttpError -> result
+            is CatalogResult.Maintenance -> result
+            CatalogResult.InvalidResponse -> CatalogResult.InvalidResponse
+            CatalogResult.NetworkError -> CatalogResult.NetworkError
+        }
+    }
     suspend fun detail(id: String): CatalogResult<TravelerTrip>
     suspend fun members(id: String): CatalogResult<List<TripMember>>
     suspend fun workingPlan(id: String): CatalogResult<TripWorkingPlan>

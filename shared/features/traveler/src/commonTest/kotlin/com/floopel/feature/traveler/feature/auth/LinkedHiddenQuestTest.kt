@@ -220,14 +220,14 @@ class LinkedHiddenQuestTest {
         var ownerReads = 0
         val reveals = mutableListOf<HttpRequestData>()
         private val client = HttpClient(MockEngine { request ->
-            fun ok(value: String) = respond("""{"meta":{"request_id":"$questId","timestamp":0,"code":"OK"},"error":null,"data":$value}""")
+            fun ok(value: String) = respond("""{"meta":{"request_id":"$questId","timestamp":0,"code":"OK"},"data":$value}""")
             when {
                 request.url.encodedPath.endsWith("/login") -> ok("""{"tokens":{"token_type":"Bearer","access_token":"identity","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}}""")
                 request.url.encodedPath.endsWith("/logout") -> respond("", HttpStatusCode.NoContent)
                 request.url.encodedPath.endsWith("/progress") -> ok("""{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]}""")
                 request.url.encodedPath.endsWith("/challenges") -> ok("""{"challenge_id":"challenge","platform":"android","challenge":"challenge","expires_at":"2099-01-01T00:00:00Z"}""")
                 request.url.encodedPath.endsWith("/credentials") -> { credentials++; ok("""{"access_token":"execution","token_type":"Bearer","expires_in":600}""") }
-                request.url.encodedPath.endsWith("/reveal") -> { reveals += request; beforeReveal(); respond("""{"error":null,"data":$revealData,"meta":{"pagination":{"page":1,"total_pages":1}}}""") }
+                request.url.encodedPath.endsWith("/reveal") -> { reveals += request; beforeReveal(); respond("""{"data":$revealData,"meta":{"pagination":{"page":1,"total_pages":1}}}""") }
                 request.url.encodedPath.endsWith("/me") -> { ownerReads++; beforeOwner(); owner?.let(::ok) ?: respond("{}", HttpStatusCode.NotFound) }
                 request.url.encodedPath.endsWith("/hidden") -> publicDetail?.let(::ok) ?: respond("{}", HttpStatusCode.NotFound)
                 else -> error("Unexpected request ${request.url.encodedPath}")

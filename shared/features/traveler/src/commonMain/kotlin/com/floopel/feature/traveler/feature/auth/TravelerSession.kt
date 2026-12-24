@@ -40,6 +40,7 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
     private var generation = 0L
     val identityGeneration get() = generation
     private var tokens: NativeTokens? = null
+    private var unconfirmedLogoutRefresh: String? = null
     private var googleOnboarding: NativeAuthentication.NeedsProfile? = null
     private var accountRecovery: NativeAuthentication.Recovery? = null
     private var readSequence = 0L
@@ -70,8 +71,8 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
 
     suspend fun verifyEmail(email: String, code: String) = authenticate { NativeAuthentication.SignedIn(api.verifyEmail(email, code)) }
 
-    suspend fun loginGoogle(idToken: String) {
-        authenticate { api.googleLogin(idToken) }
+    suspend fun loginGoogle(idToken: String, challengeId: String) {
+        authenticate { api.googleLogin(idToken, challengeId) }
     }
 
     suspend fun cancelGoogleOnboarding() = guard.withLock {
@@ -98,8 +99,10 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
             if (commit(pending.first, issued)) loadPassport()
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
+            val cannotReuseProof = failure !is ApiFailure || failure.status == 401 || failure.status == 0 ||
+                failure.status >= 500 || failure.code == GoogleLinkRequiredCode
             guard.withLock {
-                if (pending.first == generation && (failure !is ApiFailure || failure.status == 401 || failure.status == 0 || failure.status >= 500)) {
+                if (pending.first == generation && cannotReuseProof) {
                     googleOnboarding = null
                     state.value = state.value.copy(googleOnboardingRequired = false, googleRestartRequired = true)
                 }
@@ -112,6 +115,7 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
         api.clearPageReads()
         val epoch = guard.withLock {
             if (state.value.busy || nowMillis() < state.value.retryAtMillis) return
+            val signOutUnconfirmed = state.value.failure?.code == LogoutLifecyclePolicy.UnconfirmedCode
             generation++
             mutationInFlight = false
             startKeys.clear()
@@ -120,9 +124,11 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
             googleOnboarding = null
             accountRecovery = null
             try { store.clear() } catch (_: Exception) {
-                state.value = SessionView(failure = ApiFailure(0, null, null))
+                state.value = SessionView(failure = ApiFailure(0,
+                    LogoutLifecyclePolicy.UnconfirmedCode.takeIf { signOutUnconfirmed }, null))
                 return
             }
+            unconfirmedLogoutRefresh = null
             state.value = SessionView(busy = true)
             generation
         }
@@ -150,7 +156,8 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
     /** A terminal empty restore disposes local identity resources; a pending or retryable restore keeps them. */
     suspend fun restore() {
         val epoch = guard.withLock {
-            if (tokens != null || state.value.busy || nowMillis() < state.value.retryAtMillis) return
+            if (tokens != null || state.value.busy || nowMillis() < state.value.retryAtMillis ||
+                state.value.failure?.code == LogoutLifecyclePolicy.UnconfirmedCode) return
             state.value = state.value.copy(busy = true, failure = null)
             generation
         }
@@ -483,7 +490,8 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
             val result = api.submitProof(context.third.id, execution, key)
             guard.withLock { if (context.first == generation) {
                 startKeys.remove("gps:${context.third.participationId}:${context.third.activityId}")
-                state.value = state.value.copy(gpsResult = result, gpsProof = null, gpsSubmissionPending = false, participation = result.participation)
+                state.value = state.value.copy(gpsResult = result, gpsProof = null, gpsSubmissionPending = false, participation = result.participation,
+                    gpsReceiptOwner = GpsReceiptOwner(context.third.participationId, context.third.activityId, context.third.id))
             } }
         } catch (cause: CancellationException) { throw cause }
         catch (cause: Exception) { showFailure(context.first, cause) }
@@ -789,37 +797,46 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
         }
     }
 
+    private class LogoutAttempt(val generation: Long, val refresh: String?, val locallyInvalidated: Boolean)
+
     suspend fun logout() {
         val epoch = guard.withLock { generation }
         // Native binding cleanup must retain the current auth owner and must never run under guard.
         withContext(NonCancellable) {
-        try { withTimeoutOrNull(LogoutLifecyclePolicy.CleanupMillis) { beforeLogout() } }
-        catch (_: Exception) { /* Native/provider failure cannot prevent local credential disposal. */ }
-        val previous = guard.withLock {
-            if (epoch != generation) return@withLock null
-            api.clearPageReads()
-            generation++
-            mutationInFlight = false
-            gpsJob?.cancel()
-            gpsJob = null
-            startKeys.clear()
-            hiddenStartLocations.clear()
-            val previous = tokens?.refreshToken ?: runCatching { store.read() }.getOrNull()
-            tokens = null
-            googleOnboarding = null
-            accountRecovery = null
-            state.value = SessionView()
-            try { onLogout() } catch (_: Exception) {
-                state.value = SessionView(failure = ApiFailure(0, null, null))
+            try { withTimeoutOrNull(LogoutLifecyclePolicy.CleanupMillis) { beforeLogout() } }
+            catch (_: Exception) { /* Provider cleanup is best effort. Credential invalidation is checked below. */ }
+            val attempt = guard.withLock {
+                if (epoch != generation) return@withLock null
+                val refresh = tokens?.refreshToken ?: unconfirmedLogoutRefresh ?: runCatching { store.read() }.getOrNull()
+                val locallyInvalidated = try { store.clear(); true } catch (_: Exception) { false }
+                unconfirmedLogoutRefresh = refresh.takeUnless { locallyInvalidated }
+                api.clearPageReads()
+                generation++
+                mutationInFlight = false
+                gpsJob?.cancel()
+                gpsJob = null
+                startKeys.clear()
+                hiddenStartLocations.clear()
+                tokens = null
+                googleOnboarding = null
+                accountRecovery = null
+                state.value = SessionView(busy = !locallyInvalidated)
+                try { onLogout() } catch (_: Exception) {
+                    state.value = state.value.copy(failure = ApiFailure(0, null, null))
+                }
+                LogoutAttempt(generation, refresh, locallyInvalidated)
+            } ?: return@withContext
+            val revoked = attempt.refresh?.let { token ->
+                withTimeoutOrNull(LogoutLifecyclePolicy.RevokeMillis) {
+                    try { api.logout(token); true } catch (_: Exception) { false }
+                }
+            } == true
+            if (!attempt.locallyInvalidated) guard.withLock {
+                if (attempt.generation != generation) return@withLock
+                if (revoked) unconfirmedLogoutRefresh = null
+                state.value = state.value.copy(busy = false, failure = if (revoked) state.value.failure
+                    else ApiFailure(0, LogoutLifecyclePolicy.UnconfirmedCode, null))
             }
-            try { store.clear() } catch (_: Exception) {
-                state.value = SessionView(failure = ApiFailure(0, null, null))
-            }
-            previous
-        }
-        if (previous != null) withTimeoutOrNull(LogoutLifecyclePolicy.RevokeMillis) {
-            try { api.logout(previous) } catch (_: Exception) { /* Local logout remains effective. */ }
-        }
         }
     }
 

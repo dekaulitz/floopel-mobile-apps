@@ -1,16 +1,22 @@
 package com.floopel.feature.traveler.presentation.catalog
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -19,107 +25,110 @@ import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.core.designsystem.theme.*
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
-import com.floopel.feature.traveler.presentation.trip.tripCatalogDate
 import com.floopel.feature.traveler.resources.*
-import org.jetbrains.compose.resources.stringArrayResource
 
 @Composable
-internal fun CommunityScreen(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit) {
-    val tabsScroll = rememberScrollState()
-    key(state.communityTab) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-        .padding(start = FloopelSpace.large, end = FloopelSpace.large, top = FloopelSpace.medium, bottom = FloopelSpace.section),
-        verticalArrangement = Arrangement.spacedBy(FloopelSpace.large)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = FloopelControlSize.touchTarget), verticalAlignment = Alignment.CenterVertically) {
-            Text(s(Res.string.community), Modifier.weight(1f).testTag("community-heading"), style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 26.sp, lineHeight = 35.sp, fontWeight = FontWeight.Medium))
-            IconButton({ model.open(TravelerRoute(Destination.NOTIFICATIONS)) }) {
-                Icon(FloopelIcons.NotificationsNone, s(Res.string.notifications))
-            }
-        }
-        Text(s(Res.string.community_body),
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal),
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.fillMaxWidth().horizontalScroll(tabsScroll), horizontalArrangement = Arrangement.spacedBy(FloopelSpace.tiny)) {
-            listOf(Res.string.public_itinerary, Res.string.community_open_trip, Res.string.community_curated).forEachIndexed { index, title ->
-                FloopelPillTab(s(title), state.communityTab == index, { model.communityTab(index) })
-            }
-        }
-        when (state.communityTab) { 0 -> PublicPlanList(state, model); 1 -> CommunityOpenTrips(state, model, share); else -> CuratedTripList(state, model) }
+internal fun CommunityScreen(state: TravelerState, model: TravelerViewModel) {
+    var headerHeight by remember { mutableIntStateOf(0) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val curated = state.communityTab == 2
+    var filters by remember { mutableStateOf(false) }
+    var alphabetic by androidx.compose.runtime.saveable.rememberSaveable(state.communityTab) { mutableStateOf(false) }
+    if (filters) TravelerSheet(s(Res.string.feed_filter), { filters = false }) {
+        ActionRow(s(Res.string.discovery_location_label), state.discoveryFilter.locationName ?: s(Res.string.discovery_all_locations),
+            onClick = { filters = false; model.openDiscoveryLocations() })
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Body(s(Res.string.feed_sort))
+        FloopelRadioRow(!alphabetic, { alphabetic = false; filters = false }) { Text(s(Res.string.feed_default)) }
+        FloopelRadioRow(alphabetic, { alphabetic = true; filters = false }) { Text(s(Res.string.feed_alphabetical)) }
     }
-    }
-}
-
-@Composable
-private fun PublicPlanList(state: TravelerState, model: TravelerViewModel) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FloopelSpace.large)) {
-        FloopelSearchField(state.query, model::query, s(Res.string.search_public), Modifier.fillMaxWidth().testTag("catalog-search"))
-        Text(s(Res.string.community_inspiration), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
-        ReadContent(state.publicPlans, model::refresh) { plans ->
-            if (plans.isEmpty()) EmptyContent()
-            plans.forEach { plan -> PublicPlanCard(plan, model, state.busy, state.profile.value?.username) }
-            if (state.publicCanRequestNext) FloopelButton(s(Res.string.more), model::more, Modifier.fillMaxWidth(), secondary = true, enabled = !state.publicPlans.loading)
-        }
-    }
-}
-
-@Composable
-private fun CommunityOpenTrips(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit) {
-    val months = stringArrayResource(Res.array.calendar_months_short)
-    Column(Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(FloopelSpace.large)) {
-        FloopelSearchField(state.query, model::query, s(Res.string.search_community_trip), Modifier.fillMaxWidth().testTag("catalog-search"))
-        Text(s(Res.string.community_open_trips_heading), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
-        ReadContent(state.openTrips, model::refresh) { page ->
-            if (page.items.isEmpty()) EmptyContent()
-            page.items.forEach { trip ->
-                val owner = trip.organizer.displayName.takeIf(String::isNotBlank) ?: trip.organizer.username
-                val dates = tripCatalogDate(trip.startsOn, trip.endsOn, months)
-                Column(Modifier.fillMaxWidth().padding(bottom = FloopelSpace.gutter), verticalArrangement = Arrangement.spacedBy(FloopelSpace.medium)) {
-                    PublicationIdentity(owner, trip.organizer.appearance?.avatarUrl) {
-                        model.open(TravelerRoute(Destination.PUBLIC_PROFILE, trip.organizer.username))
-                    }
-                    Media(trip.banner?.url ?: trip.previewSpot?.spot?.coverUrl,
-                        Modifier.fillMaxWidth().height(FloopelMediaSize.publicationCover).clip(FloopelShape.publicationCover))
-                    Text(trip.name, style = MaterialTheme.typography.titleLarge)
-                    if (trip.locations.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(FloopelIcons.NearMe, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Body(trip.locations.joinToString(" · ") { it.name }, Modifier.weight(1f))
-                    }
-                    trip.description?.takeIf(String::isNotBlank)?.let { Text(it,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(FloopelSpace.small)) {
-                        Icon(FloopelIcons.Route, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                        Text(dates + " · " + s(Res.string.catalog_trip_capacity, trip.participantCount, trip.participantLimit, trip.organizerCount),
-                            Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
-                    }
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium)) {
-                        FloopelButton(s(Res.string.view_open_trip), { model.openTrip(trip.id) },
-                            Modifier.weight(1.326f).fillMaxHeight().testTag("community-trip-action"))
-                        FloopelButton(s(Res.string.share_trip), { share(listOf(trip.name, dates,
-                            trip.locations.joinToString(" · ") { it.name }).filter(String::isNotBlank).joinToString("\n")) },
-                            Modifier.weight(1f).fillMaxHeight().testTag("community-trip-share"), secondary = true)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val available = (maxHeight - with(density) { headerHeight.toDp() } - 28.dp).coerceAtLeast(200.dp)
+        key(state.communityTab) {
+            LazyColumn(Modifier.fillMaxSize().testTag("community-feed"),
+                contentPadding = PaddingValues(horizontal = FloopelSpace.gutter, vertical = FloopelSpace.medium),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                item(key = "community-header") {
+                    Column(Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height },
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(s(Res.string.community), Modifier.weight(1f).testTag("community-heading"),
+                                style = MaterialTheme.typography.headlineMedium)
+                            state.profile.value?.let { profile ->
+                                TextButton({ model.open(TravelerRoute(Destination.PUBLIC_PROFILE, profile.username)) }) {
+                                    Icon(FloopelIcons.CollectionsBookmark, null, Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(s(Res.string.feed_mine), style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FloopelTab(s(Res.string.public_itinerary), !curated, { model.communityTab(0) }, Modifier.weight(1f))
+                            FloopelTab(s(Res.string.feed_curated), curated, { model.communityTab(2) }, Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            FloopelSearchField(state.query, model::query, s(Res.string.search_route),
+                                Modifier.weight(1f).testTag("catalog-search"))
+                            FilledTonalButton({ filters = true }, shape = FloopelShape.control,
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("community-filter"),
+                                contentPadding = PaddingValues(horizontal = 12.dp)) {
+                                Text(s(Res.string.feed_filter), style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        if (curated) Body(s(Res.string.curated_body))
+                        val scope = listOfNotNull(state.discoveryFilter.locationName,
+                            s(Res.string.feed_alphabetical).takeIf { alphabetic }).joinToString(" · ")
+                        if (scope.isNotBlank()) Body(scope)
                     }
                 }
+                item {
+                    if (curated) CuratedTripList(state, model, available, alphabetic)
+                    else PublicPlanList(state, model, available, alphabetic)
+                }
             }
-            if (page.nextCursor != null) FloopelButton(s(Res.string.more), model::more, Modifier.fillMaxWidth(),
-                secondary = true, enabled = !state.openTrips.loading)
         }
     }
 }
 
 @Composable
-private fun CuratedTripList(state: TravelerState, model: TravelerViewModel) {
+private fun PublicPlanList(state: TravelerState, model: TravelerViewModel, statusHeight: androidx.compose.ui.unit.Dp, alphabetic: Boolean) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        CommunityFeedContent(state.publicPlans, { it.isEmpty() }, s(Res.string.community_no_public), statusHeight, model::refresh) { plans ->
+            val rows = if (alphabetic) plans.sortedBy { it.title.lowercase() } else plans
+            rows.forEach { plan -> key(plan.id) { PublicPlanCard(plan, model, state.busy, state.profile.value?.username) } }
+            if (state.publicCanRequestNext) NextPage(state.publicPage, state.publicPlans, model::more)
+        }
+    }
+}
+
+@Composable
+private fun <T> CommunityFeedContent(read: ReadState<T>, empty: (T) -> Boolean, emptyLabel: String,
+    statusHeight: androidx.compose.ui.unit.Dp, retry: () -> Unit, content: @Composable (T) -> Unit) {
+    val networkFailure = read.failure?.let { it.retryAtMillis == 0L && (it.status == 0 || it.status >= 500) } == true
+    val emptyValue = read.value?.let(empty) == true && !read.loading && read.failure == null
+    if ((read.value == null && networkFailure) || emptyValue) {
+        Column(Modifier.fillMaxWidth().heightIn(min = statusHeight).testTag("community-feed-status"),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Media(Res.getUri(if (networkFailure) "files/community_search_alert.svg" else "files/community_search.svg"),
+                    Modifier.size(192.dp, 128.dp).testTag("community-status-illustration"), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            }
+            Text(if (networkFailure) s(Res.string.community_network_retry) else emptyLabel, Modifier.fillMaxWidth(),
+                textAlign = if (networkFailure) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center,
+                style = FloopelCatalogTypography.detailMetadata, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (networkFailure) FloopelButton(s(Res.string.retry), retry)
+        }
+    } else ReadContent(read, retry, content)
+}
+
+@Composable
+private fun CuratedTripList(state: TravelerState, model: TravelerViewModel, statusHeight: androidx.compose.ui.unit.Dp, alphabetic: Boolean) {
     Column(Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(FloopelSpace.large)) {
-        FloopelSearchField(state.query, model::query, s(Res.string.search_curated_trip), Modifier.fillMaxWidth().testTag("catalog-search"))
-        Text(s(Res.string.curated_heading), style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp))
-        Text(s(Res.string.curated_body), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal),
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ReadContent(state.catalog, model::refresh) { page ->
-            if (page.items.isEmpty()) EmptyContent()
-            page.items.forEach { plan ->
+        CommunityFeedContent(state.catalog, { it.items.isEmpty() }, s(Res.string.community_no_curated), statusHeight, model::refresh) { page ->
+            val rows = if (alphabetic) page.items.sortedBy { it.title.lowercase() } else page.items
+            rows.forEach { plan ->
                 Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.fillMaxWidth().padding(FloopelSpace.large), verticalArrangement = Arrangement.spacedBy(FloopelSpace.medium)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(FloopelSpace.small), verticalAlignment = Alignment.CenterVertically) {
@@ -149,22 +158,37 @@ private fun CuratedTripList(state: TravelerState, model: TravelerViewModel) {
                     }
                 }
             }
-            if (page.page < page.totalPages) FloopelButton(s(Res.string.more), model::more, Modifier.fillMaxWidth(), secondary = true, enabled = !state.catalog.loading)
+            if (page.page < page.totalPages) NextPage(page.page, state.catalog, model::more)
         }
     }
 }
 
 @Composable
-private fun PublicationIdentity(name: String, avatarUrl: String?, openProfile: () -> Unit) {
-    Surface(onClick = openProfile, color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.fillMaxWidth().heightIn(min = FloopelControlSize.touchTarget),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            FloopelAvatar(name.split(' ').filter(String::isNotBlank).take(2).joinToString("") { it.take(1) }, FloopelMediaSize.publicationAvatar,
-                image = avatarUrl?.let { url -> { Media(url, Modifier.fillMaxSize()) } })
-            Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.labelLarge)
-                Text(s(Res.string.published), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun PublicationIdentity(id: String, name: String, username: String, avatarUrl: String?, openProfile: () -> Unit,
+    viewLabel: String, openContent: () -> Unit) {
+    var menuOpen by remember(id) { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Surface(onClick = openProfile, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.surface) {
+            Row(Modifier.fillMaxWidth().heightIn(min = FloopelControlSize.touchTarget),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                TravelerAvatar(profileInitials(name), FloopelMediaSize.publicationAvatar, avatarUrl)
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.labelLarge)
+                    Text("@$username", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        Box {
+            IconButton({ menuOpen = true }, Modifier.size(48.dp).testTag("community-card-options-$id")) {
+                Icon(FloopelIcons.MoreVert, s(Res.string.reader_options), Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (menuOpen) TravelerSheet(s(Res.string.reader_options), { menuOpen = false }) {
+                Box(Modifier.testTag("community-card-open-$id")) {
+                    ActionRow(viewLabel, onClick = { menuOpen = false; openContent() })
+                }
+                ActionRow(s(Res.string.public_profile), onClick = { menuOpen = false; openProfile() })
             }
         }
     }
@@ -174,76 +198,85 @@ private fun PublicationIdentity(name: String, avatarUrl: String?, openProfile: (
 private fun PublicPlanCard(plan: PublicItinerarySummary, model: TravelerViewModel, busy: Boolean, currentUsername: String?) {
     val owner = plan.ownerDisplayName?.takeIf(String::isNotBlank) ?: plan.ownerUsername
     Column(Modifier.fillMaxWidth().padding(bottom = FloopelSpace.gutter), verticalArrangement = Arrangement.spacedBy(FloopelSpace.medium)) {
-        PublicationIdentity(owner, plan.ownerAvatarUrl) { model.open(TravelerRoute(Destination.PUBLIC_PROFILE, plan.ownerUsername)) }
-        Media(plan.coverUrl ?: plan.previewUrls.firstOrNull(),
-            Modifier.fillMaxWidth().height(FloopelMediaSize.publicationCover).clip(FloopelShape.publicationCover))
-        Text(plan.title, style = MaterialTheme.typography.titleLarge)
-        if (plan.locations.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(FloopelIcons.NearMe, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Body(plan.locations.joinToString(" · ") { it.name }, Modifier.weight(1f))
+        val openPlan = { model.open(TravelerRoute(Destination.PUBLIC_PLAN, plan.slug)) }
+        PublicationIdentity(plan.id, owner, plan.ownerUsername, plan.ownerAvatarUrl,
+            openProfile = { model.open(TravelerRoute(Destination.PUBLIC_PROFILE, plan.ownerUsername)) },
+            viewLabel = s(Res.string.view_public_itinerary), openContent = openPlan)
+        Box(Modifier.fillMaxWidth().heightIn(min = FloopelMediaSize.publicationCover).clip(FloopelShape.card)
+            .clickable(onClick = openPlan).testTag("public-plan-action")) {
+            Media(plan.coverUrl ?: plan.previewUrls.firstOrNull(), Modifier.matchParentSize())
+            Spacer(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEC0E1230)))))
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                plan.dayCount?.let { days ->
+                    Surface(modifier = Modifier.align(Alignment.End), shape = FloopelShape.chip, color = Color(0xD91A1F41)) {
+                        Text(s(Res.string.catalog_itinerary_summary, days, plan.stopCount), Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelMedium, color = Color.White)
+                    }
+                }
+                Spacer(Modifier.height(42.dp))
+                Text(plan.title, style = MaterialTheme.typography.titleLarge, color = Color.White)
+                if (plan.locations.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Icon(FloopelIcons.NearMe, null, Modifier.size(15.dp), tint = Color.White)
+                    Text(plan.locations.joinToString(" · ") { it.name }, style = MaterialTheme.typography.bodySmall, color = Color.White)
+                }
+            }
         }
-        Text(plan.description, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal),
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        plan.dayCount?.let { days -> Row(horizontalArrangement = Arrangement.spacedBy(FloopelSpace.small)) {
-            Icon(FloopelIcons.Explore, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(s(Res.string.catalog_itinerary_summary, days, plan.stopCount),
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
-        } }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium)) {
-            FloopelButton(s(Res.string.view_public_itinerary), { model.open(TravelerRoute(Destination.PUBLIC_PLAN, plan.slug)) },
-                Modifier.weight(1.326f).fillMaxHeight().testTag("public-plan-action"))
-            if (plan.allowClone == true && currentUsername != plan.ownerUsername) FloopelButton(s(Res.string.save_copy), { model.clonePublicPlan(plan) },
-                Modifier.weight(1f).fillMaxHeight().testTag("public-plan-copy"), enabled = !busy, secondary = true)
+        if (plan.allowClone == true && currentUsername != plan.ownerUsername) {
+            TextButton({ model.clonePublicPlan(plan) }, Modifier.align(Alignment.End).testTag("public-plan-copy"), enabled = !busy) {
+                Icon(FloopelIcons.CollectionsBookmark, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(s(Res.string.save_copy), style = MaterialTheme.typography.labelMedium)
+            }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
 @Composable
 internal fun PublicPlanScreen(state: TravelerState, model: TravelerViewModel) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ReadContent(state.publicPlan, model::refresh) { plan ->
-            Media(plan.coverUrl, Modifier.fillMaxWidth().height(216.dp))
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text(plan.title, style = MaterialTheme.typography.headlineMedium)
-                ActionRow(plan.ownerDisplayName, onClick = { model.open(TravelerRoute(Destination.PUBLIC_PROFILE, plan.ownerUsername)) })
-                Text(plan.description)
-                plan.stops.groupBy { it.day }.forEach { (day, stops) ->
-                    SectionTitle(s(Res.string.day, day))
-                    stops.forEach { stop ->
-                        CatalogCard(stop.spot, { model.openEntry(stop.spot) })
-                        stop.note?.let { Body(it) }
-                        stop.arriveTime?.let { Body(it) }
-                        stop.tips?.let { Body(it) }
+    val read = state.publicPlan
+    val plan = read.value
+    val owner = plan != null && state.profile.value?.username == plan.ownerUsername
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("public-itinerary-content"),
+            contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (read.loading) item { LoadingRows(if (read.value == null) 3 else 1) }
+            read.failure?.let { item { ErrorPanel(it, model::refresh) } }
+            state.profile.failure?.takeIf { state.profile.value == null }?.let { item { ErrorPanel(it, model::refresh) } }
+            if (plan != null) {
+                item { Media(plan.coverUrl, if (owner) Modifier.fillMaxWidth().height(184.dp)
+                    else Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp).fillMaxWidth().height(184.dp).clip(FloopelShape.card)) }
+                item { Text(s(if (owner) Res.string.reader_own_publication else Res.string.reader_public_itinerary),
+                    Modifier.padding(horizontal = 20.dp), style = FloopelCatalogTypography.metadata, color = MaterialTheme.colorScheme.primary) }
+                item { Text(plan.title, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.headlineMedium) }
+                item {
+                    val summary = plan.dayCount?.let { s(Res.string.itinerary_summary, it, plan.stops.size) }
+                    if (owner) Body(listOfNotNull(plan.ownerDisplayName, summary).joinToString(" · "), Modifier.padding(horizontal = 20.dp))
+                    else Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (plan.locations.isNotEmpty()) Body(plan.locations.joinToString(" · ") { it.name })
+                        ActionRow(plan.ownerDisplayName, summary, {
+                            model.open(TravelerRoute(Destination.PUBLIC_PROFILE, plan.ownerUsername))
+                        }, leading = { Icon(FloopelIcons.PersonOutline, null) })
                     }
                 }
-                if (plan.allowClone && state.profile.value?.username != plan.ownerUsername)
-                    FloopelButton(s(Res.string.save_copy), model::clonePlan, Modifier.fillMaxWidth(), enabled = !state.busy)
-                if (state.profile.value?.username == plan.ownerUsername)
-                    FloopelButton(s(Res.string.manage_publication), { model.open(TravelerRoute(Destination.SHARE, plan.id)) }, Modifier.fillMaxWidth(), secondary = true)
+                if (!owner) item { Box(Modifier.padding(horizontal = 20.dp)) { ReaderCommentsButton(plan.commentCount, model) } }
+                if (plan.description.isNotBlank()) item { Text(plan.description, Modifier.padding(horizontal = 20.dp),
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.6.sp)) }
+                plan.stops.sortedWith(compareBy(PublicItineraryStop::day, PublicItineraryStop::position)).groupBy { it.day }.forEach { (day, stops) ->
+                    item(key = "day-$day") { Text(s(Res.string.day, day), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge) }
+                    items(stops, key = { it.id }) { stop ->
+                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CatalogCard(stop.spot, { model.openEntry(stop.spot) }, framed = false)
+                            listOfNotNull(stop.note, stop.arriveTime, stop.tips, stop.travelNote).filter(String::isNotBlank).forEach { Body(it, Modifier.padding(horizontal = 12.dp)) }
+                        }
+                    }
+                }
             }
         }
-    }
-}
-
-@Composable
-internal fun PublicProfileScreen(state: TravelerState, model: TravelerViewModel) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ReadContent(state.publicProfile, model::refresh) { profile ->
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                FloopelAvatar((profile.displayName ?: profile.username).take(2), 64.dp,
-                    image = profile.avatarUrl?.let { url -> { Media(url, Modifier.fillMaxSize()) } })
-                Column { Text(profile.displayName ?: profile.username, style = MaterialTheme.typography.titleLarge); Body("@${profile.username}") }
-            }
-            profile.bio?.let { Text(it) }
-        }
-        ReadContent(state.publicProgress, model::refresh) { progress ->
-            Text(s(Res.string.level, progress.level, progress.levelName), style = MaterialTheme.typography.titleMedium)
-            Body(s(Res.string.xp, progress.totalXP))
-        }
-        SectionTitle(s(Res.string.public_itinerary))
-        ReadContent(state.publicPlans, model::refresh) { plans ->
-            if (plans.isEmpty()) EmptyContent()
-            plans.forEach { ProfileItineraryCard(it, model) }
+        if (plan != null && (owner || plan.allowClone)) Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp)) {
+            FloopelButton(s(if (owner) Res.string.manage_publication else Res.string.save_copy),
+                { if (owner) model.open(TravelerRoute(Destination.SHARE, plan.id)) else model.clonePlan() },
+                Modifier.fillMaxWidth().testTag("public-itinerary-action"), enabled = !state.busy && read.failure == null && state.profile.value != null)
         }
     }
 }
@@ -269,7 +302,7 @@ internal fun SavedSpotScreen(state: TravelerState, model: TravelerViewModel) {
         ReadContent(state.savedSpots, model::refresh) { page ->
             if (page.spots.isEmpty()) EmptyContent()
             page.spots.forEach { CatalogCard(it, { model.openEntry(it) }) }
-            if (page.page < page.totalPages) FloopelButton(s(Res.string.more), model::more, Modifier.fillMaxWidth(), secondary = true, enabled = !state.savedSpots.loading)
+            if (page.page < page.totalPages) NextPage(page.page, state.savedSpots, model::more)
         }
     }
 }

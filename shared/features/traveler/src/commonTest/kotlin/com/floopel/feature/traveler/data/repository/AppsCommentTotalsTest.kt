@@ -8,7 +8,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class AppsCommentTotalsTest {
-    private fun envelope(items: String) = """{"meta":{"code":"OK"},"error":null,"data":{"items":$items}}"""
+    private fun envelope(items: String) = """{"meta":{"code":"OK"},"data":{"items":$items}}"""
 
     @Test fun countersDeduplicateAndChunkTargetsWithoutRequestingCommentThreads() = runTest {
         val batches = mutableListOf<List<String>>()

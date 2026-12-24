@@ -12,7 +12,7 @@ class CatalogLocationCoverageTest {
         val payload = """{"id":"collection","slug":"collection","title":"Collection","locations":$coverage,"members":[{"target_type":"itinerary","target":{"id":"plan","slug":"plan","name":"Published plan"}}]}"""
         val client = HttpClient(MockEngine { request ->
             val data = if (request.url.encodedPath.contains("comment-totals")) """{"items":[]}""" else payload
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""")
+            respond("""{"meta":{"code":"OK"},"data":$data}""")
         })
         try {
             val catalog = AppsTravelerCatalog(FloopelRestClient("https://fixture.invalid", client))
@@ -31,8 +31,9 @@ class CatalogLocationCoverageTest {
             var detail = false
             val client = HttpClient(MockEngine { request ->
                 val data = if (request.url.encodedPath.contains("comment-totals")) """{"items":[]}"""
+                    else if (detail && kind == CatalogKind.ITINERARY) payload.dropLast(1) + ""","stops":[]}"""
                     else if (detail) payload else "[$payload]"
-                respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"error":null,"data":$data}""")
+                respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":$data}""")
             })
             try {
                 val catalog = AppsTravelerCatalog(FloopelRestClient("https://fixture.invalid", client))

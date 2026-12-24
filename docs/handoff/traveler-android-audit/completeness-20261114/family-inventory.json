@@ -1,0 +1,306 @@
+[
+  {
+    "id": "navigation",
+    "name": "Navigasi utama",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerRoot.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerState.kt"
+    ],
+    "inventory": 5,
+    "direct": 0,
+    "headings_only": 0
+  },
+  {
+    "id": "settings",
+    "name": "Pengaturan dan form akun",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/ProfileScreens.kt"
+    ],
+    "inventory": 40,
+    "direct": 4,
+    "headings_only": 18
+  },
+  {
+    "id": "notifications",
+    "name": "Inbox, push, dan tujuan notifikasi",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/NotificationScreens.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerViewModel.kt"
+    ],
+    "inventory": 36,
+    "direct": 3,
+    "headings_only": 0
+  },
+  {
+    "id": "erasure",
+    "name": "Penghapusan dan pemulihan akun",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/AccountErasureScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/ErasureViewModel.kt"
+    ],
+    "inventory": 21,
+    "direct": 1,
+    "headings_only": 10
+  },
+  {
+    "id": "legal",
+    "name": "Dokumen dan persetujuan",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/LegalReviewScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/LegalReviewViewModel.kt"
+    ],
+    "inventory": 19,
+    "direct": 1,
+    "headings_only": 2
+  },
+  {
+    "id": "auth",
+    "name": "Login, registrasi, dan pemulihan sandi",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/AccountScreens.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/VerificationEmailContent.kt"
+    ],
+    "inventory": 69,
+    "direct": 4,
+    "headings_only": 8
+  },
+  {
+    "id": "startup",
+    "name": "Splash, intro, dan minat awal",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/TravelerStartupScreens.kt"
+    ],
+    "inventory": 12,
+    "direct": 0,
+    "headings_only": 2
+  },
+  {
+    "id": "home",
+    "name": "Home dan lokasi perangkat",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/home/TravelerHomeContent.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/home/HomeQuestSlider.kt"
+    ],
+    "inventory": 12,
+    "direct": 1,
+    "headings_only": 0
+  },
+  {
+    "id": "community",
+    "name": "Community dan hasil pencarian",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicScreens.kt"
+    ],
+    "inventory": 10,
+    "direct": 2,
+    "headings_only": 0
+  },
+  {
+    "id": "explorer",
+    "name": "Explorer dan sheet peta",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/ExplorerScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/ExplorerOverlayScreen.kt"
+    ],
+    "inventory": 24,
+    "direct": 0,
+    "headings_only": 6
+  },
+  {
+    "id": "locations",
+    "name": "Arsip dan detail lokasi",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/LocationScreens.kt"
+    ],
+    "inventory": 14,
+    "direct": 1,
+    "headings_only": 8
+  },
+  {
+    "id": "comments",
+    "name": "Komentar, balasan, dan suka",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/SpotDetailScreen.kt"
+    ],
+    "inventory": 53,
+    "direct": 0,
+    "headings_only": 0
+  },
+  {
+    "id": "spot_plan",
+    "name": "Spot ke rencana",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/SpotPlanPicker.kt"
+    ],
+    "inventory": 22,
+    "direct": 0,
+    "headings_only": 2
+  },
+  {
+    "id": "spots",
+    "name": "Arsip, detail, galeri, dan rating Spot",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/AllSpotScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/SpotDetailScreen.kt"
+    ],
+    "inventory": 36,
+    "direct": 2,
+    "headings_only": 17
+  },
+  {
+    "id": "passport",
+    "name": "Passport, QR, badge, dan statistik",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/passport/PassportScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/passport/PassportContentState.kt"
+    ],
+    "inventory": 15,
+    "direct": 1,
+    "headings_only": 0
+  },
+  {
+    "id": "collection",
+    "name": "Arsip dan detail Collection",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/CollectionScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/CatalogScreens.kt"
+    ],
+    "inventory": 8,
+    "direct": 1,
+    "headings_only": 2
+  },
+  {
+    "id": "articles",
+    "name": "Artikel dan cerita",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/ArticleScreen.kt"
+    ],
+    "inventory": 9,
+    "direct": 1,
+    "headings_only": 2
+  },
+  {
+    "id": "public_profile",
+    "name": "Profil publik dan tempat tersimpan",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicProfileScreens.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/ProfileScreens.kt"
+    ],
+    "inventory": 8,
+    "direct": 1,
+    "headings_only": 0
+  },
+  {
+    "id": "moderation",
+    "name": "Laporan, moderasi, dan banding",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/SpotReportScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/ItineraryReportScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/OwnerModerationScreen.kt"
+    ],
+    "inventory": 37,
+    "direct": 0,
+    "headings_only": 8
+  },
+  {
+    "id": "quest_groups",
+    "name": "Kelompok Quest, undangan, dan recovery",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/quest/QuestGroupScreens.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/quest/QuestGroupRecoveryScreen.kt"
+    ],
+    "inventory": 32,
+    "direct": 1,
+    "headings_only": 0
+  },
+  {
+    "id": "quests",
+    "name": "Quest katalog, detail, dan aktivitas",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/quest/QuestDiscoveryScreens.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/quest/QuestDetailScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/quest/QuestScreens.kt"
+    ],
+    "inventory": 106,
+    "direct": 2,
+    "headings_only": 10
+  },
+  {
+    "id": "open_trip",
+    "name": "Open Trip dan pendaftaran publik",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/OpenTripRegistrationPanel.kt"
+    ],
+    "inventory": 90,
+    "direct": 1,
+    "headings_only": 28
+  },
+  {
+    "id": "trip",
+    "name": "Trip, anggota, undangan, dan banner",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripBannerCropScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripMutationRecoveryPanel.kt"
+    ],
+    "inventory": 110,
+    "direct": 8,
+    "headings_only": 28
+  },
+  {
+    "id": "publication",
+    "name": "Publikasi, tautan, dan salinan",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/ItineraryScreens.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/CatalogItineraryScreen.kt"
+    ],
+    "inventory": 49,
+    "direct": 1,
+    "headings_only": 5
+  },
+  {
+    "id": "itinerary",
+    "name": "Itinerary dan pengaturan Stop",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/ItineraryScreens.kt"
+    ],
+    "inventory": 42,
+    "direct": 1,
+    "headings_only": 4
+  },
+  {
+    "id": "media",
+    "name": "Pemilihan, crop, upload dan pemrosesan foto",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/ProfilePhotoScreen.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripBannerCropScreen.kt"
+    ],
+    "inventory": 16,
+    "direct": 0,
+    "headings_only": 16
+  },
+  {
+    "id": "system",
+    "name": "Maintenance dan pembaruan aplikasi",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerRoot.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/repository/TravelerSystemMaintenance.kt",
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/remote/NativeApi.kt"
+    ],
+    "inventory": 7,
+    "direct": 2,
+    "headings_only": 5
+  },
+  {
+    "id": "sharing",
+    "name": "Berbagi URL dan App Links",
+    "sources": [
+      "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicScreens.kt",
+      "apps/android/traveler/src/main/AndroidManifest.xml"
+    ],
+    "inventory": 1,
+    "direct": 0,
+    "headings_only": 1
+  }
+]

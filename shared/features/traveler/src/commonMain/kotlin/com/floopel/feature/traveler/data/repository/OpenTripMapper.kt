@@ -13,6 +13,7 @@ internal fun OpenTripDto.toDomain(rest: FloopelRestClient): OpenTrip {
     require(validTripDate(startsOn) && validTripDate(endsOn) && startsOn <= endsOn && timezone.isNotBlank())
     require(participantLimit == 5 && organizerCount == 1 && participantCount in 0..participantLimit)
     require(remainingParticipants == participantLimit - participantCount)
+    require(participants == null || participants.size == participantCount)
     require(organizer.profileId.isNotBlank() && organizer.username.isNotBlank())
     require((registrationOpensAt == null) == (registrationClosesAt == null))
     val opens = registrationOpensAt?.let(Instant::parse)
@@ -28,7 +29,11 @@ internal fun OpenTripDto.toDomain(rest: FloopelRestClient): OpenTrip {
         opens, closes, participantCount, participantLimit, organizerCount, remainingParticipants,
         OpenTripOrganizer(organizer.profileId, organizer.username, organizer.displayName), locations.map { it.toDomain() }, locationsTruncated,
         catalogMediaPhoto(bannerImage, rest, name), previewSpot?.toDomain(rest), viewer, applicationId, status, canApply, applyUnavailableReason,
-        description, updatedAt?.let(Instant::parse))
+        description, updatedAt?.let(Instant::parse),
+        participants = participants?.map { person ->
+            require(person.displayName.isNotBlank())
+            OpenTripParticipant(person.displayName.trim(), rest.resolveMediaUrl(person.photoUrl))
+        })
 }
 
 /** Reuses the existing Spot renderer model while retaining every known rating/comment fact. */
@@ -46,7 +51,7 @@ internal fun OpenTripStopDto.toDomain(rest: FloopelRestClient): OpenTripStop {
     val spot = CatalogEntry(spotId, slug, name, place.name, CatalogKind.SPOT, photo?.url,
         geo = point, aiReference = referenceRating?.toDomain(), photos = listOfNotNull(photo),
         locationId = place.id, locationName = place.name, locationLevel = place.level, commentCount = commentTotal)
-    return OpenTripStop(spot, place, day, position)
+    return OpenTripStop(spot, place, day, position, arriveTime, durationMinutes, note)
 }
 
 /** Suppressed AI values never become a zero score or a human rating. */

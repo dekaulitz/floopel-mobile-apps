@@ -1,0 +1,10 @@
+<resources>
+    <string name="member_search">Search members</string>
+    <string name="search_route">Search routes</string>
+    <string name="feed_filter">Filter</string>
+    <string name="feed_sort">Sort loaded results</string>
+    <string name="feed_default">Default order</string>
+    <string name="feed_alphabetical">Title A–Z</string>
+    <string name="feed_mine">My publications</string>
+    <string name="feed_curated">Floopel picks</string>
+</resources>

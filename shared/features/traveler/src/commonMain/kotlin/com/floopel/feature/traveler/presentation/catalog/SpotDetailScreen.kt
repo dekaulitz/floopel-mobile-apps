@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -31,13 +30,16 @@ import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.presentation.trip.tripCatalogDate
 import com.floopel.feature.traveler.resources.*
+import com.floopel.feature.traveler.links.*
+import com.floopel.feature.traveler.TravelerMapRenderer
 import kotlin.time.Instant
 import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringArrayResource
 
-/** Main Spot Detail frame 36:696 from section 39:916, explicitly selected by the owner. Map stays deferred. */
+/** Main Spot Detail frame 36:696 from section 39:916, explicitly selected by the owner. */
 @Composable
-internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit, commentsSupported: Boolean) {
+internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit, commentsSupported: Boolean,
+    mapRenderer: TravelerMapRenderer? = null, publicLinks: TravelerPublicLinks, language: String) {
     if (state.spotContent.report.open) { SpotReportScreen(state, model); return }
     val entry = state.detail.value?.takeIf { it.id == state.route.id }
     val content = state.spotContent.takeIf { it.id == state.route.id } ?: SpotContentState()
@@ -45,7 +47,8 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
         var menu by remember(entry?.id) { mutableStateOf(false) }
         val saved = state.isSpotSaved.value
         val saveDescription = s(if (saved == true) Res.string.unsave_spot else Res.string.save_spot)
-        val sharedText = entry?.let { s(Res.string.spot_share_text, it.title, it.locationName.orEmpty()) }
+        val sharedText = entry?.let { publicLinks.text(TravelerPublicTarget.Spot(it.slug.ifBlank { it.id }), language,
+            s(Res.string.spot_share_text, it.title, it.locationName.orEmpty())) }
         FloopelTopBar(s(Res.string.spot_detail), Modifier.testTag("traveler-top-bar"),
             minimumHeight = 48.dp, contentPadding = PaddingValues(start = 8.dp, end = 12.dp), spacing = 8.dp,
             titleStyle = FloopelCatalogTypography.toolbar, navigationIcon = {
@@ -55,24 +58,20 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
                 enabled = entry != null && saved != null && !state.isSpotSaved.loading && !state.busy) {
                 AsyncImage(Res.getUri(if (saved == true) "files/spot_saved_toolbar.svg" else "files/spot_save_toolbar.svg"), null, Modifier.size(24.dp))
             }
-            IconButton({ sharedText?.let(share) }, Modifier.size(48.dp).testTag("spot-share"), enabled = entry != null && !state.busy) {
+            IconButton({ sharedText?.let(share) }, Modifier.size(48.dp).testTag("spot-share"), enabled = sharedText != null && !state.busy) {
                 Icon(FloopelIcons.Share, s(Res.string.share_trip), Modifier.size(24.dp))
             }
             Box {
                 IconButton({ menu = true }, Modifier.size(48.dp), enabled = entry != null && !state.busy) {
                     Icon(FloopelIcons.MoreVert, s(Res.string.spot_content_options))
                 }
-                DropdownMenu(menu, { menu = false }, modifier = Modifier.widthIn(max = 300.dp), shape = FloopelShape.card,
-                    containerColor = MaterialTheme.colorScheme.surface) {
-                    Column(Modifier.width(268.dp).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FloopelButton(s(Res.string.spot_report), { menu = false; model.openSpotReport() }, Modifier.fillMaxWidth(), secondary = true)
-                        FloopelButton(s(Res.string.close), { menu = false }, Modifier.fillMaxWidth(), secondary = true)
-                    }
+                if (menu) TravelerSheet(s(Res.string.spot_content_options), { menu = false }) {
+                    ActionRow(s(Res.string.spot_report), onClick = { menu = false; model.openSpotReport() })
                 }
             }
         }
         LazyColumn(Modifier.fillMaxSize().testTag("spot-detail-content"), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            if (state.detail.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (state.detail.loading && entry == null) item { LoadingBlock(Modifier.fillMaxWidth().height(280.dp)); LoadingRows() }
             state.detail.failure?.let { item { ErrorPanel(it, model::refresh) } }
             if (entry != null) {
                 item(key = "gallery") {
@@ -88,17 +87,12 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
                             onImageReady = { imageReady = it })
                             if (imageReady) Spacer(Modifier.size(1.dp).testTag("spot-gallery-ready"))
                         }
-                        LazyRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (photos.isNotEmpty()) LazyRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(photos, key = { it.url }) { photo ->
                                 val active = photo.url == (selected ?: entry.coverUrl ?: photos.firstOrNull()?.url)
                                 Surface(onClick = { selected = photo.url }, Modifier.size(96.dp).testTag("spot-gallery-thumbnail"), shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                                     border = if (active) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) {
                                     Media(photo.url, Modifier.fillMaxSize(), photo.alt.takeIf(String::isNotBlank), FloopelIcons.Image, placeholderIconSize = 28.dp)
-                                }
-                            }
-                            items((4 - photos.size).coerceAtLeast(0)) {
-                                Surface(Modifier.size(96.dp).testTag("spot-gallery-placeholder"), shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                                    Box(contentAlignment = Alignment.Center) { Icon(FloopelIcons.Image, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                                 }
                             }
                         }
@@ -107,7 +101,12 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
                 item(key = "summary") {
                     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         entry.category?.takeIf(String::isNotBlank)?.let { Text(it.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.2.sp), color = MaterialTheme.colorScheme.primary) }
-                        Text(entry.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 37.8.sp, fontWeight = FontWeight.Bold))
+                        Text(entry.title, style = MaterialTheme.typography.headlineMedium)
+                        val rating = entry.aiReference?.takeUnless { it.suppressed }?.score
+                        if (rating == null || !rating.isFinite() || rating !in 0.0..5.0) {
+                            Body(s(Res.string.travel_no_rating))
+                        }
+                        Rating(entry, detail = true)
                         entry.locationId?.let { locationId ->
                             Surface(onClick = { model.open(TravelerRoute(Destination.DETAIL, locationId, CatalogKind.LOCATION.name)) },
                                 modifier = Modifier.testTag("spot-location-link"), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -126,8 +125,7 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
                                 }
                             }
                         }
-                        Rating(entry, detail = true)
-                        FloopelButton(s(Res.string.spot_add_to_plan), { model.open(TravelerRoute(Destination.PICK_PLAN, extra = entry.id)) }, Modifier.fillMaxWidth(), enabled = !state.busy)
+                        FloopelButton(s(Res.string.spot_add_to_plan), { model.open(TravelerRoute(Destination.PICK_PLAN, extra = entry.id, slug = entry.slug)) }, Modifier.fillMaxWidth(), enabled = !state.busy)
                         Text(s(Res.string.about_spot), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.3.sp))
                         entry.bodyHtml?.let { RichBody(it, MaterialTheme.typography.bodySmall.copy(fontSize = 15.sp, lineHeight = 20.25.sp)) }
                         entry.visitNotes?.let { Body(it) }
@@ -135,6 +133,7 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
                             ?: s(Res.string.spot_view_comments), model::openSpotComments, Modifier.fillMaxWidth().testTag("spot-comments-open"), secondary = true, enabled = commentsSupported)
                     }
                 }
+                item(key = "map") { CatalogMapPreview(entry, listOfNotNull(content.location.value), entry.related, mapRenderer, model::openEntry) }
                 if (entry.related.isNotEmpty()) item(key = "nearby") {
                     Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -174,7 +173,7 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     page.items.forEach { trip -> SpotOpenTrip(trip, entry.title, model) }
                                 }
-                                if (page.nextCursor != null) FloopelButton(s(Res.string.more), model::moreSpotTrips, Modifier.fillMaxWidth(), secondary = true, enabled = !content.trips.loading)
+                    if (page.nextCursor != null) NextPage(page.nextCursor, content.trips, model::moreSpotTrips)
                             }
                             FloopelButton(s(Res.string.spot_trip_catalog), { model.open(TravelerRoute(Destination.OPEN_TRIPS)) }, Modifier.fillMaxWidth(), secondary = true)
                         }
@@ -198,7 +197,6 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
             }
         }
     }
-    if (content.comments.open && entry != null) SpotCommentSheet(state, entry, model)
 }
 
 @Composable
@@ -261,28 +259,30 @@ private fun SpotRailHint(text: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SpotCommentSheet(state: TravelerState, entry: CatalogEntry, model: TravelerViewModel) {
+internal fun ReaderCommentSheet(state: TravelerState, model: TravelerViewModel) {
     val comments = state.spotContent.comments
-    // Material adds the native gesture inset outside the content; Figma's 680dp includes it.
+    val scope = comments.scope ?: return
+    // Leave the scrim visible on compact phones and cap the total height including the gesture inset.
+    val fraction = .8f
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     ModalBottomSheet(model::closeSpotComments, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface, dragHandle = null) {
-        Column(Modifier.fillMaxWidth().heightIn(max = (680.dp - bottomInset).coerceAtLeast(48.dp)).fillMaxHeight().testTag("spot-comments-sheet")) {
+        Column(Modifier.fillMaxWidth().heightIn(max = (680.dp - bottomInset).coerceAtLeast(48.dp) / fraction).fillMaxHeight(fraction).testTag("spot-comments-sheet")) {
             Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { HorizontalDivider(Modifier.width(36.dp), thickness = 4.dp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(s(Res.string.spot_comments), style = MaterialTheme.typography.titleLarge)
-                entry.commentCount?.let { Text(catalogCount(it, s(Res.string.catalog_decimal_separator)), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall) }
+                scope.count?.let { Text(catalogCount(it, s(Res.string.catalog_decimal_separator)), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall) }
                 Spacer(Modifier.weight(1f))
                 IconButton(model::closeSpotComments, Modifier.size(48.dp), enabled = !state.busy) { Icon(FloopelIcons.Close, s(Res.string.spot_comments_close)) }
             }
-            Body(entry.title, Modifier.padding(horizontal = 20.dp))
+            Body(scope.title, Modifier.padding(horizontal = 20.dp))
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (comments.page.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (comments.page.loading) item { LoadingRows(if (comments.page.value == null) 3 else 1) }
                 comments.page.failure?.let { item { ErrorPanel(it, { model.loadSpotComments() }) } }
                 val page = comments.page.value
                 if (page != null && page.items.isEmpty()) item { EmptyContent() }
                 items(page?.items.orEmpty(), key = { it.id }) { comment -> CommentThread(comment, state, model) }
-                if (page?.nextCursor != null) item { FloopelButton(s(Res.string.more), { model.loadSpotComments(true) }, Modifier.fillMaxWidth(), secondary = true, enabled = !comments.page.loading) }
+                if (page?.nextCursor != null) item { NextPage(page.nextCursor, comments.page) { model.loadSpotComments(true) } }
             }
             if (comments.replyTo != null) Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(s(Res.string.spot_replying_to, comments.replyTo.username), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -293,12 +293,11 @@ private fun SpotCommentSheet(state: TravelerState, entry: CatalogEntry, model: T
             if (comments.uncertainDraft == (comments.replyTo?.let { it.parentId ?: it.id } to comments.draft.trim()))
                 Box(Modifier.testTag("spot-comment-unknown")) { InfoCard(s(Res.string.unknown_outcome)) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FloopelAvatar(state.profile.value?.let { profileInitials("${it.firstName} ${it.lastName}") }.orEmpty(), 32.dp)
-                TextField(comments.draft, model::spotCommentDraft, Modifier.weight(1f).testTag("spot-comment-draft"), placeholder = { Text(s(Res.string.spot_comment_placeholder)) },
-                    enabled = !state.busy, shape = FloopelShape.pill, maxLines = 4,
-                    colors = TextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent),
-                    textStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp))
+                val profile = state.profile.value
+                TravelerAvatar(profile?.let { profileInitials("${it.firstName} ${it.lastName}") }.orEmpty(), 32.dp, profile?.avatarUrl)
+                FloopelFormTextField(comments.draft, model::spotCommentDraft,
+                    Modifier.weight(1f).testTag("spot-comment-draft"), placeholder = { Text(s(Res.string.spot_comment_placeholder)) },
+                    enabled = !state.busy, maxLines = 4, textStyle = MaterialTheme.typography.bodySmall)
                 val parent = comments.replyTo?.let { it.parentId ?: it.id }
                 val canSend = !state.busy && visibleCharacterCount(comments.draft) in 1..100 && comments.uncertainDraft != (parent to comments.draft.trim())
                 IconButton(model::sendSpotComment, Modifier.size(48.dp), enabled = canSend) {
@@ -324,7 +323,7 @@ private fun CommentThread(comment: TravelerComment, state: TravelerState, model:
                 if (read?.loading == true) LinearProgressIndicator(Modifier.fillMaxWidth())
                 read?.failure?.let { ErrorPanel(it, { model.spotCommentReplies(comment.id) }) }
                 read?.value?.items?.forEach { CommentRow(it, state.busy, model) }
-                if (read?.value?.nextCursor != null) FloopelButton(s(Res.string.more), { model.spotCommentReplies(comment.id, true) }, secondary = true)
+                if (read?.value?.nextCursor != null) NextPage(read.value.nextCursor, read) { model.spotCommentReplies(comment.id, true) }
             }
         }
     }
@@ -333,8 +332,7 @@ private fun CommentThread(comment: TravelerComment, state: TravelerState, model:
 @Composable
 private fun CommentRow(comment: TravelerComment, busy: Boolean, model: TravelerViewModel) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-        FloopelAvatar(profileInitials(comment.username), 36.dp,
-            image = comment.avatarUrl?.let { url -> { Media(url, Modifier.fillMaxSize()) } })
+        TravelerAvatar(profileInitials(comment.username), 36.dp, comment.avatarUrl)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(comment.username, Modifier.clickable(role = Role.Button) { model.closeSpotComments(); model.open(TravelerRoute(Destination.PUBLIC_PROFILE, comment.username)) },

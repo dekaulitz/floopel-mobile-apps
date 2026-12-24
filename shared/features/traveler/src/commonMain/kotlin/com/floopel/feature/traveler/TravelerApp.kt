@@ -1,25 +1,24 @@
 package com.floopel.feature.traveler
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.floopel.feature.traveler.links.TravelerPublicLinks
+import com.floopel.feature.traveler.links.TravelerIncomingLink
 import com.floopel.core.designsystem.theme.FloopelTheme
 import com.floopel.core.model.AppProduct
-import com.floopel.feature.traveler.presentation.home.TravelerHomeScreen
 import com.floopel.feature.traveler.presentation.TravelerRoot
+import com.floopel.feature.traveler.presentation.SystemAvailabilityGate
 import com.floopel.feature.traveler.domain.model.TravelerImage
 import com.floopel.feature.traveler.domain.model.ProfilePhotoSelection
 import com.floopel.feature.traveler.domain.repository.ProfilePhotoCropper
-
-@Composable
-fun TravelerApp() {
-    FloopelTheme(product = AppProduct.TRAVELER) {
-        TravelerHomeScreen()
-    }
-}
+import com.floopel.feature.traveler.domain.repository.TripBannerCropper
+import com.floopel.feature.traveler.domain.repository.TravelerDeviceNotifications
+import com.floopel.feature.traveler.domain.repository.TravelerPushTap
 
 /** Native hosts supply their retained runtime and platform effects; UI stays in commonMain. */
 @Composable
 fun TravelerApp(runtime: TravelerRuntime, share: (String) -> Unit,
-    googleSignIn: (suspend () -> String?)? = null,
+    googleSignIn: (suspend (nonce: String) -> String?)? = null,
     photoPicker: (suspend () -> TravelerImage?)? = null,
     startupSurface: (Boolean) -> Unit = {},
     language: String = "id",
@@ -27,9 +26,26 @@ fun TravelerApp(runtime: TravelerRuntime, share: (String) -> Unit,
     profilePhotoPicker: (suspend () -> ProfilePhotoSelection?)? = null,
     profilePhotoCropper: ProfilePhotoCropper? = null,
     photoWindowStyle: @Composable (Boolean) -> Unit = {},
+    mapRenderer: TravelerMapRenderer? = null,
+    mapLocation: (suspend () -> com.floopel.feature.traveler.domain.model.GeoPoint?)? = null,
+    mapLocationStatus: () -> TravelerMapLocationStatus = { TravelerMapLocationStatus.UNAVAILABLE },
+    bannerCropper: TripBannerCropper? = null,
+    publicWebOrigin: String = "",
+    incomingLink: TravelerIncomingLink? = null,
+    onLinkConsumed: (Long) -> Unit = {},
+    openUpdate: (String) -> Boolean = { false },
+    deviceNotifications: TravelerDeviceNotifications? = null,
+    pushTap: TravelerPushTap? = null,
+    onPushConsumed: (Long) -> Unit = {},
+    reduceMotion: Boolean = true,
     backHandler: @Composable (Boolean, () -> Unit) -> Unit) {
+    val publicLinks = remember(publicWebOrigin) { TravelerPublicLinks(publicWebOrigin) }
     FloopelTheme(product = AppProduct.TRAVELER) {
+        SystemAvailabilityGate(runtime, backHandler, openUpdate) { blocked ->
         TravelerRoot(runtime, share, googleSignIn, photoPicker, startupSurface, language, selectLanguage,
-            profilePhotoPicker, profilePhotoCropper, photoWindowStyle, backHandler)
+            profilePhotoPicker, profilePhotoCropper, photoWindowStyle, mapRenderer, mapLocation, mapLocationStatus, bannerCropper,
+            publicLinks, incomingLink.takeUnless { blocked }, onLinkConsumed, deviceNotifications, pushTap.takeUnless { blocked }, onPushConsumed, reduceMotion,
+            { enabled, back -> backHandler(enabled && !blocked, back) })
+        }
     }
 }

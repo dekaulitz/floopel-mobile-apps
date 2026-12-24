@@ -51,7 +51,7 @@ class QuestProofApiTest {
                 }
                 else -> error("Unexpected automatic request")
             }
-            respond("""{"error":null,"data":$data}""")
+            respond("""{"meta":{},"data":$data}""")
         }), "https://fixture.invalid", AppPlatform.ANDROID)
         assertEquals(0, api.startProof(participation, activity, execution, "request-1").observationCount)
         assertEquals(1, api.observeProof(session, observation, point, execution, "request-2").observationCount)

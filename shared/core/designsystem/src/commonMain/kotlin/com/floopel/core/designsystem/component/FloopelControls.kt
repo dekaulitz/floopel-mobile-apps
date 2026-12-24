@@ -2,8 +2,6 @@ package com.floopel.core.designsystem.component
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,14 +18,15 @@ import com.floopel.core.designsystem.icons.FloopelIcons
 fun FloopelButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, secondary: Boolean = false, colors: ButtonColors? = null,
     leadingIcon: (@Composable () -> Unit)? = null, trailingIcon: (@Composable () -> Unit)? = null) {
-    Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled,
-        shape = FloopelShape.pill, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+    Button(onClick, modifier.heightIn(min = 48.dp).padding(vertical = 4.dp), enabled = enabled,
+        shape = FloopelShape.action, contentPadding = PaddingValues(horizontal = 15.dp, vertical = 8.dp),
+        border = if (secondary && colors == null) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
         colors = colors ?: if (secondary) ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             contentColor = MaterialTheme.colorScheme.primary) else ButtonDefaults.buttonColors()) {
-        if (leadingIcon != null) { leadingIcon(); Spacer(Modifier.width(12.dp)) }
+        if (leadingIcon != null) { leadingIcon(); Spacer(Modifier.width(8.dp)) }
         Text(label, Modifier.weight(1f, fill = false), textAlign = TextAlign.Center)
-        if (trailingIcon != null) { Spacer(Modifier.width(12.dp)); trailingIcon() }
+        if (trailingIcon != null) { Spacer(Modifier.width(8.dp)); trailingIcon() }
     }
 }
 
@@ -52,27 +51,11 @@ fun FloopelFilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable
     modifier: Modifier = Modifier, enabled: Boolean = true, showSelectionIcon: Boolean = false) {
     val labelHeight = with(LocalDensity.current) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
     FilterChip(selected, onClick, label, modifier.heightIn(min = maxOf(32.dp, labelHeight + 12.dp)), enabled,
-        shape = FloopelShape.chip,
+        shape = FloopelShape.pill,
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primary,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
             selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary),
-        border = FilterChipDefaults.filterChipBorder(enabled, selected, borderColor = MaterialTheme.colorScheme.outline),
+        border = FilterChipDefaults.filterChipBorder(enabled, selected, borderColor = MaterialTheme.colorScheme.outlineVariant),
         leadingIcon = if (selected && showSelectionIcon) { { Icon(FloopelIcons.Check, null, Modifier.size(18.dp)) } } else null)
-}
-
-/** Compact 36dp face within a growing 48dp native target, as used by Home and catalog actions. */
-@Composable
-fun FloopelCompactButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    secondary: Boolean = false) {
-    Box(modifier.heightIn(min = 48.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.CenterStart) {
-        Surface(shape = FloopelShape.pill,
-            color = if (secondary) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.primary,
-            contentColor = if (secondary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary) {
-            Box(Modifier.heightIn(min = 36.dp).padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Text(label, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    }
 }

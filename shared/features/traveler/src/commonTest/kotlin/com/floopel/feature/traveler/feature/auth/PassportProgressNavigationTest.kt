@@ -257,7 +257,7 @@ class PassportProgressNavigationTest {
             if (count == 2) { progressStarted.complete(Unit); progressResponse.await(); 10 } else 0
         }
         private val client = HttpClient(MockEngine { request ->
-            fun ok(data: String) = respond("""{"meta":{"request_id":"$questId","timestamp":0,"code":"OK"},"error":null,"data":$data}""")
+            fun ok(data: String) = respond("""{"meta":{"request_id":"$questId","timestamp":0,"code":"OK"},"data":$data}""")
             when {
                 request.url.encodedPath.endsWith("/login") -> ok("""{"tokens":{"token_type":"Bearer","access_token":"identity","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}}""")
                 request.url.encodedPath.endsWith("/refresh") -> {

@@ -38,6 +38,9 @@ class NativeAccountApiTest {
             assertEquals(CatalogResult.HttpError(422), fixture.repository.updateProfile(profile, profile.copy(nationalityCode = "XXZ")))
             fixture.data = """[{"code":"ID","name":"Indonesia","labels":{"id":"Indonesia","en":"Indonesia"}}]"""
             assertEquals(CatalogResult.Ready(listOf(NationalityOption("ID", "Indonesia"))), fixture.repository.nationalities("id"))
+            fixture.data = """[{"code":"KR","labels":{"id":"Korea Selatan","en":"South Korea"}}]"""
+            assertEquals(CatalogResult.Ready(listOf(NationalityOption("KR", "Korea Selatan", "South Korea"))),
+                fixture.repository.nationalities("id"))
             assertEquals(CatalogResult.HttpError(422), fixture.repository.nationalities("xx"))
             fixture.data = "null"
             assertEquals(CatalogResult.Ready(null), fixture.repository.emergencyContact())
@@ -106,6 +109,52 @@ class NativeAccountApiTest {
             assertNull(fixture.credential)
         } finally { fixture.client.close() }
     }
+
+    @Test fun googleLinkUsesAnOwnerChallengeAndCompletesWithoutReplacingSession() = runTest {
+        val fixture = AccountFixture()
+        try {
+            fixture.login()
+            val generation = fixture.session.identityGeneration
+            val challengeId = "A".repeat(43)
+            val nonce = "B".repeat(42) + "A"
+            fixture.data = """{"challenge_id":"$challengeId","nonce":"$nonce","expires_at":"2099-01-01T00:05:00Z"}"""
+            assertEquals(CatalogResult.HttpError(401), fixture.repository.requestGoogleLinkChallenge(generation - 1))
+            assertEquals(0, fixture.writes)
+            val challenge = assertIs<CatalogResult.Ready<GoogleSignInChallenge>>(
+                fixture.repository.requestGoogleLinkChallenge(generation)).value
+            assertEquals("/api/apps/v1/me/identities/google/challenge", fixture.lastPath)
+            assertEquals("{}", fixture.lastBody)
+            assertEquals(nonce, challenge.nonce)
+
+            fixture.data = """{"google_connected":true}"""
+            assertEquals(CatalogResult.Ready(Unit),
+                fixture.repository.linkGoogleIdentity("fixture-password", "fixture-google-token", challenge.id, generation))
+            assertEquals("/api/apps/v1/me/identities/google", fixture.lastPath)
+            val payload = Json.parseToJsonElement(fixture.lastBody!!).jsonObject
+            assertEquals(setOf("current_password", "id_token", "challenge_id"), payload.keys)
+            assertEquals(challengeId, payload.getValue("challenge_id").jsonPrimitive.content)
+            assertEquals(generation, fixture.session.identityGeneration)
+            assertTrue(fixture.session.view.value.signedIn)
+            assertEquals("protected", fixture.credential)
+        } finally { fixture.client.close() }
+    }
+
+    @Test fun rejectedGoogleProofDoesNotInvalidateTheAccountSession() = runTest {
+        val fixture = AccountFixture()
+        try {
+            fixture.login()
+            val generation = fixture.session.identityGeneration
+            fixture.status = HttpStatusCode.Unauthorized
+            for (code in listOf("GOOGLE_CHALLENGE_INVALID", "GOOGLE_CREDENTIAL_INVALID", "UNAUTHORIZED")) {
+                fixture.problem = """{"type":"about:blank","title":"Fixture","status":401,"code":"$code"}"""
+                assertEquals(CatalogResult.HttpError(401, code = code),
+                    fixture.repository.linkGoogleIdentity("fixture-password", "fixture-google-token", "A".repeat(43), generation))
+                assertEquals(code != "UNAUTHORIZED", fixture.session.view.value.signedIn)
+            }
+            assertEquals(3, fixture.writes)
+            assertNull(fixture.credential)
+        } finally { fixture.client.close() }
+    }
 }
 
 private class AccountFixture {
@@ -113,6 +162,7 @@ private class AccountFixture {
     var vocabulary = "[]"
     var status = HttpStatusCode.OK
     var networkFailure = false
+    var problem: String? = null
     var writes = 0
     var lastPath = ""
     var lastBody: String? = null
@@ -131,11 +181,13 @@ private class AccountFixture {
                 lastPath = path
                 lastBody = (request.body as? TextContent)?.text
                 if (request.method != HttpMethod.Get) writes++
-                return@MockEngine respond("""{"meta":{"code":"OK"},"error":null,"data":${if (path == "/api/apps/v1/interests") vocabulary else data}}""", status,
+                problem?.let { return@MockEngine respond(it, status, headersOf(HttpHeaders.ContentType, "application/problem+json")) }
+                val meta = if (path == "/api/apps/v1/me/identities/google/challenge") "{}" else """{"code":"OK"}"""
+                return@MockEngine respond("""{"meta":$meta,"data":${if (path == "/api/apps/v1/interests") vocabulary else data}}""", status,
                     headersOf(HttpHeaders.ContentType, "application/json"))
             }
         }
-        respond("""{"meta":{"code":"OK"},"error":null,"data":$response}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        respond("""{"meta":{"code":"OK"},"data":$response}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
     })
     private val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
     val session = TravelerSession(api, object : RefreshCredentialStore {

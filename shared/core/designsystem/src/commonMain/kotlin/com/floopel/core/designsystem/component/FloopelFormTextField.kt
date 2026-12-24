@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
@@ -24,10 +25,13 @@ import org.jetbrains.compose.resources.stringResource
 import com.floopel.core.designsystem.resources.Res
 import com.floopel.core.designsystem.resources.invalid_input
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.TextUnitType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.floopel.core.designsystem.theme.FloopelControlSize
 import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.core.designsystem.theme.FloopelSpace
@@ -53,7 +57,12 @@ fun FloopelFormTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = false, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, minLines: Int = 1,
     interactionSource: MutableInteractionSource? = null, shape: Shape = FloopelShape.control,
-    colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
+    colors: TextFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        unfocusedLabelColor = MaterialTheme.colorScheme.primary,
+    ),
     contentPadding: PaddingValues = PaddingValues(horizontal = FloopelSpace.compact, vertical = FloopelSpace.tiny),
 ) {
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
@@ -117,4 +126,30 @@ fun FloopelFormTextField(
             }
         })
     }
+}
+
+/** Outlined multiline input for a form with a separate, visible label. */
+@Composable
+fun FloopelMultilineField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    enabled: Boolean = true,
+    isError: Boolean = false,
+) {
+    FloopelFormTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth().heightIn(min = 112.dp).semantics { contentDescription = label },
+        enabled = enabled,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.6.sp),
+        placeholder = placeholder?.let { hint -> { Text(hint) } },
+        minLines = 3,
+        isError = isError,
+        shape = FloopelShape.thumbnail,
+        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant),
+        contentPadding = PaddingValues(horizontal = FloopelSpace.large, vertical = 14.dp),
+    )
 }

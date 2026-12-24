@@ -12,6 +12,103 @@ class NativeItineraryMutationRecoveryTest {
         f.now += 86_400_001L
         return requireNotNull(f.record)
     }
+    @Test fun mineReturnsAllTwentyOneItinerariesInServerOrderAndAcceptsTheEmptyPage() = runTest {
+        val f = ItineraryFixture()
+        try {
+            f.login()
+            f.ownedPlanIds = (1..21).map { "plan-$it" }
+            val list = assertIs<CatalogResult.Ready<List<OwnedItinerary>>>(f.repository.mine())
+            assertEquals(f.ownedPlanIds, list.value.map(OwnedItinerary::id))
+            assertEquals(listOf(1, 2), f.minePages)
+            f.ownedPlanIds = emptyList(); f.minePages.clear()
+            assertEquals(CatalogResult.Ready(emptyList<OwnedItinerary>()), f.repository.mine())
+            assertEquals(listOf(1), f.minePages)
+        } finally { f.client.close() }
+    }
+    @Test fun aFailedSecondPageNeverCompletesReviewEvenAfterARecentSuccessfulMine() = runTest {
+        val f = ItineraryFixture()
+        try {
+            val record = pending(f)
+            f.ownedPlanIds = (1..20).map { "plan-$it" }
+            val expectedIds = f.ownedPlanIds + "copy-a"
+            assertEquals(expectedIds, assertIs<CatalogResult.Ready<List<OwnedItinerary>>>(f.repository.mine()).value.map(OwnedItinerary::id))
+            f.minePages.clear()
+            f.beforeMinePage = { page -> if (page == 2) error("Second page response lost") }
+            assertEquals(CatalogResult.NetworkError, f.repository.reviewPendingMutation())
+            assertEquals(listOf(1, 2), f.minePages)
+            assertEquals(CatalogResult.HttpError(409), f.repository.startNewAction())
+            assertEquals(record, f.record)
+            assertEquals(CatalogResult.NetworkError, f.repository.mine())
+            f.beforeMinePage = {}; f.minePages.clear()
+            val review = assertIs<CatalogResult.Ready<List<OwnedItinerary>>>(f.repository.reviewPendingMutation())
+            assertEquals(expectedIds, review.value.map(OwnedItinerary::id))
+            assertEquals(listOf(1, 2), f.minePages)
+            assertEquals(record, f.record)
+            assertEquals(CatalogResult.Ready(Unit), f.repository.startNewAction())
+            assertNull(f.record)
+            assertEquals(1, f.postPaths.size)
+        } finally { f.client.close() }
+    }
+    @Test fun switchingAccountsDuringPaginationCannotReturnPartialResultsOrReleaseTheRecord() = runTest {
+        for (review in listOf(false, true)) {
+            val f = ItineraryFixture()
+            try {
+                val record = pending(f)
+                f.ownedPlanIds = (1..20).map { "plan-$it" }
+                val generation = f.session.identityGeneration
+                f.beforeMinePage = { page -> if (page == 2) { f.owner = "new-actor"; f.login() } }
+                val result = if (review) f.repository.reviewPendingMutation() else f.repository.mine()
+                assertEquals(CatalogResult.HttpError(401), result)
+                assertEquals(listOf(1, 2), f.minePages)
+                assertTrue(f.session.identityGeneration > generation)
+                assertTrue(f.session.view.value.signedIn)
+                assertEquals(CatalogResult.HttpError(409), f.repository.startNewAction())
+                assertEquals(record, f.record)
+                assertEquals(1, f.postPaths.size)
+            } finally { f.client.close() }
+        }
+    }
+    @Test fun invalidSecondPageCannotReleaseAnItineraryMutation() = runTest {
+        val f = ItineraryFixture()
+        try {
+            val record = pending(f)
+            f.ownedPlanIds = (1..20).map { "plan-$it" }
+            val corruptions = listOf<(String) -> String>(
+                { it.replace("\"page\":2", "\"page\":1") },
+                { it.replace("\"per_page\":20", "\"per_page\":100") },
+                { it.replace("\"total_pages\":2", "\"total_pages\":3") },
+                { it.replace("\"id\":\"copy-a\"", "\"id\":\"plan-1\"") },
+                { it.substringBefore("\"data\":") + "\"data\":[]}" },
+                { it.replace("\"pagination\":{\"page\":2,\"per_page\":20,\"total\":21,\"total_pages\":2}", "\"pagination\":null") },
+            )
+            for (corrupt in corruptions) {
+                f.transformMineResponse = { page, envelope -> if (page == 2) corrupt(envelope) else envelope }
+                f.minePages.clear()
+                assertEquals(CatalogResult.InvalidResponse, f.repository.reviewPendingMutation())
+                assertEquals(listOf(1, 2), f.minePages)
+                assertEquals(CatalogResult.HttpError(409), f.repository.startNewAction())
+                assertEquals(record, f.record)
+            }
+            f.transformMineResponse = { _, envelope -> envelope }
+            f.beforeMinePage = { page -> if (page == 2) f.ownedPlanIds = f.ownedPlanIds + "new-plan" }
+            assertEquals(CatalogResult.InvalidResponse, f.repository.reviewPendingMutation())
+            assertEquals(CatalogResult.HttpError(409), f.repository.startNewAction())
+            assertEquals(record, f.record)
+        } finally { f.client.close() }
+    }
+    @Test fun aChangedJournalOnSecondPageCannotBeReleasedByTheReview() = runTest {
+        val f = ItineraryFixture()
+        try {
+            val record = pending(f)
+            f.ownedPlanIds = (1..20).map { "plan-$it" }
+            val changed = record.replace(f.key, f.key.replace("0001", "0999"))
+            f.beforeMinePage = { page -> if (page == 2) f.record = changed }
+            assertEquals(CatalogResult.HttpError(409), f.repository.reviewPendingMutation())
+            assertEquals(listOf(1, 2), f.minePages)
+            assertEquals(CatalogResult.HttpError(409), f.repository.startNewAction())
+            assertEquals(changed, f.record)
+        } finally { f.client.close() }
+    }
     @Test fun expiredAcceptedCloneRequiresReviewAndExplicitReleaseBeforeOneFreshCreate() = runTest {
         val f = ItineraryFixture()
         try {

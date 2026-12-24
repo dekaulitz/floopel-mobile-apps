@@ -75,7 +75,7 @@ internal fun PendingTripApplication(state: TravelerState, model: TravelerViewMod
             }
         }
     }
-    if (confirm && item.canWithdraw) AlertDialog({ if (!state.busy) confirm = false },
+    if (confirm && item.canWithdraw) ConfirmationSheet({ if (!state.busy) confirm = false },
         title = { Text(s(Res.string.confirm)) }, text = { Text(s(Res.string.confirm_body)) },
         confirmButton = { TextButton({ model.decision(TripApplicationDecision.WITHDRAW); confirm = false }, enabled = idle) { Text(s(Res.string.confirm)) } },
         dismissButton = { TextButton({ confirm = false }, enabled = !state.busy) { Text(s(Res.string.cancel)) } })

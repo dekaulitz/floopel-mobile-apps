@@ -138,7 +138,7 @@ private class RecoveryFixture {
                 else """{"id":"plan","title":"Synthetic plan","visibility":"public","allow_clone":true,"locations":[],"stop_count":1,"updated_at":"2026-11-06T01:00:00Z"}"""
             }
         }
-        respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType,"application/json"))
+        respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType,"application/json"))
     })
     val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
     val session = TravelerSession(api, object : RefreshCredentialStore {

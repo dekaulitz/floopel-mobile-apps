@@ -16,7 +16,7 @@ data class PublicItineraryStop(val id: String, val spot: CatalogEntry, val day: 
 /** Public snapshot retains full coverage independently from private working itinerary changes. */
 data class PublicItinerarySnapshot(val id: String, val slug: String, val title: String, val description: String, val coverUrl: String?,
     val allowClone: Boolean, val publicationId: String, val version: Int, val ownerUsername: String, val ownerDisplayName: String, val stops: List<PublicItineraryStop>, val commentCount: Long? = null, val coverPhoto: CatalogPhoto? = null, val ownerLevel: Int? = null,
-    val ownerAvatarUrl: String? = null, val locations: List<LocationReference> = emptyList())
+    val ownerAvatarUrl: String? = null, val locations: List<LocationReference> = emptyList(), val dayCount: Int? = null)
 
 
 

@@ -1,0 +1,10 @@
+<resources>
+    <string name="member_search">Cari anggota</string>
+    <string name="search_route">Cari rute</string>
+    <string name="feed_filter">Filter</string>
+    <string name="feed_sort">Urutkan hasil yang dimuat</string>
+    <string name="feed_default">Urutan awal</string>
+    <string name="feed_alphabetical">Judul A–Z</string>
+    <string name="feed_mine">Publikasi saya</string>
+    <string name="feed_curated">Kurasi Floopel</string>
+</resources>

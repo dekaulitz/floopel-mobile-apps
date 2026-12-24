@@ -32,7 +32,7 @@ class QuestGpsTest {
         val api = NativeApi(HttpClient(MockEngine(MockEngineConfig().apply {
             dispatcher = StandardTestDispatcher(scope.testScheduler)
             addHandler { request ->
-            fun ok(value: String) = respond("""{"error":null,"data":$value}""")
+            fun ok(value: String) = respond("""{"meta":{},"data":$value}""")
             fun proofData() = """{"id":"$proof","participation_id":"$participation","activity_id":"$activity","status":"active","started_at":"1970-01-01T00:00:00Z","expires_at":"1970-01-01T00:05:00Z","observation_count":$samples,"execution_epoch":1}"""
             when {
                 request.url.encodedPath.endsWith("/login") -> ok("""{"tokens":{"token_type":"Bearer","access_token":"identity","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}}""")

@@ -17,6 +17,7 @@ import io.ktor.http.content.TextContent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.*
 import kotlin.test.*
+import com.floopel.feature.traveler.testing.problemFixture
 
 class NativeItineraryDistributionApiTest {
     @Test fun missingMutationCountsAreUnknownWhileAnExplicitZeroIsPreserved() = runTest {
@@ -84,10 +85,10 @@ class NativeItineraryDistributionApiTest {
         val f = DistributionFixture()
         try {
             f.login()
-            assertNull(assertIs<CatalogResult.Ready<ItineraryShareLink>>(f.repository.shareLink("plan")).value.url)
+            assertNull(assertIs<CatalogResult.Ready<ItineraryShareLinkStatus>>(f.repository.shareLink("plan")).value.link?.url)
             val created = assertIs<CatalogResult.Ready<ItineraryShareLink>>(f.repository.rotateShareLink("plan", "key")).value
-            assertEquals("https://traveler.invalid/i/share/secret", created.url)
-            assertFalse(created.toString().contains("secret"))
+            assertEquals(f.canonicalUrl, created.url)
+            assertFalse(created.toString().contains(f.canonicalUrl))
             f.response = f.link
             assertNull(assertIs<CatalogResult.Ready<ItineraryShareLink>>(f.repository.rotateShareLink("plan", "key")).value.url)
             assertEquals(CatalogResult.Ready(Unit), f.repository.revokeShareLink("plan", "key"))
@@ -102,6 +103,137 @@ class NativeItineraryDistributionApiTest {
             assertEquals(CatalogResult.HttpError(403), f.repository.shareLink("plan"))
             f.networkFailure = true
             assertEquals(CatalogResult.NetworkError, f.repository.read("plan"))
+        } finally { f.client.close() }
+    }
+
+    @Test fun canonicalNotFoundIsEmptyOnlyAfterOwnerAndSourceAreVerified() = runTest {
+        val f = DistributionFixture()
+        try {
+            f.login()
+            f.linkMissing = true
+            assertEquals(CatalogResult.Ready(ItineraryShareLinkStatus(null)), f.repository.shareLink("plan"))
+            assertEquals(1, f.ownerReads)
+
+            for (invalid in listOf(
+                f.owner.replace("\"is_owner\":true", "\"is_owner\":false"),
+                f.owner.replace("user_created", "curated"),
+            )) {
+                f.ownerResponse = invalid
+                assertEquals(CatalogResult.HttpError(404, code = "NOT_FOUND"), f.repository.shareLink("plan"))
+            }
+            f.ownerResponse = f.owner.replace("\"id\":\"plan\"", "\"id\":\"other\"")
+            assertEquals(CatalogResult.InvalidResponse, f.repository.shareLink("plan"))
+            f.ownerStatus = HttpStatusCode.NotFound
+            assertEquals(CatalogResult.HttpError(404, code = "NOT_FOUND"), f.repository.shareLink("plan"))
+        } finally { f.client.close() }
+    }
+
+    @Test fun unrecognized404AndForbiddenNeverBecomeAnEmptyOwnedLink() = runTest {
+        val f = DistributionFixture()
+        try {
+            assertEquals(CatalogResult.HttpError(401), f.repository.shareLink("plan"))
+            f.login()
+            f.status = HttpStatusCode.NotFound
+            assertEquals(CatalogResult.HttpError(404), f.repository.shareLink("plan"))
+            f.status = HttpStatusCode.Forbidden
+            assertEquals(CatalogResult.HttpError(403), f.repository.shareLink("plan"))
+            assertEquals(0, f.ownerReads)
+        } finally { f.client.close() }
+    }
+
+    @Test fun readBackAcceptsRevokedStateButRejectsTokensAndInvalidGenerations() = runTest {
+        val f = DistributionFixture()
+        try {
+            f.login()
+            f.response = f.link.replace("active", "revoked")
+            val revoked = assertIs<CatalogResult.Ready<ItineraryShareLinkStatus>>(f.repository.shareLink("plan")).value.link
+            assertFalse(assertNotNull(revoked).active)
+            assertNull(revoked.url)
+            f.response = f.withUrl(f.canonicalUrl)
+            assertEquals(CatalogResult.InvalidResponse, f.repository.shareLink("plan"))
+            f.response = f.link.replace("\"generation\":1", "\"generation\":0")
+            assertEquals(CatalogResult.InvalidResponse, f.repository.shareLink("plan"))
+        } finally { f.client.close() }
+    }
+
+    @Test fun ownerWriteAcceptsOnlyTheCanonicalShareRouteAndDocumentedStatuses() = runTest {
+        val f = DistributionFixture()
+        try {
+            f.login()
+            for (url in listOf(
+                "https://traveler.invalid/id/itineraries/${f.syntheticSuffix}",
+                "https://traveler.invalid/id/shared-itineraries/too_short",
+                f.canonicalUrl + "?extra=parameter",
+                f.canonicalUrl + "#fragment",
+                f.canonicalUrl.replace("traveler.invalid", "user@traveler.invalid"),
+                f.canonicalUrl.replace("https", "http"),
+            )) {
+                f.response = f.withUrl(url)
+                assertEquals(CatalogResult.InvalidResponse, f.repository.rotateShareLink("plan", "key"))
+            }
+            val local = f.canonicalUrl.replace("https://traveler.invalid", "http://localhost:3000")
+            f.response = f.withUrl(local)
+            f.status = HttpStatusCode.Created
+            assertEquals(local, assertIs<CatalogResult.Ready<ItineraryShareLink>>(f.repository.rotateShareLink("plan", "key")).value.url)
+            assertEquals(CatalogResult.InvalidResponse, f.repository.revokeShareLink("plan", "key"))
+        } finally { f.client.close() }
+    }
+
+    @Test fun lostCreateResponseUsesFrozenKeyAfterReadBackAndRecreation() = runTest {
+        val f = DistributionFixture()
+        try {
+            f.login()
+            f.loseLinkWrite = true
+            assertEquals(CatalogResult.NetworkError, f.withJournal().rotateShareLink("plan", "first-key"))
+            assertNotNull(f.record)
+            assertFalse(f.record.orEmpty().contains(f.syntheticSuffix))
+            f.loseLinkWrite = false
+            f.response = f.link
+            val recreated = f.withJournal()
+            val inspected = assertIs<CatalogResult.Ready<ItineraryShareLinkStatus>>(recreated.shareLink("plan")).value
+            assertEquals(PendingShareLinkAction(ShareLinkAction.CREATE_OR_ROTATE, expired = false), inspected.pending)
+            assertEquals(listOf("first-key"), f.linkWriteKeys)
+            assertEquals(CatalogResult.HttpError(409, code = "PENDING_OPERATION"), recreated.revokeShareLink("plan", "opposite-key"))
+            assertNull(assertIs<CatalogResult.Ready<ItineraryShareLink>>(recreated.rotateShareLink("plan", "second-key")).value.url)
+            assertEquals(listOf("first-key", "first-key"), f.linkWriteKeys)
+            assertNull(f.record)
+        } finally { f.client.close() }
+    }
+
+    @Test fun expiredRevokeRequiresAReadBeforeReleasingTheOriginalIntent() = runTest {
+        val f = DistributionFixture()
+        try {
+            f.login()
+            f.loseLinkWrite = true
+            val repo = f.withJournal()
+            assertEquals(CatalogResult.NetworkError, repo.revokeShareLink("plan", "first-key"))
+            f.loseLinkWrite = false
+            assertEquals(CatalogResult.HttpError(409), repo.releaseExpiredShareLinkAction("plan"))
+            f.time += CommandReplayWindowMillis
+            val inspected = assertIs<CatalogResult.Ready<ItineraryShareLinkStatus>>(repo.shareLink("plan")).value
+            assertEquals(PendingShareLinkAction(ShareLinkAction.REVOKE, expired = true), inspected.pending)
+            assertEquals(CatalogResult.HttpError(409, code = "EXPIRED_OPERATION"), repo.revokeShareLink("plan", "new-key"))
+            f.status = HttpStatusCode.Forbidden
+            assertEquals(CatalogResult.HttpError(403), repo.releaseExpiredShareLinkAction("plan"))
+            assertNotNull(f.record)
+            f.status = HttpStatusCode.OK
+            assertEquals(CatalogResult.Ready(Unit), repo.releaseExpiredShareLinkAction("plan"))
+            assertNull(f.record)
+            assertEquals(listOf("first-key"), f.linkWriteKeys)
+        } finally { f.client.close() }
+    }
+
+    @Test fun definitiveFirstAttemptRejectionReleasesOnlyItsOwnJournalEntry() = runTest {
+        val f = DistributionFixture()
+        try {
+            f.login()
+            val repo = f.withJournal()
+            f.status = HttpStatusCode.Forbidden
+            assertEquals(CatalogResult.HttpError(403), repo.rotateShareLink("plan", "denied-key"))
+            assertNull(f.record)
+            f.status = HttpStatusCode.OK
+            assertEquals(CatalogResult.Ready(Unit), repo.revokeShareLink("plan", "new-key"))
+            assertEquals(listOf("denied-key", "new-key"), f.linkWriteKeys)
         } finally { f.client.close() }
     }
     @Test fun coverUploadIsBoundedParentScopedMultipartAndNeverAutomaticallyReplayed() = runTest {
@@ -137,34 +269,61 @@ private class DistributionFixture {
     var body: String? = null
     var key: String? = null
     var multipart = false
-    val owner = """{"id":"plan","locations":[],"title":"Plan","description":"Public description","visibility":"private","allow_clone":true,"distribution_status":"active","has_unpublished_changes":false,"stop_count":2,"updated_at":"2026-10-16T00:00:00Z","cover_image":{"variants":{"medium":{"url":"https://media.invalid/cover"}}}}"""
+    val owner = """{"id":"plan","is_owner":true,"source":"user_created","locations":[],"title":"Plan","description":"Public description","visibility":"private","allow_clone":true,"distribution_status":"active","has_unpublished_changes":false,"stop_count":2,"updated_at":"2026-10-16T00:00:00Z","cover_image":{"variants":{"medium":{"url":"https://media.invalid/cover"}}}}"""
     val link = """{"id":"link","status":"active","generation":1,"token_hint":"hint"}"""
+    val syntheticSuffix = "syntheticTestOnly".repeat(3)
+    val canonicalUrl = "https://traveler.invalid/id/shared-itineraries/$syntheticSuffix"
+    fun withUrl(url: String) = link.dropLast(1) + ",\"url\":\"$url\"}"
+    var linkMissing = false
+    var ownerResponse = owner
+    var ownerStatus = HttpStatusCode.OK
+    var ownerReads = 0
+    var loseLinkWrite = false
+    var time = 1_000L
+    var record: String? = null
+    val linkWriteKeys = mutableListOf<String>()
     val client = HttpClient(MockEngine { request ->
         val path = request.url.encodedPath
         val data = when {
             path.endsWith("/login") -> """{"tokens":{"token_type":"Bearer","access_token":"fixture","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"protected","refresh_expires_at":"2099-02-01T00:00:00Z"}}"""
             path.endsWith("/progress") -> """{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]}"""
+            path.endsWith("/me") -> """{"profile":{"id":"fixture-owner"}}"""
             else -> {
                 assertEquals("Bearer fixture", request.headers[HttpHeaders.Authorization])
                 assertNull(request.headers[HttpHeaders.Cookie])
                 body = (request.body as? TextContent)?.text
                 key = request.headers["Idempotency-Key"]
                 if (request.method != HttpMethod.Get) writes++
+                if (path.endsWith("/share-link") && request.method != HttpMethod.Get) {
+                    linkWriteKeys += requireNotNull(key)
+                    if (loseLinkWrite) error("Synthetic lost share-link acknowledgement")
+                }
                 if (networkFailure) error("Fixture network failure")
+                if (linkMissing && path.endsWith("/share-link") && request.method == HttpMethod.Get)
+                    return@MockEngine respond(problemFixture(404, "NOT_FOUND"), HttpStatusCode.NotFound,
+                        headersOf(HttpHeaders.ContentType, "application/problem+json"))
+                if (linkMissing && path.endsWith("/itineraries/plan") && request.method == HttpMethod.Get) {
+                    ownerReads++
+                    if (ownerStatus != HttpStatusCode.OK)
+                        return@MockEngine respond(problemFixture(ownerStatus.value, "NOT_FOUND"), ownerStatus,
+                            headersOf(HttpHeaders.ContentType, "application/problem+json"))
+                    return@MockEngine respond("""{"meta":{"code":"OK"},"data":$ownerResponse}""",
+                        headers = headersOf(HttpHeaders.ContentType, "application/json"))
+                }
                 val payload = response ?: when {
                     path.endsWith("/cover") -> {
                         if (request.method == HttpMethod.Post) multipart = request.body.contentType?.match(ContentType.MultiPart.FormData) == true
                         """{"media_id":"media","processing_status":"${if (request.method == HttpMethod.Post) "processing" else "ready"}","retryable":false}"""
                     }
-                    path.endsWith("/share-link") -> if (request.method == HttpMethod.Post) link.dropLast(1) + ",\"url\":\"https://traveler.invalid/i/share/secret\"}" else link
+                    path.endsWith("/share-link") -> if (request.method == HttpMethod.Post) withUrl(canonicalUrl) else link
                     path.endsWith("/publish") -> owner.replace("\"visibility\":\"private\"", "\"visibility\":\"public\"").replace(",\"updated_at\":\"2026-10-16T00:00:00Z\"", "")
                     else -> owner
                 }
                 val actualStatus = if (status == HttpStatusCode.OK && request.method == HttpMethod.Delete) HttpStatusCode.NoContent else status
-                return@MockEngine respond("""{"meta":{"code":"OK"},"error":null,"data":$payload}""", actualStatus, headersOf(HttpHeaders.ContentType, "application/json"))
+                return@MockEngine respond("""{"meta":{"code":"OK"},"data":$payload}""", actualStatus, headersOf(HttpHeaders.ContentType, "application/json"))
             }
         }
-        respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
     })
     val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
     val session = TravelerSession(api, object : RefreshCredentialStore {
@@ -173,5 +332,10 @@ private class DistributionFixture {
         override fun clear() = Unit
     }, "en")
     val repository = NativeItineraryDistributionApi(api.catalogTransport(), session)
+    fun withJournal() = NativeItineraryDistributionApi(api.catalogTransport(), session, object : TripRecoveryStore {
+        override fun read() = record
+        override fun write(record: String) { this@DistributionFixture.record = record }
+        override fun clear() { record = null }
+    }, now = { time })
     suspend fun login() { session.login("fixture@example.invalid", "fixture-password") }
 }

@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.presentation
 
+import com.floopel.feature.traveler.testing.problemFixture
+
 import androidx.lifecycle.viewModelScope
 import com.floopel.feature.traveler.TravelerRuntime
 import com.floopel.feature.traveler.core.network.AppPlatform
@@ -113,8 +115,8 @@ class QuestCompletionRestoreTest {
             this.dispatcher = dispatcher
             addHandler { request ->
             val path = request.url.encodedPath
-            fun ok(data: String) = respond("""{"error":null,"data":$data}""")
-            fun failure(status: Int) = respond("""{"error":{"message":"Synthetic owner failure","code":"DENIED"},"data":null}""", HttpStatusCode.fromValue(status))
+            fun ok(data: String) = respond("""{"meta":{},"data":$data}""")
+            fun failure(status: Int) = respond(problemFixture(status, "DENIED"), HttpStatusCode.fromValue(status), headersOf(HttpHeaders.ContentType, "application/problem+json"))
             when {
                 path.endsWith("/refresh") -> ok("""{"token_type":"Bearer","access_token":"synthetic-access","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"synthetic-refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}""")
                 path.endsWith("/logout") -> ok("null")

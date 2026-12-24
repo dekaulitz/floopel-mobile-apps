@@ -29,7 +29,8 @@ class TravelerJourneyTest {
     private var sharedText: String? = null
     @Before fun launch() {
         fixture = TravelerFixture()
-        ui.setContent { TravelerApp(fixture.runtime, { sharedText = it }, backHandler = { enabled, back -> BackHandler(enabled, back) }) }
+        ui.setContent { TravelerApp(fixture.runtime, { sharedText = it }, publicWebOrigin = "https://traveler.example.test",
+            backHandler = { enabled, back -> BackHandler(enabled, back) }) }
         ui.waitUntil(10_000) { ui.onAllNodesWithText("Halo, Traveler").fetchSemanticsNodes().isNotEmpty() }
     }
 
@@ -55,6 +56,7 @@ class TravelerJourneyTest {
         ui.onNodeWithTag("community-trip-share").performClick()
         assertTrue(sharedText.orEmpty().contains("Jelajah Magelang bersama"))
         assertTrue(sharedText.orEmpty().contains("14–16 Nov 2026"))
+        assertTrue(sharedText.orEmpty().contains("https://traveler.example.test/id/open-trips/" + fixture.tripId))
         ui.onNodeWithText("Curated Trip").performScrollTo().performClick()
         val curatedSearch = ui.onNodeWithTag("catalog-search").fetchSemanticsNode().boundsInRoot
         assertEquals(publicSearch, curatedSearch)
@@ -125,6 +127,7 @@ class TravelerJourneyTest {
     }
 
     @Test fun coversUseViewportWidthAndTitleKeepsItsOwnGutter() {
+        fixture.plan = fixture.plan.copy(itinerary = fixture.plan.itinerary.copy(coverUrl = "https://fixture.invalid/cover.jpg"))
         openPlan()
         val viewport = ui.onNodeWithTag("traveler-viewport").fetchSemanticsNode().boundsInRoot
         val cover = ui.onNodeWithTag("itinerary-cover").fetchSemanticsNode().boundsInRoot
@@ -156,9 +159,11 @@ class TravelerJourneyTest {
         openPlan()
         ui.onNodeWithText("Buat Trip dari itinerary").performScrollTo().performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Trip ini sudah dibuat. Lanjutkan tanpa membuat Trip kedua.").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Open Trip publik").performScrollTo().assertIsOn().assertIsNotEnabled()
-        ui.onNode(hasText("Pendaftaran dibuka (ISO 8601 dengan zona)")).performScrollTo().assertTextContains(opens.toString())
-        ui.onNode(hasText("Pendaftaran ditutup (ISO 8601 dengan zona)")).performScrollTo().assertTextContains(closes.toString())
+        ui.onNodeWithTag("trip-kind-value").performScrollTo().assertTextEquals("Publik · Pengajuan bergabung")
+        ui.onNodeWithTag("trip-kind-open").assertDoesNotExist()
+        ui.onNodeWithText("Pendaftaran: 7 Nov, 08.00–13 Nov, 08.00 WIB").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText(opens.toString()).assertDoesNotExist()
+        ui.onNodeWithText(closes.toString()).assertDoesNotExist()
         assertEquals(0, fixture.tripCreateCalls.get())
         capture("public-trip-recovery")
     }
@@ -167,8 +172,8 @@ class TravelerJourneyTest {
         fixture.coverProcessing = CoverProcessing.PROCESSING
         openPlan()
         ui.onNodeWithText("Tinjau publikasi").performScrollTo().performClick()
-        ui.onNodeWithText("Saya sudah meninjau catatan yang akan dipublikasikan.").performScrollTo().performClick()
-        ui.onNodeWithText("Tidak ada data pribadi yang tidak semestinya dibagikan.").performScrollTo().performClick()
+        ui.onNodeWithText("Saya telah meninjau catatan untuk publik.").performScrollTo().performClick()
+        ui.onNodeWithText("Saya memahami konten ini akan terbuka untuk publik.").performScrollTo().performClick()
         ui.onNodeWithText("Publikasikan").assertIsNotEnabled()
         assertEquals(0, fixture.publicationCalls.get())
         capture("publication-processing-guard")
@@ -180,25 +185,24 @@ class TravelerJourneyTest {
         val arrival = ui.onNode(hasSetTextAction() and hasText("Waktu tiba"))
         arrival.performScrollTo().performTextReplacement("24:00")
         ui.onNode(hasSetTextAction() and hasText("Durasi (menit)")).performScrollTo().performTextReplacement("0")
-        ui.onNodeWithText("Simpan Spot").performClick()
+        ui.onNodeWithText("Simpan Spot").performScrollTo().performClick()
         ui.onNodeWithText("Gunakan hari/urutan mulai 1, waktu HH:mm yang sah, dan durasi bilangan bulat minimal 0 atau kosong.").performScrollTo().assertIsDisplayed()
         arrival.performScrollTo().assertTextContains("24:00")
         capture("stop-validation")
         arrival.performTextReplacement("08:00")
-        ui.onNodeWithText("Simpan Spot").performClick()
+        ui.onNodeWithText("Simpan Spot").performScrollTo().performClick()
         ui.waitUntil(5_000) { fixture.plan.stops.first().arriveTime == "08:00" }
         assertEquals(0, fixture.plan.stops.first().durationMinutes)
     }
 
     @Test fun addFeedbackReservesViewportAndReturnsToTheChosenPlan() {
-        ui.onAllNodesWithText("Explorer").onLast().performClick()
-        ui.onNodeWithText("Spot simulasi").performClick()
+        fixture.plan = fixture.plan.copy(itinerary = fixture.plan.itinerary.copy(days = 3))
+        ui.onNodeWithTag("home-content").performScrollToNode(hasTestTag("home-spot-${fixture.spotId}"))
+        ui.onNodeWithTag("home-spot-${fixture.spotId}").performClick()
         ui.onNodeWithText("Tambahkan ke rencana").performScrollTo().performClick()
-        ui.onNodeWithText("Rencana budaya simulasi").performClick()
-        ui.onNode(hasSetTextAction() and hasText("Hari")).performTextReplacement("366")
-        ui.onNodeWithText("Tambah Spot").assertIsEnabled()
-        ui.onNode(hasSetTextAction() and hasText("Hari")).performTextReplacement("3")
-        ui.onNodeWithText("Tambah Spot").performClick()
+        ui.onNodeWithText("Rencana budaya simulasi · 3 hari").performClick()
+        ui.onNodeWithText("Hari 3").performClick()
+        ui.onNodeWithTag("spot-confirm-plan").assertIsEnabled().performClick()
         ui.waitUntil(5_000) { fixture.stopCalls.get() == 1 }
         ui.onNodeWithText("Spot ditambahkan ke Rencana budaya simulasi · Hari 3").assertIsDisplayed()
         val viewport = ui.onNodeWithTag("traveler-viewport").fetchSemanticsNode().boundsInRoot

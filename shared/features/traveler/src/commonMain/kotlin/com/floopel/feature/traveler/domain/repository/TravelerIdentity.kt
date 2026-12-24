@@ -8,7 +8,8 @@ interface TravelerIdentity {
     val generation: Long
     suspend fun restore()
     suspend fun login(email: String, password: String)
-    suspend fun loginGoogle(idToken: String)
+    suspend fun googleSignInChallenge(): CatalogResult<GoogleSignInChallenge> = CatalogResult.InvalidResponse
+    suspend fun loginGoogle(idToken: String, challengeId: String)
     suspend fun completeGoogle(draft: RegistrationDraft)
     suspend fun verifyEmail(email: String, code: String)
     suspend fun logout()

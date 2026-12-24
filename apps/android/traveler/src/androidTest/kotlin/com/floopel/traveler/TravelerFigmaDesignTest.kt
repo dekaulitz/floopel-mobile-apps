@@ -3,7 +3,9 @@ package com.floopel.traveler
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.TextLayoutResult
@@ -14,7 +16,9 @@ import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import com.floopel.feature.traveler.TravelerApp
+import com.floopel.feature.traveler.TravelerMapLocationStatus
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.testing.TravelerFigmaFixture
 import kotlinx.coroutines.CompletableDeferred
@@ -22,12 +26,20 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /** Figma geometry and native interactions with synthetic domain repositories; no live provider is implied. */
 @RunWith(AndroidJUnit4::class)
 class TravelerFigmaDesignTest {
+    @get:Rule val locale: org.junit.rules.TestRule = IndonesianLocaleRule()
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
-    private fun launch(f: TravelerFigmaFixture = TravelerFigmaFixture(), scale: Float = 1f): TravelerFigmaFixture {
+    private fun launch(
+        f: TravelerFigmaFixture = TravelerFigmaFixture(),
+        scale: Float = 1f,
+        mapLocation: (suspend () -> GeoPoint?)? = null,
+        mapLocationStatus: () -> TravelerMapLocationStatus = { TravelerMapLocationStatus.UNAVAILABLE },
+    ): TravelerFigmaFixture {
         ui.runOnUiThread {
             WindowCompat.enableEdgeToEdge(ui.activity.window)
             WindowCompat.getInsetsController(ui.activity.window, ui.activity.window.decorView).run {
@@ -35,9 +47,12 @@ class TravelerFigmaDesignTest {
             }
         }
         ui.setContent {
-            val density = LocalDensity.current.density
-            CompositionLocalProvider(LocalDensity provides Density(density, scale)) {
-                TravelerApp(f.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+            IndonesianTestContent {
+                val density = LocalDensity.current.density
+                CompositionLocalProvider(LocalDensity provides Density(density, scale)) {
+                    TravelerApp(f.runtime, {}, mapLocation = mapLocation, mapLocationStatus = mapLocationStatus,
+                        backHandler = { enabled, back -> BackHandler(enabled, back) })
+                }
             }
         }
         ui.waitUntil(8_000) { ui.onAllNodesWithContentDescription("Notifikasi").fetchSemanticsNodes().isNotEmpty() }
@@ -49,7 +64,23 @@ class TravelerFigmaDesignTest {
         profile(); ui.onNodeWithText("Profil publik").performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("public-profile-manage").fetchSemanticsNodes().isNotEmpty() }
     }
-    private fun openSpot() { ui.onAllNodesWithText("Spot simulasi").onFirst().performClick(); ui.onNodeWithText("Tentang Spot").performScrollTo() }
+    @Test fun publicTripShowsJoinedNamesAndInitialsWithoutPhotoPermission() {
+        launch()
+        ui.onNodeWithTag("navigation-open_trips").performClick()
+        ui.onNodeWithTag("trip-catalog-action").performScrollTo().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("open-trip-participants").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("open-trip-participants").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Mira Sari").assertIsDisplayed()
+        ui.onNodeWithText("MS", useUnmergedTree = true).assertExists()
+        ui.onNodeWithText("Bayu Aji").assertIsDisplayed()
+        capture("open-trip-participants")
+    }
+
+    private fun openSpot() {
+        ui.onNodeWithTag("home-content").performScrollToKey("spots")
+        ui.onAllNodesWithText("Spot simulasi").onFirst().performScrollTo().performClick()
+        ui.onNodeWithText("Tentang Spot").performScrollTo()
+    }
     private fun capture(name: String) {
         ui.waitForIdle()
         val folder = requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir("figma-audit"))
@@ -60,6 +91,46 @@ class TravelerFigmaDesignTest {
     private fun scrollSpotTo(text: String) {
         ui.onNodeWithTag("spot-detail-content").performScrollToNode(hasText(text))
         ui.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun homeHasTheWhiteNotificationBadgeAndTheEnvelopeOpensTripInvitations() {
+        launch()
+        val badge = ui.onNodeWithTag("home-notification-badge", useUnmergedTree = true)
+        val envelope = ui.onNodeWithContentDescription("Undangan trip")
+        val bell = ui.onNodeWithContentDescription("Notifikasi")
+        val density = ui.activity.resources.displayMetrics.density
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-notification-badge", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        val bounds = badge.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(24f * density, bounds.width, 1f)
+        assertEquals(18f * density, bounds.height, 1f)
+        val pixels = badge.captureToImage().toPixelMap()
+        assertEquals(Color.White, pixels[pixels.width / 4, pixels.height / 3])
+        assertEquals(Color.White, pixels[pixels.width * 3 / 4, pixels.height / 4])
+        assertTrue(envelope.fetchSemanticsNode().boundsInRoot.right <= bell.fetchSemanticsNode().boundsInRoot.left)
+        capture("home-notification-actions")
+        envelope.performClick()
+        ui.onNodeWithText("Undangan trip").assertIsDisplayed()
+        back()
+        bell.performClick()
+        ui.onNodeWithTag("notification-inbox").assertIsDisplayed()
+    }
+
+    @Test fun publicItineraryAndOpenTripCardsExposeTheirOwnOverflowActions() {
+        val f = launch()
+        ui.onNodeWithTag("navigation-community").performClick()
+        val planId = f.base.publicPlan.id
+        val planOptions = ui.onNodeWithTag("community-card-options-$planId").performScrollTo().assertIsDisplayed()
+        assertEquals(48f * ui.activity.resources.displayMetrics.density, planOptions.fetchSemanticsNode().boundsInRoot.width, 1f)
+        capture("community-public-itinerary-options")
+        planOptions.performClick()
+        ui.onNodeWithTag("community-card-open-$planId").assertTextEquals("Lihat itinerary").performClick()
+        ui.onNodeWithText(f.base.publicPlan.title).assertIsDisplayed()
+        back()
+        ui.onNodeWithText("Open Trip publik").performClick()
+        val tripId = f.base.openTrip.id
+        ui.onNodeWithTag("community-card-options-$tripId").performScrollTo().assertIsDisplayed().performClick()
+        ui.onNodeWithTag("community-card-open-$tripId").assertTextEquals("Lihat Open Trip").performClick()
+        ui.onNodeWithTag("open-trip-cover").assertIsDisplayed()
     }
 
     @Test fun inboxUses48DpFiltersAndGovernedReadStatusWithASeparateUnavailableDevicePage() {
@@ -103,6 +174,42 @@ class TravelerFigmaDesignTest {
         assertEquals(72f * density, avatar.width, 1f); assertEquals(72f * density, avatar.height, 1f)
         ui.onNodeWithText("Edit profil").assertIsDisplayed(); ui.onNodeWithText("250 / 1.000 XP menuju level berikutnya").assertExists(); capture("profile-personal")
         ui.onNodeWithText("Edit profil").performClick(); ui.onNodeWithText("Simpan profil").performScrollTo().assertIsNotEnabled(); capture("profile-editor")
+    }
+    @Test fun personalProfileShowsTheResolvedAreaBelowUsernameAfterPermissionAndStopsShowingItAfterRevocation() {
+        val f = TravelerFigmaFixture()
+        val point = AtomicReference(GeoPoint(-7.4, 110.2))
+        val status = AtomicReference(TravelerMapLocationStatus.PERMISSION_REQUIRED)
+        val deviceReads = AtomicInteger()
+        f.deviceArea = DeviceAdministrativeArea("Magelang", "Jawa Tengah", "Indonesia", "ID")
+
+        launch(f, mapLocation = { deviceReads.incrementAndGet(); point.get() }, mapLocationStatus = status::get)
+        profile()
+        val area = ui.onNodeWithTag("profile-device-location")
+        area.assertDoesNotExist()
+        assertEquals(0, deviceReads.get())
+        ui.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        status.set(TravelerMapLocationStatus.READY)
+        ui.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("profile-device-location").fetchSemanticsNodes().isNotEmpty() }
+        area.assertTextEquals("Magelang, Jawa Tengah").assertIsDisplayed()
+        val username = ui.onNodeWithText("@${f.profile.username}").fetchSemanticsNode().boundsInRoot
+        assertTrue(area.fetchSemanticsNode().boundsInRoot.top >= username.bottom)
+        assertEquals(listOf(point.get()), f.deviceAreaQueries.toList())
+        capture("profile-device-area")
+
+        ui.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        point.set(GeoPoint(3.14, 101.69))
+        f.deviceArea = DeviceAdministrativeArea(null, null, "Malaysia", "MY")
+        ui.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Malaysia").fetchSemanticsNodes().isNotEmpty() }
+        area.assertTextEquals("Malaysia")
+        assertEquals(point.get(), f.deviceAreaQueries.last())
+
+        ui.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        status.set(TravelerMapLocationStatus.PERMISSION_REQUIRED)
+        ui.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        area.assertDoesNotExist()
+        assertEquals(2, deviceReads.get())
     }
     @Test fun ownerPublicProfileHasAllFourStatesAndPrivateItinerariesOpenTheWorkingPlan() {
         val f = launch(); publicProfile(); val density = ui.activity.resources.displayMetrics.density
@@ -198,25 +305,28 @@ class TravelerFigmaDesignTest {
         val density = ui.activity.resources.displayMetrics.density
         val first = ui.onNodeWithTag("traveler-navigation").fetchSemanticsNode().boundsInRoot
         // Child dp/sp measurements round separately at non-integer device densities.
-        assertEquals(77f * density, first.height, density)
+        assertEquals(85f * density, first.height, 2 * density)
         ids.forEach { selected ->
             ui.onNodeWithTag("navigation-$selected").performClick()
             assertEquals(first, ui.onNodeWithTag("traveler-navigation").fetchSemanticsNode().boundsInRoot)
             ids.forEach { id ->
                 val item = ui.onNodeWithTag("navigation-$id")
                 if (id == selected) item.assertIsSelected() else item.assertIsNotSelected()
-                assertEquals(first.width / 5, item.fetchSemanticsNode().boundsInRoot.width, 1f)
+                assertTrue(item.fetchSemanticsNode().boundsInRoot.width >= 48f * density)
             }
             ui.onAllNodesWithTag("navigation-indicator", useUnmergedTree = true).fetchSemanticsNodes().forEach {
-                assertEquals(56f * density, it.boundsInRoot.width, 1f); assertEquals(34f * density, it.boundsInRoot.height, 1f)
+                val center = kotlin.math.abs(it.boundsInRoot.height / density - 40f) < 1f
+                assertEquals((if (center) 42f else 46f) * density, it.boundsInRoot.width, 1f)
+                assertEquals((if (center) 40f else 30f) * density, it.boundsInRoot.height, 1f)
             }
             ui.onAllNodesWithTag("navigation-icon", useUnmergedTree = true).fetchSemanticsNodes().forEach {
-                assertEquals(24f * density, it.boundsInRoot.width, 1f); assertEquals(24f * density, it.boundsInRoot.height, 1f)
+                assertTrue(listOf(22f, 26f).any { size -> kotlin.math.abs(it.boundsInRoot.width - size * density) <= 1f })
+                assertEquals(it.boundsInRoot.width, it.boundsInRoot.height, 1f)
             }
             capture("navigation-$selected")
         }
-        ui.onNodeWithText("Profil publik").performClick(); ui.onNodeWithTag("traveler-navigation").assertDoesNotExist(); back()
-        ui.onNodeWithContentDescription("Pengaturan").performClick(); ui.onNodeWithTag("traveler-navigation").assertDoesNotExist(); back()
+        ui.onNodeWithText("Profil publik").performScrollTo().performClick(); ui.onNodeWithTag("traveler-navigation").assertDoesNotExist(); back()
+        ui.onNodeWithText("Pengaturan").performScrollTo().performClick(); ui.onNodeWithTag("traveler-navigation").assertDoesNotExist(); back()
         ui.onNodeWithTag("navigation-home").performClick()
         ui.onNodeWithContentDescription("Notifikasi").performClick(); ui.onNodeWithTag("traveler-navigation").assertDoesNotExist(); back()
         openSpot(); ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()

@@ -43,7 +43,7 @@ class TravelerSessionTest {
                 MockEngine { request ->
                     when {
                         request.url.encodedPath.endsWith("/login") ->
-                            respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                            respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                         request.url.encodedPath.endsWith("/quests") -> {
                             queries += request.url
                             val page = request.url.parameters["page"]!!.toInt()
@@ -51,7 +51,7 @@ class TravelerSessionTest {
                             if (page == 2 && !filtered) pending.await()
                             val id = if (filtered) "filtered-$page" else "old-$page"
                             respond(
-                                """{"error":null,"meta":{"pagination":{"page":$page,"total_pages":2}},"data":[{"id":"$id","slug":"$id","locations":[],"title":"$id","availability":"active","execution_status":"available","activity_count":1,"reward_preview":{"xp":200,"badge":null},"quota":null}]}"""
+                                """{"meta":{"pagination":{"page":$page,"total_pages":2}},"data":[{"id":"$id","slug":"$id","locations":[],"title":"$id","availability":"active","execution_status":"available","activity_count":1,"reward_preview":{"xp":200,"badge":null},"quota":null}]}"""
                             )
                         }
                         else -> respond(passport)
@@ -99,7 +99,7 @@ class TravelerSessionTest {
                 MockEngine { request ->
                     when {
                         request.url.encodedPath.endsWith("/login") ->
-                            respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                            respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                         request.url.encodedPath.endsWith("/quests") -> {
                             val page = request.url.parameters["page"]!!.toInt()
                             if (page == 2 && fail)
@@ -114,7 +114,7 @@ class TravelerSessionTest {
                                 val rows =
                                     if (page == 1) quest("a") else quest("a") + "," + quest("b")
                                 respond(
-                                    """{"error":null,"meta":{"pagination":{"page":$page,"total_pages":2}},"data":[$rows]}"""
+                                    """{"meta":{"pagination":{"page":$page,"total_pages":2}},"data":[$rows]}"""
                                 )
                             }
                         }
@@ -152,7 +152,7 @@ class TravelerSessionTest {
         val response = CompletableDeferred<Unit>()
         val engine = MockEngine {
             response.await()
-            respond("""{"meta":{"code":"OK"},"error":null,"data":{"tokens":$tokens}}""")
+            respond("""{"meta":{"code":"OK"},"data":{"tokens":$tokens}}""")
         }
         val store = Store()
         val session =
@@ -218,14 +218,14 @@ class TravelerSessionTest {
     }
 
     private val passport =
-        """{"meta":{"code":"OK"},"error":null,"data":{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]}}"""
+        """{"meta":{"code":"OK"},"data":{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]}}"""
 
     @Test
     fun homeRefreshRecoversLevelAfterInitialPassportReadFailed() = runTest {
         var reads = 0
         val engine = MockEngine { request ->
             if (request.url.encodedPath.endsWith("/login"))
-                respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                respond("""{"meta":{},"data":{"tokens":$tokens}}""")
             else if (++reads == 1) respond("{}", HttpStatusCode.InternalServerError)
             else respond(passport)
         }
@@ -253,7 +253,7 @@ class TravelerSessionTest {
         var reads = 0
         val engine = MockEngine { request ->
             if (request.url.encodedPath.endsWith("/login"))
-                respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                respond("""{"meta":{},"data":{"tokens":$tokens}}""")
             else if (++reads == 1)
                 respond(
                     "{}",
@@ -284,7 +284,7 @@ class TravelerSessionTest {
         var fail = false
         val engine = MockEngine { request ->
             if (request.url.encodedPath.endsWith("/login"))
-                respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                respond("""{"meta":{},"data":{"tokens":$tokens}}""")
             else if (fail) respond("{}", HttpStatusCode.InternalServerError) else respond(passport)
         }
         val session =
@@ -312,7 +312,7 @@ class TravelerSessionTest {
         val engine = MockEngine { request ->
             when {
                 request.url.encodedPath.endsWith("/login") ->
-                    respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                    respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                 request.url.encodedPath.endsWith("/logout") -> respond("", HttpStatusCode.NoContent)
                 else -> {
                     if (hold) release.await()
@@ -347,12 +347,12 @@ class TravelerSessionTest {
         val engine = MockEngine { request ->
             when {
                 request.url.encodedPath.endsWith("/login") ->
-                    respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                    respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                 request.url.encodedPath.endsWith("/refresh") -> {
                     rotations++
                     release.await()
                     respond(
-                        """{"error":null,"data":${tokens.replace("access\"", "renewed\"").replace("successor", "rotated")}}"""
+                        """{"meta":{},"data":${tokens.replace("access\"", "renewed\"").replace("successor", "rotated")}}"""
                     )
                 }
                 reject && request.headers["Authorization"] == "Bearer access" ->
@@ -388,10 +388,10 @@ class TravelerSessionTest {
         val engine = MockEngine { request ->
             when {
                 request.url.encodedPath.endsWith("/login") ->
-                    respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                    respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                 request.url.encodedPath.endsWith("/refresh") -> {
                     rotations++
-                    respond("""{"error":null,"data":$tokens}""")
+                    respond("""{"meta":{},"data":$tokens}""")
                 }
                 else -> respond("{}", HttpStatusCode.Unauthorized)
             }
@@ -421,12 +421,12 @@ class TravelerSessionTest {
         val engine = MockEngine { request ->
             when {
                 request.url.encodedPath.endsWith("/login") ->
-                    respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                    respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                 request.url.encodedPath.endsWith("/refresh") -> {
                     rotations++
                     started.complete(Unit)
                     release.await()
-                    respond("""{"error":null,"data":$tokens}""")
+                    respond("""{"meta":{},"data":$tokens}""")
                 }
                 request.url.encodedPath.endsWith("/logout") -> respond("", HttpStatusCode.NoContent)
                 else -> {
@@ -486,12 +486,12 @@ class TravelerSessionTest {
         val engine = MockEngine { request ->
             when {
                 request.url.encodedPath.endsWith("/login") ->
-                    respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                    respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                 request.url.encodedPath.endsWith("/quests") -> {
                     started.complete(Unit)
                     release.await()
                     respond(
-                        """{"error":null,"meta":{"pagination":{"page":1,"total_pages":0}},"data":[]}"""
+                        """{"meta":{"pagination":{"page":1,"total_pages":0}},"data":[]}"""
                     )
                 }
                 else -> respond(passport)
@@ -520,7 +520,7 @@ class TravelerSessionTest {
         val engine = MockEngine { request ->
             when {
                 request.url.encodedPath.endsWith("/login") ->
-                    respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                    respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                 request.url.encodedPath.endsWith("/logout") -> respond("", HttpStatusCode.NoContent)
                 else -> respond(passport)
             }
@@ -567,11 +567,11 @@ class TravelerSessionTest {
         val engine = MockEngine { request ->
             when {
                 request.url.encodedPath.endsWith("/login") ->
-                    respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                    respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                 request.url.encodedPath.endsWith("/refresh") -> {
                     rotations++
                     respond(
-                        """{"error":null,"data":${tokens.replace("\"access\"", "\"renewed\"")}}"""
+                        """{"meta":{},"data":${tokens.replace("\"access\"", "\"renewed\"")}}"""
                     )
                 }
                 else -> respond(passport)
@@ -606,7 +606,7 @@ class TravelerSessionTest {
     fun catalogMutationIsNotReplayedOnUnauthorized() = runTest {
         val engine = MockEngine { request ->
             if (request.url.encodedPath.endsWith("/login"))
-                respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                respond("""{"meta":{},"data":{"tokens":$tokens}}""")
             else respond(passport)
         }
         val session =
@@ -637,7 +637,7 @@ class TravelerSessionTest {
             val engine = MockEngine { request ->
                 when {
                     request.url.encodedPath.endsWith("/login") ->
-                        respond("""{"error":null,"data":{"tokens":$tokens}}""")
+                        respond("""{"meta":{},"data":{"tokens":$tokens}}""")
                     request.url.encodedPath.endsWith("/refresh") -> {
                         refreshes++
                         respond("unexpected", HttpStatusCode.BadRequest)

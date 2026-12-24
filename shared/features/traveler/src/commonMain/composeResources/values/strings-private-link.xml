@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="private_link_create">Buat tautan</string>
+    <string name="private_link_create_body">Orang yang memegang tautan dapat membaca itinerary. Simpan atau bagikan URL saat ditampilkan.</string>
+    <string name="private_link_active_masked">Tautan masih aktif. Pilih Ganti tautan privat untuk mendapatkan URL baru.</string>
+    <string name="private_link_revoked">Tautan sudah dicabut.</string>
+    <string name="private_link_revoke_body">Orang yang memiliki tautan ini akan kehilangan akses melalui tautan tersebut.</string>
+    <string name="private_link_pending">Ada aksi sebelumnya yang belum selesai. Selesaikan aksi tersebut sebelum memulai aksi baru.</string>
+    <string name="private_link_resume">Selesaikan aksi sebelumnya</string>
+    <string name="private_link_resume_body">Aplikasi melanjutkan permintaan sebelumnya dengan identitas permintaan yang sama.</string>
+    <string name="private_link_expired">Masa pemulihan aksi sebelumnya telah berakhir. Tinjau status tautan sebelum menyiapkan aksi baru.</string>
+    <string name="private_link_release">Siapkan aksi baru</string>
+    <string name="private_link_release_body">Aplikasi akan memeriksa status server dan menutup pemulihan lokal. Perubahan tautan tetap memerlukan aksi terpisah.</string>
+    <string name="private_link_validation">Periksa judul itinerary dan pastikan ada setidaknya satu Spot sebelum membuat tautan.</string>
+</resources>

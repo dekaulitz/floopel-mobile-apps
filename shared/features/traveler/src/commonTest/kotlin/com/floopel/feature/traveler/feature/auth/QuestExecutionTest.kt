@@ -38,7 +38,7 @@ class QuestExecutionTest {
         }
         val engine = MockEngine { request ->
             val path = request.url.encodedPath
-            fun ok(data: String) = respond("""{"error":null,"data":$data}""")
+            fun ok(data: String) = respond("""{"meta":{},"data":$data}""")
             when {
                 path.endsWith("/login") -> ok("""{"tokens":{"token_type":"Bearer","access_token":"identity","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}}""")
                 path.endsWith("/progress") -> ok("""{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]}""")

@@ -19,7 +19,7 @@ class NativePassportProjectionTest {
             else if (request.url.encodedPath.endsWith("/progress"))
                 """{"xp_total":1250,"level":{"level":8,"code":"explorer","name":"Penjelajah","xp_floor":1000,"xp_to_next_level":750,"policy_revision":1},"badges":[{"id":"badge-1","code":"earned","name":"Badge simulasi","image":{"url":"https://fixture.invalid/badge.svg"}}],"recent_completions":[{"completion_id":"completion-1","quest_title":"Quest simulasi","quest_slug":"quest-simulasi","share_available":true,"reward_status":"awarded"},{"completion_id":"completion-2","quest_title":"Riwayat lama"}]}"""
             else error("Unexpected fixture request")
-            respond("""{"meta":{"request_id":"fixture","timestamp":0,"code":"OK"},"error":null,"data":$data}""")
+            respond("""{"meta":{"request_id":"fixture","timestamp":0,"code":"OK"},"data":$data}""")
         })
         try {
             val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)

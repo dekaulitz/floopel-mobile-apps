@@ -1,0 +1,140 @@
+{
+  "generatedAt": "2026-11-15T08:47:51.665573+07:00",
+  "result": "PASS_SCOPED_VISUAL_REVIEW",
+  "figmaNodes": [
+    "113:1882",
+    "113:2485"
+  ],
+  "appApksUnchanged": true,
+  "runtimeSourceUnchanged": true,
+  "productionSourceChanges": [],
+  "testSourceChanges": [
+    "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerLayoutFollowupTest.kt"
+  ],
+  "defaultFontScale": 1,
+  "device": "emulator-5580 Android 15 API 35, 1080x2400, density 420",
+  "screenshots": [
+    {
+      "path": "screens/stop-font100-top-fallback.png",
+      "sha256": "da7d2d18f2c15e3022c2e841124511db288e48db2c7304d98f345094f2ace697",
+      "bytes": 93091,
+      "pixels": [
+        1080,
+        2400
+      ],
+      "capture": "compose-root",
+      "fontScale": 1
+    },
+    {
+      "path": "screens/stop-font100-top-hydrated.png",
+      "sha256": "4e77428c6742c27783f92e60c173ba85cc005af55fcd9d770a9902b4b81ede24",
+      "bytes": 97366,
+      "pixels": [
+        1080,
+        2400
+      ],
+      "capture": "compose-root",
+      "fontScale": 1
+    },
+    {
+      "path": "screens/stop-font100-top-label-fallback.png",
+      "sha256": "12e04aa0ec1b3f86624b8dde65a139bbaa3c90daab2bdd9c4b3f736d22ea2d84",
+      "bytes": 72634,
+      "pixels": [
+        1080,
+        2400
+      ],
+      "capture": "compose-root",
+      "fontScale": 1
+    },
+    {
+      "path": "screens/stop-font100-review-save.png",
+      "sha256": "00e43d1a52f08bb35487b3a589990d9e47eb5c587a1dbd4f6165401ed811c2ff",
+      "bytes": 102799,
+      "pixels": [
+        1080,
+        2400
+      ],
+      "capture": "compose-root",
+      "fontScale": 1
+    },
+    {
+      "path": "screens/stop-font100-scroll-end.png",
+      "sha256": "e1d3fa2757c6fe5c2094250b46e8981bb454431674757d55338e26cc1ffdec07",
+      "bytes": 104428,
+      "pixels": [
+        1080,
+        2400
+      ],
+      "capture": "compose-root",
+      "fontScale": 1
+    }
+  ],
+  "figmaReferences": [
+    {
+      "path": "figma-references/stop-top-113-1882.png",
+      "figmaNodeId": "113:1882",
+      "sha256": "b263a229aa9e593b7e95a4cacf7fd9d8d86eb6d12728bda33a3d641d9c7157ba",
+      "pixels": [
+        400,
+        900
+      ],
+      "usage": "Audit reference only; not a runtime app asset"
+    },
+    {
+      "path": "figma-references/stop-review-113-2485.png",
+      "figmaNodeId": "113:2485",
+      "sha256": "5a4fc69d312339adc5e01ea9c8132d062f96202563daf5a11cb1caaf5317e599",
+      "pixels": [
+        400,
+        1136
+      ],
+      "usage": "Audit reference only; not a runtime app asset"
+    }
+  ],
+  "checks": [
+    "matching hydrated Spot preview is visible at the top",
+    "unloaded preview uses stored Stop label without inventing metadata",
+    "blank hydrated title retains stored Stop label, valid image and location",
+    "field hierarchy and inline Save follow both Figma frames",
+    "filled notes/tips/travel notes stay visible through scroll",
+    "Save and end of content are reachable",
+    "no Save/Remove interaction or real backend used"
+  ],
+  "boundedDifferences": [
+    "Dynamic image/rating/title values use fixture data, not Figma sample content",
+    "Native status bar/cutout differs from static frame",
+    "Existing longer arrival hint and Remove Spot action retained"
+  ],
+  "largeFontImeEvidencePreserved": [
+    "screens/stop-font200-ime.png",
+    "screens/stop-hydrated-draft.png"
+  ],
+  "nativeTests": {
+    "passed": 2,
+    "failed": 0,
+    "seconds": 4.791,
+    "log": "logs/native-stop-default-captures.log"
+  },
+  "buildAndLintLog": "logs/phase10-stop-default-captures.log",
+  "appArtifacts": [
+    {
+      "path": "apps/android/traveler/build/outputs/apk/development/debug/traveler-development-debug.apk",
+      "applicationId": "com.floopel.traveler.dev",
+      "variant": "developmentDebug",
+      "versionCode": 1,
+      "versionName": "0.1.0-dev",
+      "bytes": 29228536,
+      "sha256": "0ca10359032741c6fd73a19761c0d3621eb306d8d42fc009e8146bf58a7086a5"
+    },
+    {
+      "path": "apps/android/traveler/build/outputs/apk/production/release/traveler-production-release.apk",
+      "applicationId": "com.floopel.traveler",
+      "variant": "productionRelease",
+      "versionCode": 1,
+      "versionName": "0.1.0",
+      "bytes": 19731246,
+      "sha256": "9cc866cf8628354e97d317d3b78125a00f808d155ada46e2de1e5fff37680666"
+    }
+  ]
+}

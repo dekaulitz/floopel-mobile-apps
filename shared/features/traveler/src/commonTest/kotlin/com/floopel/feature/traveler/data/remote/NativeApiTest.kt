@@ -2,6 +2,7 @@ package com.floopel.feature.traveler.data.remote
 
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.dto.*
+import com.floopel.feature.traveler.testing.problemFixture
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -12,6 +13,45 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class NativeApiTest {
+    @Test fun nativeFailuresUseProblemCodesOnlyWithMatchingStatusAndMediaType() = runTest {
+        for ((body, contentType, expectedCode) in listOf(
+            Triple(problemFixture(422, "VALIDATION"), "application/problem+json", "VALIDATION"),
+            Triple(problemFixture(409, "CONFLICT"), "application/problem+json", null),
+            Triple(problemFixture(422, "VALIDATION"), "application/json", null),
+            Triple("""{"meta":{"code":"VALIDATION"},"error":{},"data":null}""", "application/problem+json", null),
+        )) {
+            var calls = 0
+            val client = HttpClient(MockEngine {
+                calls++
+                respond(body, HttpStatusCode.UnprocessableEntity, headersOf(HttpHeaders.ContentType, contentType))
+            })
+            try {
+                val failure = assertFailsWith<ApiFailure> { NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID).login("fixture@example.invalid", "secret") }
+                assertEquals(422, failure.status)
+                assertEquals(expectedCode, failure.code)
+                assertEquals(1, calls)
+                assertFalse(failure.toString().contains("mobile-request:1"))
+            } finally { client.close() }
+        }
+    }
+
+    @Test fun refreshDecodesDirectTokensAndRejectsTheLoginTokenWrapper() = runTest {
+        val tokens = """{"token_type":"Bearer","access_token":"access","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}"""
+        for (wrapped in listOf(false, true)) {
+            val data = if (wrapped) """{"tokens":$tokens}""" else tokens
+            val client = HttpClient(MockEngine { request ->
+                assertEquals("/api/mobile/v1/auth/refresh", request.url.encodedPath)
+                assertEquals("ANDROID", request.headers["X-App-Platform"])
+                respond("""{"data":$data,"meta":{}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            })
+            try {
+                val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
+                if (wrapped) assertEquals(502, assertFailsWith<ApiFailure> { api.refresh("old") }.status)
+                else assertEquals("access", api.refresh("old").accessToken)
+            } finally { client.close() }
+        }
+    }
+
     @Test
     fun loginUsesNativePlatformAndRedactsCredentials() = runTest {
         val engine = MockEngine { request ->
@@ -19,7 +59,7 @@ class NativeApiTest {
             assertEquals("ANDROID", request.headers["X-App-Platform"])
             assertNull(request.headers["Cookie"])
             assertNull(request.headers["Authorization"])
-            respond("""{"meta":{"code":"OK"},"error":null,"data":{"tokens":{"token_type":"Bearer","access_token":"secret-access","access_expires_at":"2026-10-14T12:00:00Z","refresh_token":"secret-refresh","refresh_expires_at":"2026-11-14T12:00:00Z"}}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK"},"data":{"tokens":{"token_type":"Bearer","access_token":"secret-access","access_expires_at":"2026-10-14T12:00:00Z","refresh_token":"secret-refresh","refresh_expires_at":"2026-11-14T12:00:00Z"}}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val tokens = NativeApi(HttpClient(engine), "https://fixture.invalid", AppPlatform.ANDROID).login("fixture@example.invalid", "secret")
         assertEquals("secret-access", assertIs<NativeAuthentication.SignedIn>(tokens).tokens.accessToken)
@@ -53,7 +93,7 @@ class NativeApiTest {
 
     @Test
     fun malformedSuccessfulPayloadIsNotAnEmptyPassport() = runTest {
-        val engine = MockEngine { respond("""{"meta":{"code":"OK"},"error":null,"data":{}}""") }
+        val engine = MockEngine { respond("""{"meta":{"code":"OK"},"data":{}}""") }
         val failure = assertFailsWith<ApiFailure> { NativeApi(HttpClient(engine), "https://fixture.invalid", AppPlatform.IOS).passport("identity", "id") }
         assertEquals(502, failure.status)
     }
@@ -75,7 +115,7 @@ class NativeApiTest {
 
     @Test
     fun malformedLoginEnvelopeIsReportedAsInvalidResponse() = runTest {
-        val engine = MockEngine { respond("""{"error":null,"data":{}}""") }
+        val engine = MockEngine { respond("""{"data":{}}""") }
         val failure = assertFailsWith<ApiFailure> { NativeApi(HttpClient(engine), "https://fixture.invalid", AppPlatform.IOS).login("fixture@example.invalid", "secret") }
         assertEquals(502, failure.status)
     }
@@ -86,7 +126,7 @@ class NativeApiTest {
             assertEquals("2", request.url.parameters["page"])
             assertEquals("20", request.url.parameters["per_page"])
             assertNull(request.headers["Authorization"])
-            respond("""{"error":null,"meta":{"pagination":{"page":2,"total_pages":3}},"data":[]}""")
+            respond("""{"meta":{"pagination":{"page":2,"total_pages":3}},"data":[]}""")
         }
         val page = NativeApi(HttpClient(engine), "https://fixture.invalid", AppPlatform.ANDROID).quests(2, "en")
         assertEquals(2, page.pagination.page)
@@ -101,7 +141,7 @@ class NativeApiTest {
             calls++
             assertEquals("/api/apps/v1/gamification/quests/coffee-story/me", request.url.encodedPath)
             assertEquals("Bearer owner", request.headers["Authorization"])
-            respond("""{"error":null,"data":{"quest_id":"quest","locations":[],"quest_slug":"coffee-story","status":"completed"}}""")
+            respond("""{"meta":{},"data":{"quest_id":"quest","locations":[],"quest_slug":"coffee-story","status":"completed"}}""")
         }
         val api = NativeApi(HttpClient(engine), "https://fixture.invalid", AppPlatform.IOS)
         assertEquals("completed", api.questOwner("coffee-story", "id", "owner").status)

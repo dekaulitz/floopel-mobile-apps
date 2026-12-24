@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.feature.auth.*
 
@@ -62,7 +64,7 @@ internal class NativeModerationApi(rest: FloopelRestClient, session: TravelerSes
         when (val result = http.execute(method, "/api/apps/v1$path", body, key?.let { mapOf("Idempotency-Key" to it) } ?: emptyMap())) {
             is ApiOutcome.Success -> runCatching {
                 val value = json.parseToJsonElement(result.responseBody).jsonObject
-                require(value["error"] is JsonNull && value["meta"]!!.jsonObject.text("code").isNotBlank())
+                require(value.isAppsSuccessEnvelope() && value["meta"]!!.jsonObject.text("code").isNotBlank())
                 require(expectedCode == null || value["meta"]!!.jsonObject.text("code") == expectedCode)
                 CatalogResult.Ready(decode(value["data"] ?: error("Missing data")))
             }.getOrElse { CatalogResult.InvalidResponse }

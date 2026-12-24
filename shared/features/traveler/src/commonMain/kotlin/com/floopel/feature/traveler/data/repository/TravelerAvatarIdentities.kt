@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.ApiOutcome
 import com.floopel.feature.traveler.core.network.FloopelRestClient
 import com.floopel.feature.traveler.core.network.RestMethod
@@ -29,7 +31,7 @@ internal class TravelerAvatarIdentities(private val get: suspend (String) -> Api
     /** Rejects unexpected identities and malformed levels; media uses the shared URL boundary. */
     private fun decode(body: String, requested: Set<String>): Map<String, TravelerAvatarIdentity> {
         val envelope = Json.parseToJsonElement(body).jsonObject
-        require(envelope["error"] == JsonNull && envelope["meta"]?.jsonObject?.get("code")?.jsonPrimitive?.content == "OK")
+        require(envelope.isAppsSuccessEnvelope() && envelope["meta"]?.jsonObject?.get("code")?.jsonPrimitive?.content == "OK")
         val json = Json { ignoreUnknownKeys = true }
         return envelope.getValue("data").jsonObject.mapValues { (name, value) ->
             require(name in requested)

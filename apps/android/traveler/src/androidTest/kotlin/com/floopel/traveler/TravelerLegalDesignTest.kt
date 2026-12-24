@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Exact-version synthetic documents only; never records a real legal consent. */
 @RunWith(AndroidJUnit4::class)
 class TravelerLegalDesignTest {
+    @get:Rule val locale: org.junit.rules.TestRule = IndonesianLocaleRule()
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
     private val terms = LegalDocument("terms", "2.0", "id", "<h2>Syarat dan Ketentuan simulasi</h2><p>Isi dokumen dari server simulasi.</p><h2>1. Tentang aplikasi</h2><p>Paragraf untuk pemeriksaan tampilan.</p>", "served-terms-hash")
     private val privacy = terms.copy(type = "privacy", hash = "served-privacy-hash", contentHtml = "<h1>Kebijakan Privasi simulasi</h1><p>Isi privasi dari server simulasi.</p>")
@@ -53,9 +54,17 @@ class TravelerLegalDesignTest {
                 isAppearanceLightStatusBars = true; isAppearanceLightNavigationBars = true
             }
         }
-        ui.setContent { TravelerApp(runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) }) }
+        ui.setContent {
+            IndonesianTestContent {
+                TravelerApp(runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+            }
+        }
+        if (pending.isNotEmpty()) {
+            ui.waitUntil(8_000) { ui.onAllNodesWithTag("required-document-review").fetchSemanticsNodes().isNotEmpty() }
+            return
+        }
         ui.waitUntil(8_000) { ui.onAllNodesWithContentDescription("Notifikasi").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithTag("navigation-profile").performClick(); ui.onNodeWithContentDescription("Pengaturan").performClick()
+        ui.onNodeWithTag("navigation-profile").performClick(); ui.onNodeWithText("Pengaturan").performScrollTo().performClick()
         ui.onNodeWithText("Persetujuan dokumen").performScrollTo().performClick()
     }
     private fun awaitDocuments() { ui.waitUntil(5_000) { ui.onAllNodesWithText("Syarat & Ketentuan").fetchSemanticsNodes().isNotEmpty() } }
@@ -70,7 +79,7 @@ class TravelerLegalDesignTest {
     @Test fun settingsKeepsBothCurrentDocumentsReadableWithoutRequestingConsentAgain() {
         launch(); awaitDocuments()
         ui.onNodeWithText("Dokumen akun").assertExists(); ui.onNodeWithText("Kebijakan Privasi").assertExists()
-        ui.onNodeWithTag("legal-accept").assertDoesNotExist(); ui.onNodeWithTag("legal-acknowledgement").assertDoesNotExist()
+        ui.onNodeWithTag("legal-accept").assertDoesNotExist(); ui.onNodeWithTag("legal-acknowledgement-terms").assertDoesNotExist(); ui.onNodeWithTag("legal-acknowledgement-privacy").assertDoesNotExist()
         val density = ui.activity.resources.displayMetrics.density
         val shield = ui.onNodeWithTag("legal-shield").fetchSemanticsNode().boundsInRoot
         assertEquals(20 * density, shield.left, 1f); assertEquals(32 * density, shield.width, 1f)
@@ -89,15 +98,17 @@ class TravelerLegalDesignTest {
         pending = listOf(terms, privacy); launch(); awaitDocuments()
         ui.onNodeWithText("Tinjau pembaruan dokumen").assertExists()
         ui.onNodeWithTag("legal-accept").assertIsNotEnabled(); capture("legal-pending-unchecked")
-        ui.onNodeWithTag("legal-acknowledgement").performScrollTo().performClick()
+        ui.onNodeWithTag("legal-acknowledgement-terms").performScrollTo().performClick()
+        ui.onNodeWithTag("legal-accept").assertIsNotEnabled()
+        ui.onNodeWithTag("legal-acknowledgement-privacy").performScrollTo().performClick()
         ui.onNodeWithTag("legal-accept").assertIsEnabled(); capture("legal-pending-checked")
         val gate = CompletableDeferred<Unit>(); beforeWrite = { gate.await() }
-        ui.onNodeWithTag("legal-accept").performClick()
+        ui.onNodeWithTag("legal-accept").performScrollTo().performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Menyimpan persetujuan…").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("legal-accept").assertIsNotEnabled(); capture("legal-saving"); assertEquals(1, writes.get())
         gate.complete(Unit)
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("legal-review").fetchSemanticsNodes().isEmpty() }
-        assertEquals(2, writes.get()); ui.onNodeWithText("Pengaturan").assertExists()
+        assertEquals(2, writes.get()); ui.onNodeWithTag("navigation-home").assertIsSelected()
     }
     @Test fun loadingAndFailedReadsCanRetryWithoutShowingAnEmptyConsentForm() {
         val gate = CompletableDeferred<Unit>(); beforeRead = { gate.await() }; launch()

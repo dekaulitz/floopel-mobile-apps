@@ -15,6 +15,9 @@ interface TravelerCatalog {
     suspend fun nearbySpots(point: GeoPoint, locale: String, page: Int, radiusMeters: Int = TravelerExploreRadius.DEFAULT_METERS): CatalogResult<CatalogPage> = CatalogResult.InvalidResponse
     /** Nearest catalog centroid is a discovery context, never administrative containment. */
     suspend fun nearestLocation(point: GeoPoint): CatalogResult<CatalogEntry?> = CatalogResult.InvalidResponse
+    /** Foreground device area for Home and Profile, with explicit catalog provenance. */
+    suspend fun deviceAdministrativeArea(point: GeoPoint, locale: String): CatalogResult<DeviceAdministrativeArea?> =
+        CatalogResult.HttpError(503, code = "DEVICE_AREA_UNAVAILABLE")
     /** Region picker uses the server kind facet before ranking/limiting search hits. */
     suspend fun searchLocations(query: String, locale: String): CatalogResult<List<CatalogEntry>> =
         when (val result = search(query, locale)) {
@@ -38,11 +41,14 @@ interface TravelerCatalog {
     suspend fun collections(locale: String, perPage: Int = 48): CatalogResult<List<CatalogEntry>>
     suspend fun stories(locale: String, type: StoryType? = null, perPage: Int = 12): CatalogResult<List<CatalogEntry>>
     suspend fun curatedItineraries(locale: String): CatalogResult<List<CatalogEntry>>
+    /** The server applies the optional Location scope and supported kind before capping results. */
     suspend fun search(
         query: String,
         locale: String,
         sort: SearchSort = SearchSort.RELEVANCE,
         category: String? = null,
+        locationScope: String? = null,
+        kind: CatalogKind? = null,
     ): CatalogResult<List<CatalogEntry>>
     suspend fun detail(item: CatalogEntry, locale: String): CatalogResult<CatalogEntry>
     suspend fun childRegions(parentId: String, locale: String): CatalogResult<List<CatalogEntry>>

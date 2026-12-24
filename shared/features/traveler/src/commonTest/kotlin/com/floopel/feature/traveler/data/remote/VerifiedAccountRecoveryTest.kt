@@ -22,7 +22,7 @@ class VerifiedAccountRecoveryTest {
         for (google in listOf(false, true)) {
             val fixture = RecoveryFixture()
             try {
-                if (google) fixture.session.loginGoogle("provider-token") else fixture.session.login("fixture@example.invalid", "fixture-password")
+                if (google) fixture.session.loginGoogle("provider-token", "A".repeat(43)) else fixture.session.login("fixture@example.invalid", "fixture-password")
                 assertTrue(fixture.session.view.value.accountRecoveryRequired)
                 assertFalse(fixture.session.view.value.signedIn)
                 assertEquals(0, fixture.storedCredentials)
@@ -76,7 +76,7 @@ private class RecoveryFixture {
                 """{"status":"pending","can_cancel":true,"grace_expires_at":"2099-01-01T00:00:00Z"}"""
             }
         }
-        respond("""{"meta":{"code":"ACCOUNT_RECOVERY_REQUIRED"},"error":null,"data":$data}""", if (login) status else HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        respond("""{"meta":{"code":"ACCOUNT_RECOVERY_REQUIRED"},"data":$data}""", if (login) status else HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
     })
     val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
     val session = TravelerSession(api, object : RefreshCredentialStore {

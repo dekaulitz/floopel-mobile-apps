@@ -53,5 +53,5 @@ class TravelerAvatarIdentitiesTest {
         assertFailsWith<CancellationException> { reader.read(listOf("alice")) }
     }
 
-    private fun success(data: String) = ApiOutcome.Success(200, """{"meta":{"code":"OK"},"error":null,"data":$data}""")
+    private fun success(data: String) = ApiOutcome.Success(200, """{"meta":{"code":"OK"},"data":$data}""")
 }

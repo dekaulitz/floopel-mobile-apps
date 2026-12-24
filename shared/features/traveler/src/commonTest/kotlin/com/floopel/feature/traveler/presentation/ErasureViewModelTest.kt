@@ -18,7 +18,7 @@ class ErasureViewModelTest {
         override suspend fun logout() { logouts++; view.value = TravelerIdentityView(generation = generation + 1) }
         override suspend fun restore() = Unit
         override suspend fun login(email: String, password: String) = Unit
-        override suspend fun loginGoogle(idToken: String) = Unit
+        override suspend fun loginGoogle(idToken: String, challengeId: String) = Unit
         override suspend fun completeGoogle(draft: RegistrationDraft) = Unit
         override suspend fun verifyEmail(email: String, code: String) = Unit
         override suspend fun passport() = Unit

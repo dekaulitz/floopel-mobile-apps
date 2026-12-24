@@ -1,8 +1,7 @@
 package com.floopel.feature.traveler.data.remote
 
 import com.floopel.feature.traveler.data.dto.*
-import com.floopel.feature.traveler.domain.model.*
-
+import com.floopel.feature.traveler.domain.model.GoogleSignInChallenge
 import com.floopel.feature.traveler.domain.model.RegistrationDraft
 import io.ktor.http.HttpMethod
 import kotlinx.serialization.json.*
@@ -19,9 +18,27 @@ internal sealed interface NativeAuthentication {
     }
 }
 
-internal suspend fun NativeApi.googleLogin(idToken: String): NativeAuthentication {
-    require(idToken.isNotBlank())
-    val data = registrationRequest("/api/mobile/v1/auth/google", HttpMethod.Post, buildJsonObject { put("id_token", idToken) }).jsonObject
+internal val googleChallengeValue = Regex("[A-Za-z0-9_-]{43}")
+
+internal suspend fun NativeApi.googleSignInChallenge(): GoogleSignInChallenge = readGoogleChallenge(
+    registrationRequest("/api/mobile/v1/auth/google/challenge", HttpMethod.Post, buildJsonObject {}).jsonObject,
+)
+
+internal fun readGoogleChallenge(data: JsonObject): GoogleSignInChallenge {
+    fun value(name: String): String = requireNotNull((data[name] as? JsonPrimitive)?.takeIf { it.isString }).content
+    val challenge = value("challenge_id")
+    val nonce = value("nonce")
+    require(googleChallengeValue.matches(challenge) && googleChallengeValue.matches(nonce))
+    Instant.parse(value("expires_at"))
+    return GoogleSignInChallenge(challenge, nonce)
+}
+
+internal suspend fun NativeApi.googleLogin(idToken: String, challengeId: String): NativeAuthentication {
+    require(idToken.isNotBlank() && googleChallengeValue.matches(challengeId))
+    val data = registrationRequest("/api/mobile/v1/auth/google", HttpMethod.Post, buildJsonObject {
+        put("id_token", idToken)
+        put("challenge_id", challengeId)
+    }).jsonObject
     return readAuthentication(data)
 }
 

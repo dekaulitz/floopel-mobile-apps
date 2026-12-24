@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:name=".TravelerApplication"
         android:localeConfig="@xml/locales_config"
@@ -16,14 +18,46 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.Floopel">
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${floopelMapsApiKey}" />
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="false" />
+        <service android:name=".platform.notification.TravelerMessagingService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Floopel.Starting"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${floopelPublicWebHost}" />
+                <data android:pathPrefix="/id/open-trips/" />
+                <data android:pathPrefix="/en/open-trips/" />
+                <data android:pathPrefix="/id/spots/" />
+                <data android:pathPrefix="/en/spots/" />
+                <data android:pathPrefix="/id/quests/" />
+                <data android:pathPrefix="/en/quests/" />
+                <data android:pathPrefix="/id/u/" />
+                <data android:pathPrefix="/en/u/" />
+                <data android:pathPrefix="/id/public-itineraries/" />
+                <data android:pathPrefix="/en/public-itineraries/" />
             </intent-filter>
         </activity>
     </application>

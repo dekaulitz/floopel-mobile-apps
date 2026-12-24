@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.feature.auth.*
 
@@ -125,7 +127,7 @@ internal class NativeErasureApi(private val rest: FloopelRestClient, private val
             eligibility?.get("blocking_reason")?.takeUnless { it is JsonNull }?.jsonPrimitive?.content)
     }
     private fun <T> decode(result: ApiOutcome, project: (JsonElement) -> T): CatalogResult<T> = when (result) {
-        is ApiOutcome.Success -> runCatching { val envelope = json.parseToJsonElement(result.responseBody).jsonObject; require(envelope["error"] is JsonNull && envelope["meta"]!!.jsonObject.text("code").isNotBlank()); CatalogResult.Ready(project(envelope.getValue("data"))) }.getOrElse { CatalogResult.InvalidResponse }
+        is ApiOutcome.Success -> runCatching { val envelope = json.parseToJsonElement(result.responseBody).jsonObject; require(envelope.isAppsSuccessEnvelope() && envelope["meta"]!!.jsonObject.text("code").isNotBlank()); CatalogResult.Ready(project(envelope.getValue("data"))) }.getOrElse { CatalogResult.InvalidResponse }
         is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds, code = result.code)
         is ApiOutcome.Unavailable -> CatalogResult.Maintenance(result.retryAfterSeconds)
         ApiOutcome.NetworkFailure -> CatalogResult.NetworkError

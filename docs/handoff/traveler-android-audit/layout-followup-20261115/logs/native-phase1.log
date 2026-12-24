@@ -1,0 +1,708 @@
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerLayoutFollowupTest:
+INSTRUMENTATION_STATUS: test=existingBuilderCoverRetainsItsOriginalSlot
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=existingBuilderCoverRetainsItsOriginalSlot
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=stopDraftSurvivesLatePreviewWithLargeFontAndImeAndSaveRemainsReachable
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=stopDraftSurvivesLatePreviewWithLargeFontAndImeAndSaveRemainsReachable
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=restoredCompletionWithoutReceiptHasNoRewardAndStillReachesItsSummaryAtLargeFont
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=restoredCompletionWithoutReceiptHasNoRewardAndStillReachesItsSummaryAtLargeFont
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=activityContextAndLateSpotDoNotBlockGpsOrSubmitGameplay
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Failed to assert the following: (Text + EditableText = [AKTIVITAS 01 DARI 2])
+Semantics of the node:
+Node #1119 at (l=53.0, t=487.0, r=432.0, b=524.0)px, Tag: 'quest-activity-ordinal'
+Text = '[AKTIVITAS %1$02d DARI 2]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+Has 5 siblings
+Selector used: (TestTag = 'quest-activity-ordinal')
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertTextEquals(Assertions.kt:185)
+	at androidx.compose.ui.test.AssertionsKt.assertTextEquals$default(Assertions.kt:181)
+	at com.floopel.traveler.TravelerLayoutFollowupTest.activityContextAndLateSpotDoNotBlockGpsOrSubmitGameplay(TravelerLayoutFollowupTest.kt:152)
+
+INSTRUMENTATION_STATUS: stream=
+Error in activityContextAndLateSpotDoNotBlockGpsOrSubmitGameplay(com.floopel.traveler.TravelerLayoutFollowupTest):
+java.lang.AssertionError: Failed to assert the following: (Text + EditableText = [AKTIVITAS 01 DARI 2])
+Semantics of the node:
+Node #1119 at (l=53.0, t=487.0, r=432.0, b=524.0)px, Tag: 'quest-activity-ordinal'
+Text = '[AKTIVITAS %1$02d DARI 2]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+Has 5 siblings
+Selector used: (TestTag = 'quest-activity-ordinal')
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertTextEquals(Assertions.kt:185)
+	at androidx.compose.ui.test.AssertionsKt.assertTextEquals$default(Assertions.kt:181)
+	at com.floopel.traveler.TravelerLayoutFollowupTest.activityContextAndLateSpotDoNotBlockGpsOrSubmitGameplay(TravelerLayoutFollowupTest.kt:152)
+
+INSTRUMENTATION_STATUS: test=activityContextAndLateSpotDoNotBlockGpsOrSubmitGameplay
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=completedRewardUsesTheReceiptAndReducedMotionKeepsTheArtworkStatic
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=completedRewardUsesTheReceiptAndReducedMotionKeepsTheArtworkStatic
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=anotherParticipationsQuestionNeverReceivesCachedQuestContextOrSpot
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=anotherParticipationsQuestionNeverReceivesCachedQuestContextOrSpot
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=coverlessBuilderHasNoReservedHeroAndTheEditorCanStillAddACover
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=coverlessBuilderHasNoReservedHeroAndTheEditorCanStillAddACover
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=readingTheActivitySpotAndReturningPreservesTheUnsubmittedAnswer
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=readingTheActivitySpotAndReturningPreservesTheUnsubmittedAnswer
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=normalMotionUsesTheFigmaTimelineAndNativeRemoveAnimationsChangesAreObserved
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLayoutFollowupTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at org.junit.Assert.assertFalse(Assert.java:75)
+	at com.floopel.traveler.TravelerLayoutFollowupTest.normalMotionUsesTheFigmaTimelineAndNativeRemoveAnimationsChangesAreObserved(TravelerLayoutFollowupTest.kt:196)
+
+INSTRUMENTATION_STATUS: stream=
+Error in normalMotionUsesTheFigmaTimelineAndNativeRemoveAnimationsChangesAreObserved(com.floopel.traveler.TravelerLayoutFollowupTest):
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at org.junit.Assert.assertFalse(Assert.java:75)
+	at com.floopel.traveler.TravelerLayoutFollowupTest.normalMotionUsesTheFigmaTimelineAndNativeRemoveAnimationsChangesAreObserved(TravelerLayoutFollowupTest.kt:196)
+
+INSTRUMENTATION_STATUS: test=normalMotionUsesTheFigmaTimelineAndNativeRemoveAnimationsChangesAreObserved
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReducedMotionPreferenceTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerReducedMotionPreferenceTest:
+INSTRUMENTATION_STATUS: test=nativeRemoveAnimationsUpdatesThePreferenceWithoutRestartingTheActivity
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReducedMotionPreferenceTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=nativeRemoveAnimationsUpdatesThePreferenceWithoutRestartingTheActivity
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationFollowupTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerPublicationFollowupTest:
+INSTRUMENTATION_STATUS: test=knownUploadFailureIsVisibleAndAPlanWithoutReadyCoverCannotPublish
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationFollowupTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=knownUploadFailureIsVisibleAndAPlanWithoutReadyCoverCannotPublish
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationFollowupTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=uploadControlUsesTheSelectedPhotoDisablesDuringTransferAndRetainsAcknowledgementsWhileProcessing
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationFollowupTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=uploadControlUsesTheSelectedPhotoDisablesDuringTransferAndRetainsAcknowledgementsWhileProcessing
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationFollowupTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=publicationOpensTheNativePhotoPickerAndCancelDoesNotUpload
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationFollowupTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=publicationOpensTheNativePhotoPickerAndCancelDoesNotUpload
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationFollowupTest
+INSTRUMENTATION_STATUS: current=14
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=largeOsFontKeepsUploadAcknowledgementsAndBottomPublishReachableByScroll
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationFollowupTest
+INSTRUMENTATION_STATUS: current=14
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=largeOsFontKeepsUploadAcknowledgementsAndBottomPublishReachableByScroll
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationFollowupTest
+INSTRUMENTATION_STATUS: current=15
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=anUnknownReplacementUploadCannotPublishDifferentContentOrChooseAnotherPhoto
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationFollowupTest
+INSTRUMENTATION_STATUS: current=15
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Semantics of the node:
+Node #4205 at (l=53.0, t=2211.0, r=1027.0, b=2337.0)px, Tag: 'publication-submit'
+Focused = 'false'
+Role = 'Button'
+Shape = 'RoundedCornerShape(topStart = CornerSize(size = 24.0.dp), topEnd = CornerSize(size = 24.0.dp), bottomEnd = CornerSize(size = 24.0.dp), bottomStart = CornerSize(size = 24.0.dp))'
+Text = '[Publikasikan]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+Has 9 siblings
+Selector used: (TestTag = 'publication-submit')
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertIsNotEnabled(Assertions.kt:67)
+	at com.floopel.traveler.TravelerPublicationFollowupTest.anUnknownReplacementUploadCannotPublishDifferentContentOrChooseAnotherPhoto(TravelerPublicationFollowupTest.kt:107)
+
+INSTRUMENTATION_STATUS: stream=
+Error in anUnknownReplacementUploadCannotPublishDifferentContentOrChooseAnotherPhoto(com.floopel.traveler.TravelerPublicationFollowupTest):
+java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Semantics of the node:
+Node #4205 at (l=53.0, t=2211.0, r=1027.0, b=2337.0)px, Tag: 'publication-submit'
+Focused = 'false'
+Role = 'Button'
+Shape = 'RoundedCornerShape(topStart = CornerSize(size = 24.0.dp), topEnd = CornerSize(size = 24.0.dp), bottomEnd = CornerSize(size = 24.0.dp), bottomStart = CornerSize(size = 24.0.dp))'
+Text = '[Publikasikan]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+Has 9 siblings
+Selector used: (TestTag = 'publication-submit')
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertIsNotEnabled(Assertions.kt:67)
+	at com.floopel.traveler.TravelerPublicationFollowupTest.anUnknownReplacementUploadCannotPublishDifferentContentOrChooseAnotherPhoto(TravelerPublicationFollowupTest.kt:107)
+
+INSTRUMENTATION_STATUS: test=anUnknownReplacementUploadCannotPublishDifferentContentOrChooseAnotherPhoto
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestCompletionRestoreTest
+INSTRUMENTATION_STATUS: current=16
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerQuestCompletionRestoreTest:
+INSTRUMENTATION_STATUS: test=failedRestoredPassportDoesNotEraseTheBackIntent
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestCompletionRestoreTest
+INSTRUMENTATION_STATUS: current=16
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=failedRestoredPassportDoesNotEraseTheBackIntent
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestCompletionRestoreTest
+INSTRUMENTATION_STATUS: current=17
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=deniedRestoredOwnerShowsFailureWithoutACompletedPassportAction
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestCompletionRestoreTest
+INSTRUMENTATION_STATUS: current=17
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=deniedRestoredOwnerShowsFailureWithoutACompletedPassportAction
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestCompletionRestoreTest
+INSTRUMENTATION_STATUS: current=18
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=sameSessionControlRetainsTheCompletedTargetOnPassportBack
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestCompletionRestoreTest
+INSTRUMENTATION_STATUS: current=18
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=sameSessionControlRetainsTheCompletedTargetOnPassportBack
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestCompletionRestoreTest
+INSTRUMENTATION_STATUS: current=19
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=rootRestoresPassportWithFreshRuntimeAndBackReopensTheCompletedIntent
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestCompletionRestoreTest
+INSTRUMENTATION_STATUS: current=19
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=rootRestoresPassportWithFreshRuntimeAndBackReopensTheCompletedIntent
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestStateTest
+INSTRUMENTATION_STATUS: current=20
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerQuestStateTest:
+INSTRUMENTATION_STATUS: test=activeProofFromActivityADoesNotOfferSubmitOnActivityB
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestStateTest
+INSTRUMENTATION_STATUS: current=20
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=activeProofFromActivityADoesNotOfferSubmitOnActivityB
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestStateTest
+INSTRUMENTATION_STATUS: current=21
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=unknownSubmitStaysWithActivityAAndBlocksNewCollectionOnB
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestStateTest
+INSTRUMENTATION_STATUS: current=21
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=unknownSubmitStaysWithActivityAAndBlocksNewCollectionOnB
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestStateTest
+INSTRUMENTATION_STATUS: current=22
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=localRetryRefetchesTheActivityAndBackReturnsToProgressOnce
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestStateTest
+INSTRUMENTATION_STATUS: current=22
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=localRetryRefetchesTheActivityAndBackReturnsToProgressOnce
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestStateTest
+INSTRUMENTATION_STATUS: current=23
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=activityBStillOffersCollectionAfterActivityAVerified
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestStateTest
+INSTRUMENTATION_STATUS: current=23
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=activityBStillOffersCollectionAfterActivityAVerified
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=24
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerJourneyTest:
+INSTRUMENTATION_STATUS: test=coversUseViewportWidthAndTitleKeepsItsOwnGutter
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=24
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'itinerary-cover')
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode$default(SemanticsNodeInteraction.kt:83)
+	at com.floopel.traveler.TravelerJourneyTest.coversUseViewportWidthAndTitleKeepsItsOwnGutter(TravelerJourneyTest.kt:132)
+
+INSTRUMENTATION_STATUS: stream=
+Error in coversUseViewportWidthAndTitleKeepsItsOwnGutter(com.floopel.traveler.TravelerJourneyTest):
+java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'itinerary-cover')
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode$default(SemanticsNodeInteraction.kt:83)
+	at com.floopel.traveler.TravelerJourneyTest.coversUseViewportWidthAndTitleKeepsItsOwnGutter(TravelerJourneyTest.kt:132)
+
+INSTRUMENTATION_STATUS: test=coversUseViewportWidthAndTitleKeepsItsOwnGutter
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=25
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=emptyPlanCannotEnterPublication
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=25
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=emptyPlanCannotEnterPublication
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=26
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=curatedCardUsesItsOwnPublicationLayoutAndFullWidthActions
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=26
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=curatedCardUsesItsOwnPublicationLayoutAndFullWidthActions
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=27
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=removedMemberReadsOwnNoticeAndAcknowledgesOnlyTheInboxId
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=27
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=removedMemberReadsOwnNoticeAndAcknowledgesOnlyTheInboxId
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=28
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=profilePublicationKeepsItsOwnCardWhenFeedCopyIsAllowed
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=28
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=profilePublicationKeepsItsOwnCardWhenFeedCopyIsAllowed
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=29
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=uncertainGpsSubmissionOffersExplicitRetryWithoutAQuestionForm
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=29
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=uncertainGpsSubmissionOffersExplicitRetryWithoutAQuestionForm
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=30
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=communitySearchKeepsItsGeometryAcrossAllTabsAndTheOpenTripCatalog
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=30
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=communitySearchKeepsItsGeometryAcrossAllTabsAndTheOpenTripCatalog
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=31
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=publicCardActionsHaveEqualTargetsAndCopyTheSelectedPublication
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=31
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=publicCardActionsHaveEqualTargetsAndCopyTheSelectedPublication
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=32
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=processingCoverBlocksPublishEvenAfterBothAcknowledgements
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=32
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=processingCoverBlocksPublishEvenAfterBothAcknowledgements
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=33
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=addFeedbackReservesViewportAndReturnsToTheChosenPlan
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=33
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=addFeedbackReservesViewportAndReturnsToTheChosenPlan
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=34
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=confirmedPublicTripRecoveryKeepsItsTypeAndRegistrationWindow
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=34
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=confirmedPublicTripRecoveryKeepsItsTypeAndRegistrationWindow
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=35
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=forbiddenTargetRemainsUnread
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=35
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=forbiddenTargetRemainsUnread
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=36
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=invalidArrivalIsRetainedAndZeroMinutesAreSavedAsZero
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerJourneyTest
+INSTRUMENTATION_STATUS: current=36
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=invalidArrivalIsRetainedAndZeroMinutesAreSavedAsZero
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationStateTest
+INSTRUMENTATION_STATUS: current=37
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerPublicationStateTest:
+INSTRUMENTATION_STATUS: test=publishMetadataWithoutStopCountDoesNotRenderThePlanAsEmpty
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationStateTest
+INSTRUMENTATION_STATUS: current=37
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=publishMetadataWithoutStopCountDoesNotRenderThePlanAsEmpty
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationStateTest
+INSTRUMENTATION_STATUS: current=38
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=ownerReadFailureAfterConfirmedPublishOffersOnlyReadRecovery
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationStateTest
+INSTRUMENTATION_STATUS: current=38
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=ownerReadFailureAfterConfirmedPublishOffersOnlyReadRecovery
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationStateTest
+INSTRUMENTATION_STATUS: current=39
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=reviewUsesOneCloneSwitchTwoAcknowledgementsAndEnablesPublishOnlyAfterBoth
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPublicationStateTest
+INSTRUMENTATION_STATUS: current=39
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=39
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=reviewUsesOneCloneSwitchTwoAcknowledgementsAndEnablesPublishOnlyAfterBoth
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 80.229
+There were 4 failures:
+1) activityContextAndLateSpotDoNotBlockGpsOrSubmitGameplay(com.floopel.traveler.TravelerLayoutFollowupTest)
+java.lang.AssertionError: Failed to assert the following: (Text + EditableText = [AKTIVITAS 01 DARI 2])
+Semantics of the node:
+Node #1119 at (l=53.0, t=487.0, r=432.0, b=524.0)px, Tag: 'quest-activity-ordinal'
+Text = '[AKTIVITAS %1$02d DARI 2]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+Has 5 siblings
+Selector used: (TestTag = 'quest-activity-ordinal')
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertTextEquals(Assertions.kt:185)
+	at androidx.compose.ui.test.AssertionsKt.assertTextEquals$default(Assertions.kt:181)
+	at com.floopel.traveler.TravelerLayoutFollowupTest.activityContextAndLateSpotDoNotBlockGpsOrSubmitGameplay(TravelerLayoutFollowupTest.kt:152)
+2) normalMotionUsesTheFigmaTimelineAndNativeRemoveAnimationsChangesAreObserved(com.floopel.traveler.TravelerLayoutFollowupTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at org.junit.Assert.assertFalse(Assert.java:75)
+	at com.floopel.traveler.TravelerLayoutFollowupTest.normalMotionUsesTheFigmaTimelineAndNativeRemoveAnimationsChangesAreObserved(TravelerLayoutFollowupTest.kt:196)
+3) anUnknownReplacementUploadCannotPublishDifferentContentOrChooseAnotherPhoto(com.floopel.traveler.TravelerPublicationFollowupTest)
+java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Semantics of the node:
+Node #4205 at (l=53.0, t=2211.0, r=1027.0, b=2337.0)px, Tag: 'publication-submit'
+Focused = 'false'
+Role = 'Button'
+Shape = 'RoundedCornerShape(topStart = CornerSize(size = 24.0.dp), topEnd = CornerSize(size = 24.0.dp), bottomEnd = CornerSize(size = 24.0.dp), bottomStart = CornerSize(size = 24.0.dp))'
+Text = '[Publikasikan]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+Has 9 siblings
+Selector used: (TestTag = 'publication-submit')
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertIsNotEnabled(Assertions.kt:67)
+	at com.floopel.traveler.TravelerPublicationFollowupTest.anUnknownReplacementUploadCannotPublishDifferentContentOrChooseAnotherPhoto(TravelerPublicationFollowupTest.kt:107)
+4) coversUseViewportWidthAndTitleKeepsItsOwnGutter(com.floopel.traveler.TravelerJourneyTest)
+java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'itinerary-cover')
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode$default(SemanticsNodeInteraction.kt:83)
+	at com.floopel.traveler.TravelerJourneyTest.coversUseViewportWidthAndTitleKeepsItsOwnGutter(TravelerJourneyTest.kt:132)
+
+FAILURES!!!
+Tests run: 39,  Failures: 4
+
+
+INSTRUMENTATION_CODE: -1

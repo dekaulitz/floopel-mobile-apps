@@ -27,7 +27,7 @@ class SystemMaintenanceTest {
                 headersOf("X-Floopel-Maintenance" to listOf("system"), "Retry-After" to listOf("2")))
             else {
                 assertEquals("/api/apps/v1/locations", request.url.encodedPath)
-                respond("""{"meta":{"code":"OK"},"error":null,"data":[]}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+                respond("""{"meta":{"code":"OK"},"data":[]}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
             }
         })
         val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID, availability)

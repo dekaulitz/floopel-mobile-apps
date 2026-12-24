@@ -17,7 +17,7 @@ class LegalReviewViewModelTest {
         override suspend fun logout() { view.value = TravelerIdentityView(generation = generation + 1) }
         override suspend fun restore() = Unit
         override suspend fun login(email: String, password: String) = Unit
-        override suspend fun loginGoogle(idToken: String) = Unit
+        override suspend fun loginGoogle(idToken: String, challengeId: String) = Unit
         override suspend fun completeGoogle(draft: RegistrationDraft) = Unit
         override suspend fun verifyEmail(email: String, code: String) = Unit
         override suspend fun passport() = Unit
@@ -59,28 +59,43 @@ class LegalReviewViewModelTest {
         try { model.open("en", manual); advanceUntilIdle(); block(identity, repository, model) }
         finally { model.close(); model.viewModelScope.cancel(); Dispatchers.resetMain() }
     }
+    @Test fun bothPendingVersionsRequireIndependentAgreementAndNoAutomaticWrite() {
+        val privacy = terms.copy(type = "privacy", hash = "served-privacy")
+        runCase(listOf(terms, privacy)) { _, repository, model ->
+            model.agree(terms, true); model.accept(); advanceUntilIdle()
+            assertFalse(model.state.value.agreed); assertTrue(repository.writes.isEmpty())
+            model.agree(privacy, true); assertTrue(model.state.value.agreed)
+            val revised = terms.copy(version = "3", hash = "revised")
+            repository.pending = listOf(revised, privacy)
+            model.accept(); advanceUntilIdle()
+            assertEquals(setOf(privacy), model.state.value.approvals)
+            assertTrue(repository.writes.isEmpty())
+            model.agree(revised, true); model.accept(); advanceUntilIdle()
+            assertEquals(listOf(revised, privacy), repository.writes.map { it.first })
+        }
+    }
     @Test fun acceptedAccountLoadsCurrentReadableDocumentsWithoutAnotherConsent() = runCase(emptyList()) { _, repository, model ->
         assertTrue(model.state.value.readOnly); assertEquals(2, model.state.value.documents.size)
         assertEquals(listOf("terms:en", "privacy:en"), repository.currentReads)
         val served = model.state.value.documents.first(); model.select(served)
         assertEquals(served, model.state.value.selected); assertEquals("id", served.locale)
-        model.agree(true); model.accept(); advanceUntilIdle()
+        model.agree(model.state.value.documents.first(), true); model.accept(); advanceUntilIdle()
         assertFalse(model.state.value.agreed); assertTrue(repository.writes.isEmpty())
         model.backToList(); assertNull(model.state.value.selected)
     }
     @Test fun changedDocumentRequiresFreshAcknowledgementAndOnlyAcceptsItsActualHash() = runCase { _, repository, model ->
-        model.agree(true)
+        model.agree(model.state.value.documents.first(), true)
         val replacement = terms.copy(version = "3.0", hash = "new-served-hash", contentHtml = "<p>New body</p>")
         repository.pending = listOf(replacement)
         model.accept(); advanceUntilIdle()
         assertTrue(model.state.value.changed); assertFalse(model.state.value.agreed); assertTrue(repository.writes.isEmpty())
         model.accept(); advanceUntilIdle(); assertTrue(repository.writes.isEmpty())
-        model.agree(true); model.accept(); advanceUntilIdle()
+        model.agree(model.state.value.documents.first(), true); model.accept(); advanceUntilIdle()
         assertEquals(replacement, repository.writes.single().first); assertTrue(model.state.value.completed)
     }
     @Test fun doubleTapAndUnknownOutcomeNeverReplayAndExplicitRetryKeepsTheSameKey() = runCase { _, repository, model ->
         val gate = CompletableDeferred<Unit>(); repository.beforeWrite = { gate.await() }
-        repository.outcome = CatalogResult.NetworkError; model.agree(true)
+        repository.outcome = CatalogResult.NetworkError; model.agree(model.state.value.documents.first(), true)
         model.accept(); model.accept(); runCurrent(); assertEquals(1, repository.writes.size)
         gate.complete(Unit); advanceUntilIdle(); assertTrue(model.state.value.uncertain)
         model.accept(); advanceUntilIdle(); assertEquals(1, repository.writes.size)
@@ -90,7 +105,7 @@ class LegalReviewViewModelTest {
         assertTrue(model.state.value.completed)
     }
     @Test fun lostSuccessfulResponseIsResolvedByAReadWithoutRecordingConsentAgain() = runCase { _, repository, model ->
-        repository.outcome = CatalogResult.NetworkError; model.agree(true); model.accept(); advanceUntilIdle()
+        repository.outcome = CatalogResult.NetworkError; model.agree(model.state.value.documents.first(), true); model.accept(); advanceUntilIdle()
         repository.pending = emptyList(); model.refresh(); advanceUntilIdle()
         assertTrue(model.state.value.readOnly); assertEquals(1, repository.writes.size)
         model.accept(); advanceUntilIdle(); assertEquals(1, repository.writes.size)
@@ -103,7 +118,8 @@ class LegalReviewViewModelTest {
         model.refresh(); runCurrent(); model.close(); gate.complete(Unit); advanceUntilIdle()
         assertEquals(LegalReviewState(), model.state.value)
         repository.beforeRead = {}; model.open("id", true); advanceUntilIdle()
+        val formerDocument = model.state.value.documents.first()
         identity.logout(); advanceUntilIdle(); assertEquals(LegalReviewState(), model.state.value)
-        model.agree(true); model.accept(); advanceUntilIdle(); assertTrue(repository.writes.isEmpty())
+        model.agree(formerDocument, true); model.accept(); advanceUntilIdle(); assertTrue(repository.writes.isEmpty())
     }
 }

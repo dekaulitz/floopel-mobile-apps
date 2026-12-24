@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_search_title">Cari</string>
+    <string name="home_search_hint">Cari di Floopel</string>
+    <string name="home_search_types">Jenis hasil</string>
+    <string name="home_search_all">Semua</string>
+    <string name="home_search_location">Lokasi</string>
+    <string name="home_search_spot">Spot</string>
+    <string name="home_search_collection">Koleksi</string>
+    <string name="home_search_narrow">Persempit pencarian</string>
+    <string name="home_search_area">Area pencarian</string>
+    <string name="home_search_area_hint">Cari nama wilayah</string>
+    <string name="home_search_all_areas">Semua wilayah</string>
+    <string name="home_search_clear_area">Hapus filter area</string>
+    <string name="home_search_clear_query">Hapus kata kunci</string>
+    <string name="home_search_results">Hasil pencarian</string>
+    <string name="home_search_empty">Tidak ada hasil</string>
+    <string name="home_search_empty_body">Coba kata kunci atau area lain.</string>
+    <string name="home_search_area_empty_body">Coba nama wilayah lain.</string>
+    <string name="home_search_minimum">Masukkan minimal 3 karakter untuk mencari.</string>
+</resources>

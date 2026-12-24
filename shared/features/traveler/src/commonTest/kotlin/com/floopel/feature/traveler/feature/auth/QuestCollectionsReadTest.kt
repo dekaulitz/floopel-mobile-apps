@@ -116,7 +116,7 @@ class QuestCollectionsReadTest {
                 else -> error("Unexpected fixture path: $path")
             }
             if (!path.endsWith("/login") && !path.endsWith("/quests/quest")) assertNotNull(request.headers[HttpHeaders.Authorization])
-            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"error":null,"data":$data}""",
+            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":$data}""",
                 headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }), "https://fixture.invalid", AppPlatform.ANDROID)
         val session = TravelerSession(api, object : RefreshCredentialStore {

@@ -1,10 +1,7 @@
 package com.floopel.feature.traveler.core.network
 
-import com.floopel.feature.traveler.data.remote.*
-import com.floopel.feature.traveler.feature.auth.*
-
+import com.floopel.feature.traveler.data.remote.canonicalAppsFailureCode
 import com.floopel.feature.traveler.feature.auth.TravelerSession
-import com.floopel.feature.traveler.core.network.ApiFailure
 
 /** One identity owner for Quest, Saved Spots and My Itineraries. */
 internal class NativeAuthorizedRequests(
@@ -22,10 +19,11 @@ internal class NativeAuthorizedRequests(
         failure.toOutcome()
     }
     /** Runs once through the identity owner and preserves canonical throttle/expiry metadata. */
-    suspend fun execute(method: RestMethod, appsPath: String, jsonBody: String? = null, headers: Map<String, String> = emptyMap(), expectedGeneration: Long? = null): ApiOutcome = try {
+    suspend fun execute(method: RestMethod, appsPath: String, jsonBody: String? = null, headers: Map<String, String> = emptyMap(),
+        expectedGeneration: Long? = null, operationUnauthorizedCodes: Set<String> = emptySet()): ApiOutcome = try {
         session.withIdentity(readOnly = method == RestMethod.GET, expectedGeneration = expectedGeneration) { token ->
             rest.execute(method, appsPath, jsonBody, headers = headers + mapOf("Authorization" to "Bearer $token"))
-                .verifyIdentityOutcome()
+                .verifyIdentityOutcome(operationUnauthorizedCodes)
         }
     } catch (failure: ApiFailure) {
         failure.toOutcome()
@@ -33,10 +31,13 @@ internal class NativeAuthorizedRequests(
 }
 
 /** Keep canonical codes through the single session owner's throttle/expiry decision. */
-private fun ApiOutcome.verifyIdentityOutcome(): ApiOutcome {
+private fun ApiOutcome.verifyIdentityOutcome(operationUnauthorizedCodes: Set<String> = emptySet()): ApiOutcome {
     when (this) {
-        is ApiOutcome.HttpFailure -> if (status == 401 || status == 429)
-            throw ApiFailure(status, code ?: canonicalAppsFailureCode(jsonErrorBody), retryAfterSeconds)
+        is ApiOutcome.HttpFailure -> if (status == 401 || status == 429) {
+            val failureCode = code ?: canonicalAppsFailureCode(jsonErrorBody, status)
+            if (status == 401 && failureCode != null && failureCode in operationUnauthorizedCodes) return copy(code = failureCode)
+            throw ApiFailure(status, failureCode, retryAfterSeconds)
+        }
         is ApiOutcome.Unavailable -> throw ApiFailure(503, null, retryAfterSeconds)
         else -> Unit
     }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_channel">Pembaruan perjalanan</string>
+    <string name="update_downloaded">Update siap dipasang</string>
+    <string name="update_restart_body">Mulai ulang Floopel untuk menggunakan versi terbaru.</string>
+    <string name="update_restart">Mulai ulang</string>
+    <string name="update_later">Nanti</string>
+    <string name="update_install_failed">Update belum dapat dipasang. Coba lagi nanti.</string>
+</resources>

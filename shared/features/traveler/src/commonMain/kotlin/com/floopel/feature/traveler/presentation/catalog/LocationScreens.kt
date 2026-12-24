@@ -20,21 +20,26 @@ import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.core.designsystem.theme.*
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
+import com.floopel.feature.traveler.presentation.search.HomeSearchLauncher
 import com.floopel.feature.traveler.presentation.trip.tripCatalogDate
 import com.floopel.feature.traveler.resources.*
+import com.floopel.feature.traveler.TravelerMapRenderer
 import org.jetbrains.compose.resources.stringArrayResource
 
 private val locationTripLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
 @Composable
-internal fun LocationBrowser(state: TravelerState, model: TravelerViewModel) {
+internal fun LocationBrowser(state: TravelerState, model: TravelerViewModel, onSearch: (() -> Unit)? = null) {
     val read = state.locationBrowser
     val page = read.value?.takeIf { it.query == state.query.trim() }
     LazyColumn(Modifier.fillMaxSize().testTag("location-browser"), contentPadding = PaddingValues(20.dp, 16.dp, 20.dp, 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { FloopelSearchField(state.query, model::query, s(Res.string.location_search),
-            Modifier.fillMaxWidth().testTag("location-search")) }
-        if (read.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        item {
+            val searchModifier = Modifier.fillMaxWidth().testTag("location-search")
+            if (onSearch != null) HomeSearchLauncher(searchModifier, s(Res.string.location_search), onSearch)
+            else FloopelSearchField(state.query, model::query, s(Res.string.location_search), searchModifier)
+        }
+        if (read.loading) item { LoadingRows(if (read.value == null) 3 else 1) }
         read.failure?.let { item { ErrorPanel(it, model::refresh) } }
         if (state.query.isNotBlank()) {
             item { Text(s(Res.string.location_results), style = MaterialTheme.typography.headlineMedium) }
@@ -73,8 +78,7 @@ internal fun LocationBrowser(state: TravelerState, model: TravelerViewModel) {
                 else parent.ifBlank { listOfNotNull(page.region.title, page.country?.title).joinToString(" · ") }
                 LocationRow(entry, caption, onClick = { model.browseLocation(entry) })
             }
-            if (page.page < page.totalPages) item { FloopelButton(s(Res.string.more), model::moreLocations,
-                Modifier.fillMaxWidth(), secondary = true, enabled = !read.loading) }
+            if (page.page < page.totalPages) item { NextPage(page.page, read, model::moreLocations) }
         }
     }
 }
@@ -85,7 +89,7 @@ internal fun CountryPicker(state: TravelerState, model: TravelerViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { FloopelSearchField(state.query, model::query, s(Res.string.location_country_search), Modifier.fillMaxWidth().testTag("location-search")) }
         item { LocationBody(s(Res.string.location_country_body)) }
-        if (state.locationCountries.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        if (state.locationCountries.loading) item { LoadingRows(if (state.locationCountries.value == null) 3 else 1) }
         state.locationCountries.failure?.let { item { ErrorPanel(it, model::refresh) } }
         val entries = state.locationCountries.value?.filter { it.title.contains(state.query.trim(), ignoreCase = true) }
         if (entries != null) {
@@ -121,15 +125,15 @@ private fun LocationRow(entry: CatalogEntry, caption: String, selected: Boolean 
 private fun LocationBody(text: String) = Text(text, style = FloopelCatalogTypography.detailMetadata,
     color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-/** Location identity/content is a separate consumer from the Spot reader. The map is deferred by the owner. */
+/** Location identity/content is a separate consumer from the Spot reader. */
 @Composable
-internal fun LocationDetail(state: TravelerState, model: TravelerViewModel) {
+internal fun LocationDetail(state: TravelerState, model: TravelerViewModel, mapRenderer: TravelerMapRenderer? = null) {
     val entry = state.detail.value?.takeIf { it.id == state.route.id && it.kind == CatalogKind.LOCATION }
     if (entry == null) { Column(Modifier.padding(20.dp)) { ReadContent(state.detail, model::refresh) {} }; return }
     val content = state.locationContent.takeIf { it.id == entry.id } ?: LocationContentState()
     val months = stringArrayResource(Res.array.calendar_months_short)
     LazyColumn(Modifier.fillMaxSize().testTag("location-detail"), contentPadding = PaddingValues(bottom = 24.dp)) {
-        if (state.detail.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        if (state.detail.loading) item { LoadingRows(if (state.detail.value == null) 3 else 1) }
         state.detail.failure?.let { item { ErrorPanel(it, model::refresh) } }
         item { Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -138,6 +142,20 @@ internal fun LocationDetail(state: TravelerState, model: TravelerViewModel) {
             entry.ancestors.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(", ") { p -> p.name },
                 style = FloopelCatalogTypography.locationParent, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         } }
+        item(key = "map") { CatalogMapPreview(entry, emptyList(), content.spots.value?.items.orEmpty(), mapRenderer, model::openEntry) }
+        val children = content.children
+        if (entry.locationLevel in setOf("city", "district") &&
+            (children.loading || children.failure != null || !children.value?.items.isNullOrEmpty())) {
+            item("subdivisions") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionTitle(s(if (entry.locationLevel == "city") Res.string.location_district else Res.string.location_village))
+                    ReadContent(children, model::refresh) { page ->
+                        page.items.forEach { child -> LocationRow(child, entry.title, onClick = { model.browseLocation(child) }) }
+                        if (page.page < page.totalPages) NextPage(page.page, children, model::moreLocationChildren)
+                    }
+                }
+            }
+        }
         item { LocationSection(s(Res.string.location_spots, entry.title), { model.open(TravelerRoute(Destination.CATALOG, entry.id, CatalogKind.SPOT.name)) }) {
             ReadContent(content.spots, model::refresh) { page ->
                 if (page.items.isEmpty()) EmptyContent()
@@ -233,7 +251,7 @@ internal fun LocationDetail(state: TravelerState, model: TravelerViewModel) {
 private fun LocationSection(title: String, all: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FloopelCatalogSectionTitle(title, s(Res.string.see_all), all)
+        FloopelCatalogSectionTitle(title, s(Res.string.see_all), onAction = all)
         content()
     }
 }

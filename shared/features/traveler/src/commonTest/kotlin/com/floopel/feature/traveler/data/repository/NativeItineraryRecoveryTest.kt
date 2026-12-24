@@ -19,6 +19,53 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class NativeItineraryRecoveryTest {
+    @Test fun createAndAddUsesTwoDurablePhasesAndNeverSendsLocalContinuationFields() = runTest {
+        val fixture = ItineraryFixture()
+        try {
+            fixture.login(); fixture.sequentialKeys = true
+            val draft = ItineraryDraft("My plan", "Description", initialSpotId = "spot")
+            val result = assertIs<ItineraryWriteResult.Completed<OwnedItineraryDetail>>(fixture.repository.create(draft)).value
+            assertEquals("plan", result.itinerary.id)
+            assertEquals(listOf("/api/apps/v1/itineraries", "/api/apps/v1/itineraries/plan/stops"), fixture.postPaths)
+            assertEquals(2, fixture.keys.distinct().size)
+            assertTrue(fixture.bodies.none { "initial_spot_id" in it || "create_body" in it })
+            val stop = Json.parseToJsonElement(fixture.bodies.last()).jsonObject
+            assertEquals("spot", stop.getValue("spot_id").jsonPrimitive.content)
+            assertEquals(1, stop.getValue("day").jsonPrimitive.int)
+            assertNull(fixture.record)
+        } finally { fixture.client.close() }
+    }
+    @Test fun lostStopResponseRestoresTheCreateDraftAndReplaysOnlyTheSameStopKey() = runTest {
+        val fixture = ItineraryFixture()
+        try {
+            fixture.login(); fixture.sequentialKeys = true; fixture.loseStopResponse = true
+            val draft = ItineraryDraft("My plan", "Description", initialSpotId = "spot")
+            assertIs<ItineraryWriteResult.Failed>(fixture.repository.create(draft))
+            assertEquals(CatalogResult.Ready(draft), fixture.newRepository().pendingDraft())
+            assertEquals(CatalogResult.Ready(null), fixture.repository.pendingStop())
+            assertEquals(ItineraryWriteResult.PendingDifferentAction, fixture.repository.create(draft.copy(initialSpotId = null)))
+            fixture.loseStopResponse = false
+            assertIs<ItineraryWriteResult.Completed<*>>(fixture.newRepository().create(draft))
+            assertEquals(1, fixture.postPaths.count { it == "/api/apps/v1/itineraries" })
+            assertEquals(2, fixture.postPaths.count { it.endsWith("/stops") })
+            assertEquals(fixture.keys[1], fixture.keys[2]); assertEquals(2, fixture.generatedKeys)
+            assertNull(fixture.record)
+        } finally { fixture.client.close() }
+    }
+    @Test fun aFailedPhaseCheckpointRetainsTheCreateKeyUntilItCanSafelyContinue() = runTest {
+        val fixture = ItineraryFixture()
+        try {
+            fixture.login(); fixture.sequentialKeys = true; fixture.failSecondStorageWrite = true
+            val draft = ItineraryDraft("My plan", "Description", initialSpotId = "spot")
+            assertEquals(ItineraryWriteResult.StorageFailure, fixture.repository.create(draft))
+            assertEquals(1, fixture.postPaths.size)
+            assertEquals(CatalogResult.Ready(draft), fixture.repository.pendingDraft())
+            assertIs<ItineraryWriteResult.Completed<*>>(fixture.newRepository().create(draft))
+            assertEquals(fixture.keys[0], fixture.keys[1])
+            assertEquals(1, fixture.postPaths.count { it.endsWith("/stops") })
+            assertNull(fixture.record)
+        } finally { fixture.client.close() }
+    }
     @Test fun workingItineraryCoverageRetainsServerOrderAndMissingCoverageIsAnError() = runTest {
         val fixture = ItineraryFixture()
         try {
@@ -195,12 +242,20 @@ internal class ItineraryFixture {
     var record: String? = null
     var storageFailure = false
     var networkFailure = false
+    var loseStopResponse = false
+    var sequentialKeys = false
+    var failSecondStorageWrite = false
+    var storageWrites = 0
     var status = HttpStatusCode.OK
     var now = 1_800_000_000_000L
     var owner = "owner"
     var acceptedCloneResponseLost = false
     var nextKey: String? = null
     var beforeMine: suspend () -> Unit = {}
+    var beforeMinePage: suspend (Int) -> Unit = {}
+    var ownedPlanIds = listOf("plan")
+    var transformMineResponse: (Int, String) -> String = { _, envelope -> envelope }
+    val minePages = mutableListOf<Int>()
     val postPaths = mutableListOf<String>()
     private val receipts = mutableMapOf<String, String>()
     private val ownedCopies = mutableMapOf<String, String>()
@@ -233,11 +288,23 @@ internal class ItineraryFixture {
                     ownedCopies["copy-a"] = receipt
                     error("Synthetic accepted clone with lost response")
                 }
-                if (request.method == HttpMethod.Get && path == "/api/apps/v1/me/itineraries") beforeMine()
+                if (request.method == HttpMethod.Get && path == "/api/apps/v1/me/itineraries") {
+                    val page = requireNotNull(request.url.parameters["page"]).toInt()
+                    val perPage = requireNotNull(request.url.parameters["per_page"]).toInt()
+                    assertEquals(20, perPage)
+                    minePages += page
+                    beforeMine()
+                    beforeMinePage(page)
+                    if (networkFailure) error("Fixture response lost")
+                    val all = ownedPlanIds.map { id -> response.replace("\"id\":\"plan\"", "\"id\":\"$id\"") } + ownedCopies.values
+                    val totalPages = (all.size + perPage - 1) / perPage
+                    val pageData = all.drop((page - 1) * perPage).take(perPage).joinToString(prefix = "[", postfix = "]")
+                    val envelope = """{"meta":{"code":"ITINERARIES","pagination":{"page":$page,"per_page":$perPage,"total":${all.size},"total_pages":$totalPages}},"data":$pageData}"""
+                    return@MockEngine respond(transformMineResponse(page, envelope), status, headersOf(HttpHeaders.ContentType, "application/json"))
+                }
                 if (networkFailure) error("Fixture response lost")
+                if (request.method == HttpMethod.Post && path.endsWith("/stops") && loseStopResponse) error("Synthetic lost Stop response")
                 val result = when {
-                    request.method == HttpMethod.Get && path == "/api/apps/v1/me/itineraries" ->
-                        (listOf(response) + ownedCopies.values).joinToString(prefix = "[", postfix = "]")
                     key != null && receipts.containsKey(key) -> receipts.getValue(key)
                     request.method == HttpMethod.Post && ownedCopies.isNotEmpty() -> {
                         val target = if (path.endsWith("/stops")) path.substringAfter("/itineraries/").substringBefore('/') else "plan-b"
@@ -250,10 +317,10 @@ internal class ItineraryFixture {
                     request.method == HttpMethod.Get && ownedCopies.containsKey(path.substringAfterLast('/')) -> ownedCopies.getValue(path.substringAfterLast('/'))
                     else -> response
                 }
-                return@MockEngine respond("""{"meta":{"code":"OK"},"error":null,"data":$result}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
+                return@MockEngine respond("""{"meta":{"code":"OK"},"data":$result}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
             }
         }
-        respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
     })
     private val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
     val session = TravelerSession(api, object : RefreshCredentialStore {
@@ -264,14 +331,16 @@ internal class ItineraryFixture {
     }, "en")
     private val storage = object : ItineraryRecoveryStore {
         override fun read(): String? { check(!storageFailure); return record }
-        override fun write(record: String) { check(!storageFailure); this@ItineraryFixture.record = record }
+        override fun write(record: String) { check(!storageFailure); storageWrites++; check(!failSecondStorageWrite || storageWrites != 2); this@ItineraryFixture.record = record }
         override fun clear() { check(!storageFailure); record = null }
     }
     fun freshKey() {
         val time = now.toString(16).padStart(12, '0')
         nextKey = "${time.take(8)}-${time.drop(8)}-7000-8000-000000000002"
     }
-    fun newRepository(consent: TravelerConsentGate? = null) = NativeItineraryApi(api.catalogTransport(), session, storage, { generatedKeys++; nextKey ?: key }, { now }, consent)
+    fun newRepository(consent: TravelerConsentGate? = null) = NativeItineraryApi(api.catalogTransport(), session, storage, {
+        generatedKeys++; if (sequentialKeys) key.dropLast(4) + generatedKeys.toString().padStart(4, '0') else nextKey ?: key
+    }, { now }, consent)
     val repository = newRepository()
     suspend fun login() { session.login("fixture@example.invalid", "fixture-password") }
 }

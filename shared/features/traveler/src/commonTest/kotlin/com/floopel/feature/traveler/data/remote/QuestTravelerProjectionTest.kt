@@ -18,7 +18,7 @@ class QuestTravelerProjectionTest {
         }
         var total = "100010"
         val api = NativeApi(HttpClient(MockEngine {
-            respond("""{"meta":{"code":"OK"},"error":null,"data":${base.dropLast(1)},"travelers":$travelers,"traveler_count":$total}}""",
+            respond("""{"meta":{"code":"OK"},"data":${base.dropLast(1)},"travelers":$travelers,"traveler_count":$total}}""",
                 headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }), "https://fixture.invalid", AppPlatform.ANDROID)
         try {
@@ -39,11 +39,11 @@ class QuestTravelerProjectionTest {
             HttpClient(
                 MockEngine { request ->
                     if (request.url.encodedPath.endsWith("/profile-identities")) return@MockEngine respond(
-                        """{"meta":{"code":"OK"},"error":null,"data":{"sample_nearby_legok_01":{"level":3,"avatar_url":"https://fixture.invalid/media/fixture-avatar.webp"}}}""",
+                        """{"meta":{"code":"OK"},"data":{"sample_nearby_legok_01":{"level":3,"avatar_url":"https://fixture.invalid/media/fixture-avatar.webp"}}}""",
                         headers = headersOf(HttpHeaders.ContentType, "application/json"))
                     assertEquals("10", request.url.parameters["traveler_limit"])
                     respond(
-                        """{"meta":{"code":"OK"},"error":null,"data":$body}""",
+                        """{"meta":{"code":"OK"},"data":$body}""",
                         headers = headersOf(HttpHeaders.ContentType, "application/json"),
                     )
                 }
@@ -73,7 +73,7 @@ class QuestTravelerProjectionTest {
                 HttpClient(
                     MockEngine {
                         respond(
-                            """{"meta":{"code":"OK"},"error":null,"data":${base.dropLast(1)},"travelers":$entries}}""",
+                            """{"meta":{"code":"OK"},"data":${base.dropLast(1)},"travelers":$entries}}""",
                             headers = headersOf(HttpHeaders.ContentType, "application/json"),
                         )
                     }

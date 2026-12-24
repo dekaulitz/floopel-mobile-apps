@@ -16,7 +16,7 @@ class AppsTravelerStoryAvatarsTest {
             val data = if (request.url.encodedPath.endsWith("/profile-identities"))
                 """{"traveler":{"level":3,"avatar_url":"https://fixture.invalid/media/unrelated-traveler.webp"}}"""
             else """[{"id":"story","slug":"story","locations":[],"title":"A journey","type":"article","author":{"profile_id":"admin-profile","username":"traveler","avatar_url":${photo?.let { JsonPrimitive(it) } ?: JsonNull}}}]"""
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         })
         val rest = FloopelRestClient("https://fixture.invalid", client)
         try {

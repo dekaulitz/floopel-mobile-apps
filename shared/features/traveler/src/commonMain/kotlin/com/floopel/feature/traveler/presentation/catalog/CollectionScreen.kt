@@ -38,7 +38,7 @@ internal fun CollectionScreen(state: TravelerState, model: TravelerViewModel) {
     LazyColumn(Modifier.fillMaxSize().testTag("collection-content"),
         contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (read.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(s(Res.string.loading)) }
+        if (read.loading) item { LoadingRows(if (read.value == null) 3 else 1) }
         read.failure?.let { item { ErrorPanel(it, model::refresh) } }
         read.value?.let { entry ->
             item(key = "cover") { Media(entry.coverUrl,
@@ -47,7 +47,7 @@ internal fun CollectionScreen(state: TravelerState, model: TravelerViewModel) {
             item { Text(s(Res.string.collection_type), style = FloopelCatalogTypography.metadata.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.primary) }
             item { Text(entry.title, Modifier.fillMaxWidth().testTag("collection-title").semantics { heading() },
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 26.sp, lineHeight = 35.1.sp)) }
+                style = MaterialTheme.typography.headlineMedium) }
             val coverage = entry.locations.map { it.name }.filter { it.isNotBlank() }.joinToString(" · ")
                 .ifBlank { entry.locationName.orEmpty() }
             if (coverage.isNotBlank()) item { Text(coverage, style = FloopelCatalogTypography.detailMetadata,
@@ -120,7 +120,7 @@ private fun CollectionStateLayout(title: String, body: String, artwork: String =
                         Modifier.size(184.dp, 122.667.dp).testTag(if (ready) "collection-artwork-ready" else "collection-artwork-loading"),
                         contentScale = ContentScale.Fit, onSuccess = { ready = true })
                 }
-                Text(title, Modifier.fillMaxWidth().semantics { heading() }, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 26.sp, lineHeight = 35.1.sp))
+                Text(title, Modifier.fillMaxWidth().semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                 Text(body, style = FloopelCatalogTypography.detailMetadata, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

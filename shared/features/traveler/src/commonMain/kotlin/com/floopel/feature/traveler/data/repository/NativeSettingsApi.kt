@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.*
@@ -41,7 +43,7 @@ internal class NativeSettingsApi(rest: FloopelRestClient, session: TravelerSessi
             is ApiOutcome.Success -> {
                 val envelope = runCatching { json.parseToJsonElement(result.responseBody) as? JsonObject }.getOrNull()
                     ?: return CatalogResult.InvalidResponse
-                if (envelope["error"] !is JsonNull ||
+                if (!envelope.isAppsSuccessEnvelope() ||
                     (envelope["meta"] as? JsonObject)?.get("code") !is JsonPrimitive) return CatalogResult.InvalidResponse
                 val data = envelope["data"] as? JsonObject ?: return CatalogResult.InvalidResponse
                 if (listOf("notifications", "privacy").any { key ->
@@ -60,7 +62,7 @@ internal class NativeSettingsApi(rest: FloopelRestClient, session: TravelerSessi
                 ))
             }
             is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds,
-                result.code ?: canonicalAppsFailureCode(result.jsonErrorBody), canonicalAppsFailureIssues(result.jsonErrorBody))
+                result.code ?: canonicalAppsFailureCode(result.jsonErrorBody, result.status), canonicalAppsFailureIssues(result.jsonErrorBody, result.status))
             is ApiOutcome.Unavailable -> CatalogResult.Maintenance(result.retryAfterSeconds)
             ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
         }

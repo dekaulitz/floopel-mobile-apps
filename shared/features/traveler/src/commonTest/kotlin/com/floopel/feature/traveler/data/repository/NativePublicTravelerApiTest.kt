@@ -343,7 +343,7 @@ private class PublicFixture {
     val activityQueries = mutableListOf<Url>()
     var activityOverride: String? = null
     val activityEnvelope =
-        """{"meta":{"code":"QUEST_ACTIVITIES","pagination":{"page":2,"total":6,"total_pages":2}},"error":null,"data":[{"username":"fahmi","display_name":"Fahmi Sulaiman","quest_id":"quest","quest_slug":"city-walk","quest_title":"City walk","locations":[{"id":"11111111-1111-4111-8111-111111111111","name":"Bali","slug":"bali","level":"region"},{"id":"22222222-2222-4222-8222-222222222222","name":"Bandung","slug":"bandung","level":"city"}],"started_at":"2026-10-21T10:00:00Z","private_note":"private-secret"}]}"""
+        """{"meta":{"code":"QUEST_ACTIVITIES","pagination":{"page":2,"total":6,"total_pages":2}},"data":[{"username":"fahmi","display_name":"Fahmi Sulaiman","quest_id":"quest","quest_slug":"city-walk","quest_title":"City walk","locations":[{"id":"11111111-1111-4111-8111-111111111111","name":"Bali","slug":"bali","level":"region"},{"id":"22222222-2222-4222-8222-222222222222","name":"Bandung","slug":"bandung","level":"city"}],"started_at":"2026-10-21T10:00:00Z","private_note":"private-secret"}]}"""
 
     fun activityLocations(locations: JsonElement?): String {
         val envelope = Json.parseToJsonElement(activityEnvelope).jsonObject
@@ -386,7 +386,7 @@ private class PublicFixture {
                                 request.headers[HttpHeaders.Authorization],
                             )
                             return@MockEngine respond(
-                                """{"meta":{"code":"OK"},"error":null,"data":${response ?: "{}"}}""",
+                                """{"meta":{"code":"OK"},"data":${response ?: "{}"}}""",
                                 status,
                                 headersOf(HttpHeaders.ContentType, "application/json"),
                             )
@@ -418,14 +418,14 @@ private class PublicFixture {
                                         else -> "[$summary]"
                                     }
                             return@MockEngine respond(
-                                """{"meta":{"code":"OK"},"error":null,"data":$data}""",
+                                """{"meta":{"code":"OK"},"data":$data}""",
                                 status,
                                 headersOf(HttpHeaders.ContentType, "application/json"),
                             )
                         }
                     }
                 respond(
-                    """{"meta":{"code":"OK"},"error":null,"data":$data}""",
+                    """{"meta":{"code":"OK"},"data":$data}""",
                     headers = headersOf(HttpHeaders.ContentType, "application/json"),
                 )
             }

@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.dto.*
 import com.floopel.feature.traveler.data.remote.canonicalAppsFailureCode
@@ -126,7 +128,7 @@ internal class NativeQuestGroupApi(rest: FloopelRestClient, session: TravelerSes
                     val envelope = json.parseToJsonElement(reply.responseBody).jsonObject
                     val meta = json.decodeFromJsonElement<AppsMetaDto>(envelope.getValue("meta"))
                     meta.requireCanonical()
-                    require(envelope.getValue("error") == JsonNull && meta.code == "OK")
+                    require(envelope.isAppsSuccessEnvelope() && meta.code == "OK")
                     CatalogResult.Ready(decode(envelope))
                 }.getOrElse { CatalogResult.InvalidResponse }
                 else -> reply.failure()
@@ -146,7 +148,7 @@ internal class NativeQuestGroupApi(rest: FloopelRestClient, session: TravelerSes
 }
 
 private fun ApiOutcome.failure(): CatalogResult<Nothing> = when (this) {
-    is ApiOutcome.HttpFailure -> CatalogResult.HttpError(status, retryAfterSeconds, code ?: canonicalAppsFailureCode(jsonErrorBody))
+    is ApiOutcome.HttpFailure -> CatalogResult.HttpError(status, retryAfterSeconds, code ?: canonicalAppsFailureCode(jsonErrorBody, status))
     is ApiOutcome.Unavailable -> CatalogResult.Maintenance(retryAfterSeconds)
     ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
     is ApiOutcome.Success -> CatalogResult.InvalidResponse

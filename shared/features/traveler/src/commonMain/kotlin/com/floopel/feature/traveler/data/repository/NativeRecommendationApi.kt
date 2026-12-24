@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.feature.auth.*
 
@@ -30,7 +32,7 @@ internal class NativeRecommendationApi(rest: FloopelRestClient, private val sess
         }
     }
     private fun envelope(body: String): JsonObject = json.parseToJsonElement(body).jsonObject.let {
-        require(it["error"] is JsonNull && it["meta"]!!.jsonObject.getValue("code").jsonPrimitive.content.isNotBlank())
+        require(it.isAppsSuccessEnvelope() && it["meta"]!!.jsonObject.getValue("code").jsonPrimitive.content.isNotBlank())
         it.getValue("data").jsonObject
     }
 }

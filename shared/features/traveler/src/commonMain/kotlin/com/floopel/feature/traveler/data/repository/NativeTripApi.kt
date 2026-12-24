@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
+
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.remote.canonicalAppsFailureCode
 import com.floopel.feature.traveler.data.remote.canonicalAppsFailureIssues
@@ -48,7 +50,8 @@ internal class NativeTripApi(private val rest: FloopelRestClient, private val se
                     else -> TripVisibility.UNKNOWN // Legacy PATCH omitted type and registration; it does not prove private visibility.
                 }
                 CatalogResult.Ready(TripDraft(draft.text("name"), draft.text("starts_on"), draft.text("ends_on"), draft.text("timezone"),
-                    visibility, opens, closes, if ("approved_description" in draft) draft.tripNullableText("approved_description") else null))
+                    visibility, opens, closes, if ("approved_description" in draft) draft.tripNullableText("approved_description") else null,
+                    draft.readApprovedSchedule().also { require(it.isEmpty() || creating && visibility == TripVisibility.PUBLIC) }))
             }
         } catch (_: Exception) { CatalogResult.InvalidResponse }
     }
@@ -165,6 +168,23 @@ internal class NativeTripApi(private val rest: FloopelRestClient, private val se
         it.jsonObject.getValue("profile").jsonObject.text("id")
     }
     override suspend fun mine() = read(RestMethod.GET, "/me/trips") { it.jsonArray.map(::trip) }
+    override suspend fun myTripPage(cursor: String?): CatalogResult<MyTripPage> {
+        if (cursor != null && !validNotificationId(cursor)) return CatalogResult.HttpError(422)
+        val epoch = session.identityGeneration
+        val query = "?limit=20" + (cursor?.let { "&cursor=" + it.encodeURLQueryComponent() } ?: "")
+        val response = http.execute(RestMethod.GET, "/api/apps/v1/me/trips$query", null, emptyMap(), epoch)
+        if (session.identityGeneration != epoch) return CatalogResult.HttpError(401)
+        return decodeEnvelope(response, "TRIPS") { data, meta ->
+            val items = data.jsonArray.map(::trip)
+            require(items.size <= 20 && items.distinctBy { it.id }.size == items.size)
+            require(cursor == null || items.none { it.id == cursor })
+            val next = meta.getValue("next_cursor").takeUnless { it is JsonNull }?.let {
+                meta.text("next_cursor").also { id -> require(validNotificationId(id) && id == items.lastOrNull()?.id) }
+            }
+            MyTripPage(items, next)
+        }
+    }
+
     /** Uses server-side filtering before pagination and preserves only public projection fields. */
     override suspend fun openTrips(query: OpenTripQuery): CatalogResult<OpenTripPage> {
         val suffix = runCatching { query.toWireQuery() }.getOrElse { return CatalogResult.HttpError(422) }
@@ -186,7 +206,7 @@ internal class NativeTripApi(private val rest: FloopelRestClient, private val se
         if (!validNotificationId(id)) return CatalogResult.HttpError(404)
         val generation = session.identityGeneration
         val result = read(RestMethod.GET, "/open-trips/${id.encodeURLPathPart()}", expectedCode = "OPEN_TRIP") {
-            decodeOpenTrip(it.jsonObject).toDomain(rest).also { trip -> require(trip.id == id) }
+            decodeOpenTrip(it.jsonObject, detail = true).toDomain(rest).also { trip -> require(trip.id == id) }
         }
         if (result !is CatalogResult.Ready) return result
         return enrichOpenTripOrganizers(listOf(result.value), generation)?.singleOrNull()
@@ -350,7 +370,7 @@ internal class NativeTripApi(private val rest: FloopelRestClient, private val se
         return create(itineraryId, draft, key)
     }
     override suspend fun update(id: String, draft: TripDraft, key: String): CatalogResult<TravelerTrip> {
-        if (!validDraft(draft) || !validUpdateRegistration(draft)) return CatalogResult.HttpError(422)
+        if (!validDraft(draft) || draft.approvedSchedule.isNotEmpty() || !validUpdateRegistration(draft)) return CatalogResult.HttpError(422)
         return read(RestMethod.PATCH, path(id), body(draft, false), key, decode = ::trip)
     }
     override suspend fun lifecycle(id: String, action: TripLifecycleAction, key: String) = ack(RestMethod.POST, path(id) + "/${action.wire}", key)
@@ -467,19 +487,22 @@ internal class NativeTripApi(private val rest: FloopelRestClient, private val se
         return if (session.identityGeneration == generation && session.view.value.signedIn == signedIn) result else CatalogResult.HttpError(401)
     }
     /** Preserves canonical failure codes while decoding only confirmed operation responses. */
-    private fun <T> decodeOutcome(result: ApiOutcome, decode: (JsonElement) -> T, expectedCode: String? = null): CatalogResult<T> {
+    private fun <T> decodeOutcome(result: ApiOutcome, decode: (JsonElement) -> T, expectedCode: String? = null): CatalogResult<T> =
+        decodeEnvelope(result, expectedCode) { data, _ -> decode(data) }
+
+    private fun <T> decodeEnvelope(result: ApiOutcome, expectedCode: String?, decode: (JsonElement, JsonObject) -> T): CatalogResult<T> {
         return when (result) {
             is ApiOutcome.Success -> runCatching {
-                if (result.status == 204) CatalogResult.Ready(decode(JsonNull))
+                if (result.status == 204) CatalogResult.Ready(decode(JsonNull, JsonObject(emptyMap())))
                 else {
                     val envelope = json.parseToJsonElement(result.responseBody).jsonObject
                     val code = envelope["meta"]!!.jsonObject.text("code")
-                    require(envelope["error"] is JsonNull && code.isNotBlank() && (expectedCode == null || code == expectedCode))
-                    CatalogResult.Ready(decode(envelope["data"] ?: error("Missing data")))
+                    require(envelope.isAppsSuccessEnvelope() && code.isNotBlank() && (expectedCode == null || code == expectedCode))
+                    CatalogResult.Ready(decode(envelope["data"] ?: error("Missing data"), envelope.getValue("meta").jsonObject))
                 }
             }.getOrElse { CatalogResult.InvalidResponse }
             is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds,
-                result.code ?: canonicalAppsFailureCode(result.jsonErrorBody), canonicalAppsFailureIssues(result.jsonErrorBody))
+                result.code ?: canonicalAppsFailureCode(result.jsonErrorBody, result.status), canonicalAppsFailureIssues(result.jsonErrorBody, result.status))
             is ApiOutcome.Unavailable -> CatalogResult.Maintenance(result.retryAfterSeconds)
             ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
         }
@@ -515,6 +538,8 @@ internal class NativeTripApi(private val rest: FloopelRestClient, private val se
             // Omitted visibility is canonically private and preserves pre-public durable request bodies.
             if (draft.visibility == TripVisibility.PUBLIC) put("visibility", draft.visibility.wire)
             draft.approvedDescription?.let { put("approved_description", it) }
+            if (draft.visibility == TripVisibility.PUBLIC && draft.approvedSchedule.isNotEmpty())
+                put("approved_schedule", draft.approvedSchedule.toScheduleJson())
         }
         if (draft.visibility == TripVisibility.PUBLIC) {
             draft.registrationOpensAt?.let { put("registration_opens_at", it) }
@@ -526,11 +551,12 @@ internal class NativeTripApi(private val rest: FloopelRestClient, private val se
 
     /** Public timestamps remain server-validated instants; private intents never carry registration. */
     private fun validCreation(draft: TripDraft): Boolean = when (draft.visibility) {
-        TripVisibility.PRIVATE -> draft.registrationOpensAt == null && draft.registrationClosesAt == null && draft.approvedDescription == null
+        TripVisibility.PRIVATE -> draft.registrationOpensAt == null && draft.registrationClosesAt == null && draft.approvedDescription == null &&
+            draft.approvedSchedule.isEmpty()
         TripVisibility.PUBLIC -> runCatching {
             val opens = kotlin.time.Instant.parse(requireNotNull(draft.registrationOpensAt))
             val closes = kotlin.time.Instant.parse(requireNotNull(draft.registrationClosesAt))
-            opens < closes
+            opens < closes && draft.approvedSchedule.validApprovals()
         }.getOrDefault(false)
         TripVisibility.UNKNOWN -> false
     }

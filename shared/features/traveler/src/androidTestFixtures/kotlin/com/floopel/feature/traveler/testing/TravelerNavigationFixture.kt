@@ -19,7 +19,14 @@ class TravelerNavigationFixture {
     var beforeSearch: suspend (String) -> Unit = {}
     val catalog = object : TravelerCatalog by base.catalog {
         override suspend fun topLocations(locale: String, perPage: Int) = CatalogResult.Ready(listOf(location))
-        override suspend fun search(query: String, locale: String, sort: SearchSort, category: String?): CatalogResult<List<CatalogEntry>> {
+        override suspend fun search(
+            query: String,
+            locale: String,
+            sort: SearchSort,
+            category: String?,
+            locationScope: String?,
+            kind: CatalogKind?,
+        ): CatalogResult<List<CatalogEntry>> {
             reads += "explorer:$query"; beforeSearch(query)
             return if (searchFails) CatalogResult.NetworkError else CatalogResult.Ready(listOf(spot))
         }

@@ -8,4 +8,5 @@ internal data class LocationBrowserPage(val countries: List<CatalogEntry>, val c
 
 internal data class LocationContentState(val id: String = "",
     val spots: ReadState<CatalogPage> = ReadState(), val quests: ReadState<LocationQuestPage> = ReadState(),
-    val trips: ReadState<OpenTripPage> = ReadState(), val articles: ReadState<CatalogPage> = ReadState())
+    val trips: ReadState<OpenTripPage> = ReadState(), val articles: ReadState<CatalogPage> = ReadState(),
+    val children: ReadState<CatalogPage> = ReadState())

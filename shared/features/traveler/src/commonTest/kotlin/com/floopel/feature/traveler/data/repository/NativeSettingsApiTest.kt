@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.testing.problemFixture
+
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.*
 import com.floopel.feature.traveler.core.network.*
@@ -41,11 +43,11 @@ class NativeSettingsApiTest {
                         assertEquals(false, payload["privacy"]!!.jsonObject["profile_discoverable"]!!.jsonPrimitive.boolean)
                     }
                     if (networkFailure) error("fixture network failure")
-                    return@MockEngine respond(failureBody ?: """{"meta":{"code":"OK"},"error":null,"data":$settingsBody}""", status,
-                        headersOf(HttpHeaders.ContentType, "application/json"))
+                    return@MockEngine respond(failureBody ?: """{"meta":{"code":"OK"},"data":$settingsBody}""", status,
+                        headersOf(HttpHeaders.ContentType, if (status.value >= 400) "application/problem+json" else "application/json"))
                 }
             }
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         })
         val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
         val session = TravelerSession(api, object : RefreshCredentialStore {
@@ -69,11 +71,11 @@ class NativeSettingsApiTest {
         assertEquals(CatalogResult.HttpError(422), settings.save(initial))
         assertEquals(3, writes)
         status = HttpStatusCode.Conflict
-        failureBody = """{"meta":{"request_id":"11111111-1111-4111-8111-111111111111","timestamp":1793000000,"code":"CONFLICT"},"error":{"message":"Not a UI branch token","details":[{"field":"profile_discoverable","code":"active_public_trip","message":"Do not display raw messages"}]},"data":null}"""
+        failureBody = problemFixture(409, "CONFLICT", """[{"field":"profile_discoverable","code":"active_public_trip","message":"Do not display raw messages"}]""")
         assertEquals(CatalogResult.HttpError(409, code = "CONFLICT", fieldIssues = listOf(CatalogFieldIssue("profile_discoverable", "active_public_trip"))), settings.save(initial))
         assertEquals(4, writes)
         failureBody = failureBody!!.replace("\"field\":\"profile_discoverable\"", "\"field\":false")
-        assertEquals(CatalogResult.HttpError(409, code = "CONFLICT"), settings.save(initial))
+        assertEquals(CatalogResult.HttpError(409), settings.save(initial))
         assertEquals(5, writes)
         failureBody = "<html>profile_discoverable active_public_trip</html>"
         assertEquals(CatalogResult.HttpError(409), settings.save(initial))

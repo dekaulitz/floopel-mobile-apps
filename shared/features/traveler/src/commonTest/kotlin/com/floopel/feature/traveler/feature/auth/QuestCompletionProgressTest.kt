@@ -164,7 +164,7 @@ class QuestCompletionProgressTest {
             dispatcher = StandardTestDispatcher(scope.testScheduler)
             addHandler { request ->
                 val path = request.url.encodedPath
-                fun ok(data: String) = respond("""{"meta":{"request_id":"$questId","timestamp":0,"code":"OK"},"error":null,"data":$data}""")
+                fun ok(data: String) = respond("""{"meta":{"request_id":"$questId","timestamp":0,"code":"OK"},"data":$data}""")
                 fun proof() = """{"id":"$proofId","participation_id":"$participationId","activity_id":"$activityId","status":"active","started_at":"1970-01-01T00:00:00Z","expires_at":"1970-01-01T00:05:00Z","observation_count":$samples,"execution_epoch":1}"""
                 when {
                     path.endsWith("/login") -> ok("""{"tokens":{"token_type":"Bearer","access_token":"identity","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"refresh","refresh_expires_at":"2099-02-01T00:00:00Z"}}""")

@@ -15,7 +15,7 @@ class CatalogPaginationTest {
         val requests = mutableListOf<Url>()
         val client = HttpClient(MockEngine { request ->
             requests += request.url
-            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"error":null,"data":[{"id":"q","slug":"q","locations":[],"title":"Global quest","reward_preview":{"xp":100,"badge":null}}]}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":[{"id":"q","slug":"q","locations":[],"title":"Global quest","reward_preview":{"xp":100,"badge":null}}]}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         })
         try {
             val catalog = AppsTravelerCatalog(FloopelRestClient("https://fixture.invalid", client))
@@ -34,7 +34,7 @@ class CatalogPaginationTest {
             requests += request.url
             val data = if (request.url.encodedPath.contains("comment-totals")) """{"items":[]}""" else
                 """[{"id":"z","slug":"z-place","name":"Z first"},{"id":"a","slug":"a-place","name":"A second"}]"""
-            respond("""{"meta":{"code":"OK"},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         })
         try {
             val catalog = AppsTravelerCatalog(FloopelRestClient("https://fixture.invalid", client))
@@ -55,7 +55,7 @@ class CatalogPaginationTest {
             val titleField = if (kind in setOf("locations", "spots")) "name" else "title"
             val type = if (kind == "content") "\"type\":\"article\"," else ""
             val data = """[{"id":"entry","slug":"entry","locations":[],$type"$titleField":"Entry"}]"""
-            respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":3}},"error":null,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":3}},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
         })
         try {
             val catalog = AppsTravelerCatalog(FloopelRestClient("https://fixture.invalid", client))
@@ -76,7 +76,7 @@ class CatalogPaginationTest {
         } finally { client.close() }
     }
     @Test fun malformedPagesAreNotAnEmptyArchiveAndUnavailableResponsesRemainRecoverable() = runTest {
-        var body = """{"meta":{"code":"OK","pagination":{"page":1,"total_pages":0}},"error":null,"data":[]}"""
+        var body = """{"meta":{"code":"OK","pagination":{"page":1,"total_pages":0}},"data":[]}"""
         var status = HttpStatusCode.OK
         var network = false
         val client = HttpClient(MockEngine {
@@ -88,9 +88,9 @@ class CatalogPaginationTest {
             assertEquals(CatalogResult.Ready(CatalogPage(emptyList(), 1, 0)), catalog.browse(CatalogKind.SPOT, "en", 1))
             body = body.replace("\"page\":1", "\"page\":\"1\"")
             assertEquals(CatalogResult.InvalidResponse, catalog.browse(CatalogKind.SPOT, "en", 1))
-            body = """{"meta":{"code":"OK","pagination":{"page":1,"total_pages":2}},"error":null,"data":[{}]}"""
+            body = """{"meta":{"code":"OK","pagination":{"page":1,"total_pages":2}},"data":[{}]}"""
             assertEquals(CatalogResult.InvalidResponse, catalog.browse(CatalogKind.SPOT, "en", 1))
-            body = """{"meta":{"code":"OK","pagination":{"page":2,"total_pages":2}},"error":null,"data":[]}"""
+            body = """{"meta":{"code":"OK","pagination":{"page":2,"total_pages":2}},"data":[]}"""
             assertEquals(CatalogResult.InvalidResponse, catalog.browse(CatalogKind.SPOT, "en", 1))
             status = HttpStatusCode.ServiceUnavailable
             assertEquals(CatalogResult.Maintenance(), catalog.browse(CatalogKind.STORY, "en", 1))

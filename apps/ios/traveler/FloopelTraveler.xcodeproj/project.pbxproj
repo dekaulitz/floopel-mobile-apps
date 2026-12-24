@@ -8,6 +8,8 @@
 /* Begin PBXBuildFile section */
         A00000000000000000000001 /* FloopelTravelerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000011 /* FloopelTravelerApp.swift */; };
         A00000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000012 /* ContentView.swift */; };
+        A00000000000000000000003 /* TravelerPlatformBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000016 /* TravelerPlatformBridge.swift */; };
+        A00000000000000000000004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000019 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -16,6 +18,10 @@
         A00000000000000000000013 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
         A00000000000000000000014 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
         A00000000000000000000015 /* FloopelTraveler.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FloopelTraveler.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        A00000000000000000000016 /* TravelerPlatformBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelerPlatformBridge.swift; sourceTree = "<group>"; };
+        A00000000000000000000017 /* Development.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Development.xcconfig; sourceTree = "<group>"; };
+        A00000000000000000000018 /* Production.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Production.xcconfig; sourceTree = "<group>"; };
+        A00000000000000000000019 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -42,14 +48,20 @@
             children = (
                 A00000000000000000000011 /* FloopelTravelerApp.swift */,
                 A00000000000000000000012 /* ContentView.swift */,
+                A00000000000000000000016 /* TravelerPlatformBridge.swift */,
                 A00000000000000000000013 /* Info.plist */,
+                A00000000000000000000019 /* PrivacyInfo.xcprivacy */,
             );
             path = Traveler;
             sourceTree = "<group>";
         };
         A00000000000000000000032 /* Configuration */ = {
             isa = PBXGroup;
-            children = (A00000000000000000000014 /* Config.xcconfig */,);
+            children = (
+                A00000000000000000000014 /* Config.xcconfig */,
+                A00000000000000000000017 /* Development.xcconfig */,
+                A00000000000000000000018 /* Production.xcconfig */,
+            );
             path = Configuration;
             sourceTree = "<group>";
         };
@@ -108,7 +120,7 @@
         A00000000000000000000022 /* Resources */ = {
             isa = PBXResourcesBuildPhase;
             buildActionMask = 2147483647;
-            files = ();
+            files = (A00000000000000000000004 /* PrivacyInfo.xcprivacy in Resources */,);
             runOnlyForDeploymentPostprocessing = 0;
         };
 /* End PBXResourcesBuildPhase section */
@@ -135,6 +147,7 @@
             files = (
                 A00000000000000000000001 /* FloopelTravelerApp.swift in Sources */,
                 A00000000000000000000002 /* ContentView.swift in Sources */,
+                A00000000000000000000003 /* TravelerPlatformBridge.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
@@ -170,13 +183,13 @@
         };
         A00000000000000000000062 /* Debug */ = {
             isa = XCBuildConfiguration;
-            baseConfigurationReference = A00000000000000000000014 /* Config.xcconfig */;
+            baseConfigurationReference = A00000000000000000000017 /* Development.xcconfig */;
             buildSettings = {};
             name = Debug;
         };
         A00000000000000000000063 /* Release */ = {
             isa = XCBuildConfiguration;
-            baseConfigurationReference = A00000000000000000000014 /* Config.xcconfig */;
+            baseConfigurationReference = A00000000000000000000018 /* Production.xcconfig */;
             buildSettings = {};
             name = Release;
         };

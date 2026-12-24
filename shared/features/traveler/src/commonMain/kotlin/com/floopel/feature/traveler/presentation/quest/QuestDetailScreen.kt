@@ -24,19 +24,21 @@ import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.presentation.catalog.catalogCount
 import com.floopel.feature.traveler.presentation.catalog.catalogScore
-import com.floopel.feature.traveler.presentation.catalog.profileInitials
 import com.floopel.feature.traveler.resources.*
+import com.floopel.feature.traveler.links.*
 
 /** Figma 97:1483/1796. Public checkpoint previews never fetch activity answers or proof. */
 @Composable
-internal fun QuestDetail(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit) {
+internal fun QuestDetail(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit,
+    publicLinks: TravelerPublicLinks, language: String) {
     val quest = state.quest.value
-    val sharedText = quest?.let { s(Res.string.quest_share_text, it.card.title, it.card.locations.joinToString(" \u00B7 ") { location -> location.name }) }
+    val sharedText = quest?.let { publicLinks.text(TravelerPublicTarget.Quest(it.card.slug), language,
+        s(Res.string.quest_share_text, it.card.title, it.card.locations.joinToString(" \u00B7 ") { location -> location.name })) }
     Column(Modifier.fillMaxSize()) {
-        QuestToolbar(s(Res.string.quest_detail_title), model, sharedText?.let { text -> { share(text) } })
+        QuestToolbar(s(Res.string.quest_detail_title), model::back, sharedText?.let { text -> { share(text) } })
         LazyColumn(Modifier.fillMaxSize().testTag("quest-detail"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (state.quest.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (state.quest.loading) item { LoadingRows(if (state.quest.value == null) 3 else 1) }
             state.quest.failure?.let { item { ErrorPanel(it, model::refresh) } }
             if (quest != null) {
                 questSection("availability") {
@@ -64,7 +66,7 @@ internal fun QuestDetail(state: TravelerState, model: TravelerViewModel, share: 
                             else Icon(FloopelIcons.EmojiEvents, null, Modifier.size(32.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(s(Res.string.quest_reward_preview), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium))
-                                Text(s(Res.string.xp, xp), style = MaterialTheme.typography.headlineLarge.copy(fontSize = 26.sp, lineHeight = 35.1.sp))
+                                Text(s(Res.string.xp, xp), style = MaterialTheme.typography.headlineMedium)
                                 quest.badgeName?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
                             }
                         }
@@ -75,8 +77,7 @@ internal fun QuestDetail(state: TravelerState, model: TravelerViewModel, share: 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(s(Res.string.quest_travelers), style = MaterialTheme.typography.titleMedium)
                         if (quest.travelerPreviews.isNotEmpty()) Row {
-                            quest.travelerPreviews.forEach { traveler -> FloopelAvatar(profileInitials(traveler.displayName).uppercase(), 32.dp,
-                                image = traveler.avatarUrl?.let { url -> { Media(url, Modifier.fillMaxSize()) } },
+                            quest.travelerPreviews.forEach { traveler -> TravelerAvatar(profileInitials(traveler.displayName).uppercase(), 32.dp, traveler.avatarUrl,
                                 contentColor = MaterialTheme.colorScheme.onSurface, labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Normal)) }
                         }
                         Body((quest.travelerPreviews.map { it.displayName }.ifEmpty { quest.travelers }).joinToString(", "))

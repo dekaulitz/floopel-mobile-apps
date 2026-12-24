@@ -7,7 +7,7 @@ import kotlin.test.*
 class NativeTripInvitationPaginationTest {
     private fun id(index: Int) = "00000000-0000-4000-8000-${index.toString().padStart(12, '0')}"
     private fun row(index: Int) = """{"id":"${id(index)}","trip_id":"trip","target_label":"traveler","status":"accepted","expires_at":"2099-01-01T00:00:00Z","trip_name":"Trip $index","inviter_username":"","trip_starts_on":"2026-11-14","trip_ends_on":"2026-11-16"}"""
-    private fun page(rows: List<String>) = """{"meta":{"code":"TRIP_INVITATIONS"},"error":null,"data":[${rows.joinToString()}]}"""
+    private fun page(rows: List<String>) = """{"meta":{"code":"TRIP_INVITATIONS"},"data":[${rows.joinToString()}]}"""
     @Test fun arrayPagesUseExistingLimitAndLastUuidWithoutInventingResponseMetadata() = runTest {
         val f = TripFixture()
         try {

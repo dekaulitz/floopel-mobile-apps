@@ -79,7 +79,7 @@ import com.floopel.feature.traveler.resources.*
             else if(group.available && known!=null && !manager && !state.group.loading && state.group.failure==null) {
                 var leave by rememberSaveable(group.id,state.identity.generation) { mutableStateOf(false) }
                 FloopelButton(s(Res.string.quest_group_leave),{leave=true},Modifier.fillMaxWidth().testTag("quest-group-leave"),secondary=true,enabled=!state.busy)
-                if(leave) AlertDialog({leave=false},title={Text(s(Res.string.confirm))},text={Text(s(Res.string.confirm_body))},
+                if(leave) ConfirmationSheet({leave=false},title={Text(s(Res.string.confirm))},text={Text(s(Res.string.confirm_body))},
                     confirmButton={TextButton({model.leaveGroup(false);leave=false},enabled=!state.busy){Text(s(Res.string.confirm))}},
                     dismissButton={TextButton({leave=false}){Text(s(Res.string.cancel))}})
             }
@@ -119,17 +119,24 @@ import com.floopel.feature.traveler.resources.*
                     secondary=true,enabled=!state.busy && rosterReady)
                 FloopelButton(s(Res.string.quest_group_disband),{disband=true},Modifier.fillMaxWidth().testTag("quest-group-disband"),secondary=true,enabled=!state.busy)
                 if(state.saved) InfoCard(s(Res.string.saved))
-                if(transfer) AlertDialog({transfer=false;model.back()},title={Text(s(Res.string.quest_group_transfer_action))},
-                    text={Column(Modifier.verticalScroll(rememberScrollState())){
-                        if(candidates.isEmpty()) GroupBody(s(Res.string.quest_group_transfer_empty))
-                        candidates.forEach { member ->
-                        TextButton({selected=member.profileId;transfer=false},enabled=!state.busy){Text(member.displayName)}
-                    }}},confirmButton={},dismissButton={TextButton({transfer=false;model.back()}){Text(s(Res.string.cancel))}})
+                if (transfer) TravelerSheet(s(Res.string.quest_group_transfer_action), { transfer=false; model.back() }) {
+                    var query by remember { mutableStateOf("") }
+                    if (candidates.size >= 7) com.floopel.core.designsystem.component.FloopelSearchField(
+                        query, { query = it }, s(Res.string.member_search), Modifier.fillMaxWidth())
+                    val shown = candidates.filter { it.displayName.contains(query.trim(), ignoreCase = true) }
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        if (candidates.isEmpty()) GroupBody(s(Res.string.quest_group_transfer_empty))
+                        else if (shown.isEmpty()) EmptyContent()
+                        shown.forEach { member ->
+                            ActionRow(member.displayName, onClick = { selected=member.profileId; transfer=false }, enabled = !state.busy)
+                        }
+                    }
+                }
                 val target=candidates.firstOrNull { it.profileId==selected }
-                if(target!=null) AlertDialog({selected=null;model.back()},title={Text(s(Res.string.confirm))},text={Text(target.displayName)},
+                if(target!=null) ConfirmationSheet({selected=null;model.back()},title={Text(s(Res.string.confirm))},text={Text(target.displayName)},
                     confirmButton={TextButton({model.transferGroup(target.profileId);selected=null},enabled=!state.busy && rosterReady){Text(s(Res.string.confirm))}},
                     dismissButton={TextButton({selected=null;model.back()}){Text(s(Res.string.cancel))}})
-                if(disband) AlertDialog({disband=false;model.back()},title={Text(s(Res.string.confirm))},text={Text(s(Res.string.confirm_body))},
+                if(disband) ConfirmationSheet({disband=false;model.back()},title={Text(s(Res.string.confirm))},text={Text(s(Res.string.confirm_body))},
                     confirmButton={TextButton({model.leaveGroup(true);disband=false},enabled=!state.busy){Text(s(Res.string.confirm))}},
                     dismissButton={TextButton({disband=false;model.back()}){Text(s(Res.string.cancel))}})
             } else if(!state.group.loading && !state.profile.loading) {

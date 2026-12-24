@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="private_link_create">Create link</string>
+    <string name="private_link_create_body">People with the link can read the itinerary. Save or share the URL when it appears.</string>
+    <string name="private_link_active_masked">The link is active. Select Rotate private link to get a new URL.</string>
+    <string name="private_link_revoked">The link was revoked.</string>
+    <string name="private_link_revoke_body">People with this link will lose access through it.</string>
+    <string name="private_link_pending">An earlier action is unfinished. Finish it before starting another action.</string>
+    <string name="private_link_resume">Finish earlier action</string>
+    <string name="private_link_resume_body">The app will continue the earlier request with the same request identity.</string>
+    <string name="private_link_expired">The recovery window has ended. Review the link status before preparing a new action.</string>
+    <string name="private_link_release">Prepare a new action</string>
+    <string name="private_link_release_body">The app will check the server and close local recovery. A separate action is required to change the link.</string>
+    <string name="private_link_validation">Check the itinerary title and add at least one Spot before creating a link.</string>
+</resources>

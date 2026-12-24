@@ -13,6 +13,8 @@ sealed interface RegistrationResult<out T> {
     data class Failed(val status: Int, val code: String? = null, val retryAfterSeconds: Long? = null) : RegistrationResult<Nothing>
 }
 
+fun validVerificationCode(value: String): Boolean = value.length == 6 && value.all { it in '0'..'9' }
+
 
 
 /** Mirrors the server's whole-calendar-year age rule; today is an injected UTC ISO date. */
