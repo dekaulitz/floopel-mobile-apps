@@ -10,5 +10,6 @@ internal fun PersonalProfileDto.toDomain(resolveUrl: (String?) -> String?): Pers
     username = username,
     nationalityCode = nationalityCode,
     avatarUrl = resolveUrl(avatarUrl),
+    bannerUrl = resolveUrl(bannerUrl),
     profileId = id?.takeIf { it.isNotBlank() },
 )

@@ -187,6 +187,15 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
     LaunchedEffect(state.route, state.identity.generation, state.identity.signedIn) {
         if (!state.identity.signedIn) bannerModel?.cancel() else bannerModel?.invalidate(state.route, state.identity.generation)
     }
+    val coverModel = runtime.profileBanners?.let { repository -> bannerCropper?.let { cropper ->
+        viewModel(key = "profile-cover") { ProfileCoverViewModel(repository, runtime.account, runtime.legal, runtime.identity, cropper) }
+    } }
+    val coverState = coverModel?.state?.collectAsStateWithLifecycle()?.value
+    val coverOpen = coverState != null && state.identity.signedIn && state.route.destination == Destination.PROFILE &&
+        coverState.generation == state.identity.generation
+    LaunchedEffect(coverOpen, coverState?.generation) {
+        if (coverState != null && !coverOpen) coverModel?.clear()
+    }
     var photoOpen by rememberSaveable { mutableStateOf(false) }
     var photoOwner by rememberSaveable { mutableLongStateOf(state.identity.generation) }
     val photoModel = runtime.profilePhotos?.let { repository -> profilePhotoCropper?.let { cropper ->
@@ -324,19 +333,19 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
         DisposableEffect(foregroundLegal) { onDispose { foregroundLegal.close() } }
     }
     val reviewing = checkLegal && legalState.documents.isNotEmpty() && !state.busy && !erasureOpen &&
-        !photoOpen && bannerState?.image == null && !pickerBusy && !state.unknownOutcome
+        !photoOpen && !coverOpen && bannerState?.image == null && !pickerBusy && !state.unknownOutcome
     if (reviewing) {
         val focus = androidx.compose.ui.platform.LocalFocusManager.current
         LaunchedEffect(Unit) { focus.clearFocus(force = true) }
     }
     LaunchedEffect(incomingLink, reviewing, state.identityRestored, state.identity.signedIn, state.busy, route,
-        photoOpen, bannerState?.image != null, erasureOpen, state.identity.accountRecoveryRequired, state.unknownOutcome,
+        photoOpen, coverOpen, bannerState?.image != null, erasureOpen, state.identity.accountRecoveryRequired, state.unknownOutcome,
         state.tripMutationRecovery.required, state.itineraryMutationRecovery.required, state.questGroupMutationRecovery.required) {
         if (reviewing) return@LaunchedEffect
         val request = incomingLink ?: return@LaunchedEffect
         if (state.identityRestored && state.identity.signedIn && !state.busy &&
             !route.destination.isAuthenticationScreen() && route.destination != Destination.LEGAL &&
-            !photoOpen && bannerState?.image == null && !erasureOpen && !state.identity.accountRecoveryRequired &&
+            !photoOpen && !coverOpen && bannerState?.image == null && !erasureOpen && !state.identity.accountRecoveryRequired &&
             !state.unknownOutcome && !state.tripMutationRecovery.required && !state.itineraryMutationRecovery.required &&
             !state.questGroupMutationRecovery.required && model.openPublicLink(request.link)) onLinkConsumed(request.requestId)
     }
@@ -346,7 +355,7 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
     }
     LaunchedEffect(reviewing, pushTap?.requestId, pushDevice?.bindingId, pushDevice?.status, state.identityRestored,
         state.identity.signedIn, state.identity.generation, state.identity.busy, state.busy, route,
-        photoOpen, bannerState?.image != null, erasureOpen, state.identity.accountRecoveryRequired, state.unknownOutcome,
+        photoOpen, coverOpen, bannerState?.image != null, erasureOpen, state.identity.accountRecoveryRequired, state.unknownOutcome,
         state.tripMutationRecovery.required, state.itineraryMutationRecovery.required, state.questGroupMutationRecovery.required) {
         if (reviewing) return@LaunchedEffect
         val tap = pushTap ?: return@LaunchedEffect
@@ -355,7 +364,7 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
         }
         if (state.identityRestored && state.identity.signedIn && !state.identity.busy && !state.busy &&
             !route.destination.isAuthenticationScreen() && route.destination != Destination.LEGAL &&
-            !photoOpen && bannerState?.image == null && !erasureOpen && !state.identity.accountRecoveryRequired &&
+            !photoOpen && !coverOpen && bannerState?.image == null && !erasureOpen && !state.identity.accountRecoveryRequired &&
             !state.unknownOutcome && !state.tripMutationRecovery.required && !state.itineraryMutationRecovery.required &&
             !state.questGroupMutationRecovery.required && pushDevice?.bindingId == tap.bindingId &&
             pushDevice.status == com.floopel.feature.traveler.domain.repository.DeviceNotificationStatus.ENABLED) {
@@ -791,7 +800,11 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
                     Destination.OPEN_TRIPS -> OpenTripCatalog(state, model, requireNotNull(agenda))
                     Destination.APPLY -> OpenTripDetail(state, model, language, share, publicLinks, photoWindowStyle, backHandler)
                     Destination.FRIENDS -> FriendDirectory(state, model)
-                    Destination.PROFILE -> homeSavedState.SaveableStateProvider("profile") { ProfileOverview(state, model) }
+                    Destination.PROFILE -> homeSavedState.SaveableStateProvider("profile") {
+                        ProfileOverview(state, model, onCover = if (coverModel != null && photoPicker != null) ({
+                            state.profile.value?.let { coverModel.open(it, state.identity.generation) }
+                        }) else null)
+                    }
                     Destination.PROFILE_SETTINGS, Destination.PROFILE_EDIT, Destination.PROFILE_INTERESTS, Destination.PROFILE_SECURITY,
                     Destination.PROFILE_EMERGENCY, Destination.PROFILE_PREFERENCES -> {
                         val account: @Composable () -> Unit = {
@@ -900,6 +913,12 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
         if (loadingDay == 1) s(Res.string.loading_first_day) else s(Res.string.loading_visit_day, loadingDay),
         onBack = model::back, tag = "visit-day-loading")
     else if (discussion != null) ReaderCommentSheet(state, model, photoWindowStyle)
+    }
+    if (coverOpen && coverModel != null && coverState != null && photoPicker != null) {
+        if (coverState.confirmed != null) LaunchedEffect(coverState.confirmed) {
+            model.profileCoverConfirmed(coverState.generation, coverState.confirmed)
+            coverModel.clear()
+        } else ProfileCoverFlow(coverState, coverModel, language, photoPicker, photoWindowStyle)
     }
     if (photoOpen && photoModel != null && profilePhotoPicker != null && state.identity.signedIn &&
         state.identity.generation == photoOwner && state.route.destination == Destination.PROFILE_EDIT) {

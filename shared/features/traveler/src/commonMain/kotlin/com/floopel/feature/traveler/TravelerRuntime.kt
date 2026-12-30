@@ -35,6 +35,7 @@ class TravelerRuntime(
     internal val globalCatalogSearch: Boolean = false,
     val friends: TravelerFollowRepository? = null,
     val directory: TravelerDirectory? = null,
+    val profileBanners: TravelerProfileBannerRepository? = null,
     internal val withFreshPageReads: suspend (suspend () -> Unit) -> Unit = { read -> read() },
 )
 
@@ -71,6 +72,7 @@ internal fun travelerRuntime(api: NativeApi, refreshStore: RefreshCredentialStor
     val feed = if (follow != null && feedEnabled) NativeTravelerFeedApi(follow, rest) else null
     val social = if (socialEnabled && follow != null && feed != null) NativeTravelerSocialApi(follow, feed, session) else null
     val notifications = NativeNotificationApi(rest, session, socialEnabled = social != null)
+    val profileMedia = NativeProfilePhotoApi(rest, session)
     return TravelerRuntime(NativeTravelerIdentity(session, api), NativeTravelerCatalog(catalog, rest, session),
         NativeItineraryApi(rest, session, itineraryStore, newOperationKey),
         NativeItineraryDistributionApi(rest, session, distributionStore, mediaUploads = media),
@@ -80,7 +82,7 @@ internal fun travelerRuntime(api: NativeApi, refreshStore: RefreshCredentialStor
         NativeQuestGroupApi(rest, session, questGroupStore), newOperationKey, startup, api::close,
         comments = NativeCommentApi(rest, session, commentConsent), settings = NativeSettingsApi(rest, session),
         erasure = NativeErasureApi(rest, session), moderation = NativeModerationApi(rest, session), legalDocuments = legal,
-        profilePhotos = NativeProfilePhotoApi(rest, session), systemMaintenance = api, pushRegistration = notifications,
+        profilePhotos = profileMedia, profileBanners = profileMedia, systemMaintenance = api, pushRegistration = notifications,
         appUpdate = updateTarget?.let { NativeAppUpdatePolicyApi(rest, it, updateCache) },
         directory = if (follow != null && social != null) TravelerDirectory(follow::searchTravelers) else null,
         friends = social ?: feed ?: follow,

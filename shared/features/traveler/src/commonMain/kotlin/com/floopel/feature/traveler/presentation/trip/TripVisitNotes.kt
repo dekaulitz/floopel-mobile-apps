@@ -140,10 +140,10 @@ internal fun VisitNoteAction(stop: OwnedStop, enabled: Boolean, edit: () -> Unit
 }
 
 @Composable
-internal fun fullVisitDate(start: String, offset: Int = 0): String {
+internal fun fullVisitDate(start: String, offset: Int = 0, months: List<String> = travelerMonths()): String {
     val date = LocalDate.parse(travelDay(start, offset))
     val weekday = stringArrayResource(Res.array.travel_weekdays_long)[date.dayOfWeek.ordinal]
-    return "$weekday, ${date.travelerDate()}"
+    return "$weekday, ${date.travelerDate(months)}"
 }
 
 @Composable

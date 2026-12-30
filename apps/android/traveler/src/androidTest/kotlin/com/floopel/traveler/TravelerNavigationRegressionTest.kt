@@ -1,10 +1,12 @@
 package com.floopel.traveler
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.AnnotatedString
@@ -36,18 +38,24 @@ class TravelerNavigationRegressionTest {
     private val scale = mutableFloatStateOf(1f)
     private var language = "id"
     @After fun after() { Locale.setDefault(originalLocale) }
-    private fun launch(locale: String = "id", globalSearch: Boolean = false) {
+    private fun launch(locale: String = "id", globalSearch: Boolean = false, dark: Boolean = false) {
         val runtime = if (globalSearch) f.createRuntime(globalSearch = true) else f.runtime
         language = locale; Locale.setDefault(Locale.forLanguageTag(locale))
         ui.runOnUiThread {
             WindowCompat.enableEdgeToEdge(ui.activity.window)
             WindowCompat.getInsetsController(ui.activity.window, ui.activity.window.decorView).run {
-                isAppearanceLightStatusBars = true; isAppearanceLightNavigationBars = true
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
             }
         }
-        ui.setContent { CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale.floatValue)) {
-            TravelerApp(runtime, {}, language = locale, backHandler = { enabled, back -> BackHandler(enabled, back) })
-        } }
+        ui.setContent {
+            val config = Configuration(LocalConfiguration.current)
+            if (dark) config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
+            CompositionLocalProvider(LocalConfiguration provides config,
+                LocalDensity provides Density(LocalDensity.current.density, scale.floatValue)) {
+                TravelerApp(runtime, {}, language = locale, backHandler = { enabled, back -> BackHandler(enabled, back) })
+            }
+        }
         ui.waitUntil(8_000) { ui.onAllNodesWithText("Quest").fetchSemanticsNodes().isNotEmpty() || ui.onAllNodesWithText("Quests").fetchSemanticsNodes().isNotEmpty() }
     }
     private fun back() { InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); ui.waitForIdle() }
@@ -178,6 +186,273 @@ class TravelerNavigationRegressionTest {
         assertEquals(f.base.inboxId, f.base.lastAcknowledged); assertEquals(1, f.base.ackCalls.get()); assertEquals(0, f.unexpectedWrites.get())
         back(); ui.onNodeWithTag("notification-inbox").assertExists()
     }
+    @Test fun publishedOwnerUsesCardsForAllDaysWithoutRevealingWorkingNotes() {
+        val photos = ui.activity.getExternalFilesDir("draft-bali")
+        val urls = listOf("pasir", "kawi", "kait").mapNotNull { key ->
+            photos?.resolve("$key.webp")?.takeIf { it.isFile }?.let { key to it.absolutePath }
+        }.toMap()
+        val stops = listOf(
+            OwnedStop("a", "pasir", "Pantai Tanjung Pasir", 1, 0, note = "Catatan draf pemilik"),
+            OwnedStop("b", "kawi", "Gunung Kawi Tampaksiring", 1, 1),
+            OwnedStop("c", "kait", "Pantai Tanjung Kait", 1, 2),
+        ) + (3..6).map { OwnedStop("a$it", "spot-a$it", "Spot hari pertama ${it + 1}", 1, it) } +
+            (0..5).map { OwnedStop("b$it", "spot-b$it", "Spot hari kedua ${it + 1}", 2, it) }
+        val detail = OwnedItineraryDetail(
+            f.base.plan.itinerary.copy(title = "Rencana baru", description = "Deskripsi di editor", visibility = "public",
+                days = 3, stops = stops.size, coverUrl = urls["pasir"]),
+            stops, dayTitles = mapOf(1 to "Pesisir", 3 to "Hari bebas"), spotCoverUrls = urls)
+        f.base.plan = detail
+        launch()
+        ui.onNodeWithTag("navigation-profile").performClick()
+        ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
+        ui.onNodeWithTag("owned-plan-${f.base.planId}").performScrollTo().performClick()
+        ui.waitUntil(12_000) { ui.onAllNodesWithTag("travel-day-1").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("itinerary-visibility").assertTextEquals("Publik")
+        ui.onNodeWithTag("itinerary-summary").assertTextEquals("3 hari · 13 tempat")
+        ui.onNodeWithText("Draf privat").assertDoesNotExist()
+        ui.onNodeWithText("Catatan draf pemilik", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Deskripsi di editor").assertDoesNotExist()
+        ui.onNodeWithTag("itinerary-edit-info").assertIsEnabled()
+        ui.onNodeWithTag("travel-day-1").assertIsSelected().assert(hasText("7 Spot"))
+        ui.onNodeWithTag("travel-day-2").assert(hasText("6 Spot"))
+        ui.onAllNodesWithTag("itinerary-stop").assertCountEquals(7)
+        ui.onAllNodesWithTag("itinerary-stop").onFirst().assert(hasText("Pantai Tanjung Pasir"))
+            .assert(hasText("Durasi belum diisi")).assertHasClickAction()
+        ui.onNodeWithTag("travel-drag-0-0").assertExists()
+        ui.onNodeWithTag("travel-add-spot").assertTextEquals("Tambah Spot ke hari 1")
+        ui.onRoot().captureToImage()
+        capture("published-owner")
+        ui.onNodeWithTag("travel-day-1").performClick()
+        ui.onNodeWithTag("day-title-input").assertTextContains("Pesisir")
+        capture("published-rename")
+        ui.onNodeWithTag("day-title-cancel").performClick()
+        ui.onNodeWithTag("travel-day-2").performClick().assertIsSelected()
+        ui.onNodeWithTag("day-title-editor").assertDoesNotExist()
+        ui.onAllNodesWithTag("itinerary-stop").assertCountEquals(6)
+        ui.onNodeWithText("Pantai Tanjung Pasir").assertDoesNotExist()
+        ui.onNodeWithTag("travel-add-spot").assertTextEquals("Tambah Spot ke hari 2")
+        ui.onNodeWithTag("travel-days").performScrollToIndex(2)
+        ui.onNodeWithTag("travel-day-3").performClick().assertIsSelected()
+        ui.onAllNodesWithTag("itinerary-stop").assertCountEquals(0)
+        ui.onNodeWithTag("travel-add-spot").assertTextEquals("Tambah Spot ke hari 3")
+        ui.onNodeWithTag("itinerary-visibility").assertTextEquals("Publik")
+        capture("published-empty-day")
+        ui.onNodeWithText("Kelola publikasi").assertIsEnabled()
+        ui.onNodeWithText("Tautan berbagi").performScrollTo()
+        ui.onNodeWithText("Judul, deskripsi & sampul").assertDoesNotExist()
+        ui.onNodeWithText("Nama hari perjalanan").assertDoesNotExist()
+        ui.onRoot().captureToImage()
+        capture("published-actions")
+        ui.onNodeWithTag("itinerary-edit-info").performScrollTo().performClick()
+        ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction() and hasText("Deskripsi di editor")).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasSetTextAction() and hasText("Rencana baru")).assertExists()
+        capture("published-editor")
+        back()
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("itinerary-visibility").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("itinerary-visibility").assertTextEquals("Publik")
+        assertEquals(detail, f.base.plan)
+        assertEquals(0, f.base.publicationCalls.get())
+    }
+
+    @Test fun privateSingleDayUsesVisitCardsAndKeepsVisitsWhenAddingAndRemovingAnEmptyDay() {
+        val photos = ui.activity.getExternalFilesDir("draft-bali")
+        val urls = listOf("kawi", "tirta").mapNotNull { id ->
+            photos?.resolve("$id.webp")?.takeIf { it.isFile }?.let { id to it.absolutePath }
+        }.toMap()
+        val stops = listOf(
+            OwnedStop("a", "kawi", "Gunung Kawi Tampaksiring", 1, 0, durationMinutes = 90, arriveTime = "09:00"),
+            OwnedStop("b", "tirta", "Pura Tirta Empul", 1, 1, arriveTime = "11:00"),
+        )
+        val original = f.base.plan
+        f.base.plan = OwnedItineraryDetail(original.itinerary.copy(title = "kunjungi bali", description = "",
+            days = 1, stops = 2, visibility = "private", coverUrl = null, previewUrls = emptyList()),
+            stops, spotCoverUrls = urls)
+        launch()
+        ui.onNodeWithTag("navigation-profile").performClick()
+        ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
+        ui.onNodeWithTag("owned-plan-${f.base.planId}").performScrollTo().performClick()
+        val one = ui.onNodeWithTag("travel-day-1")
+        ui.waitUntil(12_000) { ui.onAllNodesWithTag("travel-day-1").fetchSemanticsNodes().isNotEmpty() }
+        one.assertIsSelected()
+        assertEquals(ui.onNodeWithTag("travel-days").fetchSemanticsNode().boundsInRoot.width,
+            one.fetchSemanticsNode().boundsInRoot.width, 1f)
+        ui.onNodeWithTag("itinerary-summary").assertTextEquals("1 hari · 2 tempat")
+        ui.onNodeWithText("Hapus Hari 1").assertDoesNotExist()
+        ui.onNodeWithText("09.00 · 90 menit").assertExists()
+        ui.onNodeWithText("11.00 · Durasi belum diisi").assertExists()
+        ui.onNodeWithTag("travel-add-spot").assertTextEquals("Tambah Spot ke hari 1")
+        ui.onNodeWithText("Atur urutan").assertExists()
+        if (urls.isNotEmpty()) ui.onNodeWithTag("itinerary-cover").assertExists()
+        ui.onRoot().captureToImage()
+        capture("private-one-day")
+        ui.onNodeWithTag("travel-add-day").performClick()
+        ui.waitUntil(12_000) { ui.onAllNodesWithTag("travel-day-2").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("travel-day-2").assertIsSelected()
+        ui.onNodeWithTag("travel-add-spot").assertTextEquals("Tambah Spot ke hari 2")
+        capture("private-added-day")
+        ui.onNodeWithText("Hapus Hari 2").performClick()
+        ui.onNodeWithTag("travel-remove-confirm").assertIsEnabled().performClick()
+        ui.waitUntil(12_000) { ui.onAllNodesWithTag("travel-day-2").fetchSemanticsNodes().isEmpty() &&
+            ui.onAllNodesWithTag("travel-day-1").fetchSemanticsNodes().isNotEmpty() }
+        one.assertIsSelected()
+        ui.onNodeWithText("Hapus Hari 1").assertDoesNotExist()
+        assertEquals(stops, f.base.plan.stops)
+        assertTrue(f.base.plan.dayTitles.isEmpty())
+        assertEquals(0, f.base.publicationCalls.get())
+        ui.onNodeWithTag("itinerary-create-public").assertIsEnabled()
+        ui.onNodeWithText("Tautan berbagi").performScrollTo()
+        ui.onNodeWithText("Judul, deskripsi & sampul").assertDoesNotExist()
+        ui.onNodeWithText("Nama hari perjalanan").assertDoesNotExist()
+        ui.onNodeWithTag("itinerary-edit-info").assertHasClickAction()
+        ui.onNodeWithTag("itinerary-back").assertIsNotDisplayed()
+        capture("private-one-day-actions")
+        ui.onNodeWithTag("itinerary-back").performScrollTo().performClick()
+        ui.onNodeWithTag("itinerary-list").assertExists()
+    }
+
+    @Test fun untitledPrivateDaysUseTheScheduleWhenSummaryCountsAndPhotosAreMissing() {
+        val stops = listOf(
+            OwnedStop("a", "west", "Gerbang barat", 1, 0, arriveTime = "08:00", note = "Catatan pribadi pertama"),
+            OwnedStop("b", "east", "Gerbang timur", 3, 0, arriveTime = "11:00", durationMinutes = 0),
+        )
+        f.base.plan = OwnedItineraryDetail(f.base.plan.itinerary.copy(days = 0, stops = 0, visibility = "private"),
+            stops, dayTitles = emptyMap())
+        launch(dark = true)
+        ui.onNodeWithTag("navigation-profile").performClick()
+        ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
+        ui.onNodeWithTag("owned-plan-${f.base.planId}").performClick()
+        ui.waitUntil(12_000) { ui.onAllNodesWithTag("travel-day-1").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("itinerary-summary").assertTextEquals("3 hari · 2 tempat")
+        ui.onNodeWithTag("itinerary-cover").assertDoesNotExist()
+        ui.onNodeWithText("Catatan pribadi pertama", substring = true).assertExists()
+        capture("private-three-days")
+        ui.onNodeWithTag("travel-days").performScrollToIndex(2)
+        ui.onNodeWithTag("travel-day-3").performClick().assertIsSelected()
+        ui.onNodeWithText("Catatan pribadi pertama", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("11.00 · 0 menit").assertExists()
+        ui.onNodeWithTag("travel-add-spot").assertTextEquals("Tambah Spot ke hari 3")
+        capture("private-three-days-last")
+        assertEquals(0, f.base.publicationCalls.get())
+    }
+
+    @Test fun privateTwoDayCardsFillTheRowAndSelectOnlyTheirVisits() {
+        val original = f.base.plan
+        val stops = listOf(
+            OwnedStop("one", "arch", "Lorong Pintu Lengkung", 1, 0,
+                note = "Coba lihat pintu berikutnya dari tengah lorong.", durationMinutes = 30, arriveTime = "09:00"),
+            OwnedStop("two", "garden", "Halaman Taman Sari", 1, 1,
+                note = "Bawa buku sketsa kecil untuk menggambar siluet dedaunan.", durationMinutes = 30, arriveTime = "10:15"),
+            OwnedStop("three", "gate", "Gerbang Taman Sari", 2, 0, durationMinutes = 30, arriveTime = "10:00"),
+        )
+        val photos = ui.activity.getExternalFilesDir("draft-photos")
+        fun photo(key: String) = photos?.resolve("$key.jpg")?.takeIf { it.isFile }?.absolutePath
+        f.planSpots = stops.associate { it.spotId to f.spot.copy(id = it.spotId, title = it.label, coverUrl = photo(it.spotId)) }
+        f.base.plan = original.copy(itinerary = original.itinerary.copy(
+            title = "Rencana ke Lorong Pintu Lengkung", days = 2, stops = 3, coverUrl = photo("arch")),
+            stops = stops, dayTitles = mapOf(1 to "Taman Sari", 2 to "Sekitar Yogyakarta"))
+        launch(dark = true)
+        ui.onNodeWithTag("navigation-profile").performClick()
+        ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
+        ui.onNodeWithTag("owned-plan-${f.base.planId}").performScrollTo().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("travel-day-2").fetchSemanticsNodes().isNotEmpty() }
+        val rail = ui.onNodeWithTag("travel-days").fetchSemanticsNode().boundsInRoot
+        val first = ui.onNodeWithTag("travel-day-1").assertIsSelected().fetchSemanticsNode().boundsInRoot
+        val next = ui.onNodeWithTag("travel-day-2")
+        val second = next.fetchSemanticsNode().boundsInRoot
+        assertEquals(first.width, second.width, 1f)
+        assertEquals(rail.left, first.left, 1f)
+        assertEquals(rail.right, second.right, 1f)
+        val density = ui.density.density
+        val width = ui.onRoot().fetchSemanticsNode().boundsInRoot.width / density
+        val compact = width <= 365f
+        val margin = if (compact) 13f else 20f
+        assertEquals(margin, rail.left / density, 1f)
+        assertEquals((width - margin * 2 - 8) / 2, first.width / density, 1f)
+        assertEquals(if (compact) 59f else 61f, first.height / density, 1f)
+        assertEquals(8f, (second.left - first.right) / density, 1f)
+        if (photo("arch") != null) {
+            val cover = ui.onNodeWithTag("itinerary-cover").fetchSemanticsNode().boundsInRoot
+            assertEquals(if (compact) 242f else 292f, cover.height / density, 1f)
+        }
+        val firstTitle = ui.onNodeWithText(stops[0].label, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(if (compact) 100f else 127f, firstTitle.left / density, 1f)
+        ui.onNodeWithText(stops[1].label).assertExists()
+        ui.onRoot().captureToImage()
+        capture("private-two-day-one")
+        next.performClick()
+        next.assertIsSelected()
+        ui.onNodeWithText(stops[2].label).assertExists()
+        ui.onNodeWithText(stops[1].label).assertDoesNotExist()
+        capture("private-two-day-two")
+        ui.onNodeWithTag("travel-day-1").performClick().assertIsSelected()
+        ui.onNodeWithText(stops[0].label).assertExists()
+        ui.onNodeWithText(stops[1].label).assertExists()
+        ui.onNodeWithText(stops[2].label).assertDoesNotExist()
+        capture("private-two-day-return")
+        assertEquals(0, f.base.publicationCalls.get())
+        assertEquals(0, f.unexpectedWrites.get())
+    }
+
+    private fun openHiddenFromMyItineraries() {
+        f.hiddenPublication = true
+        f.base.plan = f.base.plan.copy(itinerary = f.base.plan.itinerary.copy(visibility = "public"))
+        launch()
+        ui.onNodeWithTag("navigation-profile").performClick()
+        ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
+        ui.onNodeWithText(f.base.plan.itinerary.title).performScrollTo().performClick()
+        ui.onNodeWithText("Kelola publikasi").performScrollTo().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("publication-hidden").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("publication-preview-reader").assertDoesNotExist()
+        ui.onNodeWithTag("publication-open").assertDoesNotExist()
+        ui.onNodeWithTag("publication-submit").assertDoesNotExist()
+    }
+
+    @Test fun hiddenOwnerPreviewShowsOnlyThisDecisionAndOpensAppealWithoutSending() {
+        val decision = f.action.copy(reason = ItineraryReportReason.SPAM.wire, appealAvailable = true)
+        f.actionsResult = CatalogResult.Ready(listOf(
+            f.action.copy(id = "other-action", itineraryId = "other-plan", appealAvailable = true),
+            decision,
+        ))
+        openHiddenFromMyItineraries()
+        val button = ui.onNodeWithTag("appeal-start-${f.actionId}")
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("appeal-start-${f.actionId}").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Spam atau informasi menyesatkan", substring = true).assertExists()
+        ui.onNodeWithText("Kategori alasan: Privasi", substring = true).assertDoesNotExist()
+        ui.onNodeWithTag("appeal-start-other-action").assertDoesNotExist()
+        button.performScrollTo().assertIsEnabled()
+        capture("owner-hidden-reason")
+        button.performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("appeal-reason").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("appeal-send").assertIsNotEnabled()
+        capture("owner-hidden-appeal")
+        assertEquals(0, f.base.publicationCalls.get())
+        assertEquals(0, f.unexpectedWrites.get())
+        assertEquals(0, f.base.ackCalls.get())
+    }
+
+    @Test fun hiddenOwnerWithPendingAppealShowsStatusAndKeepsPrivateDraft() {
+        f.actionsResult = CatalogResult.Ready(listOf(f.action.copy(appealAvailable = true,
+            appeal = TravelerAppeal("review", f.actionId, AppealStatus.UNDER_REVIEW, "2026-11-09T00:00:00Z", null))))
+        openHiddenFromMyItineraries()
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Banding sedang ditinjau", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Ajukan banding").assertDoesNotExist()
+        ui.onNodeWithText("Kategori alasan: Privasi", substring = true).assertExists()
+        capture("owner-hidden-review")
+        ui.onNodeWithTag("publication-draft").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("itinerary-title").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(0, f.unexpectedWrites.get())
+    }
+
+    @Test fun missingOwnerDecisionNeverOffersAnAppealForAnotherPlan() {
+        f.actionsResult = CatalogResult.Ready(listOf(f.action.copy(itineraryId = "other-plan", appealAvailable = true)))
+        openHiddenFromMyItineraries()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("publication-decision").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Ajukan banding").assertDoesNotExist()
+        ui.onNodeWithText("Kategori alasan", substring = true).assertDoesNotExist()
+        ui.onNodeWithTag("publication-draft").assertIsEnabled()
+        assertEquals(0, f.unexpectedWrites.get())
+    }
+
     @Test fun currentHideRequiresExplicitDraftChoiceAndBackRetainsTheDecision() {
         f.hiddenPublication = true
         launch()

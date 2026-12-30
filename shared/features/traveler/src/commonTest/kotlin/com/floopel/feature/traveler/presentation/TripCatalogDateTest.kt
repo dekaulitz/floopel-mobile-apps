@@ -9,6 +9,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TripCatalogDateTest {
+    @Test fun detailRegistrationOmitsOnlyTheYearAlreadyShownOnTheCover() {
+        val names = listOf("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
+            "September", "Oktober", "November", "Desember")
+        fun range(first: String, last: String) = tripCatalogDate(first, last, names, omitYearIf = 2027)
+        assertEquals("5–15 Januari", range("2027-01-05", "2027-01-15"))
+        assertEquals("15 Januari", range("2027-01-15", "2027-01-15"))
+        assertEquals("30 Januari–3 Februari", range("2027-01-30", "2027-02-03"))
+        assertEquals("30 Desember 2026–3 Januari 2027", range("2026-12-30", "2027-01-03"))
+        assertEquals("25–30 Desember 2026", range("2026-12-25", "2026-12-30"))
+    }
+
     private val months = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
 
     @Test fun localDatesKeepTheirDayAcrossSingleDayMonthAndYearBoundaries() {

@@ -10,6 +10,8 @@ import com.floopel.feature.traveler.data.remote.NativeApi
 import com.floopel.feature.traveler.data.repository.*
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.RefreshCredentialStore
+import com.floopel.feature.traveler.domain.repository.TravelerItineraryDistributionRepository
+import com.floopel.feature.traveler.domain.repository.TravelerPublicRepository
 import com.floopel.feature.traveler.feature.auth.TravelerSession
 import com.floopel.feature.traveler.testing.TravelerFixture
 import io.ktor.client.HttpClient
@@ -49,6 +51,69 @@ class TravelerModerationNotificationTest {
     private suspend fun refresh(m: TravelerViewModel) { act { m.refresh() }; ready(m) }
     private suspend fun visible(m: TravelerViewModel) { act { m.targetVisible(m.state.value.route) }; withContext(ui) { yield() } }
     private suspend fun ack(f: ModerationNavigationFixture) = withTimeout(10_000) { while (f.writes.isEmpty()) delay(5) }
+    @Test fun hiddenPublicationResolvesOnlyTheLatestMatchingHide() {
+        val hidden = OwnerModerationAction("a", "plan", "Plan", ModerationActionKind.HIDE,
+            "privacy", "2026-12-29T11:00:00+07:00", true, null)
+        val previous = hidden.copy(id = "old", createdAt = "2026-12-29T03:00:00Z")
+        val other = hidden.copy(id = "other", itineraryId = "another")
+        val restored = hidden.copy(action = ModerationActionKind.RESTORE, id = "r", createdAt = "2026-12-29T05:00:00Z")
+        val appeal = TravelerAppeal("appeal", hidden.id, AppealStatus.RESTORED, hidden.createdAt, null)
+        assertEquals(hidden, listOf(previous, other, hidden).currentHideFor("plan"))
+        assertNull(listOf(other).currentHideFor("plan"))
+        assertNull(listOf(hidden, restored).currentHideFor("plan"))
+        assertNull(listOf(hidden.copy(appeal = appeal), previous).currentHideFor("plan"))
+        assertNull(listOf(hidden, hidden.copy(id = "ambiguous")).currentHideFor("plan"))
+    }
+
+    @Test fun republishedHiddenItineraryStaysWithOwnerAndRechecksAppealEligibility() = runBlocking {
+        val f = ModerationNavigationFixture()
+        try {
+            f.login()
+            val m = model(f)
+            f.data = f.data.replace("\"appeal_available\":false", "\"appeal_available\":true")
+            act { m.open(TravelerRoute(Destination.PUBLICATION, f.base.planId)) }
+            m.awaitState { !it.distribution.loading && it.distribution.value != null && !it.pendingPublication.loading }
+            assertEquals(0, f.actionReads)
+            f.hideOnPublish = true
+            act { m.publish(allowClone = true, notes = true, pii = true) }
+            val state = m.awaitState { !it.busy && it.publicationDecision != null }
+            assertEquals(Destination.PUBLICATION, state.route.destination)
+            val action = assertNotNull(state.publicationDecision)
+            assertTrue(action.canAppeal)
+            assertEquals("privacy", action.reason)
+            assertEquals(1, f.base.publicationCalls.get())
+            f.data = f.data.replace("\"appeal_available\":true", "\"appeal_available\":false")
+            act { m.openAppeal(action.id) }
+            val updated = ready(m)
+            assertEquals(Destination.OWNER_MODERATION, updated.route.destination)
+            assertNull(updated.appealDraft)
+            assertFalse(updated.ownerModeration.value!!.single().canAppeal)
+            assertTrue(f.writes.isEmpty())
+        } finally { f.client.close() }
+    }
+
+    @Test fun withdrawnReaderPreviewRechecksTheOwnerButOrdinary404DoesNot() = runBlocking {
+        val f = ModerationNavigationFixture()
+        try {
+            f.login()
+            val m = model(f)
+            f.unavailablePublicPlan = true
+            act { m.open(TravelerRoute(Destination.PUBLIC_PLAN, "plan")) }
+            m.awaitState { it.publicPlan.failure?.status == 404 }
+            assertEquals(0, f.distributionReads)
+            assertEquals(0, f.actionReads)
+            act { m.back(); m.open(TravelerRoute(Destination.PUBLICATION, f.base.planId)) }
+            m.awaitState { it.managingPublication && !it.distribution.loading }
+            assertEquals(0, f.actionReads)
+            f.hideOnPublish = true
+            act { m.open(TravelerRoute(Destination.PUBLIC_PLAN, "plan", publicationView = PublicationView.READER_PREVIEW)) }
+            val hidden = m.awaitState { it.publicationDecision != null }
+            assertEquals(Destination.PUBLICATION, hidden.route.destination)
+            assertEquals(f.base.planId, hidden.publicationDecision?.itineraryId)
+            assertTrue(f.writes.isEmpty())
+        } finally { f.client.close() }
+    }
+
     @Test fun appealRequiresAnEligibleCurrentDecisionAndCountsCodePoints() = runBlocking {
         val f = ModerationNavigationFixture()
         try {
@@ -276,8 +341,25 @@ private class ModerationNavigationFixture {
         override fun write(credential: String) { value = credential }
         override fun clear() { value = null }
     }, "id", nowMillis = { clockMillis })
-    val runtime = base.runtime.let { r -> TravelerRuntime(r.identity, r.catalog, r.itineraries, r.distribution, r.trips,
-        NativeNotificationApi(api.catalogTransport(), session), r.account, r.legal, r.registration, r.publicContent, r.savedSpots,
+    var hideOnPublish = false
+    var unavailablePublicPlan = false
+    var distributionReads = 0
+    private val reader = object : TravelerPublicRepository by base.runtime.publicContent {
+        override suspend fun itinerary(slug: String): CatalogResult<PublicItinerarySnapshot> =
+            if (unavailablePublicPlan) CatalogResult.HttpError(404) else base.runtime.publicContent.itinerary(slug)
+    }
+    private val distribution = object : TravelerItineraryDistributionRepository by base.distribution {
+        override suspend fun read(id: String): CatalogResult<ItineraryDistribution> {
+            val result = base.distribution.read(id)
+            distributionReads++
+            if (result !is CatalogResult.Ready || !unavailablePublicPlan && base.publicationCalls.get() == 0) return result
+            return CatalogResult.Ready(result.value.copy(visibility = "public",
+                distributionStatus = if (hideOnPublish) "moderation_hidden" else "active",
+                publicSlug = "plan", currentPublicationId = "published", publicationVersion = 2))
+        }
+    }
+    val runtime = base.runtime.let { r -> TravelerRuntime(r.identity, r.catalog, r.itineraries, distribution, r.trips,
+        NativeNotificationApi(api.catalogTransport(), session), r.account, r.legal, r.registration, reader, r.savedSpots,
         r.questGroups, r.newOperationKey, r.startup, moderation = NativeModerationApi(api.catalogTransport(), session)) }
     suspend fun login() { session.login("fixture@example.invalid", "fixture-password"); base.identityState.value = base.identityState.value.copy(generation = session.identityGeneration) }
 }

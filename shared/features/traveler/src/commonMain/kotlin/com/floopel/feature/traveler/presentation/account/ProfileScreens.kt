@@ -4,6 +4,7 @@ import com.floopel.feature.traveler.presentation.friends.*
 
 import com.floopel.core.designsystem.component.FloopelNavigationIconButton
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import com.floopel.core.designsystem.component.FloopelCompactAction
 import androidx.compose.foundation.shape.CircleShape
@@ -17,10 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -30,7 +28,6 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.floopel.core.designsystem.component.*
 import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.core.designsystem.theme.FloopelShape
@@ -53,7 +50,7 @@ internal fun profileXpProgress(xp: Long, floor: Long?, remaining: Long?): Pair<L
 }
 
 @Composable
-internal fun ProfileOverview(state: TravelerState, model: TravelerViewModel) {
+internal fun ProfileOverview(state: TravelerState, model: TravelerViewModel, onCover: (() -> Unit)? = null) {
     fun open(destination: Destination) = model.open(TravelerRoute(destination))
     val profile = state.profile.value
     val scroll = rememberScrollState()
@@ -66,53 +63,54 @@ internal fun ProfileOverview(state: TravelerState, model: TravelerViewModel) {
             .first { (max, moving) -> moving || max != Int.MAX_VALUE && max >= savedOffset }
         if (!interrupted && scroll.value < savedOffset) scroll.scrollTo(savedOffset)
     }
-    Column(Modifier.fillMaxSize()) {
-        FloopelTopBar(Modifier.testTag("traveler-top-bar").background(FloopelBrand.travelerStartup),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp)) {
-            Text(s(Res.string.account_profile_title), Modifier.weight(1f).testTag("profile-heading"), color = Color.White,
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = .6.sp), fontWeight = FontWeight.Bold)
-            FloopelNavigationIconButton({ open(Destination.PROFILE_SETTINGS) }, Modifier.size(48.dp)
-                .background(Color.Black.copy(alpha = .12f), CircleShape)) {
-                JournalIcon("gear", 22.dp, Color.White, s(Res.string.profile_settings))
-            }
-        }
-        Column(Modifier.weight(1f).fillMaxWidth().testTag("personal-profile-content").verticalScroll(scroll)) {
-            Box(Modifier.fillMaxWidth().clipToBounds().background(FloopelBrand.travelerStartup)) {
-                BoxWithConstraints(Modifier.matchParentSize()) {
-                    AsyncImage(Res.getUri("files/home_relief.svg"), null, Modifier.align(Alignment.TopEnd)
-                        .fillMaxWidth(.94f).aspectRatio(2f).offset(x = maxWidth * .33f).alpha(.34f),
-                        contentScale = ContentScale.Fit)
+    Box(Modifier.fillMaxSize().background(FloopelBrand.travelerStartup)) {
+        Box(Modifier.fillMaxWidth().height(168.dp)) { ProfileCoverArtwork(profile?.bannerUrl, owner = true) }
+        Column(Modifier.fillMaxSize()) {
+            val solid by remember { derivedStateOf { scroll.value > 0 } }
+            FloopelTopBar(Modifier.testTag("traveler-top-bar").background(if (solid) FloopelBrand.travelerStartup else Color.Transparent),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp), spacing = 8.dp) {
+                Text(s(Res.string.account_profile_title), Modifier.weight(1f).testTag("profile-heading"), color = Color.White,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = .6.sp), fontWeight = FontWeight.Bold)
+                if (profile != null && onCover != null) ProfileCoverButton(onCover)
+                FloopelNavigationIconButton({ open(Destination.PROFILE_SETTINGS) }, Modifier.size(48.dp)
+                    .background(FloopelBrand.travelerStartup.copy(alpha = .92f), CircleShape)) {
+                    JournalIcon("gear", 22.dp, Color.White, s(Res.string.profile_settings))
                 }
-                Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(36.dp)) {
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().testTag("personal-profile-content").verticalScroll(scroll)) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 104.dp)
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 22.dp)) {
                     if (profile != null) ProfileIdentity(profile, state.deviceLocation.label)
                     else if (state.profile.loading) ProfileIdentityPlaceholder(state.deviceLocation.label != null)
+                }
+                Box(Modifier.fillMaxWidth().background(FloopelBrand.travelerStartup)
+                    .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 20.dp)) {
                     ProfilePassport(state.identity.passport) { open(Destination.PASSPORT) }
                 }
-            }
-            Column(Modifier.fillMaxWidth().padding(horizontal = FloopelSpace.gutter, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                state.profile.failure?.let { ErrorPanel(it, model::refresh) }
-                if (profile != null) OwnerFollowStats(state, model)
-                if (profile != null || state.profile.loading) {
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FloopelCompactAction(s(Res.string.profile_edit), Modifier.testTag("profile-edit-action"), profile != null, outlined = true) { open(Destination.PROFILE_EDIT) }
-                        FloopelCompactAction(s(Res.string.public_profile), Modifier.testTag("profile-public-action"), profile != null, outlined = true) {
-                            profile?.let { model.open(TravelerRoute(Destination.PUBLIC_PROFILE, it.username)) }
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = FloopelSpace.gutter, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    state.profile.failure?.let { ErrorPanel(it, model::refresh) }
+                    if (profile != null) OwnerFollowStats(state, model)
+                    if (profile != null || state.profile.loading) {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FloopelCompactAction(s(Res.string.profile_edit), Modifier.testTag("profile-edit-action"), profile != null, outlined = true) { open(Destination.PROFILE_EDIT) }
+                            FloopelCompactAction(s(Res.string.public_profile), Modifier.testTag("profile-public-action"), profile != null, outlined = true) {
+                                profile?.let { model.open(TravelerRoute(Destination.PUBLIC_PROFILE, it.username)) }
+                            }
                         }
                     }
-                }
-                if (profile != null) FollowingPreview(state, model)
-                Text(s(Res.string.account_profile_journeys), style = MaterialTheme.typography.titleLarge)
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    ProfileShortcuts(state, model)
-                    Column {
-                        JournalLink(s(Res.string.profile_invitation_hub), "settings_mail",
-                            state.profileTotals.value?.invitations?.let { s(Res.string.pending_invite_total, it) }
-                                ?: s(Res.string.profile_invitation_kinds),
-                            modifier = Modifier.testTag("profile-invitations")) { open(Destination.INVITATIONS) }
-                        JournalLink(s(Res.string.profile_quest_groups), "profile_quest",
-                            modifier = Modifier.testTag("profile-quest-groups")) { open(Destination.QUEST_GROUPS) }
+                    if (profile != null) FollowingPreview(state, model)
+                    Text(s(Res.string.account_profile_journeys), style = MaterialTheme.typography.titleLarge)
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        ProfileShortcuts(state, model)
+                        Column {
+                            JournalLink(s(Res.string.profile_invitation_hub), "settings_mail",
+                                state.profileTotals.value?.invitations?.let { s(Res.string.pending_invite_total, it) }
+                                    ?: s(Res.string.profile_invitation_kinds),
+                                modifier = Modifier.testTag("profile-invitations")) { open(Destination.INVITATIONS) }
+                            JournalLink(s(Res.string.profile_quest_groups), "profile_quest",
+                                modifier = Modifier.testTag("profile-quest-groups")) { open(Destination.QUEST_GROUPS) }
+                        }
                     }
                 }
             }

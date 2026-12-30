@@ -78,6 +78,7 @@ class TravelerPublicProfileTabTest {
                 return when (val result = r.publicContent.profile(username)) {
                     is CatalogResult.Ready -> CatalogResult.Ready(result.value.copy(
                         displayName = if (journal) "Nara Putri" else result.value.displayName, avatarUrl = uri("avatar.svg"),
+                        bannerUrl = publishedCover ?: uri(if (journal) "spot-0.png" else "cover.jpg"),
                         bio = if (journal) "Aku suka memotret bangunan tua dan mencatat rute sehari di sekitar Jogja." else null,
                         itineraries = plans, spots = spots, savedSpotsVisible = showSavedSpots))
                     else -> result
@@ -89,7 +90,7 @@ class TravelerPublicProfileTabTest {
                     val index = listOf(4, 2, 3, 5)[i % 4]
                     fixture.base.publicPlan.copy(id = "plan-$i", ownerUsername = username, stopCount = i % 3 + 2,
                         title = if (journal) routes[i % 4] else fixture.base.publicPlan.title,
-                        locations = area(index), coverUrl = publishedCover ?: uri(if (journal) "spot-$index.png" else "cover.jpg"))
+                        locations = area(index), coverUrl = uri(if (journal) "spot-$index.png" else "cover.jpg"))
                 }
             }
             override suspend fun profileSpots(username: String, page: Int): CatalogResult<PublicGalleryPage<CatalogEntry>> {
@@ -212,15 +213,17 @@ class TravelerPublicProfileTabTest {
         assertEquals((if (compact) 27f else 34f) * density, cover.bottom - avatar.top, 1f)
         assertEquals((if (compact) 10f else 14f) * density, name.left - avatar.right, 1f)
         assertEquals(12f * density, name.top - cover.bottom, 1f)
+        if (ui.activity.resources.configuration.fontScale == 1f && !compact)
+            assertEquals(24f * density, name.height, 2f)
         if (images && ui.activity.resources.configuration.fontScale == 1f) {
-            assertEquals(43f * density, handle.top - cover.bottom, 2f)
-            assertEquals(68f * density, chip.top - cover.bottom, 2f)
+            assertEquals(39f * density, handle.top - cover.bottom, 2f)
+            assertEquals(64f * density, chip.top - cover.bottom, 2f)
         }
         assertEquals(name.left, handle.left, 1f)
         assertTrue(chip.right <= cover.right - 20f * density + 1f)
         assertTrue(chip.left > avatar.right)
         assertEquals(handle.left, chip.left, 1f)
-        assertEquals(5f * density, chip.top - handle.bottom, 1f)
+        assertEquals(6f * density, chip.top - handle.bottom, 1f)
         assertEquals(24f * density, chip.height, 2f)
         assertTrue(chip.bottom < ui.onNodeWithTag("profile-tab-itineraries").fetchSemanticsNode().boundsInRoot.top)
         capture(if (dark) "public-profile-level-dark" else "public-profile-level")

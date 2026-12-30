@@ -320,6 +320,16 @@ class TravelerVisitOrderTest {
         capture("visit-help-$visibility-$width")
         ui.onNodeWithContentDescription("Kembali").performClick()
         await("itinerary-title")
+        ui.onNodeWithTag("itinerary-summary").assertTextEquals("3 hari · 3 tempat")
+        val label = ui.onNodeWithTag("itinerary-visibility")
+        when (visibility) {
+            "private" -> label.assertTextEquals("Draf privat")
+            "public" -> label.assertTextEquals("Publik")
+            "unlisted" -> label.assertTextEquals("Tautan pribadi")
+            else -> label.assertDoesNotExist()
+        }
+        val inlineNote = ui.onNodeWithText("Catatan A", substring = true)
+        if (privateDraft) inlineNote.assertExists() else inlineNote.assertDoesNotExist()
         assertEquals(plan, f.base.plan)
         assertTrue(f.calls.isEmpty())
     }

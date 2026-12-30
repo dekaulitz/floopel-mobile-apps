@@ -180,6 +180,36 @@ class TravelerCompletenessDesignTest {
         ui.onNodeWithText("Undangan sedang diproses.").assertExists()
     }
 
+    @Test fun publicEditorShowsSavedSoloPreferenceAndAllowsItToBeClearedBeforeReview() {
+        val base = fixture.base
+        base.trip = base.trip.copy(
+            capabilities = TripMemberCapabilities(TripVisibility.PUBLIC, null, null, 5, 5, true, null, false),
+            publicInfo = TripPublicInfo("Kawasan Candi", "Jalan santai", true),
+        )
+        launch(runtime(base.trips))
+        profile()
+        ui.onNodeWithText("Trip saya").performScrollTo().performClick()
+        ui.onNodeWithText("Trip simulasi").performScrollTo().performClick()
+        waitTag("trip-manage")
+        ui.onNodeWithTag("trip-manage").performScrollTo().performClick()
+        waitTag("trip-edit-open")
+        ui.onNodeWithTag("trip-edit-open").performScrollTo().performClick()
+        waitTag("trip-edit-name")
+        ui.onNodeWithTag("meeting-area").assertDoesNotExist()
+        ui.onNodeWithTag("solo-friendly-true").performScrollTo().assertIsDisplayed().assertIsSelected()
+        ui.onNodeWithText("Jadwal pendaftaran belum tersedia.").assertExists()
+        ui.onNodeWithText("Waktu tutup harus setelah waktu mulai pendaftaran.").assertDoesNotExist()
+        capture("edit-trip-solo")
+        ui.onNodeWithTag("solo-friendly-null").performClick().assertIsSelected()
+        ui.onNodeWithText("Informasi publik (opsional)").performScrollTo().performClick()
+        ui.onNodeWithTag("meeting-area").performScrollTo().assertTextContains("Kawasan Candi")
+        ui.onNodeWithTag("activity-label").performScrollTo().assertTextContains("Jalan santai")
+        ui.onNodeWithTag("solo-friendly-null").performScrollTo().assertIsSelected()
+        ui.onNodeWithTag("trip-edit-save").assertIsEnabled()
+        capture("edit-trip-fields")
+        assertEquals(true, base.trip.publicInfo.soloFriendly)
+    }
+
     @Test fun editConfirmationBackKeepsTheDraftAndOnlySavingCommitsIt() {
         val base = fixture.base
         var updates = 0
@@ -195,6 +225,7 @@ class TravelerCompletenessDesignTest {
         waitTag("trip-edit-open")
         ui.onNodeWithTag("trip-edit-open").performScrollTo().performClick()
         waitTag("trip-edit-name")
+        ui.onNodeWithTag("public-trip-fields").assertDoesNotExist()
         ui.onNodeWithTag("trip-edit-name").performTextReplacement("Nama Trip yang diedit")
         ui.onNodeWithTag("trip-edit-save").assertIsDisplayed().assertIsEnabled().performClick()
         waitTag("action-result-heading"); capture("edit-trip-confirm")

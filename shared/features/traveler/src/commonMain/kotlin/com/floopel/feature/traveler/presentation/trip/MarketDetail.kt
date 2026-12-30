@@ -21,8 +21,6 @@ import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.presentation.home.JournalIcon
 import com.floopel.feature.traveler.resources.*
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 
 @Composable
 internal fun MarketOrganizer(host: OpenTripOrganizer, enabled: Boolean, discuss: (() -> Unit)?, open: (String) -> Unit) {
@@ -56,28 +54,27 @@ internal fun MarketOrganizer(host: OpenTripOrganizer, enabled: Boolean, discuss:
 }
 
 @Composable
-private fun MarketInfo(icon: String, title: String, subtitle: String?, modifier: Modifier = Modifier) {
+internal fun MarketInfo(icon: String, title: String, subtitle: String?, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Row(modifier.fillMaxWidth().heightIn(min = 44.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Row(modifier.fillMaxWidth().padding(bottom = 7.dp).heightIn(min = 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
             JournalIcon(icon, 20.dp, colors.primary)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp,
                 lineHeight = 20.sp, fontWeight = FontWeight.SemiBold))
             if (!subtitle.isNullOrBlank()) Text(subtitle, color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp))
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium))
         }
     }
 }
 
 @Composable
-internal fun MarketDetails(trip: OpenTrip, page: OpenTripStopPage?, months: List<String>) {
+internal fun MarketDetails(trip: OpenTrip, page: OpenTripStopPage?) = Column(
+    Modifier.fillMaxWidth().padding(top = 3.dp), verticalArrangement = Arrangement.spacedBy(11.dp)
+) {
     val info = trip.publicInfo
-    val zone = remember(trip.timezone) { runCatching { TimeZone.of(trip.timezone) }.getOrNull() }
-    val start = zone?.let { trip.registrationOpensAt?.toLocalDateTime(it) }
-    val end = zone?.let { trip.registrationClosesAt?.toLocalDateTime(it) }
     info.meetingArea?.let {
         MarketInfo("pin", s(Res.string.market_public_meeting, it), trip.locations.joinToString(" · ") { place -> place.name })
     }
@@ -86,14 +83,7 @@ internal fun MarketDetails(trip: OpenTrip, page: OpenTripStopPage?, months: List
         val stops = page?.items?.sortedWith(compareBy(OpenTripStop::day, OpenTripStop::position))
         MarketInfo("route", activity.joinToString("  ·  "), stops?.take(2)?.joinToString(" → ") { it.spot.title })
     }
-    if (trip.canApply && zone != null && start != null && end != null && start < end) {
-        val range = tripCatalogDate(start.date.toString(), end.date.toString(), months)
-        val clock = end.hour.toString().padStart(2, '0') + "." + end.minute.toString().padStart(2, '0') +
-            " " + tripZoneAbbreviation(zone, requireNotNull(trip.registrationClosesAt))
-        MarketInfo("registration_calendar", s(Res.string.market_public_registration, range),
-            s(Res.string.market_public_deadline, clock, end.date.travelerDate(months)),
-            Modifier.testTag("open-trip-registration").semantics { stateDescription = registrationDateTime(start, months) })
-    } else OpenTripRegistrationPanel(trip, months)
+    OpenTripRegistrationRow(trip)
 }
 
 @Composable
@@ -101,6 +91,11 @@ internal fun MarketCapacity(trip: OpenTrip) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val people = trip.participants.orEmpty()
+    // A partial public roster must never replace the server's total.
+    if (people.size == trip.participantCount && people.size != 2) {
+        OpenTripParticipants(people, trip.participantLimit)
+        return
+    }
     var expanded by rememberSaveable(trip.id) { mutableStateOf(false) }
     val names = people.take(2).map { it.displayName.trim().substringBefore(' ') }.filter(String::isNotBlank)
     val caption = when (names.size) {
@@ -110,7 +105,7 @@ internal fun MarketCapacity(trip: OpenTrip) {
     }
     val more = if (people.isEmpty()) Modifier else Modifier.clickable(role = Role.Button,
         onClickLabel = s(Res.string.trip_joined_people)) { expanded = !expanded }
-    Surface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(16.dp),
+    Surface(Modifier.fillMaxWidth().padding(top = 4.dp), shape = RoundedCornerShape(16.dp),
         color = colors.surfaceContainerLow) {
         Row(Modifier.testTag("market-capacity").then(more).heightIn(min = 72.dp).padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -126,7 +121,12 @@ internal fun MarketCapacity(trip: OpenTrip) {
                 if (caption != null) Text(caption, color = colors.onSurfaceVariant,
                     style = type.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp))
             }
-            Text(s(Res.string.market_public_left, trip.remainingParticipants), color = colors.tertiary,
+            val availability = when (trip.applyUnavailableReason.takeUnless { trip.canApply }) {
+                "full" -> s(Res.string.market_public_full)
+                "registration_closed" -> s(Res.string.journal_period_close)
+                else -> s(Res.string.market_public_left, trip.remainingParticipants)
+            }
+            Text(availability, color = colors.tertiary,
                 style = type.labelSmall.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold))
         }
     }
@@ -134,13 +134,20 @@ internal fun MarketCapacity(trip: OpenTrip) {
 }
 
 @Composable
-internal fun MarketApply(host: OpenTripOrganizer, enabled: Boolean, apply: () -> Unit) {
-    val name = host.displayName.trim().substringBefore(' ')
+internal fun MarketFooter(trip: OpenTrip, enabled: Boolean, action: () -> Unit) {
+    val name = trip.organizer.displayName.trim().substringBefore(' ')
+    val hint = when {
+        !trip.canApply && trip.applyUnavailableReason == "full" -> s(Res.string.market_public_full_note)
+        !trip.canApply -> s(Res.string.market_public_closed_note)
+        name.isBlank() -> s(Res.string.market_public_apply_generic)
+        else -> s(Res.string.market_public_apply_note, name)
+    }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FloopelButton(s(Res.string.market_public_apply), apply, Modifier.fillMaxWidth().testTag("trip-application-open-form"),
+        FloopelButton(s(if (trip.canApply) Res.string.market_public_apply else Res.string.market_public_find),
+            action, Modifier.fillMaxWidth().testTag(if (trip.canApply) "trip-application-open-form" else "open-trip-other"),
             enabled = enabled, inset = false)
-        Text(if (name.isBlank()) s(Res.string.market_public_apply_generic) else s(Res.string.market_public_apply_note, name),
+        Text(hint,
             Modifier.fillMaxWidth(), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp))
     }

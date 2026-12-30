@@ -12,4 +12,5 @@ internal data class PersonalProfileDto(
     @SerialName("nationality_country_code") val nationalityCode: String = "",
     @SerialName("avatar_url") val avatarUrl: String? = null,
     val id: String? = null,
+    @SerialName("banner_url") val bannerUrl: String? = null,
 )

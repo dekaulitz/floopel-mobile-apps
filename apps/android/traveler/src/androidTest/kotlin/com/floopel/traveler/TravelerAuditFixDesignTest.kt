@@ -5,7 +5,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.floopel.feature.traveler.TravelerApp
 import com.floopel.feature.traveler.TravelerRuntime
@@ -100,14 +102,61 @@ class TravelerAuditFixDesignTest {
         createPlanFromSpot(failFirstTitle = false)
     }
 
+    @Test fun firstSavedVisitUsesOneDayCardWithoutDragAndKeepsEditorAndRemoval() {
+        createPlanFromSpot(failFirstTitle = false)
+        ui.onNodeWithTag("spot-confirm-plan").performScrollTo().performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("added-visit-more").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("added-visit-more").performScrollTo().performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("first-visit-remove").fetchSemanticsNodes().isNotEmpty() }
+        val day = ui.onNodeWithTag("travel-day-1").assertIsSelected()
+        ui.onAllNodesWithText("Hari 1").assertCountEquals(1)
+        day.assert(hasText("Jelajah kota")).assert(hasText("1 Spot"))
+        assertEquals(ui.onNodeWithTag("travel-days").fetchSemanticsNode().boundsInRoot.width,
+            day.fetchSemanticsNode().boundsInRoot.width, 1f)
+        ui.onNodeWithTag("travel-drag-0-0").assertDoesNotExist()
+        ui.onNodeWithTag("travel-add-spot").assertIsEnabled().assertTextEquals("Tambah Spot ke hari 1")
+        ui.onNodeWithTag("plan-suggestion").assertHasClickAction()
+        ui.onNodeWithText("Kembali ke peta").assertHasClickAction()
+        ui.onNodeWithTag("itinerary-stop").assert(hasText("Spot simulasi"))
+        ui.runOnIdle {
+            val insets = ViewCompat.getRootWindowInsets(ui.activity.window.decorView)
+            assertFalse("The keyboard obscures the saved visit", insets?.isVisible(WindowInsetsCompat.Type.ime()) == true)
+        }
+        ui.onRoot().captureToImage()
+        capture("first-visit")
+        ui.onNodeWithTag("first-visit-remove").performScrollTo().performClick()
+        ui.onNodeWithText("Batal").performClick()
+        ui.onNodeWithTag("itinerary-stop").performScrollTo().performClick()
+        ui.onNodeWithTag("stop-editor").assertExists()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("first-visit-remove").fetchSemanticsNodes().isNotEmpty() }
+        day.performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("itinerary-summary").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("first-visit-remove").assertDoesNotExist()
+        ui.onNodeWithTag("travel-drag-0-0").assertDoesNotExist()
+        assertEquals(1, f.base.stopCalls.get())
+        assertEquals(f.spot.id, f.base.plan.stops.single().spotId)
+    }
+
     private fun createPlanFromSpot(failFirstTitle: Boolean) {
         val created = CopyOnWriteArrayList<ItineraryDraft>()
         val dayTitles = CopyOnWriteArrayList<String>()
+        val photos = ui.activity.getExternalFilesDir("draft-photos")
+        val cover = photos?.resolve("arch.jpg")?.takeIf { it.isFile }?.absolutePath
+        val suggestion = photos?.resolve("gate.jpg")?.takeIf { it.isFile }?.absolutePath
+        val catalog = object : TravelerCatalog by f.runtime.catalog {
+            private val places = listOf(f.spot.copy(coverUrl = cover), f.secondSpot.copy(coverUrl = suggestion))
+            override suspend fun spots(locale: String, locationId: String?, perPage: Int) = CatalogResult.Ready(places)
+            override suspend fun discoverySpots(locale: String, center: GeoPoint?, locationId: String?) = CatalogResult.Ready(places)
+        }
         val itineraries = object : TravelerItineraryRepository by f.runtime.itineraries {
             override suspend fun mine(): CatalogResult<List<OwnedItinerary>> = CatalogResult.Ready(emptyList())
             override suspend fun create(draft: ItineraryDraft): ItineraryWriteResult<OwnedItineraryDetail> {
                 created += draft
-                f.base.plan = f.base.plan.copy(itinerary = f.base.plan.itinerary.copy(title = draft.title, stops = 0, isOwner = true), stops = emptyList())
+                f.base.plan = f.base.plan.copy(itinerary = f.base.plan.itinerary.copy(
+                    title = draft.title, stops = 0, isOwner = true,
+                    locations = listOf(LocationReference(f.location.id, f.location.title, f.location.slug, "city"))),
+                    stops = emptyList(), spotCoverUrls = cover?.let { mapOf(f.spot.id to it) }.orEmpty())
                 return ItineraryWriteResult.Completed(f.base.plan)
             }
             override suspend fun titleDay(id: String, day: Int, title: String): CatalogResult<OwnedItineraryDetail> {
@@ -117,7 +166,7 @@ class TravelerAuditFixDesignTest {
                 return CatalogResult.Ready(f.base.plan)
             }
         }
-        launch(runtime(itineraries = itineraries))
+        launch(runtime(catalog = catalog, itineraries = itineraries))
         ui.onAllNodesWithText("Spot simulasi").onFirst().performClick()
         ui.onNodeWithText("Tambah ke itinerary").performScrollTo().performClick()
         ui.onNodeWithTag("spot-create-plan").performScrollTo().assertIsEnabled().performClick()

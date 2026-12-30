@@ -26,6 +26,8 @@ import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.core.designsystem.theme.FloopelCatalogTypography
 import com.floopel.feature.traveler.presentation.home.JournalIcon
 import com.floopel.feature.traveler.presentation.catalog.nearestAreaName
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.floopel.core.designsystem.icons.FloopelIcons
@@ -61,6 +63,8 @@ internal fun SpotPlanPicker(state: TravelerState, model: TravelerViewModel) {
         ChooseSpotDay(state, model)
         return
     }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var day by rememberSaveable(session, route.id, route.extra, route.day) { mutableIntStateOf(route.day) }
     var arrival by rememberSaveable(session, route.id, route.extra) { mutableStateOf("") }
     var note by remember(session, route.id, route.extra) { mutableStateOf("") }
@@ -122,7 +126,11 @@ internal fun SpotPlanPicker(state: TravelerState, model: TravelerViewModel) {
                 }
                 item {
                     FloopelButton(s(Res.string.journal_save_day, selectedDay),
-                        { model.addSpot(route.id, route.extra, selectedDay, arrival, note) },
+                        {
+                            focus.clearFocus()
+                            keyboard?.hide()
+                            model.addSpot(route.id, route.extra, selectedDay, arrival, note)
+                        },
                         Modifier.fillMaxWidth().testTag("spot-confirm-plan"), enabled = editable && unsaved == null, inset = false)
                 }
                 item { FloopelButton(s(Res.string.cancel), model::back, Modifier.fillMaxWidth(),
@@ -244,6 +252,8 @@ internal fun VisitPickerField(label: String, value: String, enabled: Boolean, ta
 
 @Composable
 internal fun CreatePlanWithSpot(state: TravelerState, model: TravelerViewModel) {
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val pending = state.itineraryDraft.value
     val spot = state.planSpot.value?.takeIf { it.id == state.route.extra }
     val suggested = spot?.let { s(Res.string.spot_plan_default_title, it.title) }.orEmpty()
@@ -268,6 +278,8 @@ internal fun CreatePlanWithSpot(state: TravelerState, model: TravelerViewModel) 
         ItineraryInfo(s(Res.string.journal_private_only))
         if (pending != null) InfoCard(s(Res.string.trip_frozen_draft))
         FloopelButton(s(if (legacy) Res.string.spot_create_and_add else Res.string.journal_choose_day), {
+            focus.clearFocus()
+            keyboard?.hide()
             if (pending?.initialSpotId != null) model.saveItinerary(pending)
             else model.createForDayPicker(pending ?: ItineraryDraft(title.trim(), description.trim()), firstDay)
         }, Modifier.fillMaxWidth().testTag("spot-create-and-add"), inset = false,

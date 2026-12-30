@@ -44,7 +44,10 @@ internal fun VisitClock(time: String, name: String, enabled: Boolean, alignToPho
     Box(Modifier.heightIn(min = 48.dp).semantics { contentDescription = label }
         .clickable(enabled = enabled, role = Role.Button, onClick = choose),
         contentAlignment = if (alignToPhoto) Alignment.TopCenter else Alignment.Center) {
-        Row(Modifier.widthIn(min = 112.dp).heightIn(min = 42.dp)
+        val narrow = with(androidx.compose.ui.platform.LocalDensity.current) {
+            androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() < 370.dp
+        }
+        Row(Modifier.widthIn(min = if (narrow && alignToPhoto) 96.dp else 112.dp).heightIn(min = 42.dp)
             .background(colors.surfaceContainerLow, FloopelShape.publicationCover)
             .border(1.dp, colors.outlineVariant, FloopelShape.publicationCover).padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

@@ -342,7 +342,8 @@ internal class TravelerViewModel(
         if (route.destination == Destination.TRIP_FORM && route.operationKey.isBlank()) route.copy(operationKey = runtime.newOperationKey()) else route
     fun open(requested: TravelerRoute) = openRoute(requested, loadedParticipationId = null)
 
-    private fun openRoute(requested: TravelerRoute, loadedParticipationId: String?, invitation: InvitationReader? = null) {
+    private fun openRoute(requested: TravelerRoute, loadedParticipationId: String?, invitation: InvitationReader? = null,
+        appeal: ModerationAppealDraft? = null) {
         if (!state.value.identityRestored || state.value.intro == null || state.value.showIntro) return
         if (!state.value.identity.signedIn && !requested.destination.isAuthenticationScreen()) { requireLogin(); return }
         if (state.value.busy || state.value.route == requested ||
@@ -386,7 +387,7 @@ internal class TravelerViewModel(
             plan = ReadState(), members = ReadState(),
             openTrip = invitedTrip?.offer?.let { offer -> ReadState(offer) } ?: it.openTrip.takeIf { previous -> route.destination == Destination.APPLICATION &&
                 it.route.destination == Destination.APPLY && previous.value?.applicationId == route.id } ?: ReadState(),
-            openTripStops = ReadState(), application = ReadState(), notice = ReadState(), notification = ReadState(), noticeDocument = ReadState(), ownerModeration = ReadState(), appealDraft = null, appealReceiptId = null, tripTimezone = null,
+            openTripStops = ReadState(), application = ReadState(), notice = ReadState(), notification = ReadState(), noticeDocument = ReadState(), ownerModeration = ReadState(), appealDraft = appeal, appealReceiptId = null, tripTimezone = null,
             applications = if (route.destination == Destination.APPLICATIONS || route.destination == Destination.TRIP_APPLICATIONS)
                 ReadState() else it.applications,
             tripRecovery = ReadState(), tripFormBanner = null, tripAction = null, createdOpenTripId = null, applicationStatusTripId = null,
@@ -693,6 +694,15 @@ internal class TravelerViewModel(
             mutable.update { it.copy(passportContent = it.passportContent.copy(badgeId = id, expandedQr = false)) }
     }
     fun closePassportDetail() { mutable.update { it.copy(passportContent = it.passportContent.copy(expandedQr = false, badgeId = null)) } }
+    fun profileCoverConfirmed(generation: Long, owner: PersonalProfile) {
+        val current = state.value
+        if (generation != runtime.identity.generation || generation != current.identity.generation ||
+            current.route.destination != Destination.PROFILE || owner.username != current.profile.value?.username) return
+        reads.remove("profile")?.cancel()
+        reads.remove("passport-profile")?.cancel()
+        mutable.update { it.copy(profile = ReadState(owner), publicProfile = ReadState()) }
+    }
+
     fun refreshPassportIdentity() = fetch("passport-profile", { it.profile }, { s, r -> s.copy(profile = r) }) { runtime.account.profile() }
 
     /** Wait for this reload and any follow-up reads it starts, not unrelated work such as GPS. */
@@ -858,7 +868,7 @@ internal class TravelerViewModel(
                     if (state.value.profile.value == null)
                         fetch("profile", { it.profile }, { s, r -> s.copy(profile = r) }) { runtime.account.profile() }
                 }
-                fetch("distribution", { it.distribution }, { s, r -> s.copy(distribution = r) }) { runtime.distribution.read(route.id) }
+                loadDistribution(route.id)
                 fetch("pendingPublication", { it.pendingPublication }, { s, r -> s.copy(pendingPublication = r) }) { runtime.distribution.pendingPublication(route.id) }
             }
             Destination.SHARE_LINK -> loadShareLink(route.id)
@@ -1083,7 +1093,7 @@ internal class TravelerViewModel(
             }
             Destination.OWNER_MODERATION -> loadOwnerModeration()
             Destination.PUBLIC_PLAN -> {
-                fetch("publicPlan", { it.publicPlan }, { s, r -> s.copy(publicPlan = r) }) { runtime.publicContent.itinerary(route.id) }
+                loadPublicPlan(route)
                 if (state.value.profile.value == null)
                     fetch("profile", { it.profile }, { s, r -> s.copy(profile = r) }) { runtime.account.profile() }
             }
@@ -1633,6 +1643,8 @@ internal class TravelerViewModel(
         fetch<TravelerPublicProfile>("publicProfile", { ReadState() }, { s, result ->
             val shown = s.publicProfile.value
             if (shown?.username != username || s.publicProfile.loading || s.publicProfile.failure != null) s
+            else if (result.value?.restricted == true) s.copy(publicProfile = result,
+                publicProgress = ReadState(), publicBadges = ReadState(), profilePlans = ReadState(), profileSpots = ReadState())
             else s.copy(publicProfile = ReadState(shown.copy(followers = result.value?.followers)))
                 .checkProfileAccess(result.failure)
         }, routeKey = { it.copy(extra = "") }) {
@@ -1647,7 +1659,7 @@ internal class TravelerViewModel(
             s.copy(publicProfile = if (r.loading) ReadState(loading = true) else r,
                 publicProgress = ReadState(), publicBadges = ReadState(), profilePlans = ReadState(), profileSpots = ReadState())
         }, ready = {
-            if (it.username != username) return@fetch
+            if (it.username != username || it.restricted) return@fetch
             val sourceId = state.value.organizerSourceId
             if (sourceId != null) {
                 fetch("openTrip", { ReadState() }, { s, r -> s.copy(openTrip = r) }) {
@@ -1664,7 +1676,6 @@ internal class TravelerViewModel(
                     s.copy(publicProgress = r).checkProfileAccess(r.failure)
                 }, routeKey = { it.copy(extra = "") }) { runtime.publicContent.progress(username) }
                 if (state.value.route.applicantPreview) return@fetch
-                // The cover always comes from this profile's publications, including when returning to Spot.
                 loadPublicProfileContent(panel = "")
                 loadProfileSpotSource()
             }
@@ -1686,7 +1697,7 @@ internal class TravelerViewModel(
         val s = state.value
         val username = s.route.id
         if (s.route.destination != Destination.PUBLIC_PROFILE || s.publicProfile.value?.username != username ||
-            s.publicProfile.loading || s.publicProfile.failure != null) return
+            s.publicProfile.value.restricted || s.publicProfile.loading || s.publicProfile.failure != null) return
         if (panel == "spots" && (s.viewingOwnPublicProfile || s.publicProfile.value.savedSpotsVisible != true)) return
         when (panel) {
             "badge-gallery" -> fetch("publicBadges", { it.publicBadges }, { old, r ->
@@ -3576,11 +3587,39 @@ internal class TravelerViewModel(
     }
     private fun reloadPublication(id: String, published: Boolean = false) {
         loadItinerary(id)
+        loadDistribution(id, published)
+    }
+
+    private fun loadPublicPlan(route: TravelerRoute) {
+        val parent = state.value.stack.dropLast(1).lastOrNull()?.takeIf {
+            it.destination == Destination.PUBLICATION && it.id.isNotBlank()
+        }
+        // The hold may have changed between opening management and tapping the preview.
+        // A public 404 alone must not reveal moderation or trigger owner reads for ordinary visitors.
+        var hidden = false
+        fetch("publicPlan", { it.publicPlan }, { s, r ->
+            s.copy(publicPlan = if (hidden) ReadState(loading = true) else r)
+        }, settled = { if (hidden) back() }) {
+            val result = runtime.publicContent.itinerary(route.id)
+            if (parent != null && result is CatalogResult.HttpError && result.status == 404) {
+                val owner = runtime.distribution.read(parent.id)
+                hidden = owner is CatalogResult.Ready && owner.value.id == parent.id &&
+                    owner.value.publicSlug == route.id && owner.value.distributionStatus == "moderation_hidden"
+            }
+            result
+        }
+    }
+
+    private fun loadDistribution(id: String, published: Boolean = false) {
         fetch("distribution", { it.distribution }, { s, r -> s.copy(distribution = r) }, ready = { owner ->
+            if (state.value.route.destination != Destination.PUBLICATION || owner.id != id) return@fetch
+            if (owner.distributionStatus == "moderation_hidden") {
+                loadOwnerModeration()
+                return@fetch
+            }
             // A receipt without a confirmed, readable public slug stays in owner management.
             val slug = owner.publicSlug
-            if (published && state.value.saved && state.value.route.destination == Destination.PUBLICATION &&
-                owner.id == id && owner.visibility == "public" && owner.distributionStatus == "active" &&
+            if (published && state.value.saved && owner.visibility == "public" && owner.distributionStatus == "active" &&
                 !slug.isNullOrBlank()) selectTab(Destination.COMMUNITY, ConfirmedPublication(id, slug))
         }) { runtime.distribution.read(id) }
     }
@@ -3793,7 +3832,7 @@ internal class TravelerViewModel(
         else {
             loadItinerary(id)
             if (state.value.route.destination == Destination.PUBLICATION)
-                fetch("distribution", { it.distribution }, { s, r -> s.copy(distribution = r) }) { runtime.distribution.read(id) }
+                loadDistribution(id)
         }
     }
     fun changeApplicationMessage(message: String) = mutable.update { current ->
@@ -4038,7 +4077,7 @@ internal class TravelerViewModel(
             current.identity.generation == start.identity.generation && current.identity.generation == runtime.identity.generation
         if (!valid(start)) return null
         return previewRead { runtime.publicContent.profile(username) }.value?.takeIf {
-            it.username == username && valid(state.value)
+            !it.restricted && it.username == username && valid(state.value)
         }
     }
 
@@ -4377,10 +4416,16 @@ internal class TravelerViewModel(
     }
     fun openAppeal(actionId: String) {
         val s = state.value
-        if (!s.ownerModerationVisible || s.busy || s.appealDraft != null || !s.identity.signedIn ||
+        if (s.busy || s.appealDraft != null || !s.identity.signedIn ||
             s.identity.generation != runtime.identity.generation ||
             s.ownerModeration.value?.singleOrNull { it.id == actionId }?.canAppeal != true) return
-        mutable.update { it.copy(appealDraft = ModerationAppealDraft(actionId), writeFailure = null) }
+        val draft = ModerationAppealDraft(actionId)
+        if (s.publicationDecision?.id == actionId) {
+            // Enter the normal owner form and re-read eligibility before allowing a submission.
+            openRoute(TravelerRoute(Destination.OWNER_MODERATION, id = s.route.id), null, appeal = draft)
+        } else if (s.ownerModerationVisible) {
+            mutable.update { it.copy(appealDraft = draft, writeFailure = null) }
+        }
     }
 
     fun changeAppealReason(reason: String) {
@@ -4435,7 +4480,8 @@ internal class TravelerViewModel(
             // An uncertain write is resolved by a fresh owner read. Never replay from refresh.
             if (draft == null || r.loading || r.failure != null) s.copy(ownerModeration = r)
             else {
-                val action = r.value?.singleOrNull { it.id == draft.actionId }
+                val action = if (s.route.id.isNotBlank()) r.value?.currentHideFor(s.route.id)?.takeIf { it.id == draft.actionId }
+                    else r.value?.singleOrNull { it.id == draft.actionId }
                 s.copy(ownerModeration = r, appealDraft = draft.takeIf { action?.canAppeal == true },
                     unknownOutcome = false, writeFailure = if (action?.appeal != null) null else s.writeFailure)
             }

@@ -27,7 +27,7 @@ internal fun TravelerState.friendSource(): FriendSource? {
         Destination.NOTIFICATION_DEVICE -> source.copy(list = FriendList.PREFERENCES).takeUnless { route.extra == "permission" }
         Destination.COMMUNITY -> source.takeIf { communityTab == FollowingTab }
         Destination.PUBLIC_PROFILE -> source.copy(username = route.id).takeIf {
-            publicProfile.value?.username == route.id && publicProfile.failure == null &&
+            publicProfile.value?.username == route.id && !publicProfile.value.restricted && publicProfile.failure == null &&
                 !publicProfile.loading && !profile.loading && profile.failure == null &&
                 profile.value?.username?.equals(route.id, ignoreCase = true) == false && route.extra in setOf("", "spots")
         }

@@ -20,6 +20,33 @@ import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.resources.*
 
+internal fun OwnerModerationAction.statusText() = when (appeal?.status) {
+    AppealStatus.SUBMITTED -> Res.string.moderation_submitted to Res.string.moderation_submitted_body
+    AppealStatus.UNDER_REVIEW -> Res.string.moderation_review to Res.string.moderation_review_body
+    AppealStatus.CHANGES_REQUESTED -> Res.string.moderation_appeal_changes to Res.string.moderation_changes_body
+    AppealStatus.UPHELD -> Res.string.moderation_upheld to Res.string.moderation_upheld_body
+    AppealStatus.RESTORED -> Res.string.moderation_restored to Res.string.moderation_restored_body
+    null -> when (action) {
+        ModerationActionKind.HIDE -> Res.string.moderation_hidden to Res.string.moderation_hidden_body
+        ModerationActionKind.REQUEST_CHANGES -> Res.string.moderation_changes to Res.string.moderation_changes_body
+        ModerationActionKind.RESTORE -> Res.string.moderation_restored to Res.string.moderation_restored_body
+    }
+}
+
+@Composable
+internal fun OwnerModerationAction.reasonText(): String {
+    val category = when (reason) {
+        ItineraryReportReason.PRIVACY.wire -> Res.string.moderation_reason_privacy
+        ItineraryReportReason.UNSAFE.wire -> Res.string.moderation_reason_unsafe
+        ItineraryReportReason.HARASSMENT.wire -> Res.string.moderation_reason_abuse
+        ItineraryReportReason.FRAUD.wire -> Res.string.moderation_reason_fraud
+        ItineraryReportReason.SPAM.wire -> Res.string.moderation_reason_spam
+        ItineraryReportReason.INTELLECTUAL_PROPERTY.wire -> Res.string.moderation_reason_ip
+        else -> Res.string.moderation_reason_other
+    }
+    return s(Res.string.moderation_reason, s(category))
+}
+
 /** Figma 2280:71628 and 2280:71630. Only decisions from the current owner projection can be appealed. */
 @Composable
 internal fun OwnerModerationScreen(state: TravelerState, model: TravelerViewModel) {
@@ -97,33 +124,13 @@ internal fun OwnerModerationScreen(state: TravelerState, model: TravelerViewMode
                         shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = if (withReason) 14.dp else 12.dp),
                             verticalArrangement = Arrangement.spacedBy(if (withReason) 8.dp else 4.dp)) {
-                            val status = when (action.appeal?.status) {
-                                AppealStatus.SUBMITTED -> Res.string.moderation_submitted to Res.string.moderation_submitted_body
-                                AppealStatus.UNDER_REVIEW -> Res.string.moderation_review to Res.string.moderation_review_body
-                                AppealStatus.CHANGES_REQUESTED -> Res.string.moderation_appeal_changes to Res.string.moderation_changes_body
-                                AppealStatus.UPHELD -> Res.string.moderation_upheld to Res.string.moderation_upheld_body
-                                AppealStatus.RESTORED -> Res.string.moderation_restored to Res.string.moderation_restored_body
-                                null -> when (action.action) {
-                                    ModerationActionKind.HIDE -> Res.string.moderation_hidden to Res.string.moderation_hidden_body
-                                    ModerationActionKind.REQUEST_CHANGES -> Res.string.moderation_changes to Res.string.moderation_changes_body
-                                    ModerationActionKind.RESTORE -> Res.string.moderation_restored to Res.string.moderation_restored_body
-                                }
-                            }
+                            val status = action.statusText()
                             Text(s(status.first), Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.primary,
                                 style = statusHeading.copy(lineHeight = if (withReason) 31.sp else 30.sp))
                             Text(s(status.second), Modifier.heightIn(min = if (withReason) 46.dp else 40.dp),
                                 style = body, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (withReason) {
-                                val reason = when (action.reason) {
-                                    ItineraryReportReason.PRIVACY.wire -> Res.string.moderation_reason_privacy
-                                    ItineraryReportReason.UNSAFE.wire -> Res.string.moderation_reason_unsafe
-                                    ItineraryReportReason.HARASSMENT.wire -> Res.string.moderation_reason_abuse
-                                    ItineraryReportReason.FRAUD.wire -> Res.string.moderation_reason_fraud
-                                    ItineraryReportReason.SPAM.wire -> Res.string.moderation_reason_spam
-                                    ItineraryReportReason.INTELLECTUAL_PROPERTY.wire -> Res.string.moderation_reason_ip
-                                    else -> Res.string.moderation_reason_other
-                                }
-                                Text(s(Res.string.moderation_reason, s(reason)), Modifier.heightIn(min = 43.dp),
+                                Text(action.reasonText(), Modifier.heightIn(min = 43.dp),
                                     style = body, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }

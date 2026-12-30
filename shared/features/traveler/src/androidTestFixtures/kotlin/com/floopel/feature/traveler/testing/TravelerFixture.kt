@@ -132,7 +132,14 @@ class TravelerFixture {
         "updateStop" -> { val stop = args[1] as OwnedStop; plan = plan.copy(stops = plan.stops.map { if (it.id == stop.id) stop else it }); CatalogResult.Ready(plan) }
         "removeStop" -> { plan = plan.copy(stops = plan.stops.filterNot { it.id == args[1] }); CatalogResult.Ready(Unit) }
         "update" -> { val draft = args[1] as ItineraryDraft; plan = plan.copy(itinerary = plan.itinerary.copy(title = draft.title, description = draft.description)); CatalogResult.Ready(plan) }
-        "titleDay" -> { plan = plan.copy(dayTitles = plan.dayTitles + ((args[1] as Int) to (args[2] as String))); CatalogResult.Ready(plan) }
+        "titleDay" -> {
+            val day = args[1] as Int
+            val title = args[2] as String
+            val titles = if (title.isBlank()) plan.dayTitles - day else plan.dayTitles + (day to title)
+            val days = maxOf(titles.keys.maxOrNull() ?: 0, plan.stops.maxOfOrNull { it.day } ?: 0)
+            plan = plan.copy(itinerary = plan.itinerary.copy(days = days), dayTitles = titles)
+            CatalogResult.Ready(plan)
+        }
         "pendingDraft", "pendingStop" -> CatalogResult.Ready(null)
         else -> CatalogResult.Ready(Unit)
     } }

@@ -10,11 +10,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.floopel.core.designsystem.component.*
@@ -185,9 +187,15 @@ internal fun Grip(place: Place, board: DragBoard, enabled: Boolean, name: String
 }
 
 /** Two complete cards and a sliver of the next one. A swipe scrolls the choices without changing the day. */
+internal enum class DraftDayCards(val minHeight: Dp, val gutter: Dp) {
+    COMPACT(59.dp, 13.dp), REGULAR(61.dp, 20.dp)
+}
+
 @Composable
 private fun DayRail(schedule: TripSchedule, selected: Int, start: String, board: DragBoard,
-    select: (Int) -> Unit, dayCards: Boolean) {
+    select: (Int) -> Unit, draftCards: DraftDayCards? = null,
+    actionLabel: String? = null, enabled: Boolean = true, tabHeight: Dp = 71.dp) {
+    val dayCards = draftCards != null
     val state = rememberLazyListState()
     val days = schedule.days
     val reduceMotion = LocalTravelerReduceMotion.current
@@ -199,15 +207,11 @@ private fun DayRail(schedule: TripSchedule, selected: Int, start: String, board:
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compactCards = dayCards && maxWidth < 330.dp
-        val tabHeight = when {
-            !dayCards -> 71.dp
-            compactCards -> 59.dp
-            else -> 61.dp
-        }
-        val width = if (dayCards) (maxWidth * .398f).coerceIn(124.dp, 158.dp) else when (days.size) {
-            1 -> maxWidth
-            2 -> (maxWidth - 8.dp) / 2
+        val compactCards = draftCards == DraftDayCards.COMPACT
+        val width = when {
+            days.size == 1 -> maxWidth
+            days.size == 2 -> (maxWidth - 8.dp) / 2
+            dayCards -> (maxWidth * .398f).coerceIn(124.dp, 158.dp)
             else -> maxOf(120.dp, (maxWidth - 16.dp - (maxWidth * 0.16f).coerceIn(38.dp, 68.dp)) / 2)
         }
         LazyRow(Modifier.fillMaxWidth().testTag("travel-days").semantics { isTraversalGroup = true },
@@ -217,12 +221,15 @@ private fun DayRail(schedule: TripSchedule, selected: Int, start: String, board:
                 val day = days[index]
                 val active = selected == index
                 val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                Surface(onClick = { select(index) }, shape = FloopelShape.publicationCover,
+                Surface(onClick = { select(index) }, enabled = !active || enabled, shape = FloopelShape.publicationCover,
                     color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                     contentColor = tint,
                     border = BorderStroke(1.dp, if (active) tint else MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.width(width).heightIn(min = tabHeight).dropZone(Place(index), board)
-                        .testTag("travel-day-${index + 1}").semantics { this.selected = active }) {
+                        .testTag("travel-day-${index + 1}").semantics {
+                            this.selected = active
+                            if (active && actionLabel != null) onClick(label = actionLabel, action = null)
+                        }) {
                     if (!dayCards && start.isNotBlank() && days.size == 1) {
                         val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
                         val caption = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 19.sp,
@@ -259,37 +266,60 @@ private fun DayRail(schedule: TripSchedule, selected: Int, start: String, board:
 }
 
 @Composable
-private fun DraftVisitRow(stop: OwnedStop, entry: CatalogEntry?, name: String, enabled: Boolean,
-    place: Place, board: DragBoard, open: () -> Unit, arrange: () -> Unit, move: (Place) -> Unit) {
+private fun DraftVisitRow(stop: OwnedStop, coverUrl: String?, name: String, enabled: Boolean, showPrivateNotes: Boolean,
+    place: Place, board: DragBoard, cards: DraftDayCards, movable: Boolean,
+    open: () -> Unit, arrange: () -> Unit, move: (Place) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).dropZone(place, board)
+    // Round the combined inset once so fractional densities don't add one pixel per multiline visit.
+    val verticalInset = 5.dp
+    val bottomInset = with(LocalDensity.current) {
+        ((verticalInset * 2).roundToPx() - verticalInset.roundToPx()).toDp()
+    }
+    val compact = cards == DraftDayCards.COMPACT
+    val handleSpace = when {
+        !movable -> 0.dp
+        compact -> with(LocalDensity.current) {
+            // Keep the thumbnail aligned to the page when the gutter and grip both end on half pixels.
+            ((cards.gutter + 45.dp).roundToPx() - cards.gutter.roundToPx()).toDp()
+        }
+        else -> 48.dp
+    }
+    val imageInset = when {
+        !movable -> 9.dp
+        compact -> 0.dp
+        else -> 1.dp
+    }
+    Box(Modifier.fillMaxWidth().heightIn(min = 68.dp).testTag("itinerary-visit-card").dropZone(place, board)
         .background(colors.surface, FloopelShape.publicationCover)
         .border(1.dp, colors.outlineVariant, FloopelShape.publicationCover),
-        verticalAlignment = Alignment.CenterVertically) {
-        Grip(place, board, enabled, name, arrange, modifier = Modifier.width(48.dp), drop = move)
-        BoxWithConstraints(Modifier.weight(1f).heightIn(min = 66.dp)
+        contentAlignment = Alignment.CenterStart) {
+        // Keep the full drag target toward the outer margin, clear of the visit's tap area.
+        if (movable) Grip(place, board, enabled, name, arrange,
+            modifier = Modifier.offset(x = handleSpace - 48.dp).width(48.dp), drop = move)
+        // Center the thumbnail once in the entire row. Only the text needs multiline padding.
+        Row(Modifier.fillMaxWidth().padding(start = handleSpace).heightIn(min = 68.dp)
             .testTag("itinerary-stop")
             .clickable(enabled = enabled, role = Role.Button, onClick = open)
-            .padding(start = 1.dp, top = 5.dp, bottom = 5.dp, end = 9.dp), contentAlignment = Alignment.CenterStart) {
-            val compact = maxWidth < 260.dp
+            .padding(start = imageInset, end = if (compact) 5.dp else 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
             val thumb = if (compact) Modifier.size(36.dp, 40.dp) else Modifier.size(48.dp, 46.dp)
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
-                Media(entry?.coverUrl, thumb.clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
-                    placeholderIcon = FloopelIcons.NearMe)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
-                    Text(name, style = MaterialTheme.typography.titleSmall.copy(lineHeightStyle = lines),
-                        fontSize = if (compact) 14.sp else 15.sp, lineHeight = if (compact) 18.sp else 20.sp,
-                        fontWeight = FontWeight.SemiBold)
-                    val metadata = listOfNotNull(
-                        stop.arriveTime.takeIf(String::isNotBlank)?.replace(':', '.'),
-                        stop.durationMinutes?.let { s(Res.string.itinerary_duration_minutes, it) },
-                        stop.note.takeIf(String::isNotBlank)?.let { s(Res.string.private) + " · " + it },
-                    )
-                    if (metadata.isNotEmpty()) Text(metadata.joinToString(" · "), color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall.copy(lineHeightStyle = lines), fontSize = 13.sp, lineHeight = 18.sp)
-                }
+            Media(coverUrl, thumb.testTag("itinerary-visit-image").clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+                placeholderIcon = FloopelIcons.NearMe)
+            Column(Modifier.weight(1f).padding(top = verticalInset, bottom = bottomInset),
+                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+                Text(name, style = MaterialTheme.typography.titleSmall.copy(lineHeightStyle = lines),
+                    fontSize = if (compact) 14.sp else 15.sp, lineHeight = if (compact) 18.sp else 20.sp,
+                    fontWeight = FontWeight.SemiBold)
+                val metadata = listOfNotNull(
+                    stop.arriveTime.takeIf(String::isNotBlank)?.replace(':', '.'),
+                    stop.durationMinutes?.let { s(Res.string.itinerary_duration_minutes, it) }
+                        ?: s(Res.string.travel_duration_missing),
+                    stop.note.takeIf { showPrivateNotes && it.isNotBlank() }?.let { s(Res.string.private) + " · " + it },
+                )
+                if (metadata.isNotEmpty()) Text(metadata.joinToString(" · "), color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeightStyle = lines), fontSize = 13.sp, lineHeight = 18.sp)
             }
         }
     }
@@ -302,9 +332,13 @@ internal fun TravelDays(
     addSpot: (() -> Unit)?, start: String = "", zone: String? = null, editStop: ((OwnedStop) -> Unit)? = null,
     duplicate: (() -> Unit)? = null, replace: ((Int) -> Unit)? = null,
     manageVisits: (() -> Unit)? = null,
-    dayCards: Boolean = false,
+    draftCards: DraftDayCards? = null,
     visitsOnly: Boolean = false,
+    dayActionLabel: String? = null,
+    coverlessEditor: Boolean = false,
 ) {
+    val dayCards = draftCards != null
+    val showPrivateNotes = schedule.source?.itinerary?.let { it.isOwner && it.visibility == "private" } == true
     val day = selected.coerceIn(schedule.days.indices)
     val visits = schedule.days[day].visits
     val board = remember(schedule, day) { DragBoard() }
@@ -330,21 +364,29 @@ internal fun TravelDays(
         else -> 8.dp
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
-        if (!visitsOnly && dayCards && addDay != null) {
-            Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (!visitsOnly && draftCards != null && addDay != null) {
+            val dayGap = 3.dp
+            // Snap both edges together. Rounding the gap and card separately can move all visits down a pixel.
+            val dayHeight = if (coverlessEditor) with(LocalDensity.current) {
+                ((dayGap + draftCards.minHeight).roundToPx() - dayGap.roundToPx()).toDp()
+            } else draftCards.minHeight
+            Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(dayGap)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(s(Res.string.travel_day_plan), Modifier.weight(1f).semantics { heading() },
                         style = MaterialTheme.typography.titleMedium, fontSize = 16.sp, lineHeight = 21.sp,
                         letterSpacing = (-.4).sp, fontWeight = FontWeight.Bold)
-                    Text(s(Res.string.travel_day_remove, day + 1), Modifier.widthIn(max = 90.dp).heightIn(min = 48.dp)
-                        .clickable(enabled = enabled, role = Role.Button) { remove = true }
-                        .wrapContentHeight(), style = MaterialTheme.typography.bodySmall, fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    VerticalDivider(Modifier.height(16.dp))
+                    if (multiple) {
+                        Text(s(Res.string.travel_day_remove, day + 1), Modifier.widthIn(max = 90.dp).heightIn(min = 48.dp)
+                            .clickable(enabled = enabled, role = Role.Button) { remove = true }
+                            .wrapContentHeight(), style = MaterialTheme.typography.bodySmall, fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        VerticalDivider(Modifier.height(16.dp))
+                    }
                     PlanAction(s(Res.string.travel_day_add), enabled,
                         Modifier.widthIn(max = 120.dp).testTag("travel-add-day"), add = true, onClick = addDay)
                 }
-                DayRail(schedule, day, start, board, select, dayCards = true)
+                DayRail(schedule, day, start, board, select, draftCards, dayActionLabel,
+                    enabled = dayActionLabel == null || enabled, tabHeight = dayHeight)
             }
         } else if (!visitsOnly) Row(Modifier.padding(bottom = if (editingTrip) 12.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -361,7 +403,7 @@ internal fun TravelDays(
                 }
             }
         }
-        if (!visitsOnly && !dayCards && (!itinerary || multiple)) DayRail(schedule, day, start, board, select, dayCards = false)
+        if (!visitsOnly && !dayCards && (!itinerary || multiple)) DayRail(schedule, day, start, board, select)
         if (failed) Text(s(Res.string.travel_drag_error), color = MaterialTheme.colorScheme.error)
         if (editingTrip) Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             if (movable) Text(s(Res.string.travel_move),
@@ -379,11 +421,16 @@ internal fun TravelDays(
             val entry = cards[stop.spotId]
             val name = entry?.title ?: stop.label
             val place = Place(day, index)
-            if (dayCards) {
-                DraftVisitRow(stop, entry, name, enabled, place, board,
-                    open = { if (editStop != null) editStop(stop) else manage = index },
-                    arrange = { manage = index }) { target ->
-                    if (target.position >= 0 || target.day != day) move(index, target.day, target.position.takeIf { it >= 0 })
+            if (draftCards != null) {
+                // Never reuse the previous day's image request or drag state for a different visit at the same index.
+                key(day, stop.id) {
+                    val photo = schedule.source?.spotCoverUrls?.get(stop.spotId) ?: entry?.coverUrl
+                    DraftVisitRow(stop, photo, name, enabled, showPrivateNotes, place, board,
+                        cards = draftCards, movable = movable,
+                        open = { if (editStop != null) editStop(stop) else manage = index },
+                        arrange = { manage = index }) { target ->
+                        if (target.position >= 0 || target.day != day) move(index, target.day, target.position.takeIf { it >= 0 })
+                    }
                 }
                 return@forEachIndexed
             }
@@ -396,7 +443,7 @@ internal fun TravelDays(
                     { VisitMoment(stop.arriveTime) }
                 } else null
                 if (movable) Grip(place, board, enabled, name, { manage = index }, timeline,
-                    modifier = if (editingTrip) Modifier.height(48.dp) else Modifier) { target ->
+                    modifier = if (editingTrip) Modifier.size(22.dp, 48.dp) else Modifier) { target ->
                     if (target.position >= 0 || target.day != day) move(index, target.day, target.position.takeIf { it >= 0 })
                 } else timeline?.invoke()
                 Row(Modifier.weight(1f).heightIn(min = if (editingTrip) 48.dp else 58.dp).testTag(if (itinerary) "itinerary-stop" else "travel-stop-$index")

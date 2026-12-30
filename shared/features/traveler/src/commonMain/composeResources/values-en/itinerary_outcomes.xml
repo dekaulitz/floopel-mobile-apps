@@ -12,7 +12,6 @@
     <string name="plan_report_title">Report itinerary</string>
     <string name="plan_report_wait">Awaiting review</string>
     <string name="plan_report_return">Back to source</string>
-    <string name="plan_second_place">Add a second place</string>
     <string name="plan_suggestion_area">Suggested in %1$s</string>
     <string name="plan_back_to_map">Back to map</string>
     <string name="plan_open_editor">Edit itinerary</string>

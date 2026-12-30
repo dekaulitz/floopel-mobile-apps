@@ -357,7 +357,11 @@ internal fun OpenTripDetail(state: TravelerState, model: TravelerViewModel, lang
             listOf(trip.name, dates, trip.locations.joinToString(" · ") { it.name }).filter(String::isNotBlank).joinToString("\n"))
     } else null
     // A missing private relationship is normal. Only the current public projection can allow an application.
-    val applyVisible = state.tripWithoutApplication?.canApply == true
+    val footerTrip = state.tripWithoutApplication?.takeIf { it.canApply || contextLabel != null }
+    val browseOthers: () -> Unit = {
+        if (state.stack.getOrNull(state.stack.lastIndex - 1)?.destination == Destination.OPEN_TRIPS) model.back()
+        else model.tab(Destination.OPEN_TRIPS)
+    }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(readerScroll)) {
             OpenTripHeader(state, model, trip, language, windowStyle, shareText?.let { text -> { share(text) } })
@@ -369,7 +373,7 @@ internal fun OpenTripDetail(state: TravelerState, model: TravelerViewModel, lang
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val stops = state.openTripStops.takeIf { it.failure == null && !it.loading }?.value
-                MarketDetails(trip, stops, months)
+                MarketDetails(trip, stops)
                 MarketCapacity(trip)
                 Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -410,14 +414,12 @@ internal fun OpenTripDetail(state: TravelerState, model: TravelerViewModel, lang
                     }, Modifier.fillMaxWidth().testTag("open-trip-application-status"))
                     model.friends?.activityAvailable == true && !trip.canApply &&
                         trip.applyUnavailableReason == "registration_not_open" -> Unit
-                    !applyVisible -> FloopelButton(s(Res.string.market_public_apply), {},
+                    footerTrip == null -> FloopelButton(s(Res.string.market_public_apply), {},
                         Modifier.fillMaxWidth().testTag("trip-application-open-form"), enabled = false, inset = false)
                 }
                 if (invitationId != null || (state.tripWithoutApplication != null && trip.canApply)) {
-                    FloopelButton(s(Res.string.trip_another_open), {
-                        if (state.stack.getOrNull(state.stack.lastIndex - 1)?.destination == Destination.OPEN_TRIPS) model.back()
-                        else model.tab(Destination.OPEN_TRIPS)
-                    }, Modifier.fillMaxWidth().testTag("open-trip-other"), enabled = !state.busy, inset = false,
+                    FloopelButton(s(Res.string.trip_another_open), browseOthers,
+                        Modifier.fillMaxWidth().testTag("open-trip-other"), enabled = !state.busy, inset = false,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer))
                 }
@@ -429,8 +431,9 @@ internal fun OpenTripDetail(state: TravelerState, model: TravelerViewModel, lang
                 }
             }
         }
-        if (applyVisible) MarketApply(trip.organizer, !state.busy) {
-            model.open(TravelerRoute(Destination.APPLY, trip.id, "form"))
+        if (footerTrip != null) MarketFooter(footerTrip, !state.busy) {
+            if (footerTrip.canApply) model.open(TravelerRoute(Destination.APPLY, trip.id, "form"))
+            else browseOthers()
         }
     }
 }

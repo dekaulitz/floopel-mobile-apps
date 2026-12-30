@@ -15,13 +15,15 @@ import com.floopel.feature.traveler.domain.model.ProfilePhotoPolicy
 import com.floopel.feature.traveler.domain.model.ProfilePhotoCodes
 import com.floopel.feature.traveler.domain.model.ProfilePhotoStatus
 import com.floopel.feature.traveler.domain.model.ProfilePhotoUpload
+import com.floopel.feature.traveler.domain.model.TravelerImage
+import com.floopel.feature.traveler.domain.repository.TravelerProfileBannerRepository
 import com.floopel.feature.traveler.domain.repository.TravelerProfilePhotoRepository
 import com.floopel.feature.traveler.feature.auth.TravelerSession
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
 /** Native-only photo contract on the single existing session; multipart writes are never silently replayed. */
-internal class NativeProfilePhotoApi(private val rest: FloopelRestClient, session: TravelerSession) : TravelerProfilePhotoRepository {
+internal class NativeProfilePhotoApi(private val rest: FloopelRestClient, session: TravelerSession) : TravelerProfilePhotoRepository, TravelerProfileBannerRepository {
     private val requests = NativeAuthorizedRequests(rest, session)
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -34,9 +36,28 @@ internal class NativeProfilePhotoApi(private val rest: FloopelRestClient, sessio
     }
 
     /** A status read has no upload side effects and accepts only the returned resource ID. */
-    override suspend fun profilePhotoUpload(id: String): CatalogResult<ProfilePhotoUpload> {
+    override suspend fun profilePhotoUpload(id: String) = status(UploadsPath, id, null)
+
+    override suspend fun uploadBanner(image: TravelerImage, generation: Long) =
+        decode(requests.upload(BannerUploads, image.bytes(), image.mimeType, expectedGeneration = generation), Accepted)
+
+    override suspend fun bannerStatus(id: String, generation: Long) = status(BannerUploads, id, generation)
+
+    override suspend fun removeBanner(generation: Long): CatalogResult<Unit> =
+        when (val result = requests.execute(RestMethod.DELETE, "/api/apps/v1/me/profile-banner", expectedGeneration = generation)) {
+            is ApiOutcome.Success -> if (result.status == 204) {
+                rest.invalidatePageReads()
+                CatalogResult.Ready(Unit)
+            } else CatalogResult.InvalidResponse
+            is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds,
+                result.code ?: canonicalAppsFailureCode(result.jsonErrorBody, result.status))
+            is ApiOutcome.Unavailable -> CatalogResult.Maintenance(result.retryAfterSeconds)
+            ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
+        }
+
+    private suspend fun status(path: String, id: String, generation: Long?): CatalogResult<ProfilePhotoUpload> {
         if (!validAppsId(id)) return CatalogResult.HttpError(422, code = ProfilePhotoCodes.Validation)
-        val result = decode(requests.execute(RestMethod.GET, "$UploadsPath/$id"), ReadOK)
+        val result = decode(requests.execute(RestMethod.GET, "$path/$id", expectedGeneration = generation), ReadOK)
         if (result is CatalogResult.Ready) {
             if (result.value.id != id) return CatalogResult.InvalidResponse
             if (result.value.status == ProfilePhotoStatus.READY) rest.invalidatePageReads()
@@ -65,6 +86,7 @@ internal class NativeProfilePhotoApi(private val rest: FloopelRestClient, sessio
 
     private companion object {
         const val UploadsPath = "/api/apps/v1/me/profile-photo-uploads"
+        const val BannerUploads = "/api/apps/v1/me/profile-banner-uploads"
         const val Accepted = 202
         const val ReadOK = 200
     }

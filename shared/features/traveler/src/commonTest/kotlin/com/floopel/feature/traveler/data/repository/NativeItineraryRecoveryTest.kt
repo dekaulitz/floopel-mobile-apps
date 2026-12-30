@@ -83,6 +83,43 @@ class NativeItineraryRecoveryTest {
                 fixture.repository.detail("plan")).value.itinerary.locations.isEmpty())
         } finally { fixture.client.close() }
     }
+    @Test fun privateItineraryUsesOnlyMatchingSpotPhotosAndDoesNotRequireDayTitles() = runTest {
+        val fixture = ItineraryFixture()
+        try {
+            fixture.login()
+            val photo = "https://cdn.example.test/temple.webp"
+            for (dayCount in 1..3) {
+                fixture.response = """
+                    {"id":"00000000-0000-4000-8000-000000000001","title":"Temple route","visibility":"private","source":"user_created",
+                     "locations":[],"is_owner":true,"cover_image":null,"preview_images":[],
+                     "day_count":$dayCount,"stop_count":2,"days":[],"stops":[
+                      {"id":"00000000-0000-4000-8000-000000000002","day":1,"position":0,"spot_id":"00000000-0000-4000-8000-000000000004","arrive_time":"09:00",
+                       "override_duration_min":90,"override_note":"Private note","spot":{"id":"00000000-0000-4000-8000-000000000004",
+                       "name":"Temple","slug":"temple","cover_hero_image":{
+                       "id":"00000000-0000-4000-8000-000000000006","kind":"image","alt":"Temple",
+                       "aspect_ratio":1.5,"capabilities":["small"],"placeholder":{},"variants":{"small":{
+                       "url":"$photo","width":480,"height":320,"byte_size":12345,"format":"webp","expires_at":null}}}}},
+                      {"id":"00000000-0000-4000-8000-000000000003","day":$dayCount,"position":${if (dayCount == 1) 1 else 0},"spot_id":"00000000-0000-4000-8000-000000000005","arrive_time":"11:00",
+                       "override_duration_min":null,"override_note":null,"spot":{"id":"00000000-0000-4000-8000-000000000005",
+                       "name":"Gate","slug":"gate","cover_hero_image":null}}]}
+                """.trimIndent()
+                suspend fun read() = assertIs<CatalogResult.Ready<OwnedItineraryDetail>>(
+                    fixture.repository.detail("00000000-0000-4000-8000-000000000001")).value
+                val detail = read()
+                assertEquals(dayCount, detail.itinerary.days)
+                assertTrue(detail.dayTitles.isEmpty())
+                assertEquals("Private note", detail.stops.first().note)
+                assertNull(detail.stops.last().durationMinutes)
+                assertEquals(mapOf("00000000-0000-4000-8000-000000000004" to photo), detail.spotCoverUrls)
+                val source = fixture.response
+                fixture.response = source.replace(photo, "http://untrusted.example.test/temple.webp")
+                assertTrue(read().spotCoverUrls.isEmpty())
+                fixture.response = source.replace("\"id\":\"00000000-0000-4000-8000-000000000004\"", "\"id\":\"00000000-0000-4000-8000-000000000006\"")
+                assertTrue(read().spotCoverUrls.isEmpty())
+            }
+        } finally { fixture.client.close() }
+    }
+
     @Test fun curatedDetailMapsAuthorizedCoverWithoutChangingClonePolicy() = runTest {
         val fixture=ItineraryFixture()
         try {

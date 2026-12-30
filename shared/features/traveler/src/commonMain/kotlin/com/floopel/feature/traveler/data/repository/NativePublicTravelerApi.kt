@@ -24,12 +24,16 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
     override suspend fun profile(username: String) = read("/profiles/" + username.encodeURLPathPart()) { element ->
         val value = element.jsonObject
         val counts = value["counts"]?.takeUnless { it is JsonNull }?.jsonObject
+        // The restricted projection contains only the handle and its public images.
+        if (counts == null) return@read TravelerPublicProfile(
+            value.text("username"), null, rest.resolveMediaUrl(value.optional("avatar_url")),
+            null, null, null, null, null, null, bannerUrl = rest.resolveMediaUrl(value.optional("banner_url")), restricted = true)
         // Older servers count published stops. They do not authorize a public bookmark gallery.
         val visible = if ("saved_spots_visible" in value) value.flag("saved_spots_visible") else null
-        fun count(key: String) = counts?.number(key)?.also { require(it >= 0) }
+        fun count(key: String) = counts.number(key)?.also { require(it >= 0) }
         TravelerPublicProfile(value.text("username"), value.optional("display_name")?.takeIf(String::isNotBlank) ?: value.optional("first_name"), rest.resolveMediaUrl(value.optional("avatar_url")),
             value.optional("bio"), value.number("joined_year")?.also { require(it in 1..9999) }, count("itineraries"), count("regions"), count("published_stories"),
-            count("spots").takeIf { visible == true }, visible, count("followers"))
+            count("spots").takeIf { visible == true }, visible, count("followers"), rest.resolveMediaUrl(value.optional("banner_url")))
     }
     override suspend fun progress(username: String) = read("/profiles/${username.encodeURLPathPart()}/progress") {
         val value = it.jsonObject

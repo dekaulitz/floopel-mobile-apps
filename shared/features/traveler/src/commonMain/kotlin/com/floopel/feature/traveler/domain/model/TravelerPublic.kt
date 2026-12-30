@@ -2,7 +2,7 @@ package com.floopel.feature.traveler.domain.model
 
 data class TravelerPublicProfile(val username: String, val displayName: String?, val avatarUrl: String?, val bio: String?, val joinedYear: Int?,
     val itineraries: Int?, val regions: Int?, val stories: Int?, val spots: Int?,
-    val savedSpotsVisible: Boolean? = null, val followers: Int? = null)
+    val savedSpotsVisible: Boolean? = null, val followers: Int? = null, val bannerUrl: String? = null, val restricted: Boolean = false)
 
 data class PublicGalleryPage<T>(val items: List<T>, val page: Int, val total: Int, val totalPages: Int)
 

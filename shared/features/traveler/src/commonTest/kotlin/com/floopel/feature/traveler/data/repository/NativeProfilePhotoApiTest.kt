@@ -14,6 +14,60 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class NativeProfilePhotoApiTest {
+    @Test fun bannerAdmissionAndRemovalAreIndependentOfAvatarAndBoundToOwner() = runTest {
+        val f = PhotoApiFixture()
+        try {
+            f.login()
+            val generation = f.session.identityGeneration
+            val image = TravelerImage(f.image.bytes, f.image.mimeType)
+            val accepted = assertIs<CatalogResult.Ready<ProfilePhotoUpload>>(f.photos.uploadBanner(image, generation)).value
+            assertEquals(ProfilePhotoStatus.PROCESSING, accepted.status)
+            assertEquals("/api/apps/v1/me/profile-banner-uploads", f.lastPath)
+            assertTrue(f.multipart!!.contains("photo-bytes"))
+            assertTrue(f.multipart!!.contains("name=file") || f.multipart!!.contains("name=\"file\""))
+            assertNull(f.idempotency)
+            f.photoState = "ready"
+            assertEquals(CatalogResult.InvalidResponse, f.photos.bannerStatus("22222222-2222-4222-8222-222222222222", generation))
+            val ready = assertIs<CatalogResult.Ready<ProfilePhotoUpload>>(f.photos.bannerStatus(accepted.id, generation)).value
+            assertEquals(ProfilePhotoStatus.READY, ready.status)
+            assertEquals("/api/apps/v1/me/profile-banner-uploads/${f.id}", f.lastPath)
+            assertEquals(1, f.writes)
+            val revision = f.readRevision
+            f.status = HttpStatusCode.NoContent
+            f.reply = ""
+            assertEquals(CatalogResult.Ready(Unit), f.photos.removeBanner(generation))
+            assertEquals(HttpMethod.Delete, f.lastMethod)
+            assertEquals("/api/apps/v1/me/profile-banner", f.lastPath)
+            assertTrue(f.readRevision > revision)
+            val before = f.photoCalls
+            assertIs<CatalogResult.HttpError>(f.photos.removeBanner(generation + 1))
+            assertIs<CatalogResult.HttpError>(f.photos.uploadBanner(image, generation + 1))
+            assertEquals(before, f.photoCalls)
+        } finally { f.client.close() }
+    }
+
+    @Test fun ownerAndVisitorUseTheirOwnBannerAndRestrictedProjectionDropsOtherData() = runTest {
+        val f = PhotoApiFixture()
+        try {
+            f.login()
+            val image = "https://fixture.invalid/media/cover.webp"
+            f.avatarField = ""","avatar_url":"https://fixture.invalid/media/avatar.webp","banner_url":"$image""""
+            val owner = assertIs<CatalogResult.Ready<PersonalProfile>>(f.account.profile()).value
+            assertEquals(image, owner.bannerUrl)
+            assertNotEquals(owner.avatarUrl, owner.bannerUrl)
+            f.reply = """{"meta":{"code":"OK"},"data":{"username":"fixture","banner_url":"$image","bio":"ignored","saved_spots_visible":true}}"""
+            val restricted = assertIs<CatalogResult.Ready<TravelerPublicProfile>>(f.profiles.profile("fixture")).value
+            assertTrue(restricted.restricted)
+            assertEquals(image, restricted.bannerUrl)
+            assertNull(restricted.bio)
+            assertNull(restricted.savedSpotsVisible)
+            f.reply = """{"meta":{"code":"OK"},"data":{"username":"fixture","counts":{"itineraries":0},"banner_url":"file:///no"}}"""
+            val normal = assertIs<CatalogResult.Ready<TravelerPublicProfile>>(f.profiles.profile("fixture")).value
+            assertFalse(normal.restricted)
+            assertNull(normal.bannerUrl)
+        } finally { f.client.close() }
+    }
+
     @Test fun optimizedWebpUsesTheMatchingMultipartMimeAndExtension() = runTest {
         val f = PhotoApiFixture()
         try {
@@ -158,6 +212,7 @@ private class PhotoApiFixture {
     var status = HttpStatusCode.Accepted
     var photoCalls = 0
     var writes = 0
+    var lastMethod: HttpMethod? = null
     var lastPath = ""
     var multipart: String? = null
     var idempotency: String? = null
@@ -175,6 +230,7 @@ private class PhotoApiFixture {
             path.endsWith("/progress") -> respond("""{"meta":{"code":"OK"},"data":{"xp_total":0,"level":{"level":1,"code":"explorer","name":"Explorer","xp_floor":0,"xp_to_next_level":1000,"policy_revision":1},"badges":[]}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
             path.endsWith("/me") -> respond("""{"meta":{"code":"OK"},"data":{"profile":{"first_name":"Traveler","last_name":"Fixture","username":"fixture","nationality_country_code":"ID"$avatarField}}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
             else -> {
+                lastMethod = request.method
                 photoCalls++; lastPath = path
                 assertEquals("Bearer fixture", request.headers[HttpHeaders.Authorization])
                 assertNull(request.headers[HttpHeaders.Cookie])
@@ -199,6 +255,7 @@ private class PhotoApiFixture {
         override fun clear() { credential = null }
     }, "en")
     val photos = NativeProfilePhotoApi(api.catalogTransport(), session)
+    val profiles = NativePublicTravelerApi(api.catalogTransport(), session)
     val account = NativeAccountApi(api.catalogTransport(), session)
     suspend fun login() { session.login("fixture@example.invalid", "fixture-password") }
 }

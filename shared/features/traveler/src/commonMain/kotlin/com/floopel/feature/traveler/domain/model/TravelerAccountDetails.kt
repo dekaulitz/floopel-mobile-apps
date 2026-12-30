@@ -1,7 +1,8 @@
 package com.floopel.feature.traveler.domain.model
 
 /** Owner-only editable fields and read-only confirmed avatar; never used as analytics or log payload. */
-data class PersonalProfile(val firstName: String, val lastName: String, val username: String, val nationalityCode: String, val avatarUrl: String? = null, val profileId: String? = null) {
+data class PersonalProfile(val firstName: String, val lastName: String, val username: String, val nationalityCode: String, val avatarUrl: String? = null, val profileId: String? = null,
+    val bannerUrl: String? = null) {
     override fun toString() = "PersonalProfile([REDACTED])"
 }
 

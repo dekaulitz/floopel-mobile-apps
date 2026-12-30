@@ -24,6 +24,7 @@ import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.presentation.home.JournalIcon
 import com.floopel.feature.traveler.resources.*
+import org.jetbrains.compose.resources.stringArrayResource
 
 @Composable
 internal fun OpenTripHeader(state: TravelerState, model: TravelerViewModel, trip: OpenTrip, language: String,
@@ -31,8 +32,9 @@ internal fun OpenTripHeader(state: TravelerState, model: TravelerViewModel, trip
     val first = state.openTripStops.value?.items?.minWithOrNull(compareBy(OpenTripStop::day, OpenTripStop::position))
     val photo = trip.banner ?: trip.previewSpot?.spot?.coverPhoto ?: first?.spot?.coverPhoto
     val area = trip.locations.firstOrNull()?.name ?: trip.previewSpot?.location?.name ?: first?.location?.name
-    val months = travelerMonths()
-    val dates = if (trip.startsOn == trip.endsOn && validTripDates(trip.startsOn, trip.endsOn)) fullVisitDate(trip.startsOn)
+    val months = stringArrayResource(Res.array.calendar_months_long)
+    val dates = if (trip.startsOn == trip.endsOn && validTripDates(trip.startsOn, trip.endsOn))
+        fullVisitDate(trip.startsOn, months = months)
         else tripCatalogDate(trip.startsOn, trip.endsOn, months)
     val time = first?.takeIf { it.day == 1 }?.arriveTime?.replace(':', '.')
     val location = s(Res.string.open_trip).uppercase() + (area?.let { "   /   " + it.uppercase() } ?: "")

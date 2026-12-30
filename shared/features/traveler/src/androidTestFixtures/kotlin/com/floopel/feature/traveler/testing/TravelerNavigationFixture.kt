@@ -13,6 +13,7 @@ class TravelerNavigationFixture {
     val reads = CopyOnWriteArrayList<String>()
     val unexpectedWrites = AtomicInteger()
     val spot = base.spot.copy(title = "Museum simulasi")
+    var planSpots: Map<String, CatalogEntry> = emptyMap()
     val location = CatalogEntry("00000000-0000-4000-8000-000000000201", "lokasi-simulasi", "Lokasi simulasi", null, CatalogKind.LOCATION, null,
         locationLevel = "city")
     @Volatile var searchFails = false
@@ -51,7 +52,8 @@ class TravelerNavigationFixture {
         }
         override suspend fun detail(item: CatalogEntry, locale: String): CatalogResult<CatalogEntry> {
             reads += "detail:${item.kind}:${item.id}"
-            return CatalogResult.Ready(if (item.kind == CatalogKind.LOCATION) location.copy(id = item.id, detailLoaded = true) else spot)
+            return CatalogResult.Ready(if (item.kind == CatalogKind.LOCATION) location.copy(id = item.id, detailLoaded = true)
+                else planSpots[item.id] ?: spot)
         }
     }
     val actionId = "00000000-0000-4000-8000-000000000202"
@@ -85,7 +87,8 @@ class TravelerNavigationFixture {
         override suspend fun read(id: String): CatalogResult<ItineraryDistribution> {
             val read = base.distribution.read(id)
             return if (hiddenPublication && read is CatalogResult.Ready) {
-                CatalogResult.Ready(read.value.copy(visibility = "public", distributionStatus = "moderation_hidden"))
+                CatalogResult.Ready(read.value.copy(visibility = "public", distributionStatus = "moderation_hidden",
+                    publicSlug = "rencana-budaya-simulasi", currentPublicationId = "second-version", publicationVersion = 2))
             } else read
         }
     }

@@ -294,8 +294,14 @@ internal class NativeItineraryApi(
         else OwnedItineraryDetail(readItinerary(element), emptyList(), stopsLoaded = false)
     private fun readDetail(element: JsonElement): OwnedItineraryDetail {
         val value = element.jsonObject
+        val covers = mutableMapOf<String, String>()
         val stops = value["stops"]!!.jsonArray.map { entry -> entry.jsonObject.let { stop ->
-            OwnedStop(stop.text("id"), stop.text("spot_id"), (stop["spot"] as? JsonObject)?.optional("name") ?: stop.text("spot_id"),
+            val spotId = stop.text("spot_id")
+            val spot = (stop["spot"] as? JsonObject)?.takeIf { it.optional("id")?.let { id -> id == spotId } != false }
+            if (spot?.optional("id") == spotId) {
+                itineraryCoverUrl(spot["cover_hero_image"])?.let { covers[spotId] = it }
+            }
+            OwnedStop(stop.text("id"), spotId, spot?.optional("name") ?: spotId,
                 stop.number("day") ?: error("Missing day"), stop.number("position") ?: error("Missing position"),
                 stop.optional("override_note") ?: "", stop.number("override_duration_min"), stop.optional("override_tips") ?: "",
                 stop.optional("arrive_time") ?: "", stop.optional("travel_note") ?: "")
@@ -303,7 +309,7 @@ internal class NativeItineraryApi(
         val days = (value["days"] as? JsonArray)?.associate { it.jsonObject.let { day ->
             (day.number("day") ?: error("Missing day")) to (day.optional("title") ?: "")
         } } ?: emptyMap()
-        return OwnedItineraryDetail(readItinerary(element), stops, days)
+        return OwnedItineraryDetail(readItinerary(element), stops, days, spotCoverUrls = covers)
     }
 }
 private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.also { require(it.isString) }.content

@@ -20,7 +20,7 @@ object AndroidTripBannerCropper : TripBannerCropper {
                 Matrix().apply { postRotate(crop.quarterTurns * 90f) }, true).also(allocations::add)
             ensureActive()
             val width = min(window.width.roundToInt(), TripBannerPolicy.MaxOutputWidth).coerceAtLeast(1)
-            val height = (width / TripBannerPolicy.AspectRatio).roundToInt().coerceAtLeast(1)
+            val height = (width / crop.aspectRatio).roundToInt().coerceAtLeast(1)
             val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also(allocations::add)
             result.setHasAlpha(rotated.hasAlpha())
             Canvas(result).apply {

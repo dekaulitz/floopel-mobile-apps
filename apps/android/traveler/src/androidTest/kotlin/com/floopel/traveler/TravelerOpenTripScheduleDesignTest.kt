@@ -36,7 +36,7 @@ class TravelerOpenTripScheduleDesignTest {
     private val answerId = "00000000-0000-4000-8000-0000000000a2"
 
     private fun launch(firstNote: String? = note, origin: String = "", waiting: Boolean = false,
-        showcase: Boolean = false, paged: Boolean = false, dark: Boolean = false,
+        showcase: Boolean = false, paged: Boolean = false, dark: Boolean = false, prambanan: Boolean = false,
         market: ((OpenTripQuery, OpenTrip) -> CatalogResult<OpenTripPage>)? = null): TravelerFigmaFixture {
         val photos = listOf("borobudur-local.jpg", "borobudur1-local.jpg").map { folder.resolve(it).toURI().toString() }
         val f = TravelerFigmaFixture(photos)
@@ -57,11 +57,23 @@ class TravelerOpenTripScheduleDesignTest {
                 yoga, 1, 0, "08:00", 60, "Bertemu di loket utama, lalu berjalan ke kolam."),
             OpenTripStop(second.copy(title = "Benteng Vredeburg", coverUrl = folder.resolve("fort-local.jpg").toURI().toString()),
                 yoga, 1, 1, null, null, null))
-        val route = if (showcase) cityWalk else stops
+        val sleman = LocationReference(f.location.id, "Sleman", "sleman", "regency")
+        val templePhoto = folder.resolve("prambanan-local.jpg").toURI().toString()
+        val route = when {
+            showcase -> cityWalk
+            prambanan -> listOf(
+                OpenTripStop(first.copy(title = "Candi Prambanan", coverUrl = templePhoto), sleman, 1, 0, "07:00", 60, null),
+                OpenTripStop(second.copy(title = "Selasar", coverUrl = templePhoto), sleman, 1, 1, null, null, null))
+            else -> stops
+        }
         val trip = if (showcase) available.copy(name = "Jalan pagi di Jogja", locations = listOf(yoga),
             organizer = OpenTripOrganizer("organizer", "dimasaruna", "Dimas Aruna"),
             banner = null, previewSpot = null, publicInfo = TripPublicInfo("Taman Sari", "Jalan santai", true),
             description = null, routePreview = null)
+        else if (prambanan) available.copy(name = "Pagi di Candi Prambanan", locations = listOf(sleman),
+            banner = CatalogPhoto(templePhoto, "Prambanan"), previewSpot = route.first(),
+            organizer = OpenTripOrganizer("organizer", "dimasaruna", "Dimas Aruna"),
+            publicInfo = TripPublicInfo(), description = "Jalan pagi mengelilingi kompleks candi dan berburu foto bersama.")
         else if (waiting) available.copy(canApply = false, applyUnavailableReason = "registration_not_open",
             viewer = OpenTripViewer.VISITOR, applicationId = null, applicationStatus = null, timezone = "Asia/Jakarta") else available
         f.base.plan = f.base.plan.copy(itinerary = f.base.plan.itinerary.copy(title = trip.name, stops = 2),
@@ -190,7 +202,9 @@ class TravelerOpenTripScheduleDesignTest {
         ui.onNodeWithTag("market-route-count").assertTextEquals("2 tempat")
         ui.onNodeWithText("Bertemu di area Taman Sari").assertExists()
         ui.onNodeWithText("Jalan santai  ·  Bisa ikut sendiri").assertExists()
-        ui.onNodeWithText("Sabtu, 16 Jan 2027 · 08.00 WIB").assertExists()
+        ui.onNodeWithText("Sabtu, 16 Januari 2027 · 08.00 WIB").assertExists()
+        ui.onNodeWithText("Pendaftaran 5–15 Januari").assertIsDisplayed()
+        ui.onNodeWithText("Tutup pukul 18.00 WIB pada 15 Januari.").assertIsDisplayed()
         ui.onNodeWithTag("reader-comments").assertTextEquals("Tanya")
         ui.onNodeWithTag("trip-application-open-form").assertTextEquals("Minta bergabung").assertIsDisplayed().assertIsEnabled()
         capture(if (dark) "market-detail-dark" else "market-detail", "open-trip-cover")
@@ -345,18 +359,36 @@ class TravelerOpenTripScheduleDesignTest {
         ui.onNodeWithTag("trip-status-browse").assertDoesNotExist()
     }
 
+    @Test fun prambananShowsRegistrationDirectlyBelowHostWithoutExtraPublicFields() {
+        launch(prambanan = true)
+        ui.onNodeWithTag("navigation-open_trips").performClick()
+        waitFor("trip-catalog-action")
+        ui.onNodeWithTag("trip-catalog-action").performScrollTo().performClick()
+        waitFor("open-trip-day-1")
+        ui.onNodeWithText("Sabtu, 16 Januari 2027 · 07.00 WIB").assertIsDisplayed()
+        ui.onNodeWithText("Pendaftaran 5–15 Januari").assertIsDisplayed()
+        ui.onNodeWithText("Tutup pukul 18.00 WIB pada 15 Januari.").assertIsDisplayed()
+        val host = ui.onNodeWithTag("market-organizer").fetchSemanticsNode().boundsInRoot
+        val row = ui.onNodeWithTag("open-trip-registration").fetchSemanticsNode().boundsInRoot
+        val density = ui.activity.resources.displayMetrics.density
+        check((row.top - host.bottom) / density in 30f..40f)
+        ui.onNodeWithText("Bisa ikut sendiri", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Bertemu di area", substring = true).assertDoesNotExist()
+        capture("detail-prambanan", "open-trip-cover")
+    }
+
     @Test fun publicRouteShowsApprovedStopsAndOrganizer() {
         launch()
         ui.onNodeWithTag("navigation-open_trips").performClick()
         ui.onNodeWithTag("trip-catalog-action").performScrollTo().performClick()
         waitFor("open-trip-day-1")
-        ui.onNodeWithText("Sabtu, 16 Jan 2027 · 08.30 WIB").assertExists()
+        ui.onNodeWithText("Sabtu, 16 Januari 2027 · 08.30 WIB").assertExists()
         ui.onNodeWithTag("traveler-top-bar").assertDoesNotExist()
         ui.onNodeWithTag("trip-report").assertIsDisplayed()
         ui.onNodeWithText("Rani Putri").assertIsDisplayed()
         ui.onNodeWithTag("market-capacity").assert(hasText("2 dari 5 peserta"))
-        ui.onNodeWithText("Pendaftaran 5–15 Jan 2027").assertIsDisplayed()
-        ui.onNodeWithText("Tutup pukul 18.00 WIB pada 15 Jan 2027.").assertIsDisplayed()
+        ui.onNodeWithText("Pendaftaran 5–15 Januari").assertIsDisplayed()
+        ui.onNodeWithText("Tutup pukul 18.00 WIB pada 15 Januari.").assertIsDisplayed()
         ui.onNodeWithText("Bisa ikut sendiri", substring = true).assertDoesNotExist()
         ui.onNodeWithText("Bertemu di area", substring = true).assertDoesNotExist()
         capture("open-trip-header", "open-trip-cover")
@@ -422,18 +454,20 @@ class TravelerOpenTripScheduleDesignTest {
         ui.onNodeWithTag("itinerary-create-private").performScrollTo().assertIsEnabled()
         ui.onNodeWithTag("itinerary-create-public").performScrollTo().assertIsEnabled()
         val addSpot = ui.onNodeWithTag("travel-add-spot").performScrollTo().assertIsEnabled()
-        // The touch target alone stays 48 dp even if the outlined face shrinks to 40 dp.
+        // Single-day drafts use the same compact filled button with a 48 dp hit area.
+        addSpot.assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
         val face = addSpot.captureToImage().asAndroidBitmap()
         val x = face.width / 8
         val fill = face.getPixel(x, face.height / 2)
-        val outline = (0 until face.height).filter { face.getPixel(x, it) != fill }
-        assertEquals(48f * ui.activity.resources.displayMetrics.density,
-            (outline.last() - outline.first() + 1).toFloat(), 1f)
+        val painted = (0 until face.height).count { face.getPixel(x, it) == fill }
+        val density = ui.activity.resources.displayMetrics.density
+        assertEquals(48f * density, face.height.toFloat(), 1f)
+        assertEquals((face.height - 2 * (4f * density).roundToInt()).toFloat(), painted.toFloat(), 1f)
         addSpot.performClick()
         waitFor("catalog-search")
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         waitFor("itinerary-back")
-        ui.onNodeWithTag("itinerary-back").performClick()
+        ui.onNodeWithTag("itinerary-back").performScrollTo().performClick()
         waitFor("itinerary-list")
         ui.onAllNodesWithText("1 itinerary").assertCountEquals(2)
     }
@@ -460,12 +494,30 @@ class TravelerOpenTripScheduleDesignTest {
         capture("trip-note-field", "trip-visit-note")
         ui.onNodeWithTag("trip-visit-details-save").performClick()
         ui.onNodeWithText(note, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-        ui.onNodeWithText("Informasi publik").performScrollTo().performClick()
+        // The optional meeting point and activity stay collapsed. Solo participation is always discoverable.
+        ui.onNodeWithTag("meeting-area").assertDoesNotExist()
+        ui.onNodeWithTag("solo-friendly-null").performScrollTo().assertIsDisplayed().assertIsSelected()
+        ui.onNodeWithTag("solo-friendly-false").performScrollTo().performClick().assertIsSelected()
+        ui.onNodeWithTag("solo-friendly-true").performScrollTo().performClick().assertIsSelected()
+        capture("public-trip-solo", "public-trip-fields")
+        ui.onNodeWithText("Informasi publik (opsional)").performScrollTo().performClick()
         ui.onNodeWithTag("meeting-area").performScrollTo().performTextReplacement("a".repeat(121))
         ui.onNodeWithTag("trip-create-submit").assertIsNotEnabled()
         ui.onNodeWithTag("meeting-area").performTextReplacement("Kawasan Candi")
         ui.onNodeWithTag("activity-label").performScrollTo().performTextReplacement("Jalan santai")
-        ui.onNodeWithTag("solo-friendly-true").performScrollTo().performClick().assertIsSelected()
+        // Close the IME before capturing the fields so the window is back at its normal height.
+        val ime = androidx.core.view.WindowInsetsCompat.Type.ime()
+        ui.runOnUiThread {
+            val window = ui.activity.window
+            WindowCompat.getInsetsController(window, window.decorView).hide(ime)
+        }
+        ui.waitUntil(5_000) {
+            ui.runOnUiThread {
+                androidx.core.view.ViewCompat.getRootWindowInsets(ui.activity.window.decorView)?.isVisible(ime) == false
+            }
+        }
+        ui.waitForIdle()
+        ui.onNodeWithTag("solo-friendly-true").performScrollTo().assertIsSelected()
         capture("public-trip-fields", "public-trip-fields")
         ui.onNodeWithTag("trip-create-submit").performScrollTo().assertIsEnabled().performClick()
         waitFor("trip-share-timing")

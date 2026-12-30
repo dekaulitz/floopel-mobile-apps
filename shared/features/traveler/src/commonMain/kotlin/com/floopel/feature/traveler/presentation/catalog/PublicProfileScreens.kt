@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -39,10 +38,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
 import com.floopel.core.designsystem.component.*
 import com.floopel.core.designsystem.icons.FloopelIcons
-import com.floopel.core.designsystem.theme.FloopelBrand
 import com.floopel.core.designsystem.theme.FloopelCatalogTypography
 import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.feature.traveler.domain.model.*
@@ -50,7 +47,6 @@ import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.presentation.home.JournalIcon
 import com.floopel.feature.traveler.presentation.home.JournalPhotoRow
 import com.floopel.feature.traveler.resources.*
-import org.jetbrains.compose.resources.painterResource
 
 /** Only derive a saved count from the owner's read, never from their published itineraries. */
 internal fun SavedSpotPage.displayCount(): String = total?.coerceAtLeast(spots.size)?.toString()
@@ -58,6 +54,16 @@ internal fun SavedSpotPage.displayCount(): String = total?.coerceAtLeast(spots.s
 
 @Composable
 internal fun PublicProfileContent(state: TravelerState, model: TravelerViewModel) {
+    val identityOnly = state.currentPublicProfile()?.takeIf { it.restricted }
+    if (identityOnly != null) {
+        BoxWithConstraints(Modifier.fillMaxSize().testTag("public-profile-restricted")) {
+            val compact = maxWidth <= 365.dp
+            val scroll = rememberScrollState()
+            Column(Modifier.verticalScroll(scroll)) { PublicProfileHeader(state, identityOnly, compact, model::refresh) }
+            PublicProfileToolbar(compact, scroll.value != 0, model::back, null)
+        }
+        return
+    }
     if (state.route.extra == "my-publications") {
         MyPublications(state, model)
         return
@@ -275,17 +281,9 @@ private fun TravelerState.currentPublicProfile(): TravelerPublicProfile? =
     publicProfile.value?.takeIf { route.destination == Destination.PUBLIC_PROFILE && route.id.isNotBlank() &&
         it.username == route.id && !publicProfile.loading && publicProfile.failure == null }
 
-/** Only published snapshots owned by this exact profile may supply the header. */
-internal fun TravelerState.publicProfileCover(): String? {
-    val username = currentPublicProfile()?.username ?: return null
-    if (profilePlans.failure?.status in setOf(401, 403, 404)) return null
-    return profilePlans.value?.items?.firstNotNullOfOrNull { plan ->
-        if (plan.ownerUsername != username) null
-        else plan.coverUrl?.takeIf(String::isNotBlank) ?: plan.coverPhoto?.url?.takeIf(String::isNotBlank)
-            ?: plan.previewUrls.firstOrNull(String::isNotBlank)
-            ?: plan.previewPhotos.firstOrNull { it.url.isNotBlank() }?.url
-    }
-}
+/** Only the confirmed cover returned for this exact public identity may be shown. */
+internal fun TravelerState.publicProfileCover(): String? =
+    currentPublicProfile()?.bannerUrl?.takeIf(String::isNotBlank)
 
 @Composable
 private fun PublicProfileToolbar(compact: Boolean, solid: Boolean, onBack: () -> Unit,
@@ -316,21 +314,6 @@ private fun PublicProfileToolbar(compact: Boolean, solid: Boolean, onBack: () ->
 }
 
 @Composable
-private fun BoxScope.PublicProfileDoodle() {
-    val indigo = FloopelBrand.travelerStartup
-    Image(
-        painterResource(Res.drawable.profile_doodle),
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize().background(indigo).testTag("public-profile-cover-doodle"),
-        contentScale = ContentScale.Fit,
-    )
-    // Keep the toolbar clear of the cloud outlines without dimming the route below.
-    Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-        0f to indigo, .29f to indigo.copy(alpha = .94f), .44f to indigo.copy(alpha = 0f),
-    )))
-}
-
-@Composable
 private fun PublicProfileHeader(state: TravelerState, profile: TravelerPublicProfile?, compact: Boolean, retry: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val height = if (compact) 146.dp else 164.dp
@@ -338,20 +321,7 @@ private fun PublicProfileHeader(state: TravelerState, profile: TravelerPublicPro
     val avatar = if (compact) 84.dp else 96.dp
     Box(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(height).testTag("public-profile-cover").background(colors.primary)) {
-            val photo = state.publicProfileCover()
-            if (photo == null) {
-                PublicProfileDoodle()
-            } else {
-                SubcomposeAsyncImage(
-                    photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
-                    error = { PublicProfileDoodle() },
-                    success = {
-                        SubcomposeAsyncImageContent(Modifier.testTag("public-profile-cover-image"))
-                        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = .72f), Color.Black.copy(alpha = .08f)))))
-                    },
-                )
-            }
+            ProfileCoverArtwork(state.publicProfileCover())
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = height - overlap)) {
             if (profile == null) {
@@ -366,16 +336,19 @@ private fun PublicProfileHeader(state: TravelerState, profile: TravelerPublicPro
                             profile.avatarUrl, labelStyle = MaterialTheme.typography.headlineSmall)
                     }
                     Column(Modifier.weight(1f).padding(top = overlap + 12.dp)) {
+                        if (profile.restricted) {
+                            Text("@${profile.username}", Modifier.testTag("public-profile-name"), style = MaterialTheme.typography.titleLarge)
+                            return@Column
+                        }
                         Text(profile.displayName ?: profile.username, Modifier.testTag("public-profile-name"),
-                            style = MaterialTheme.typography.headlineLarge.copy(lineHeight = 28.sp,
+                            style = profileCoverNameStyle().copy(
                                 lineHeightStyle = FloopelCatalogTypography.metadata.lineHeightStyle))
                         Spacer(Modifier.height(3.dp))
-                        Text("@${profile.username}", style = FloopelCatalogTypography.detailMetadata,
+                        Text("@${profile.username}", style = FloopelCatalogTypography.detailMetadata.copy(fontSize = 14.sp, lineHeight = 19.sp),
                             color = colors.onSurfaceVariant)
                         state.publicProfileLevel()?.let { level ->
-                            Spacer(Modifier.height(5.dp))
+                            Spacer(Modifier.height(6.dp))
                             PublicProfileLevelChip(level)
-                            Spacer(Modifier.height(1.dp))
                         }
                     }
                 }
@@ -394,7 +367,7 @@ internal data class PublicProfileLevel(val number: Int, val name: String?)
 
 /** Progress is scoped to the requested route. A retained value during refresh is not a public identity. */
 internal fun TravelerState.publicProfileLevel(): PublicProfileLevel? {
-    if (currentPublicProfile() == null || publicProgress.loading || publicProgress.failure != null) return null
+    if (currentPublicProfile()?.restricted != false || publicProgress.loading || publicProgress.failure != null) return null
     val progress = publicProgress.value?.takeIf { it.level in 1..10 } ?: return null
     return PublicProfileLevel(progress.level, progress.levelName.trim().takeIf(String::isNotEmpty))
 }

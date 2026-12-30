@@ -7,7 +7,12 @@ data class OwnedItinerary(val id: String, val title: String, val days: Int, val 
     val visibility: String? = null)
 data class OwnedStop(val id: String, val spotId: String, val label: String, val day: Int, val position: Int,
     val note: String = "", val durationMinutes: Int? = null, val tips: String = "", val arriveTime: String = "", val travelNote: String = "")
-data class OwnedItineraryDetail(val itinerary: OwnedItinerary, val stops: List<OwnedStop>, val dayTitles: Map<Int, String> = emptyMap(), val stopsLoaded: Boolean = true)
+data class OwnedItineraryDetail(
+    val itinerary: OwnedItinerary, val stops: List<OwnedStop>, val dayTitles: Map<Int, String> = emptyMap(),
+    val stopsLoaded: Boolean = true,
+    // Separate read-only media from editable stops so refreshed URLs never change a schedule.
+    val spotCoverUrls: Map<String, String> = emptyMap(),
+)
 data class PendingItineraryStop(
     val itineraryId: String, val spotId: String, val day: Int, val arriveTime: String = "", val note: String = "",
 ) {

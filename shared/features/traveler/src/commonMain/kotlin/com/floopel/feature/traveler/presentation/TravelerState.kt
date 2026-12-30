@@ -280,6 +280,22 @@ internal data class QuestGroupMutationRecoveryState(val required: Boolean = fals
     val review: ReadState<QuestGroupRecoveryReview> = ReadState())
 internal enum class MutationJournal { TRIP, ITINERARY, QUEST_GROUP }
 
+/** The current owner status proves the hold. History alone must never hide a restored plan. */
+internal fun List<OwnerModerationAction>.currentHideFor(itineraryId: String): OwnerModerationAction? {
+    val decisions = filter { it.itineraryId == itineraryId && it.action != ModerationActionKind.REQUEST_CHANGES }
+    if (itineraryId.isBlank() || decisions.isEmpty()) return null
+    // A missing/ambiguous decision is safer to review in the complete history than to appeal by guess.
+    val dated = decisions.map { decision ->
+        val instant = runCatching { kotlin.time.Instant.parse(decision.createdAt) }.getOrNull() ?: return null
+        instant to decision
+    }
+    val latest = dated.maxOf { it.first }
+    return dated.singleOrNull { it.first == latest }?.second?.takeIf {
+        it.action == ModerationActionKind.HIDE && it.id.isNotBlank() &&
+            (it.appeal == null || it.appeal.actionId == it.id && it.appeal.status != AppealStatus.RESTORED)
+    }
+}
+
 internal data class ModerationAppealDraft(val actionId: String, val reason: String = "", val operationKey: String = "") {
     val valid get() = visibleCharacterCount(reason) in 10..2000
     override fun toString() = "ModerationAppealDraft(redacted)"
@@ -672,9 +688,13 @@ internal data class TravelerState(
     val viewingOwnSpots: Boolean get() = viewingOwnPublicProfile && route.extra == "spots"
 
     val hiddenPublication: Boolean get() = route.destination == Destination.PUBLICATION &&
-        route.extra == "check-moderation" && !distribution.loading && distribution.failure == null &&
+        !distribution.loading && distribution.failure == null &&
         distribution.value?.let { it.id == route.id && it.distributionStatus == "moderation_hidden" } == true &&
         !pendingPublication.loading && pendingPublication.failure == null && pendingPublication.value == null
+    val publicationDecision: OwnerModerationAction? get() {
+        if (!hiddenPublication || !identity.signedIn || ownerModeration.loading || ownerModeration.failure != null) return null
+        return ownerModeration.value?.currentHideFor(route.id)
+    }
     val publicationConflict: Boolean get() = route.destination == Destination.PUBLICATION &&
         writeFailure?.publicationConflict == true && !unknownOutcome && pendingPublication.value == null
     val managingPublication: Boolean get() = route.destination == Destination.PUBLICATION &&

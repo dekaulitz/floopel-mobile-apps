@@ -41,18 +41,16 @@ class PublicProfileLevelTest {
         assertNull(state.copy(publicProgress = ReadState(progress, failure = ReadFailure(404))).publicProfileLevel())
     }
 
-    @Test fun coverOnlyUsesPublishedImagesFromTheCurrentPublicIdentity() {
+    @Test fun onlyTheCurrentConfirmedProfileBannerCanReplaceTheDoodle() {
         val plan = PublicItinerarySummary("id", "slug", "Title", "", "cover", "publication", 1, 2, "ayu")
-        val unrelated = plan.copy(ownerUsername = "bayu", coverUrl = "other")
-        fun plans(vararg items: PublicItinerarySummary) = ReadState(PublicGalleryPage(items.toList(), 1, items.size, 1))
-        val ready = state.copy(profilePlans = plans(unrelated, plan))
-        assertEquals("cover", ready.publicProfileCover())
-        val preview = plan.copy(coverUrl = "  ", previewUrls = listOf("", "preview"))
-        assertEquals("preview", state.copy(profilePlans = plans(preview)).publicProfileCover())
-        assertNull(state.publicProfileCover())
-        assertNull(state.copy(profilePlans = plans(unrelated)).publicProfileCover())
-        assertNull(ready.copy(profilePlans = ready.profilePlans.copy(failure = ReadFailure(403))).publicProfileCover())
-        assertNull(ready.copy(publicProfile = ReadState(profile, failure = ReadFailure(403))).publicProfileCover())
-        assertEquals("cover", ready.copy(profilePlans = ready.profilePlans.copy(loading = true)).publicProfileCover())
+        val plans = ReadState(PublicGalleryPage(listOf(plan), 1, 1, 1))
+        assertNull(state.copy(profilePlans = plans).publicProfileCover())
+        val owner = profile.copy(bannerUrl = "banner")
+        val ready = state.copy(publicProfile = ReadState(owner), profilePlans = plans)
+        assertEquals("banner", ready.publicProfileCover())
+        assertNull(ready.copy(stack = listOf(TravelerRoute(Destination.PUBLIC_PROFILE, "bayu"))).publicProfileCover())
+        assertNull(ready.copy(publicProfile = ReadState(owner, loading = true)).publicProfileCover())
+        assertNull(ready.copy(publicProfile = ReadState(owner, failure = ReadFailure(403))).publicProfileCover())
+        assertNull(ready.copy(publicProfile = ReadState(owner.copy(bannerUrl = null))).publicProfileCover())
     }
 }

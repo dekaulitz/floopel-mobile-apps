@@ -398,6 +398,7 @@ internal fun TripDateField(start: String, end: String, enabled: Boolean, open: (
 internal fun TripRegistrationWindow(opens: String, closes: String, end: String, zone: String?, enabled: Boolean,
     expanded: Boolean, toggle: () -> Unit, choose: (TripCalendarField) -> Unit) {
     val months = travelerMonths()
+    val range = zone?.let { tripRegistrationRange(opens, closes, it, months) }.orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalDivider()
         Column(Modifier.fillMaxWidth().testTag("trip-registration-change")
@@ -410,8 +411,11 @@ internal fun TripRegistrationWindow(opens: String, closes: String, end: String, 
                     Icon(FloopelIcons.ChevronRight, null, Modifier.size(18.dp).rotate(if (expanded) -90f else 90f))
                 }
             }
-            if (zone != null) Body(tripRegistrationRange(opens, closes, zone, months))
-            else Body(s(Res.string.travel_zone_unset))
+            Body(when {
+                zone == null -> s(Res.string.travel_zone_unset)
+                range.isBlank() -> s(Res.string.market_public_period_missing)
+                else -> range
+            })
         }
         if (expanded && enabled) {
             RegistrationDateField(s(Res.string.trip_registration_start_label), registrationFieldText(opens, zone, months), true) {
@@ -422,8 +426,10 @@ internal fun TripRegistrationWindow(opens: String, closes: String, end: String, 
             }
             Body(s(Res.string.trip_kind_registration_rules))
         }
-        if (zone != null && !validRegistrationWindow(opens, closes)) InfoCard(s(Res.string.trip_kind_registration_order))
-        else if (zone != null && !registrationEndsWithinTrip(closes, end, zone)) InfoCard(s(Res.string.trip_kind_registration_after_trip))
+        if (zone != null && range.isNotBlank()) {
+            if (!validRegistrationWindow(opens, closes)) InfoCard(s(Res.string.trip_kind_registration_order))
+            else if (!registrationEndsWithinTrip(closes, end, zone)) InfoCard(s(Res.string.trip_kind_registration_after_trip))
+        }
         HorizontalDivider()
     }
 }

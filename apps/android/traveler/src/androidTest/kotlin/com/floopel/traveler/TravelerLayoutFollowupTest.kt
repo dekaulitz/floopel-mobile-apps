@@ -8,6 +8,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -72,7 +74,7 @@ class TravelerLayoutFollowupTest {
         TravelerRuntime(identity, catalog, r.itineraries, r.distribution, r.trips, r.notifications, r.account,
             r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup)
     }
-    private fun launch(runtime: TravelerRuntime = runtime(), reduceMotion: Boolean = true) {
+    private fun launch(runtime: TravelerRuntime = runtime(), reduceMotion: Boolean = true, fontScale: Float? = null) {
         motion = reduceMotion
         ui.runOnUiThread {
             WindowCompat.enableEdgeToEdge(ui.activity.window)
@@ -80,8 +82,11 @@ class TravelerLayoutFollowupTest {
         }
         ui.setContent {
             IndonesianTestContent {
-                TravelerApp(runtime, {}, photoPicker = { null }, reduceMotion = motion,
-                    backHandler = { enabled, back -> BackHandler(enabled, back) })
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides (fontScale?.let { Density(density.density, it) } ?: density)) {
+                    TravelerApp(runtime, {}, photoPicker = { null }, reduceMotion = motion,
+                        backHandler = { enabled, back -> BackHandler(enabled, back) })
+                }
             }
         }
         waitTag("navigation-profile")
@@ -140,18 +145,80 @@ class TravelerLayoutFollowupTest {
         }
     }
     @Test fun coverlessBuilderHasNoReservedHeroAndTheEditorCanStillAddACover() {
-        launch(); builder(); ui.onNodeWithTag("itinerary-cover").assertDoesNotExist(); capture("builder-no-cover")
-        ui.onNodeWithText("Judul, deskripsi & sampul").performScrollTo().performClick()
+        f.plan = OwnedItineraryDetail(
+            f.plan.itinerary.copy(title = "Sehari di Jogja", coverUrl = " ", stops = 2),
+            listOf(
+                OwnedStop("first", "taman", "Taman Sari", 1, 0, arriveTime = "09:00", durationMinutes = 60),
+                OwnedStop("second", "benteng", "Benteng Vredeburg", 1, 1, arriveTime = "11:00"),
+            ),
+            dayTitles = mapOf(1 to "Jejak sejarah kota"),
+        )
+        val withoutPhotos = object : TravelerCatalog by f.catalog {
+            override suspend fun detail(entry: CatalogEntry, locale: String) =
+                CatalogResult.Ready(entry.copy(detailLoaded = true))
+        }
+        launch(runtime(catalog = withoutPhotos), fontScale = 1f); builder()
+        waitTag("travel-day-1")
+        ui.onNodeWithTag("itinerary-cover").assertDoesNotExist()
+        ui.onNodeWithTag("itinerary-summary").assertTextEquals("1 hari · 2 tempat")
+        ui.onNodeWithText("09.00 · 60 menit").assertExists()
+        ui.onNodeWithText("11.00 · Durasi belum diisi").assertExists()
+        val header = ui.onNodeWithTag("itinerary-edit-info").assertHeightIsEqualTo(184.dp).assertIsEnabled()
+            .fetchSemanticsNode().boundsInRoot
+        val day = ui.onNodeWithTag("travel-day-1").assertIsSelected().fetchSemanticsNode().boundsInRoot
+        val visits = ui.onAllNodesWithTag("itinerary-visit-card").assertCountEquals(2)
+            .fetchSemanticsNodes().map { it.boundsInRoot }
+        val images = ui.onAllNodesWithTag("itinerary-visit-image", useUnmergedTree = true).assertCountEquals(2)
+            .fetchSemanticsNodes().map { it.boundsInRoot }
+        val add = ui.onNodeWithTag("travel-add-spot").assertIsEnabled().fetchSemanticsNode().boundsInRoot
+        val density = ui.activity.resources.displayMetrics.density
+        val width = ui.activity.resources.configuration.screenWidthDp
+        capture("builder-no-cover")
+        requireNotNull(ui.activity.getExternalFilesDir("layout-followup-audit")).resolve("builder-geometry.txt")
+            .writeText("widthDp=$width density=$density fontScale=1.0\nheader=$header\nday=$day\nvisits=$visits\nimages=$images\nadd=$add\n")
+        // Figma 04 3419:103573. Use the content origin, independent of system bar height.
+        if (width in listOf(320, 400) && density == 1.5f) {
+            val compact = width == 320
+            fun checkEdge(label: String, dp: Int, y: Float) =
+                assertEquals(label, dp * density, y - header.top, .5f)
+            checkEdge("Day top", 245, day.top)
+            checkEdge("Day bottom", if (compact) 304 else 306, day.bottom)
+            checkEdge("First Spot", if (compact) 318 else 320, visits[0].top)
+            checkEdge("Second Spot", if (compact) 394 else 396, visits[1].top)
+            checkEdge("Add Spot touch area", if (compact) 476 else 478, add.top)
+            images.forEachIndexed { index, image ->
+                val left = if (compact) 58 else 69
+                assertEquals("Image left", left * density, image.left - header.left, .5f)
+                checkEdge("Image top", (if (compact) 332 else 331) + index * 76, image.top)
+            }
+        }
+        ui.onNodeWithTag("itinerary-edit-info").performClick()
         ui.onNodeWithTag("itinerary-edit-cover").assertDoesNotExist()
         ui.onNodeWithText("Pilih foto sampul").performScrollTo().assertIsEnabled(); capture("builder-cover-editor")
     }
+    @Test fun coverlessTitleExpandsForLargeTextWithoutObscuringNavigation() {
+        val title = "Rencana perjalanan keluarga di Yogyakarta dan sekitarnya"
+        f.plan = f.plan.copy(itinerary = f.plan.itinerary.copy(title = title))
+        launch(fontScale = 1.5f); builder()
+        val header = ui.onNodeWithTag("itinerary-edit-info").fetchSemanticsNode().boundsInRoot
+        val backButton = ui.onNodeWithTag("itinerary-back").fetchSemanticsNode().boundsInRoot
+        val name = ui.onNodeWithTag("itinerary-title").assertTextEquals(title).fetchSemanticsNode().boundsInRoot
+        val summary = ui.onNodeWithTag("itinerary-summary").fetchSemanticsNode().boundsInRoot
+        assertTrue(header.height > 184 * ui.activity.resources.displayMetrics.density)
+        assertTrue(backButton.bottom <= name.top && name.bottom <= summary.top && summary.bottom < header.bottom)
+        capture("builder-no-cover-large")
+        ui.onNodeWithTag("itinerary-back").performClick()
+        waitTag("itinerary-list")
+    }
+
     @Test fun existingBuilderCoverRetainsItsOriginalSlot() {
         f.plan = f.plan.copy(itinerary = f.plan.itinerary.copy(coverUrl = photo()))
         launch(); builder()
         // The one-day overview has the full-width hero (Figma 2278:71430).
-        ui.onNodeWithTag("itinerary-cover").assertHeightIsEqualTo(264.dp)
+        val narrow = ui.activity.resources.configuration.screenWidthDp <= 365
+        ui.onNodeWithTag("itinerary-cover").assertHeightIsEqualTo(if (narrow) 242.dp else 292.dp)
         capture("builder-with-cover")
-        ui.onNodeWithText("Judul, deskripsi & sampul").performScrollTo().performClick()
+        ui.onNodeWithTag("itinerary-edit-info").performClick()
         ui.onNodeWithTag("itinerary-edit-cover").assertHeightIsEqualTo(154.dp)
         capture("builder-edit-cover")
     }

@@ -224,7 +224,7 @@ internal class ProfilePhotoViewModel(
     private fun isCurrent(ticket: Long, epoch: Long) = ticket == sequence && identity.generation == epoch
 }
 
-private fun CatalogResult<*>.photoFailure(now: Long): ReadFailure = when (this) {
+internal fun CatalogResult<*>.photoFailure(now: Long): ReadFailure = when (this) {
     is CatalogResult.HttpError -> ReadFailure(status, code, now + ((retryAfterSeconds ?: 0).coerceIn(0, 86_400) * 1000))
     is CatalogResult.Ready, CatalogResult.InvalidResponse -> ReadFailure(502)
     is CatalogResult.Maintenance -> ReadFailure(503, retryAtMillis = now + ((retryAfterSeconds ?: 0).coerceIn(0, 86_400) * 1000))

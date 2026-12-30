@@ -42,41 +42,45 @@ internal fun FirstVisitScreen(state: TravelerState, model: TravelerViewModel, de
     var removing by remember(plan.id, stop.id) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         JournalToolbar(plan.title, model::back, enabled)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            StatusHeading(s(Res.string.day, 1), detail.dayTitles[1].orEmpty(), editorLink(model, plan.id, enabled))
-            TravelDays(schedule, 0, state.stopCards, enabled, select = {},
-                change = { revised, _ -> model.editItineraryDays(detail, revised) },
-                addDay = { model.editItineraryDays(detail, schedule.copy(days = schedule.days + VisitDay(free))) },
-                addSpot = null, editStop = { model.open(TravelerRoute(Destination.STOP_FORM, plan.id, it.id)) })
-            FloopelButton(s(Res.string.plan_second_place), {
-                model.open(TravelerRoute(Destination.ADD_SPOT, plan.id, CatalogKind.SPOT.name, 1))
-            }, Modifier.fillMaxWidth().testTag("travel-add-spot"), enabled = enabled, inset = false)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val cards = if (maxWidth <= 365.dp) DraftDayCards.COMPACT else DraftDayCards.REGULAR
+            Column(Modifier.verticalScroll(rememberScrollState())
+                .padding(horizontal = cards.gutter).padding(top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                TravelDays(schedule, 0, state.stopCards, enabled,
+                    select = { model.open(TravelerRoute(Destination.ITINERARY, plan.id)) },
+                    dayActionLabel = s(Res.string.plan_open_editor),
+                    change = { revised, _ -> model.editItineraryDays(detail, revised) },
+                    addDay = { model.editItineraryDays(detail, schedule.copy(days = schedule.days + VisitDay(free))) },
+                    addSpot = { model.open(TravelerRoute(Destination.ADD_SPOT, plan.id, CatalogKind.SPOT.name, 1)) },
+                    editStop = { model.open(TravelerRoute(Destination.STOP_FORM, plan.id, it.id)) },
+                    draftCards = cards)
 
-            // Use only loaded public entries that share a known area with the plan.
-            val area = plan.locations.singleOrNull()?.takeIf { it.id.isNotBlank() && it.name.isNotBlank() }
-            if (area != null) {
-                val suggestion = listOf(state.home.areaSpots, state.home.spots).asSequence()
-                    .filter { it.failure == null }.flatMap { it.value.orEmpty().asSequence() }
-                    .firstOrNull { it.kind == CatalogKind.SPOT && it.id.isNotBlank() && it.id != stop.spotId &&
-                        (it.locationId == area.id || it.locations.any { region -> region.id == area.id }) }
-                if (suggestion != null) {
-                    Row(Modifier.fillMaxWidth().testTag("plan-suggestion").clickable(enabled, role = Role.Button) {
-                        model.open(TravelerRoute(Destination.PICK_PLAN, plan.id, suggestion.id, 1, slug = suggestion.slug))
-                    }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Media(suggestion.coverUrl, Modifier.size(82.dp, 76.dp).clip(FloopelShape.media))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(suggestion.title, style = FloopelCatalogTypography.toolbar.copy(letterSpacing = (-.255).sp))
-                            Body(s(Res.string.plan_suggestion_area, area.name))
+                // Use only loaded public entries that share a known area with the plan.
+                val area = plan.locations.singleOrNull()?.takeIf { it.id.isNotBlank() && it.name.isNotBlank() }
+                if (area != null) {
+                    val suggestion = listOf(state.home.areaSpots, state.home.spots).asSequence()
+                        .filter { it.failure == null }.flatMap { it.value.orEmpty().asSequence() }
+                        .firstOrNull { it.kind == CatalogKind.SPOT && it.id.isNotBlank() && it.id != stop.spotId &&
+                            (it.locationId == area.id || it.locations.any { region -> region.id == area.id }) }
+                    if (suggestion != null) {
+                        Row(Modifier.fillMaxWidth().testTag("plan-suggestion").clickable(enabled, role = Role.Button) {
+                            model.open(TravelerRoute(Destination.PICK_PLAN, plan.id, suggestion.id, 1, slug = suggestion.slug))
+                        }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Media(suggestion.coverUrl, Modifier.size(82.dp, 76.dp).clip(FloopelShape.media))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(suggestion.title, style = FloopelCatalogTypography.toolbar.copy(letterSpacing = (-.255).sp))
+                                Body(s(Res.string.plan_suggestion_area, area.name))
+                            }
+                            JournalIcon("chevron", 18.dp, MaterialTheme.colorScheme.primary)
                         }
-                        JournalIcon("chevron", 18.dp, MaterialTheme.colorScheme.primary)
                     }
                 }
+                FloopelCompactButton(s(Res.string.plan_back_to_map), { model.tab(Destination.EXPLORER) },
+                    Modifier.fillMaxWidth(), enabled = enabled, secondary = true)
+                FloopelCompactButton(s(Res.string.journal_remove_last_place), { removing = true },
+                    Modifier.fillMaxWidth().testTag("first-visit-remove"), enabled = enabled, secondary = true)
             }
-            FloopelButton(s(Res.string.plan_back_to_map), { model.tab(Destination.EXPLORER) },
-                Modifier.fillMaxWidth(), enabled = enabled, secondary = true, inset = false)
-            FloopelButton(s(Res.string.journal_remove_last_place), { removing = true },
-                Modifier.fillMaxWidth().testTag("first-visit-remove"), enabled = enabled, secondary = true, inset = false)
         }
     }
     if (removing) ConfirmationSheet({ removing = false }, title = { Text(s(Res.string.remove_spot)) },

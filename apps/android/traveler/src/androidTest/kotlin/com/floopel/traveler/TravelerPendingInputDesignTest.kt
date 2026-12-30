@@ -118,7 +118,7 @@ class TravelerPendingInputDesignTest {
     private fun dayEditor(value: String) {
         ui.onNodeWithTag("navigation-profile").performClick()
         ui.onNodeWithText("Itinerary saya").performScrollTo().performClick(); ui.onNodeWithText("Rencana budaya simulasi").performClick()
-        ui.onNodeWithText("Nama hari perjalanan").performScrollTo().performClick()
+        ui.onNodeWithTag("travel-day-1").performScrollTo().performClick()
         ui.onNodeWithTag("day-title-input").performTextReplacement(value)
     }
     private fun saveDay() = ui.onNodeWithTag("day-title-save").performClick()
@@ -140,7 +140,7 @@ class TravelerPendingInputDesignTest {
     @Test fun preflight503AndExplicitCancelDoNotWriteOrReuseTheDiscardedDraft() {
         launch(); dayEditor("Draft dibatalkan"); f.legalResult = CatalogResult.HttpError(503); saveDay(); failureVisible()
         exact("day-title-input", "Draft dibatalkan"); capture("day-preflight-503")
-        ui.onNodeWithTag("day-title-cancel").performClick(); ui.onNodeWithText("Nama hari perjalanan").performScrollTo().performClick()
+        ui.onNodeWithTag("day-title-cancel").performClick(); ui.onNodeWithTag("travel-day-1").performScrollTo().performClick()
         exact("day-title-input", "Hari awal"); assertTrue(f.titleWrites.isEmpty())
     }
     @Test fun legalReviewBackRetainsTheDraftUntilAnExplicitSave() {
