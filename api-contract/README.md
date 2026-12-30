@@ -1,5 +1,7 @@
 # Kontrak API Mobile Traveler
 
+Apps 6.0.0 memisahkan sampul profil dan avatar. Kirim satu foto yang sudah dipangkas ke `POST /me/profile-banner-uploads`, periksa `GET /me/profile-banner-uploads/{upload_id}` sampai siap, lalu baca lagi `GET /me`. Setelah `DELETE /me/profile-banner` berhasil, tampilkan doodle bawaan. Profil pemilik dan profil publik membaca `banner_url` masing-masing. Untuk profil terbatas yang dibuka langsung, tampilkan hanya username, avatar dan sampul. Tanpa `counts`, hentikan pembacaan galeri, progres dan relasi.
+
 Apps 5.15.0 menambahkan foto pengelola publik serta tiga informasi opsional pada Open Trip, yaitu `meeting_area`, `activity_label`, dan `solo_friendly`. Filter `solo_friendly=true` memilih Trip yang secara eksplisit mengizinkan peserta ikut sendiri sebelum paginasi. Kelayakan mengajukan permohonan tetap mengikuti `can_apply`. Saat mengedit, abaikan kolom yang tidak berubah dan kirim `null` untuk menghapus nilainya.
 
 Apps 5.14.0 menambahkan notifikasi diskusi dua arah. Baca detail notifikasi, lalu gunakan `focus_id` di utas Open Trip untuk membuka komentar atau balasan yang dituju.
@@ -19,10 +21,10 @@ Paket OpenAPI 3.1 untuk pengembangan Android Traveler dan iOS Traveler. Snapshot
 | File | Server relatif | Operasi | Pemakaian |
 | --- | --- | --- | --- |
 | [openapi-mobile.json](openapi-mobile.json) | `/` | 17 | Identitas native mencakup login, refresh, logout, challenge Google dan onboarding, registrasi, verifikasi email/OTP, username, nationality, pemulihan password, serta konteks penghapusan akun di `/api/mobile/v1/auth/...`. Status keamanan dan penautan Google memakai path `/api/apps/v1/me/...`. |
-| [openapi-apps.json](openapi-apps.json) | `/api/apps/v1` | 180 | API produk Traveler meliputi Follow Friend, katalog Location/Spot/Collection/Content, pencarian, profil/Passport, consent/legal, saved places, itinerary/publication/sharing, Trip/open trip/application, Quest/kelompok/attestation/execution, komentar/report, media dan notifikasi/push. |
+| [openapi-apps.json](openapi-apps.json) | `/api/apps/v1` | 183 | API produk Traveler meliputi Follow Friend, katalog Location/Spot/Collection/Content, pencarian, profil/Passport, consent/legal, saved places, itinerary/publication/sharing, Trip/open trip/application, Quest/kelompok/attestation/execution, komentar/report, media dan notifikasi/push. |
 | [snapshot.json](snapshot.json) | N/A | N/A | Branch/revision sumber, status working tree, hash sumber/hasil ekspor, jumlah path/operasi, seleksi operasi/security dan normalisasi. |
 
-Total **197 operasi pada 171 entri path** dalam dua dokumen. Operasi Trip untuk organizer, anggota dan pelamar tetap termasuk kemampuan Traveler. Endpoint Apps `/auth/nationalities` dipakai `NativeAccountApi` pada branch lokal. Endpoint `/auth/logout-all` menyediakan pengelolaan sesi Traveler dengan `nativeBearer`.
+Total **200 operasi pada 174 entri path** dalam dua dokumen. Operasi Trip untuk organizer, anggota dan pelamar tetap termasuk kemampuan Traveler. Endpoint Apps `/auth/nationalities` dipakai `NativeAccountApi` pada branch lokal. Endpoint `/auth/logout-all` menyediakan pengelolaan sesi Traveler dengan `nativeBearer`.
 
 Pembaruan aditif 14 November 2026 menyinkronkan **hanya** schema `MapMarker`/`MapMarkers` dari handoff backend: `cover_url` opsional dan nullable memuat thumbnail cover publik Spot, tanpa permintaan detail per marker. Provenance dan hash sumber pembaruan tercatat pada `snapshot.json`. Bagian snapshot lainnya tetap berasal dari ekspor sebelumnya; pembaruan marker ini tidak menyatakan seluruh dokumen sudah menjadi kontrak backend v2.
 

@@ -9,10 +9,10 @@
       "file": "openapi-apps.json",
       "source_path": "application/api-contract/openapi-apps.json",
       "source_sha256": "8ba6072af514049b045d090eeb446522e017590d50b10a88b1ec19ab944310ab",
-      "snapshot_sha256": "90764d70264151001e45fb93893ac4aef1d8138f5d905b9cc6579f833c532547",
+      "snapshot_sha256": "b91f1f5de9ed7616e78d2b6a6ffc2049b0323f342525632ddd79b2f8a18c7269",
       "source_working_tree_modified": false,
-      "path_count": 154,
-      "operation_count": 180
+      "path_count": 157,
+      "operation_count": 183
     },
     {
       "file": "openapi-mobile.json",
@@ -1177,5 +1177,30 @@
     "source_path": "floopel-backend/api/openapi-apps.json",
     "source_state": "local working tree",
     "previous_snapshot_sha256": "c07e6f5d78d08b6d303ac92e100829172c0985bea7e510ab9afe14c156d71099"
+  },
+  "profile_banner": {
+    "source_info_version": "6.0.0",
+    "source_sha256": "8f6b20405df101462692118457d3e8c9ff18824c5898a24e73082fd115f28a51",
+    "previous_snapshot_sha256": "90764d70264151001e45fb93893ac4aef1d8138f5d905b9cc6579f833c532547",
+    "date": "2026-12-30",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "schemas": [
+      "Profile",
+      "PublicProfile",
+      "RestrictedProfile",
+      "ProfileBannerUploadResponse"
+    ],
+    "operations": [
+      "GET /me",
+      "GET /profiles/{username}",
+      "POST /me/profile-banner-uploads",
+      "GET /me/profile-banner-uploads/{upload_id}",
+      "DELETE /me/profile-banner"
+    ],
+    "normalizations": [
+      "Keep mobile version, native security, existing envelope and metadata aliases. Include the restricted direct profile projection."
+    ],
+    "snapshot_sha256": "b91f1f5de9ed7616e78d2b6a6ffc2049b0323f342525632ddd79b2f8a18c7269"
   }
 }

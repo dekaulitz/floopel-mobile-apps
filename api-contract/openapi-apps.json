@@ -4090,7 +4090,7 @@
           "profiles"
         ],
         "summary": "Public traveler profile by username (public read, optional auth)",
-        "description": "Only active discoverable Travelers are public, including when requested by the owner. Hidden, inactive and missing profiles return identical 404 responses. No contact data or full birth dates. Render bio as untrusted plain text. Use saved_spots_visible to distinguish private saves from a shared empty list. The owner reads private saves via /me/saved-spots. Private, no-store. Invalid credentials return 401 and conflicting transports 422.",
+        "description": "Direct username lookup for active Travelers. A restricted account returns only username, avatar_url and optional banner_url, never counts, content or saved-Spot preferences. Missing or inactive accounts return 404. Search and other public reads still require discovery. No contact data or full birth dates. Render bio as untrusted plain text. Use saved_spots_visible to distinguish private saves from a shared empty list. The owner reads private saves via /me/saved-spots. Private, no-store. Invalid credentials return 401 and conflicting transports 422.",
         "security": [
           {},
           {
@@ -4121,7 +4121,14 @@
                       "type": "object",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/PublicProfile"
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/PublicProfile"
+                            },
+                            {
+                              "$ref": "#/components/schemas/RestrictedProfile"
+                            }
+                          ]
                         },
                         "meta": {
                           "$ref": "#/components/schemas/PublicGalleryMeta"
@@ -27199,6 +27206,1916 @@
         },
         "x-max-body-bytes": 8192
       }
+    },
+    "/me/profile-banner-uploads": {
+      "post": {
+        "operationId": "createProfileBannerUpload",
+        "tags": [
+          "Traveler Profile"
+        ],
+        "summary": "Upload or replace my profile banner",
+        "description": "Native Traveler Android/iOS. Kirim satu file JPEG, PNG atau WebP yang telah dipangkas di perangkat. Maksimum 5 MiB (5242880 byte), overhead multipart hingga 64 KiB. Tolak kelebihan ukuran dengan 413 PAYLOAD_TOO_LARGE. Sampul bersifat publik juga ketika profil dibatasi. Permintaan baru menggantikan unggahan sampul yang tertunda. Sampul aktif tetap berlaku sampai publikasi pengganti berhasil. Tidak memakai kuota mingguan avatar. Lakukan polling status, lalu muat ulang GET /me.",
+        "security": [
+          {
+            "nativeBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Satu JPEG, PNG atau WebP hingga 5242880 byte. Kirim hasil crop, tanpa ID atau URL.",
+                    "maxLength": 5242880
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Unggahan sampul diterima dan sedang diproses.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileBannerUploadResponse"
+                },
+                "examples": {
+                  "processing": {
+                    "value": {
+                      "meta": {
+                        "request_id": "11111111-1111-4111-8111-111111111111",
+                        "timestamp": 1792886400000,
+                        "code": "OK"
+                      },
+                      "data": {
+                        "id": "22222222-2222-4222-8222-222222222222",
+                        "status": "processing"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Principal tidak tersedia, credential tidak sah atau sesi sudah tidak aktif.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unauthorized",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 401,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PASSWORD_RESET_REQUIRED",
+                        "UNAUTHORIZED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "code": "UNAUTHORIZED",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Principal tidak tersedia, credential tidak sah atau sesi sudah tidak aktif."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Profil tidak diizinkan. Perubahan sampul mensyaratkan sesi Traveler native.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Forbidden",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 403,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "FORBIDDEN"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "forbidden": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Forbidden",
+                      "status": 403,
+                      "code": "FORBIDDEN",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Profil bukan Traveler/akun tidak aktif; upload manual juga menolak cookie Web walaupun X-App-Platform dipalsukan atau CSRF valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Bentuk permintaan atau kredensial campuran tidak valid. Unggahan wajib satu file dengan format dan dimensi yang didukung.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unprocessable Entity",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 422,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVATION_PASSWORD_NOT_ALLOWED",
+                        "ACTIVATION_PASSWORD_REQUIRED",
+                        "COMMENT_MAX_DEPTH",
+                        "ROLE_EMPTY_PERMISSIONS",
+                        "STAFF_LAST_SUPERADMIN",
+                        "STAFF_SELF_LIFECYCLE_FORBIDDEN",
+                        "STATIC_PAGE_INVALID_FIELD",
+                        "STATIC_PAGE_INVALID_HTML",
+                        "STATIC_PAGE_LOCALE_INCOMPLETE",
+                        "STATIC_PAGE_PROHIBITED_RESOURCE",
+                        "VALIDATION"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "validation": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unprocessable Entity",
+                      "status": 422,
+                      "code": "VALIDATION",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Bentuk file/format/dimensi tidak lolos admission Media, field multipart tambahan atau ID request tidak valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Too Many Requests",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 429,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "RATE_LIMITED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Penyimpanan publik atau dependency internal belum tersedia/gagal; foto aktif tidak diubah menjadi asset rusak.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Internal Server Error",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 500,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INTERNAL"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "internal": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Internal Server Error",
+                      "status": 500,
+                      "code": "INTERNAL",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pemeliharaan seluruh backend oleh gateway. HTTP503 dengan penanda system memicu pemberitahuan global native tanpa menghapus sesi atau input. HTTP503 tanpa penanda tetap gangguan layanan biasa. Proxy mengirim teks tanpa envelope aplikasi.",
+            "headers": {
+              "X-Floopel-Maintenance": {
+                "description": "Hanya disetel oleh gateway ketika maintenance backend aktif; tidak dipakai pada maintenance frontend terpisah.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "system"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Detik sebelum pemeriksaan ulang layanan diizinkan; bukan perkiraan akhir pemeliharaan.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "example": 60
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Layanan sedang dipelihara. Silakan coba lagi nanti."
+              }
+            }
+          },
+          "413": {
+            "description": "Encoded bytes/dimensi atau total body multipart melampaui batas pipeline/transport.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Request Entity Too Large",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 413,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PAYLOAD_TOO_LARGE"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "payload_too_large": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Request Entity Too Large",
+                      "status": 413,
+                      "code": "PAYLOAD_TOO_LARGE",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Encoded bytes/dimensi atau total body multipart melampaui batas pipeline/transport."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Permintaan sampul telah digantikan atau profil tidak lagi aktif.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Conflict",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 409,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "CONFLICT"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/profile-banner-uploads/{upload_id}": {
+      "get": {
+        "operationId": "getProfileBannerUpload",
+        "tags": [
+          "Traveler Profile"
+        ],
+        "summary": "Get my profile banner upload status",
+        "description": "Status milik Traveler aktif. ID avatar, ID asing dan ID yang tidak ada menghasilkan 404 yang sama. Status failed termasuk unggahan yang digantikan atau dihapus. Setelah ready muat ulang profil untuk membaca banner_url.",
+        "security": [
+          {
+            "nativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status request foto milik profil.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileBannerUploadResponse"
+                },
+                "examples": {
+                  "ready": {
+                    "value": {
+                      "meta": {
+                        "request_id": "11111111-1111-4111-8111-111111111111",
+                        "timestamp": 1792886400000,
+                        "code": "OK"
+                      },
+                      "data": {
+                        "id": "22222222-2222-4222-8222-222222222222",
+                        "status": "ready"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Principal tidak tersedia, credential tidak sah atau sesi sudah tidak aktif.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unauthorized",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 401,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PASSWORD_RESET_REQUIRED",
+                        "UNAUTHORIZED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "code": "UNAUTHORIZED",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Principal tidak tersedia, credential tidak sah atau sesi sudah tidak aktif."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Profil tidak diizinkan. Perubahan sampul mensyaratkan sesi Traveler native.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Forbidden",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 403,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "FORBIDDEN"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "forbidden": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Forbidden",
+                      "status": 403,
+                      "code": "FORBIDDEN",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Profil bukan Traveler/akun tidak aktif; upload manual juga menolak cookie Web walaupun X-App-Platform dipalsukan atau CSRF valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Bentuk permintaan atau kredensial campuran tidak valid. Unggahan wajib satu file dengan format dan dimensi yang didukung.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unprocessable Entity",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 422,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVATION_PASSWORD_NOT_ALLOWED",
+                        "ACTIVATION_PASSWORD_REQUIRED",
+                        "COMMENT_MAX_DEPTH",
+                        "ROLE_EMPTY_PERMISSIONS",
+                        "STAFF_LAST_SUPERADMIN",
+                        "STAFF_SELF_LIFECYCLE_FORBIDDEN",
+                        "STATIC_PAGE_INVALID_FIELD",
+                        "STATIC_PAGE_INVALID_HTML",
+                        "STATIC_PAGE_LOCALE_INCOMPLETE",
+                        "STATIC_PAGE_PROHIBITED_RESOURCE",
+                        "VALIDATION"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "validation": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unprocessable Entity",
+                      "status": 422,
+                      "code": "VALIDATION",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Bentuk file/format/dimensi tidak lolos admission Media, field multipart tambahan atau ID request tidak valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Too Many Requests",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 429,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "RATE_LIMITED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Penyimpanan publik atau dependency internal belum tersedia/gagal; foto aktif tidak diubah menjadi asset rusak.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Internal Server Error",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 500,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INTERNAL"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "internal": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Internal Server Error",
+                      "status": 500,
+                      "code": "INTERNAL",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pemeliharaan seluruh backend oleh gateway. HTTP503 dengan penanda system memicu pemberitahuan global native tanpa menghapus sesi atau input. HTTP503 tanpa penanda tetap gangguan layanan biasa. Proxy mengirim teks tanpa envelope aplikasi.",
+            "headers": {
+              "X-Floopel-Maintenance": {
+                "description": "Hanya disetel oleh gateway ketika maintenance backend aktif; tidak dipakai pada maintenance frontend terpisah.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "system"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Detik sebelum pemeriksaan ulang layanan diizinkan; bukan perkiraan akhir pemeliharaan.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "example": 60
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Layanan sedang dipelihara. Silakan coba lagi nanti."
+              }
+            }
+          },
+          "404": {
+            "description": "Request foto tidak ada atau bukan milik profil aktif.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Not Found",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 404,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "NOT_FOUND",
+                        "STATIC_PAGE_DRAFT_NOT_FOUND",
+                        "STATIC_PAGE_NOT_CREATED",
+                        "STATIC_PAGE_NOT_PUBLISHED",
+                        "STATIC_PAGE_UNKNOWN_KEY"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Not Found",
+                      "status": 404,
+                      "code": "NOT_FOUND",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Request foto tidak ada atau bukan milik profil aktif."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/profile-banner": {
+      "delete": {
+        "operationId": "deleteProfileBanner",
+        "tags": [
+          "Traveler Profile"
+        ],
+        "summary": "Remove my banner and cancel pending replacements",
+        "description": "Native Traveler only. Idempotent. Cancels pending banner work and detaches the installed banner. Returns 204 even if the profile had no banner. Reload the profile and show the default illustration.",
+        "security": [
+          {
+            "nativeBearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sampul dilepas. Tanpa body."
+          },
+          "401": {
+            "description": "Principal tidak tersedia, credential tidak sah atau sesi sudah tidak aktif.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unauthorized",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 401,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PASSWORD_RESET_REQUIRED",
+                        "UNAUTHORIZED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "code": "UNAUTHORIZED",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Principal tidak tersedia, credential tidak sah atau sesi sudah tidak aktif."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Profil tidak diizinkan. Perubahan sampul mensyaratkan sesi Traveler native.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Forbidden",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 403,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "FORBIDDEN"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "forbidden": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Forbidden",
+                      "status": 403,
+                      "code": "FORBIDDEN",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Profil bukan Traveler/akun tidak aktif; upload manual juga menolak cookie Web walaupun X-App-Platform dipalsukan atau CSRF valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Bentuk permintaan atau kredensial campuran tidak valid. Unggahan wajib satu file dengan format dan dimensi yang didukung.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unprocessable Entity",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 422,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVATION_PASSWORD_NOT_ALLOWED",
+                        "ACTIVATION_PASSWORD_REQUIRED",
+                        "COMMENT_MAX_DEPTH",
+                        "ROLE_EMPTY_PERMISSIONS",
+                        "STAFF_LAST_SUPERADMIN",
+                        "STAFF_SELF_LIFECYCLE_FORBIDDEN",
+                        "STATIC_PAGE_INVALID_FIELD",
+                        "STATIC_PAGE_INVALID_HTML",
+                        "STATIC_PAGE_LOCALE_INCOMPLETE",
+                        "STATIC_PAGE_PROHIBITED_RESOURCE",
+                        "VALIDATION"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "validation": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unprocessable Entity",
+                      "status": 422,
+                      "code": "VALIDATION",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000,
+                      "detail": "Bentuk file/format/dimensi tidak lolos admission Media, field multipart tambahan atau ID request tidak valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Too Many Requests",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 429,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "RATE_LIMITED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Penyimpanan publik atau dependency internal belum tersedia/gagal; foto aktif tidak diubah menjadi asset rusak.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Seluruh hasil resource pribadi tidak disimpan cache.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Internal Server Error",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 500,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INTERNAL"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "internal": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Internal Server Error",
+                      "status": 500,
+                      "code": "INTERNAL",
+                      "request_id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": 1792886400000
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pemeliharaan seluruh backend oleh gateway. HTTP503 dengan penanda system memicu pemberitahuan global native tanpa menghapus sesi atau input. HTTP503 tanpa penanda tetap gangguan layanan biasa. Proxy mengirim teks tanpa envelope aplikasi.",
+            "headers": {
+              "X-Floopel-Maintenance": {
+                "description": "Hanya disetel oleh gateway ketika maintenance backend aktif; tidak dipakai pada maintenance frontend terpisah.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "system"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Detik sebelum pemeriksaan ulang layanan diizinkan; bukan perkiraan akhir pemeliharaan.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "example": 60
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Layanan sedang dipelihara. Silakan coba lagi nanti."
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -28850,6 +30767,11 @@
             ],
             "format": "uri",
             "description": "Foto aktif berupa URL publik varian terproses yang sudah dikonfirmasi: LocalStore berizin pada development, Supabase pada production. Tanpa signature/expiry akses; null bila belum ada foto. Upload manual hanya melalui principal native, Google diimpor bila profil kosong."
+          },
+          "banner_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Sampul aktif dari varian yang sudah diterbitkan. Bila tidak ada tampilkan doodle bawaan. Tidak memakai avatar atau foto itinerary."
           }
         }
       },
@@ -28965,6 +30887,11 @@
           "saved_spots_visible": {
             "type": "boolean",
             "description": "True only when the saved Spot tab is shared. False hides the count even when there are no saves. Clients must not interpret an absent field on older servers as consent."
+          },
+          "banner_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Sampul aktif dari varian yang sudah diterbitkan. Bila tidak ada tampilkan doodle bawaan. Tidak memakai avatar atau foto itinerary."
           }
         },
         "if": {
@@ -37555,6 +39482,68 @@
             "type": "boolean"
           }
         }
+      },
+      "RestrictedProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Profil dibatasi. Hanya tersedia melalui username secara langsung. Tidak menyertakan statistik, izin simpan atau rincian profil.",
+        "required": [
+          "username",
+          "avatar_url"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "avatar_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "banner_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Sampul aktif dari varian yang sudah diterbitkan. Bila tidak ada tampilkan doodle bawaan. Tidak memakai avatar atau foto itinerary."
+          }
+        }
+      },
+      "ProfileBannerUploadResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "ID request foto milik profil; berbeda dari media_asset_id internal."
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "processing",
+                  "ready",
+                  "failed"
+                ],
+                "description": "ready berarti varian sampul terkonfirmasi dan terpasang. failed juga mencakup permintaan yang telah diganti."
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "meta",
+          "data"
+        ]
       }
     },
     "responses": {
