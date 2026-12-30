@@ -32,6 +32,16 @@ internal data class OpenTripDto(
     val description: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
     val participants: List<OpenTripParticipantDto>? = null,
+    @SerialName("route_preview") val routePreview: OpenTripRoutePreviewDto? = null,
+    @SerialName("meeting_area") val meetingArea: String? = null,
+    @SerialName("activity_label") val activityLabel: String? = null,
+    @SerialName("solo_friendly") val soloFriendly: Boolean? = null,
+)
+
+@Serializable
+internal data class OpenTripRoutePreviewDto(
+    @SerialName("spot_names") val spotNames: List<String>,
+    @SerialName("first_arrive_time") val firstArriveTime: String? = null,
 )
 
 @Serializable
@@ -43,7 +53,7 @@ internal data class OpenTripParticipantDto(
 /** Identifier is the real profile subject, not an account identifier. */
 @Serializable
 internal data class OpenTripOrganizerDto(@SerialName("profile_id") val profileId: String, val username: String,
-    @SerialName("display_name") val displayName: String)
+    @SerialName("display_name") val displayName: String, @SerialName("photo_url") val photoUrl: String? = null)
 
 /** Spot wire metadata retains explicit unavailable rating and coordinates. */
 @Serializable

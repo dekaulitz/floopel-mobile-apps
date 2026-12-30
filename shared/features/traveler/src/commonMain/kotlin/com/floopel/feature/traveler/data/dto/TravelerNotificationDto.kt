@@ -11,6 +11,8 @@ internal data class TravelerNotificationDto(
     val occurredAt: String,
     val createdAt: String,
     val readAt: String?,
+    val invitationTitle: String? = null,
+    val invitationTripVisibility: String? = null,
 )
 
 /** Pagination belongs to HTTP metadata and is mapped to internal infinite-scroll batches. */

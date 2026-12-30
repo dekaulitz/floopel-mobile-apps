@@ -66,7 +66,7 @@ internal class NativeRegistrationApi(private val api: NativeApi) : TravelerRegis
     }
     private suspend fun <T> attempt(action: suspend () -> T): RegistrationResult<T> = try { RegistrationResult.Ready(action()) }
     catch (cancelled: CancellationException) { throw cancelled }
-    catch (failure: ApiFailure) { RegistrationResult.Failed(failure.status, failure.code, failure.retryAfterSeconds) }
+    catch (failure: ApiFailure) { RegistrationResult.Failed(failure.status, failure.code, failure.retryAfterSeconds, failure.registrationUsernameTaken) }
     catch (_: Exception) { RegistrationResult.Failed(502) }
 }
 private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.also { require(it.isString) }.content

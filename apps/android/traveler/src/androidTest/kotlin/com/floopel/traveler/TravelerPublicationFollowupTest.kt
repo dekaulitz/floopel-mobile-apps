@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
@@ -37,6 +39,7 @@ class TravelerPublicationFollowupTest {
     private val picks = AtomicInteger()
     private val uploadGate = CompletableDeferred<Unit>()
     private var gated = false
+    private var published = false
     private var status: CatalogResult<ItineraryCoverStatus> = CatalogResult.Ready(ItineraryCoverStatus("cover", CoverProcessing.READY, false))
     private var uploadResult: CatalogResult<ItineraryCoverStatus> = CatalogResult.Ready(ItineraryCoverStatus("cover", CoverProcessing.PROCESSING, false))
     private var fontBefore: String? = null
@@ -50,6 +53,11 @@ class TravelerPublicationFollowupTest {
     }
     private fun runtime(): TravelerRuntime {
         val distribution = object : TravelerItineraryDistributionRepository by f.distribution {
+            override suspend fun read(id: String): CatalogResult<ItineraryDistribution> {
+                val result = f.distribution.read(id)
+                return if (published && result is CatalogResult.Ready)
+                    CatalogResult.Ready(result.value.copy(visibility = "public")) else result
+            }
             override suspend fun cover(id: String) = status
             override suspend fun uploadCover(id: String, bytes: ByteArray, mimeType: String, key: String): CatalogResult<ItineraryCoverStatus> {
                 uploads.incrementAndGet(); assertTrue(bytes.isNotEmpty()); assertEquals("image/png", mimeType)
@@ -65,9 +73,15 @@ class TravelerPublicationFollowupTest {
     private fun launch(picker: suspend () -> TravelerImage? = { picks.incrementAndGet(); image() }) {
         ui.runOnUiThread { WindowCompat.enableEdgeToEdge(ui.activity.window) }
         val runtime = runtime()
-        ui.setContent { TravelerApp(runtime, {}, photoPicker = picker, backHandler = { enabled, back -> BackHandler(enabled, back) }) }
+        ui.setContent {
+            IndonesianTestContent {
+                TravelerApp(runtime, {}, photoPicker = picker, backHandler = { enabled, back -> BackHandler(enabled, back) })
+            }
+        }
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("navigation-profile").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithTag("navigation-profile").performClick(); ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
+        ui.onNodeWithTag("navigation-profile").performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Itinerary saya").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
         ui.onNodeWithText(f.plan.itinerary.title).performClick(); ui.onNodeWithText("Tinjau publikasi").performScrollTo().performClick()
     }
     private fun acknowledge() {
@@ -115,18 +129,42 @@ class TravelerPublicationFollowupTest {
         acknowledge(); ui.onNodeWithTag("publication-submit").performScrollTo().assertIsDisplayed().assertIsEnabled(); capture("font200-bottom")
         assertEquals(0, uploads.get()); assertEquals(0, f.publicationCalls.get())
     }
+    @Test fun publishedOwnerCanTapTheCoverControlTwiceAfterCancelWithoutPublishing() {
+        published = true
+        launch { picks.incrementAndGet(); null }
+        ui.onNodeWithTag("publication-management").assertIsDisplayed()
+        repeat(2) { attempt ->
+            ui.onNodeWithTag("choose-cover").performScrollTo().assertIsEnabled().performTouchInput { click() }
+            ui.waitUntil(5_000) { picks.get() == attempt + 1 }
+        }
+        ui.onNodeWithTag("publication-edit").performScrollTo().performClick()
+        ui.onNodeWithTag("publication-cover").performScrollTo().assertIsEnabled().performTouchInput { click() }
+        ui.waitUntil(5_000) { picks.get() == 3 }
+        assertEquals(0, uploads.get())
+        assertEquals(0, f.publicationCalls.get())
+    }
+
     @Test fun publicationOpensTheNativePhotoPickerAndCancelDoesNotUpload() {
+        published = true
         val reference = AtomicReference<AndroidTravelerPhotoPicker>()
         ui.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         ui.activityRule.scenario.onActivity { reference.set(AndroidTravelerPhotoPicker(it)) }
         ui.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         val picker = reference.get()
-        launch(picker::select); ui.onNodeWithText("Unggah sampul").performScrollTo().performClick()
+        // AndroidX can use a system picker, the Play services backport or DocumentsUI.
+        val intent = ActivityResultContracts.PickVisualMedia().createIntent(
+            ui.activity, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+        val pickerPackage = requireNotNull(intent.component ?: intent.resolveActivity(ui.activity.packageManager)).packageName
+        check(pickerPackage != ui.activity.packageName)
+        launch(picker::select)
+        ui.onNodeWithTag("choose-cover").performScrollTo().assertIsEnabled().performTouchInput { click() }
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        ui.waitUntil(8_000) { val name = automation.rootInActiveWindow?.packageName?.toString().orEmpty()
-            name.contains("providers.media") || name.contains("documentsui") }
-        automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
-        ui.waitUntil(5_000) { ui.onAllNodesWithText("Unggah sampul").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(10_000) { automation.rootInActiveWindow?.packageName?.toString() == pickerPackage }
+        assertTrue(automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+        val appPackage = ui.activity.packageName
+        ui.waitUntil(8_000) { automation.rootInActiveWindow?.packageName?.toString() == appPackage }
+        ui.waitForIdle()
         ui.onNodeWithText("Unggah sampul").assertIsEnabled(); assertEquals(0, uploads.get()); capture("native-picker-cancelled")
     }
 }

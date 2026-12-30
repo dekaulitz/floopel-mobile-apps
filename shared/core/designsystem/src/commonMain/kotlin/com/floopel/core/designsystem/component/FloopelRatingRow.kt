@@ -20,16 +20,17 @@ import com.floopel.core.designsystem.theme.FloopelCatalogTypography
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FloopelRatingRow(score: String?, comments: String?, description: String,
-    modifier: Modifier = Modifier, detail: Boolean = false, list: Boolean = false, inlineSummary: String? = null) {
+    modifier: Modifier = Modifier, detail: Boolean = false, list: Boolean = false, inlineSummary: String? = null,
+    starTint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary) {
     if (score == null && comments == null && inlineSummary == null) return
     val semantics = modifier.clearAndSetSemantics { contentDescription = description }
     if (inlineSummary != null) Row(semantics.heightIn(min = with(LocalDensity.current) { 18.9.sp.toDp() }),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(FloopelIcons.Star, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(FloopelIcons.Star, null, Modifier.size(18.dp), tint = starTint)
         Text(inlineSummary, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else if (list) FlowRow(semantics, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         if (score != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(FloopelIcons.Star, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(FloopelIcons.Star, null, Modifier.size(14.dp), tint = starTint)
             Text(score, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface)
         }
         if (comments != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -38,13 +39,13 @@ fun FloopelRatingRow(score: String?, comments: String?, description: String,
         }
     } else if (!detail) Row(semantics, verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (score != null) Icon(FloopelIcons.Star, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+        if (score != null) Icon(FloopelIcons.Star, null, Modifier.size(16.dp), tint = starTint)
         Text(listOfNotNull(score, comments).joinToString(" · "), Modifier.weight(1f, fill = false),
             style = FloopelCatalogTypography.metadata, color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else FlowRow(semantics, horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (score != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(FloopelIcons.Star, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(FloopelIcons.Star, null, Modifier.size(16.dp), tint = starTint)
             Text(score, style = FloopelCatalogTypography.detailScore, color = MaterialTheme.colorScheme.onSurface)
         }
         if (comments != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

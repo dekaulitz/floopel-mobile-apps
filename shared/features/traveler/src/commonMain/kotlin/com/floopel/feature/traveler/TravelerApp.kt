@@ -20,7 +20,7 @@ import com.floopel.feature.traveler.domain.repository.TravelerPushTap
 fun TravelerApp(runtime: TravelerRuntime, share: (String) -> Unit,
     googleSignIn: (suspend (nonce: String) -> String?)? = null,
     photoPicker: (suspend () -> TravelerImage?)? = null,
-    startupSurface: (Boolean) -> Unit = {},
+    startupSurface: ((Boolean) -> Unit)? = null,
     language: String = "id",
     selectLanguage: ((String) -> Unit)? = null,
     profilePhotoPicker: (suspend () -> ProfilePhotoSelection?)? = null,
@@ -38,6 +38,8 @@ fun TravelerApp(runtime: TravelerRuntime, share: (String) -> Unit,
     pushTap: TravelerPushTap? = null,
     onPushConsumed: (Long) -> Unit = {},
     reduceMotion: Boolean = true,
+    copyPrivateLink: ((String) -> Boolean)? = null,
+    automaticMapLocation: (suspend () -> com.floopel.feature.traveler.domain.model.GeoPoint?)? = mapLocation,
     backHandler: @Composable (Boolean, () -> Unit) -> Unit) {
     val publicLinks = remember(publicWebOrigin) { TravelerPublicLinks(publicWebOrigin) }
     FloopelTheme(product = AppProduct.TRAVELER) {
@@ -45,7 +47,7 @@ fun TravelerApp(runtime: TravelerRuntime, share: (String) -> Unit,
         TravelerRoot(runtime, share, googleSignIn, photoPicker, startupSurface, language, selectLanguage,
             profilePhotoPicker, profilePhotoCropper, photoWindowStyle, mapRenderer, mapLocation, mapLocationStatus, bannerCropper,
             publicLinks, incomingLink.takeUnless { blocked }, onLinkConsumed, deviceNotifications, pushTap.takeUnless { blocked }, onPushConsumed, reduceMotion,
-            { enabled, back -> backHandler(enabled && !blocked, back) })
+            copyPrivateLink, automaticMapLocation, { enabled, back -> backHandler(enabled && !blocked, back) })
         }
     }
 }

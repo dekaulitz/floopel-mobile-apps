@@ -1,5 +1,6 @@
 package com.floopel.feature.traveler.presentation.account
 
+import com.floopel.feature.traveler.presentation.travelerDate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -31,17 +32,14 @@ import kotlinx.datetime.*
 import org.jetbrains.compose.resources.stringArrayResource
 
 @Composable
-private fun LocalDate.birthLabel(months: List<String>) =
-    s(Res.string.account_birth_format, day, months[month.ordinal], year)
-
-@Composable
 internal fun BirthDateField(value: String, today: LocalDate, enabled: Boolean, onChoose: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val months = stringArrayResource(Res.array.calendar_months_long)
     val title = s(Res.string.registration_choose_birth_date)
     AccountChoiceField(
         label = s(Res.string.account_birth_date),
-        value = if (value.isBlank()) title else LocalDate.parse(value).birthLabel(months),
+        value = if (value.isBlank()) title else LocalDate.parse(value).travelerDate(),
+        plainIcon = true, showIcon = value.isBlank(),
         icon = FloopelIcons.CalendarMonth,
         tag = "account-birthdate",
         enabled = enabled,
@@ -60,7 +58,7 @@ internal fun BirthDateField(value: String, today: LocalDate, enabled: Boolean, o
         val confirm: @Composable () -> Unit = {
             HorizontalDivider(Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Text(
-                if (adult) date.birthLabel(months) else s(Res.string.account_birth_age, today.birthLabel(months)),
+                if (adult) date.travelerDate() else s(Res.string.account_birth_age, today.travelerDate()),
                 Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
                 color = if (adult) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
@@ -200,7 +198,7 @@ private fun BirthdayDays(
                     } else {
                         val date = LocalDate(first.year, first.month, day)
                         val active = date == selected
-                        val description = date.birthLabel(months)
+                        val description = date.travelerDate()
                         Box(Modifier.weight(1f).heightIn(min = 48.dp).testTag("birthday-date-$date")
                             .semantics { contentDescription = description }
                             .selectable(active, enabled = date <= today, role = Role.RadioButton) { update(date) },

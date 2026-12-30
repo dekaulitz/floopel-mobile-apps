@@ -1,0 +1,16 @@
+<resources>
+    <string name="search_group_title">Results for %1$s</string>
+    <string name="search_group_loading">Loading results</string>
+    <string name="search_group_extra">More results</string>
+    <string name="search_group_page">Page %1$d</string>
+    <string name="search_group_count">Page %1$d of %2$d</string>
+    <string name="search_group_retained">Page %1$d is still available.</string>
+    <string name="search_group_busy">Loading the next page…</string>
+    <string name="search_group_more">Load more results</string>
+    <string name="search_group_network">Connection lost while loading the second page.</string>
+    <string name="search_group_network_page">Connection lost while loading page %1$d.</string>
+    <string name="search_group_failed">The next page could not be loaded.</string>
+    <string name="search_group_complete">All results are shown.</string>
+    <string name="search_group_article">Article</string>
+    <string name="quest_singular">Quest</string>
+</resources>

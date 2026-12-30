@@ -46,13 +46,14 @@ internal class FloopelRestClient internal constructor(
         path: String,
         jsonBody: String? = null,
         headers: Map<String, String> = emptyMap(),
-    ): ApiOutcome = executeRequest(method, path, jsonBody, headers, false)
+        rateLimit: RateLimit = RateLimit.SESSION,
+    ): ApiOutcome = executeRequest(method, path, jsonBody, headers, false, rateLimit)
 
     internal suspend fun maintenanceProbe(): ApiOutcome = executeRequest(RestMethod.GET,
         "/api/apps/v1/locations?level=region&per_page=1", null, emptyMap(), true)
 
     private suspend fun executeRequest(method: RestMethod, path: String, jsonBody: String?,
-        headers: Map<String, String>, probe: Boolean): ApiOutcome {
+        headers: Map<String, String>, probe: Boolean, rateLimit: RateLimit = RateLimit.SESSION): ApiOutcome {
         if (!probe && availability.maintenance.value != null) return ApiOutcome.Unavailable(availability.retrySecondsRemaining())
         require(path.startsWith("/") && !path.startsWith("//") && !path.contains("://")) {
             "Use an absolute path defined by OpenAPI"
@@ -83,13 +84,17 @@ internal class FloopelRestClient internal constructor(
                     response.headers[HttpHeaders.ContentType]
                         ?.takeIf(::isAppsProblemContentType)
                         ?.let { response.bodyAsText() },
-                    if (response.status.value == 429) parseRetryAfter(response.headers[HttpHeaders.RetryAfter]) else null,
+                    if (response.status.value == 429) parseRetryAfter(response.headers[HttpHeaders.RetryAfter], policy = rateLimit) else null,
                 )
             }
             if (cacheKey != null) {
                 if (outcome is ApiOutcome.Success && !requiresFreshRead(response.headers[HttpHeaders.CacheControl]) &&
                     requestControl?.split(',')?.none { it.trim().equals("no-store", true) } != false) {
-                    readCache?.put(cacheKey, outcome, cacheGeneration)
+                    val maxAge = response.headers[HttpHeaders.CacheControl]?.split(',')?.firstOrNull {
+                        it.substringBefore('=').trim().equals("max-age", ignoreCase = true)
+                    }?.substringAfter('=', "")?.trim()?.trim('"')?.toLongOrNull()
+                    val age = response.headers["Age"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0L
+                    readCache?.put(cacheKey, outcome, cacheGeneration, maxAge?.coerceAtLeast(0)?.minus(age))
                 } else readCache?.remove(cacheKey)
             }
             outcome
@@ -162,6 +167,11 @@ private fun requiresFreshRead(control: String?): Boolean = control?.split(',')?.
         value.substringBefore('=').trim() == "max-age" && value.substringAfter('=', "").trim().trim('"').toLongOrNull() == 0L
 } == true
 
-/** Share native Retry-After parsing for seconds/HTTP dates, bounded to the existing one-hour policy. */
-internal fun parseRetryAfter(header: String?, nowMillis: Long = kotlin.time.Clock.System.now().toEpochMilliseconds()): Long? =
-    retryAfterSeconds(header, nowMillis)?.takeIf { it in 1..3600 }
+/** Long operation-specific throttles must never suspend unrelated session reads. */
+internal enum class RateLimit(val maxSeconds: Long) {
+    SESSION(3600), OPERATION(7 * 24 * 3600L)
+}
+
+internal fun parseRetryAfter(header: String?, nowMillis: Long = kotlin.time.Clock.System.now().toEpochMilliseconds(),
+    policy: RateLimit = RateLimit.SESSION): Long? =
+    retryAfterSeconds(header, nowMillis)?.takeIf { it in 1..policy.maxSeconds }

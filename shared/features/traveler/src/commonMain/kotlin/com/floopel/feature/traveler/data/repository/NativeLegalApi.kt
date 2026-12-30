@@ -26,6 +26,25 @@ internal class NativeLegalApi(private val rest: FloopelRestClient, session: Trav
                 value.text("content_html"),value.text("content_hash").also { require(it.isNotBlank()) }))
         }.getOrElse { CatalogResult.InvalidResponse }
     }
+    override suspend fun edition(type: String, version: String, locale: String): CatalogResult<LegalDocument> {
+        if (type !in setOf("terms", "privacy") || locale !in setOf("id", "en") ||
+            !version.matches(Regex("[0-9]+[.][0-9]+"))) return CatalogResult.HttpError(422)
+        return readEdition(type, version, locale)
+    }
+
+    private suspend fun readEdition(type: String, version: String, locale: String): CatalogResult<LegalDocument> {
+        val document = rest.execute(RestMethod.GET, "/api/apps/v1/legal/$type/${version.encodeURLPathPart()}?locale=$locale")
+        if (document !is ApiOutcome.Success) return document.failure()
+        return runCatching {
+            val value = envelope(document.responseBody).jsonObject
+            require(value.text("doc_type") == type && value.text("version") == version)
+            CatalogResult.Ready(LegalDocument(type, version,
+                value.text("locale_served").also { require(it in setOf("id", "en")) },
+                value.text("content_html").also { require(it.isNotBlank()) },
+                value.text("content_hash").also { require(it.isNotBlank()) }))
+        }.getOrElse { CatalogResult.InvalidResponse }
+    }
+
     override suspend fun pending(locale: String): CatalogResult<List<LegalDocument>> {
         if (locale !in setOf("id", "en")) return CatalogResult.HttpError(422)
         val result = owner.execute(RestMethod.GET, "/api/apps/v1/me")
@@ -37,15 +56,13 @@ internal class NativeLegalApi(private val rest: FloopelRestClient, session: Trav
             val target = runCatching { item.jsonObject.text("doc_type") to item.jsonObject.text("version") }.getOrNull()
                 ?: return CatalogResult.InvalidResponse
             if (target.first !in setOf("terms", "privacy")) return CatalogResult.InvalidResponse
-            val document = rest.execute(RestMethod.GET, "/api/apps/v1/legal/${target.first}/${target.second.encodeURLPathPart()}?locale=$locale")
-            if (document !is ApiOutcome.Success) return document.failure()
-            val parsed = runCatching {
-                val value = envelope(document.responseBody).jsonObject
-                require(value.text("doc_type") == target.first && value.text("version") == target.second)
-                LegalDocument(target.first, target.second, value.text("locale_served").also { require(it in setOf("id", "en")) },
-                    value.text("content_html"), value.text("content_hash").also { require(it.isNotBlank()) })
-            }.getOrNull() ?: return CatalogResult.InvalidResponse
-            documents.add(parsed)
+            when (val document = readEdition(target.first, target.second, locale)) {
+                is CatalogResult.Ready -> documents.add(document.value)
+                is CatalogResult.HttpError -> return document
+                is CatalogResult.Maintenance -> return document
+                CatalogResult.NetworkError -> return CatalogResult.NetworkError
+                CatalogResult.InvalidResponse -> return CatalogResult.InvalidResponse
+            }
         }
         return CatalogResult.Ready(documents)
     }

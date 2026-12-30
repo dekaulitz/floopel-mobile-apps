@@ -171,7 +171,7 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
     suspend fun loadPassport() = read(
         prepare = { it.copy(screen = TravelerScreen.PASSPORT, passportParticipationId = null, hiddenDetail = false) },
         fetch = { api.passport(it, locale) },
-        apply = { state, progress -> state.copy(progress = progress) },
+        apply = { state, progress -> state.copy(progress = progress, progressUnavailable = false) },
     )
 
     /** Passive Home/Account reads never supersede a destination or own its loading state. */
@@ -179,6 +179,7 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
         val context = guard.withLock {
             val current = tokens ?: return
             if (mutationInFlight || nowMillis() < state.value.retryAtMillis) return
+            if (state.value.progressUnavailable) state.value = state.value.copy(progressUnavailable = false)
             PassportProgressReadContext(generation, current, ++progressReadSequence, readSequence,
                 state.value.failure, !state.value.busy && state.value.screen == TravelerScreen.PASSPORT)
         }
@@ -194,16 +195,19 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
             }
             guard.withLock {
                 if (context.generation == generation && context.sequence == progressReadSequence && context.navigationSequence == readSequence)
-                    state.value = state.value.copy(progress = progress, failure =
+                    state.value = state.value.copy(progress = progress, progressUnavailable = false, failure =
                         if (context.ownsFailure && state.value.failure === context.failureAtStart) null else state.value.failure)
             }
         } catch (cause: CancellationException) { throw cause }
         catch (cause: Exception) {
             guard.withLock {
-                if (context.generation == generation && context.sequence == progressReadSequence &&
-                    context.navigationSequence == readSequence && context.ownsFailure &&
-                    state.value.failure === context.failureAtStart && !state.value.busy) {
-                    val failure = cause as? ApiFailure ?: ApiFailure(0, null, null)
+                if (context.generation != generation || context.sequence != progressReadSequence ||
+                    context.navigationSequence != readSequence) return@withLock
+                val failure = cause as? ApiFailure ?: ApiFailure(0, null, null)
+                // Only a failed read of the owner's progress can signal an unavailable Quest section.
+                if (failure.status == 0 || failure.status in 500..599 && failure.status != 502)
+                    state.value = state.value.copy(progressUnavailable = true)
+                if (context.ownsFailure && state.value.failure === context.failureAtStart && !state.value.busy) {
                     state.value = state.value.copy(failure = failure,
                         retryAtMillis = nowMillis() + (failure.retryAfterSeconds ?: 0) * 1000)
                 }
@@ -229,7 +233,7 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
             takenQuestMode = mode, passportParticipationId = null, hiddenDetail = false,
             questDetail = null, questOwner = null) },
             fetch = { api.passport(it, locale) },
-            apply = { current, progress -> current.copy(progress = progress) })
+            apply = { current, progress -> current.copy(progress = progress, progressUnavailable = false) })
     }
 
     /** Resolves public content, then private owner authority; a link never requests location. */
@@ -276,11 +280,11 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
         return owner
     }
 
-    suspend fun revealNearby(page: Int = 1) {
+    suspend fun revealNearby(page: Int = 1): Boolean {
         val visibility = backgroundSequence
         val context = guard.withLock {
-            if (mutationInFlight || state.value.busy || !executionAvailable || locationSource == null || nowMillis() < state.value.retryAtMillis) return
-            val identity = tokens ?: return
+            if (mutationInFlight || state.value.busy || !executionAvailable || locationSource == null || nowMillis() < state.value.retryAtMillis) return false
+            val identity = tokens ?: return false
             readSequence++
             state.value = state.value.copy(screen = TravelerScreen.QUEST_NEARBY, requestedPage = page, nearby = if (page == 1) null else state.value.nearby, nearbyPagination = if (page == 1) null else state.value.nearbyPagination, busy = true, failure = null, locationUnavailable = false)
             Triple(generation, identity, readSequence)
@@ -289,8 +293,8 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
             val point = locationSource!!.current()
             requireForeground(visibility)
             var identity = context.second
-            if (Instant.parse(identity.accessExpiresAt).toEpochMilliseconds() <= nowMillis()) identity = renew(context.first, identity) ?: return
-            val execution = authorizeExecution(context.first, identity) ?: return
+            if (Instant.parse(identity.accessExpiresAt).toEpochMilliseconds() <= nowMillis()) identity = renew(context.first, identity) ?: return false
+            val execution = authorizeExecution(context.first, identity) ?: return false
             requireForeground(visibility)
             val nearby = api.revealQuests(point, execution, page, locale)
             guard.withLock { if (context.first == generation && context.third == readSequence) state.value = state.value.copy(busy = false, nearby = if (page > 1 && state.value.nearbyPagination?.page == page - 1)
@@ -299,6 +303,7 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
             withContext(NonCancellable) { guard.withLock { if (context.first == generation && context.third == readSequence) state.value = state.value.copy(busy = false) } }
             throw cause
         } catch (cause: Exception) { if (context.third == readSequence) showFailure(context.first, cause) }
+        return true
     }
 
     /** Opens a just-revealed target or revalidates a cold/owned link without using cached entitlement. */
@@ -462,6 +467,37 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
         }
     }
 
+    /** A dropped submit response is ambiguous. Reading progress must never replay a proof. */
+    suspend fun checkGpsStatus(participationId: String, activityId: String) {
+        val proof = state.value.gpsProof?.takeIf {
+            it.participationId == participationId && it.activityId == activityId
+        } ?: return
+        val revision = state.value.participation?.revisionId ?: return
+        fun matches(current: SessionView) = current.gpsSubmissionPending && current.gpsProof == proof &&
+            current.participation?.id == participationId && current.participation.revisionId == revision &&
+            current.activity?.activity?.id == activityId
+        read(
+            canRead = { !it.busy && matches(it) },
+            prepare = { it.copy(gpsRetryAvailable = false) },
+            fetch = { token ->
+                val latest = api.participation(participationId, token, locale)
+                if (latest.id != participationId || latest.revisionId != revision) throw ApiFailure(502, null, null)
+                val step = latest.activities.singleOrNull { it.id == activityId } ?: throw ApiFailure(502, null, null)
+                latest to step.status
+            },
+            apply = { current, (latest, step) ->
+                if (!matches(current)) current
+                else if (step == "completed" || latest.status == "expired") {
+                    startKeys.remove("gps:$participationId:$activityId")
+                    startKeys.remove("submit:${proof.id}")
+                    current.copy(participation = latest, gpsProof = null, gpsSubmissionPending = false,
+                        gpsRetryAvailable = false)
+                } else current.copy(participation = latest, gpsRetryAvailable = step == "available" &&
+                    latest.status == "active" && latest.executionStatus == "available")
+            },
+        )
+    }
+
     @OptIn(kotlin.uuid.ExperimentalUuidApi::class)
     suspend fun submitGps() {
         val visibility = backgroundSequence
@@ -486,7 +522,7 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
             val execution = authorizeExecution(context.first, identity) ?: return
             requireForeground(visibility)
             val key = startKeys.getOrPut("submit:${context.third.id}") { kotlin.uuid.Uuid.random().toString() }
-            guard.withLock { if (context.first == generation) state.value = state.value.copy(gpsSubmissionPending = true) }
+            guard.withLock { if (context.first == generation) state.value = state.value.copy(gpsSubmissionPending = true, gpsRetryAvailable = false) }
             val result = api.submitProof(context.third.id, execution, key)
             guard.withLock { if (context.first == generation) {
                 startKeys.remove("gps:${context.third.participationId}:${context.third.activityId}")
@@ -529,7 +565,9 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
         val id = state.value.questOwner?.activeParticipation?.id ?: return
         read(
             prepare = { it.copy(screen = TravelerScreen.QUEST_PLAY, passportParticipationId = null, activity = null, answerResult = null) },
-            fetch = { api.participation(id, it, locale) },
+            fetch = { api.participation(id, it, locale).also { result ->
+                if (result.id != id) throw ApiFailure(502, null, null)
+            } },
             apply = { state, participation -> state.copy(participation = participation) },
         )
     }
@@ -602,7 +640,7 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
         catch (_: Exception) { return }
         guard.withLock {
             if (epoch == generation && sequence == progressReadSequence && state.value.progress == null)
-                state.value = state.value.copy(progress = progress)
+                state.value = state.value.copy(progress = progress, progressUnavailable = false)
         }
     }
 
@@ -799,8 +837,14 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
 
     private class LogoutAttempt(val generation: Long, val refresh: String?, val locallyInvalidated: Boolean)
 
-    suspend fun logout() {
-        val epoch = guard.withLock { generation }
+    suspend fun logout() = endSession(guard.withLock { generation }, passwordChanged = false)
+
+    /** Called only for a confirmed 204, scoped to the owner of the password change. */
+    suspend fun finishPasswordChange(expectedGeneration: Long) =
+        endSession(expectedGeneration, passwordChanged = true)
+
+    private suspend fun endSession(epoch: Long, passwordChanged: Boolean) {
+        if (guard.withLock { epoch != generation }) return
         // Native binding cleanup must retain the current auth owner and must never run under guard.
         withContext(NonCancellable) {
             try { withTimeoutOrNull(LogoutLifecyclePolicy.CleanupMillis) { beforeLogout() } }
@@ -820,7 +864,8 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
                 tokens = null
                 googleOnboarding = null
                 accountRecovery = null
-                state.value = SessionView(busy = !locallyInvalidated)
+                state.value = SessionView(busy = !locallyInvalidated,
+                    passwordChanged = passwordChanged && locallyInvalidated)
                 try { onLogout() } catch (_: Exception) {
                     state.value = state.value.copy(failure = ApiFailure(0, null, null))
                 }
@@ -857,7 +902,11 @@ internal class TravelerSession(private val api: NativeApi, private val store: Re
 
     private suspend fun showFailure(epoch: Long, cause: Exception) = guard.withLock {
         if (epoch != generation) return@withLock
-        val failure = cause as? ApiFailure ?: ApiFailure(0, null, null)
+        val failure = when {
+            cause is ApiFailure -> cause
+            cause is QuestLocationUnavailable && cause.permissionDenied -> ApiFailure(0, "LOCATION_DENIED", null)
+            else -> ApiFailure(0, null, null)
+        }
         state.value = state.value.copy(busy = false, failure = failure, locationUnavailable = cause is QuestLocationUnavailable, retryAtMillis = nowMillis() + (failure.retryAfterSeconds ?: 0) * 1000)
     }
 }

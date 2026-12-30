@@ -15,5 +15,5 @@ internal fun ComposeTestRule.chooseLeapDayBirthday() {
     onNodeWithTag("birthday-month-2").performScrollTo().performClick()
     onNodeWithTag("birthday-date-2000-02-29").performScrollTo().performClick()
     onNodeWithTag("birthday-apply").assertIsEnabled().performClick()
-    onNodeWithTag("account-birthdate").assertTextContains("29 Februari 2000")
+    onNodeWithTag("account-birthdate").assertTextContains("29 Feb 2000")
 }

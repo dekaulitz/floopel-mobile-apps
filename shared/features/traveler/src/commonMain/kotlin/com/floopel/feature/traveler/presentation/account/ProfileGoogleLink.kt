@@ -1,29 +1,20 @@
 package com.floopel.feature.traveler.presentation.account
 
-import com.floopel.feature.traveler.presentation.ConfirmationSheet
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import com.floopel.core.designsystem.component.FloopelButton
-import com.floopel.feature.traveler.presentation.Body
-import com.floopel.feature.traveler.presentation.ErrorPanel
-import com.floopel.feature.traveler.presentation.InfoCard
-import com.floopel.feature.traveler.presentation.TravelerState
-import com.floopel.feature.traveler.presentation.TravelerViewModel
-import com.floopel.feature.traveler.presentation.s
+import com.floopel.feature.traveler.domain.model.validGoogleLinkPassword
+import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.resources.*
 import kotlinx.coroutines.launch
+
+internal val TravelerState.googleAccountConflict: Boolean get() =
+    googleLink.failure?.status == 409 && !googleLink.awaitingStatus && !googleLink.inProgress
 
 @Composable
 internal fun ProfileGoogleLink(
@@ -33,42 +24,47 @@ internal fun ProfileGoogleLink(
     signIn: suspend (String) -> String?,
 ) {
     val scope = rememberCoroutineScope()
-    var confirm by remember(state.identity.generation) { mutableStateOf(false) }
     val link = state.googleLink
-    val available = !state.busy && !state.identity.busy && !state.security.loading && state.security.failure == null
+    val remaining = retrySecondsRemaining(maxOf(state.identity.retryAtMillis, link.failure?.retryAtMillis ?: 0L))
+    val available = !state.busy && !state.identity.busy && !state.security.loading &&
+        state.security.failure == null && state.security.value?.hasPassword == true
+    val name = state.profile.value?.let { listOf(it.firstName, it.lastName).filter(String::isNotBlank)
+        .joinToString(" ").takeIf(String::isNotEmpty) }
     when {
-        connected -> InfoCard(s(Res.string.profile_google_connected))
+        connected -> {
+            StatusHeading(s(Res.string.gl_linked), name ?: s(Res.string.profile_google_connected))
+            FloopelButton(s(Res.string.profile_settings), model::back, Modifier.fillMaxWidth(),
+                secondary = true, inset = false)
+        }
         link.inProgress -> LinearProgressIndicator(Modifier.fillMaxWidth())
         link.awaitingStatus -> {
             InfoCard(s(Res.string.google_link_check_pending))
             FloopelButton(s(Res.string.google_link_check_status), model::refresh, Modifier.fillMaxWidth(),
                 enabled = !state.busy && !state.security.loading, secondary = true)
         }
-        link.failure != null -> ErrorPanel(link.failure, if (available) ({ confirm = true }) else null)
-        else -> FloopelButton(s(Res.string.google_link_action), { confirm = true }, Modifier.fillMaxWidth(),
-            enabled = available, secondary = true)
-    }
-    if (confirm && available && !connected && !link.inProgress && !link.awaitingStatus) {
-        // The confirmation and its password are local to this composition.
-        var password by remember { mutableStateOf("") }
-        ConfirmationSheet(
-            onDismissRequest = { confirm = false },
-            title = { Text(s(Res.string.google_link_action)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Body(s(Res.string.google_link_confirm))
-                    PasswordInput(password, { password = it }, label = s(Res.string.profile_password_current))
-                }
-            },
-            confirmButton = {
-                FloopelButton(s(Res.string.google_link_continue), {
-                    val entered = password
-                    password = ""
-                    confirm = false
-                    scope.launch { model.linkProfileGoogle(entered, signIn) }
-                }, enabled = password.isNotEmpty() && password.length <= 128)
-            },
-            dismissButton = { TextButton({ confirm = false }) { Text(s(Res.string.cancel)) } },
-        )
+        state.googleAccountConflict -> {
+            // A generic conflict cannot establish whether the two email addresses differ.
+            StatusHeading(s(Res.string.gl_not_linked), s(Res.string.gl_unchanged))
+            FloopelButton(s(Res.string.gl_retry), model::retryGoogleConfirmation, Modifier.fillMaxWidth(),
+                enabled = available && remaining == 0, inset = false)
+            FloopelButton(s(Res.string.cancel), model::back, Modifier.fillMaxWidth(), secondary = true, inset = false)
+        }
+        else -> {
+            // Only this screen owns the password. Never save it across sessions or provider requests.
+            var password by remember(state.identity.generation) { mutableStateOf("") }
+            StatusHeading(s(Res.string.gl_identity), listOfNotNull(name, s(Res.string.email)).joinToString(" · "))
+            link.failure?.let { ErrorPanel(it, null) }
+            PasswordInput(password, { password = it }, available, s(Res.string.gl_current),
+                Modifier.testTag("google-confirm-password"), visibilityWhileEditing = true)
+            if (password.isNotEmpty() && !validGoogleLinkPassword(password))
+                Text(s(Res.string.google_current_password_max), color = MaterialTheme.colorScheme.error)
+            FloopelButton(s(Res.string.gl_pick), {
+                val entered = password
+                password = ""
+                scope.launch { model.linkProfileGoogle(entered, signIn) }
+            }, Modifier.fillMaxWidth(), enabled = available && remaining == 0 && validGoogleLinkPassword(password),
+                inset = false)
+            FloopelButton(s(Res.string.cancel), model::back, Modifier.fillMaxWidth(), secondary = true, inset = false)
+        }
     }
 }

@@ -32,6 +32,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class TravelerLoginFocusTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val locale: org.junit.rules.TestRule = IndonesianLocaleRule()
     @After fun resumeClock() { ui.mainClock.autoAdvance = true }
 
     private fun stableLabelAnimation(scale: Float) {
@@ -73,6 +74,74 @@ class TravelerLoginFocusTest {
     @Test fun labelFocusRemainsStableAt130Percent() = stableLabelAnimation(1.3f)
     @Test fun labelFocusRemainsStableAt200Percent() = stableLabelAnimation(2f)
 
+    @Test fun rejectedPasswordRestoresOnlyEmailAndNetworkFailureKeepsTheForm() {
+        val fixture = TravelerFixture()
+        fixture.identityState.value = TravelerIdentityView(generation = 1)
+        val response = java.util.concurrent.CountDownLatch(1)
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        fixture.passwordLoginResponse = {
+            val attempt = calls.incrementAndGet()
+            check(response.await(12, java.util.concurrent.TimeUnit.SECONDS))
+            if (attempt == 1) com.floopel.feature.traveler.domain.model.IdentityFailure(401, "UNAUTHORIZED", null)
+            else com.floopel.feature.traveler.domain.model.IdentityFailure(0, null, null)
+        }
+        ui.setContent { IndonesianTestContent {
+            TravelerApp(fixture.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+        } }
+        fun awaitTag(name: String) = ui.waitUntil(8_000) { ui.onAllNodesWithTag(name).fetchSemanticsNodes().isNotEmpty() }
+        awaitTag("login-email")
+        val email = ui.onNodeWithTag("login-email")
+        val password = ui.onNodeWithTag("login-password")
+        email.performTextReplacement("reader@example.invalid")
+        password.performTextReplacement("test-input")
+        try {
+            ui.onNodeWithTag("login-submit").performClick()
+            awaitTag("foreground-write")
+            ui.onNodeWithText("Memulihkan sesi…").assertIsDisplayed()
+        } finally { response.countDown() }
+        awaitTag("login-rejected")
+        ui.onNodeWithTag("login-review").performClick()
+        email.assertTextContains("reader@example.invalid")
+        ui.onNodeWithTag("login-submit").assertIsNotEnabled()
+        assertEquals(1, calls.get())
+        password.performTextReplacement("changed-input")
+        ui.onNodeWithTag("login-submit").performClick()
+        ui.waitUntil(8_000) { calls.get() == 2 && fixture.identityState.value.failure?.status == 0 }
+        awaitTag("login-email")
+        ui.onNodeWithTag("login-rejected").assertDoesNotExist()
+        ui.onNodeWithTag("login-submit").assertIsEnabled()
+        assertFalse(fixture.identityState.value.signedIn)
+    }
+
+    @Test fun loginActionsKeepMinimumTargetsAndValidationWithoutSubmitting() {
+        val fixture = TravelerFixture()
+        fixture.identityState.value = TravelerIdentityView(generation = 1)
+        ui.setContent {
+            IndonesianTestContent {
+                TravelerApp(fixture.runtime, {}, googleSignIn = { error("No sign-in expected") },
+                    backHandler = { enabled, back -> BackHandler(enabled, back) })
+            }
+        }
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("login-email").fetchSemanticsNodes().isNotEmpty() }
+        listOf("login-submit", "login-google", "login-forgot", "login-register").forEach {
+            ui.onNodeWithTag(it).assertHeightIsAtLeast(48.dp)
+        }
+        val submit = ui.onNodeWithTag("login-submit").assertIsNotEnabled()
+        ui.onNodeWithTag("login-password").performTextReplacement("x".repeat(8))
+        ui.onNodeWithTag("login-email").performTextReplacement("incomplete")
+        submit.assertIsNotEnabled()
+        ui.onNodeWithTag("login-email").performTextReplacement("qa@example.invalid")
+        submit.assertIsEnabled()
+        ui.onNodeWithTag("login-password").performTextReplacement("")
+        submit.assertIsNotEnabled()
+        ui.onNodeWithTag("login-forgot").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Kembali").performClick()
+        ui.onNodeWithTag("login-email").assertExists()
+        ui.onNodeWithContentDescription("Kembali").assertDoesNotExist()
+        ui.onNodeWithTag("login-submit").assertIsNotEnabled()
+        ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
+    }
+
     @Test fun loginFocusTypingAndPasswordVisibilityStayStableWithTheRealKeyboard() {
         val f = TravelerFixture()
         f.identityState.value = TravelerIdentityView(generation = 1)
@@ -80,10 +149,14 @@ class TravelerLoginFocusTest {
             WindowCompat.enableEdgeToEdge(ui.activity.window)
             ui.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
-        ui.setContent { TravelerApp(f.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) }) }
-        ui.waitUntil(5_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
-        val email = ui.onNode(hasSetTextAction() and hasText("Email"))
-        val password = ui.onNode(hasSetTextAction() and hasText("Password"))
+        ui.setContent {
+            IndonesianTestContent {
+                TravelerApp(f.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+            }
+        }
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
+        val email = ui.onNodeWithTag("login-email")
+        val password = ui.onNodeWithTag("login-password")
         email.performClick()
         ui.waitUntil(10_000) { ViewCompat.getRootWindowInsets(ui.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
         ui.waitForIdle()

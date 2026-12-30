@@ -30,6 +30,26 @@ class TravelerPublicationStateTest {
         assertEquals(1, m.state.value.distribution.value?.stopCount); assertEquals(true, m.state.value.publicationHasSpots)
         assertEquals(2, f.ownerReads.get()); assertEquals(3, f.planReads.get()); assertEquals(1, f.base.publicationCalls.get())
     }
+    @Test fun publishedPlanOpensManagementAndCopyPermissionMustGoThroughReview() = runTest {
+        val f = TravelerPublicationFixture()
+        val m = model(f)
+        advanceUntilIdle()
+        open(m, f)
+        advanceUntilIdle()
+        assertFalse(m.state.value.managingPublication)
+        m.publish(true, true, true)
+        advanceUntilIdle()
+        assertTrue(m.state.value.managingPublication)
+        m.open(TravelerRoute(Destination.PUBLICATION, f.base.planId, "deny-copy"))
+        advanceUntilIdle()
+        assertFalse(m.state.value.managingPublication)
+        m.back()
+        advanceUntilIdle()
+        assertTrue(m.state.value.managingPublication)
+        assertEquals(1, f.base.publicationCalls.get())
+        assertEquals(0, f.unpublishCalls.get())
+    }
+
     @Test fun aFailedOwnerReadAfterKnownPublishSuccessRecoversWithGetAndNeverRepeatsPublish() = runTest {
         val f = TravelerPublicationFixture(); val m = model(f); advanceUntilIdle(); open(m,f); advanceUntilIdle()
         f.onPublished = { f.failOwnerRead = true }

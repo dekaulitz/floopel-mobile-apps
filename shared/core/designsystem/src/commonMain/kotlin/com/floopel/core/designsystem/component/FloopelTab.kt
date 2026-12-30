@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
@@ -20,12 +21,14 @@ import com.floopel.core.designsystem.theme.FloopelSpace
 /** One tab treatment for Community and owned/public profile feeds. */
 @Composable
 fun FloopelTab(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
-    emphasized: Boolean = false, horizontalPadding: Dp = FloopelSpace.medium) {
+    emphasized: Boolean = false, horizontalPadding: Dp = FloopelSpace.medium,
+    labelStyle: TextStyle = MaterialTheme.typography.labelMedium,
+    selectedWeight: FontWeight = FontWeight.SemiBold) {
     val palette = MaterialTheme.colorScheme
     Box(modifier.heightIn(min = FloopelControlSize.touchTarget).semantics { this.selected = selected }
         .clickable(role = Role.Tab, onClick = onClick), contentAlignment = Alignment.Center) {
         Text(label, Modifier.padding(horizontal = horizontalPadding, vertical = 10.dp),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (selected || emphasized) FontWeight.SemiBold else FontWeight.Medium),
+            style = labelStyle.copy(fontWeight = if (selected || emphasized) selectedWeight else FontWeight.Medium),
             color = if (selected) palette.primary else palette.onSurfaceVariant)
         Box(Modifier.matchParentSize(), Alignment.BottomCenter) {
             Spacer(Modifier.fillMaxWidth().height(if (selected) 3.dp else 1.dp)

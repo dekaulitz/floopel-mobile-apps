@@ -1,0 +1,186 @@
+{
+  "apps": "5.9.0",
+  "cases": [
+    {
+      "id": "empty",
+      "actor": "rani",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/summary",
+      "url": "/api/apps/v1/mobile/follows/summary",
+      "file": "empty.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "before",
+      "actor": "rani",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/profiles/{username}",
+      "url": "/api/apps/v1/mobile/follows/profiles/dimas",
+      "file": "before.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "pending",
+      "actor": "rani",
+      "contract": "apps",
+      "method": "POST",
+      "path": "/mobile/follows/requests",
+      "url": "/api/apps/v1/mobile/follows/requests",
+      "file": "pending.json",
+      "status": 201,
+      "content_type": "application/json",
+      "request": {
+        "target_ref": "00000000-0000-4000-8000-000000000020",
+        "username": "dimas"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000103"
+    },
+    {
+      "id": "incoming",
+      "actor": "dimas",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/lists/{list}",
+      "url": "/api/apps/v1/mobile/follows/lists/incoming?page=1&per_page=1",
+      "file": "incoming.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "crossed",
+      "actor": "rani",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/profiles/{username}",
+      "url": "/api/apps/v1/mobile/follows/profiles/dimas",
+      "file": "crossed.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "accepted",
+      "actor": "dimas",
+      "contract": "apps",
+      "method": "PUT",
+      "path": "/mobile/follows/requests/{request_id}",
+      "url": "/api/apps/v1/mobile/follows/requests/00000000-0000-4000-8000-000000000001",
+      "file": "accepted.json",
+      "status": 200,
+      "content_type": "application/json",
+      "request": {
+        "action": "accept"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000106"
+    },
+    {
+      "id": "rejected",
+      "actor": "dimas",
+      "contract": "apps",
+      "method": "PUT",
+      "path": "/mobile/follows/requests/{request_id}",
+      "url": "/api/apps/v1/mobile/follows/requests/00000000-0000-4000-8000-000000000001",
+      "file": "rejected.json",
+      "status": 200,
+      "content_type": "application/json",
+      "request": {
+        "action": "reject"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000107"
+    },
+    {
+      "id": "wrong-role",
+      "actor": "rani",
+      "contract": "apps",
+      "method": "PUT",
+      "path": "/mobile/follows/requests/{request_id}",
+      "url": "/api/apps/v1/mobile/follows/requests/00000000-0000-4000-8000-000000000001",
+      "file": "wrong-role.json",
+      "status": 403,
+      "content_type": "application/problem+json",
+      "request": {
+        "action": "accept"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000108"
+    },
+    {
+      "id": "expired",
+      "actor": "dimas",
+      "contract": "apps",
+      "method": "PUT",
+      "path": "/mobile/follows/requests/{request_id}",
+      "url": "/api/apps/v1/mobile/follows/requests/00000000-0000-4000-8000-000000000001",
+      "file": "expired.json",
+      "status": 409,
+      "content_type": "application/problem+json",
+      "request": {
+        "action": "accept"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000109"
+    },
+    {
+      "id": "conflict",
+      "actor": "rani",
+      "contract": "apps",
+      "method": "PUT",
+      "path": "/mobile/follows/requests/{request_id}",
+      "url": "/api/apps/v1/mobile/follows/requests/00000000-0000-4000-8000-000000000001",
+      "file": "conflict.json",
+      "status": 409,
+      "content_type": "application/problem+json",
+      "request": {
+        "action": "cancel"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000110"
+    },
+    {
+      "id": "limited",
+      "actor": "rani",
+      "contract": "apps",
+      "method": "POST",
+      "path": "/mobile/follows/requests",
+      "url": "/api/apps/v1/mobile/follows/requests",
+      "file": "limited.json",
+      "status": 429,
+      "content_type": "application/problem+json",
+      "request": {
+        "target_ref": "00000000-0000-4000-8000-000000000020",
+        "username": "dimas"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000111",
+      "response_headers": {
+        "Retry-After": "840"
+      }
+    },
+    {
+      "id": "unavailable",
+      "actor": "rani",
+      "contract": "apps",
+      "method": "POST",
+      "path": "/mobile/follows/requests",
+      "url": "/api/apps/v1/mobile/follows/requests",
+      "file": "unavailable.json",
+      "status": 404,
+      "content_type": "application/problem+json",
+      "request": {
+        "target_ref": "00000000-0000-4000-8000-000000000020",
+        "username": "dimas"
+      },
+      "idempotency_key": "00000000-0000-4000-8000-000000000112"
+    },
+    {
+      "id": "after",
+      "actor": "rani",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/profiles/{username}",
+      "url": "/api/apps/v1/mobile/follows/profiles/dimas",
+      "file": "after.json",
+      "status": 200,
+      "content_type": "application/json"
+    }
+  ]
+}

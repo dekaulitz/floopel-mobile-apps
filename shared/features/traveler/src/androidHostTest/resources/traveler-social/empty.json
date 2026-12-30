@@ -1,0 +1,14 @@
+{
+  "data": [],
+  "meta": {
+    "code": "TRAVELER_SEARCH",
+    "request_id": "00000000-0000-4000-8000-000000000802",
+    "timestamp": 1799463600000,
+    "pagination": {
+      "page": 1,
+      "per_page": 20,
+      "total": 0,
+      "total_pages": 0
+    }
+  }
+}

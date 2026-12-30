@@ -141,6 +141,32 @@ class QuestGpsScopeTest {
         } finally { f.api.close() }
     }
 
+    @Test fun checkingAnUnknownSubmitOnlyReadsTheMatchingParticipationAndRetiresACompletedProof() = runTest {
+        val f = Fixture(this, "verified", failFirstSubmit = true)
+        try {
+            f.prepare()
+            val collecting = launch { f.session.collectGps() }; runCurrent()
+            f.session.submitGps(); collecting.join()
+            advanceTimeBy(1_001)
+            f.identity.checkGpsStatus(otherParticipation, activityA)
+            f.identity.checkGpsStatus(participation, activityB)
+            assertFalse(f.identity.view.first().gpsRetryAvailable)
+            f.identity.checkGpsStatus(participation, activityA)
+            assertTrue(f.identity.view.first().gpsRetryAvailable)
+            assertEquals(1, f.submitKeys.size)
+            f.verified += participation to activityA
+            f.identity.checkGpsStatus(participation, activityA)
+            val state = f.identity.view.first()
+            assertEquals("completed", state.running?.steps?.get(activityA))
+            assertFalse(state.gpsRetryAvailable)
+            assertFalse(state.gpsSubmissionPending)
+            assertNull(state.gpsOutcome)
+            assertNull(f.session.view.value.gpsProof)
+            f.session.submitGps()
+            assertEquals(1, f.submitKeys.size)
+        } finally { f.api.close() }
+    }
+
     @Test fun unknownSubmitSurvivesReaderNavigationAndOnlyExplicitRetryReusesItsKey() = runTest {
         val f = Fixture(this, "verified", failFirstSubmit = true)
         try {

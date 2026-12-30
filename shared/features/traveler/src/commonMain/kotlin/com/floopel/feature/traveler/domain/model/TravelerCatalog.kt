@@ -10,6 +10,10 @@ enum class StoryType(val wireValue: String) {
 /** Existing public Web Traveler families, not a new backend taxonomy. */
 enum class CatalogKind { LOCATION, SPOT, COLLECTION, STORY, ITINERARY }
 
+/** Active Spot category. The stable slug is sent to Apps, the label follows the requested locale. */
+@kotlinx.serialization.Serializable
+data class SpotCategory(val slug: String, val label: String)
+
 /** Global ranked previews; Spot archive pages use the same approved limit. */
 object TravelerDiscoveryLimits {
     const val SPOTS = 10
@@ -32,7 +36,14 @@ data class GeoPoint(val latitude: Double, val longitude: Double)
 data class LocationAncestor(val id: String, val name: String, val level: String)
 
 data class CatalogPhotoVariant(val url: String, val width: Int, val height: Int)
-data class CatalogPhoto(val url: String, val alt: String, val variants: List<CatalogPhotoVariant> = emptyList())
+data class CatalogPhoto(
+    val url: String,
+    val alt: String,
+    val variants: List<CatalogPhotoVariant> = emptyList(),
+    val assetId: String? = null,
+    val credit: String? = null,
+    val licenseLabel: String? = null,
+)
 
 /** Select against physical slot pixels; invalid/missing metadata never creates guessed URLs. */
 fun CatalogPhoto.adaptiveUrl(widthPx: Int, heightPx: Int, crop: Boolean): String {
@@ -49,10 +60,32 @@ data class StoryMetadata(val authorUsername: String?, val publishedAt: String?, 
     val authorAvatarUrl: String? = null)
 
 /** Public catalog projection retaining full entity coverage separately from Spot assignment and breadcrumbs. */
+/** Each result opens its own public reader. Only catalog entries and Quests have slugs. */
+sealed interface CatalogSearchItem {
+    val id: String
+    val title: String
+}
+
+data class QuestSearchItem(override val id: String, val slug: String, override val title: String) : CatalogSearchItem
+data class OpenTripSearchItem(override val id: String, override val title: String) : CatalogSearchItem
+
+data class CatalogSearchPage(
+    val items: List<CatalogSearchItem>,
+    val page: Int,
+    val totalPages: Int,
+    val total: Int?,
+)
+
+val CatalogSearchItem.searchKey: String get() = when (this) {
+    is CatalogEntry -> "${kind.name}:$id"
+    is QuestSearchItem -> "QUEST:$id"
+    is OpenTripSearchItem -> "OPEN_TRIP:$id"
+}
+
 data class CatalogEntry(
-    val id: String,
+    override val id: String,
     val slug: String,
-    val title: String,
+    override val title: String,
     val subtitle: String?,
     val kind: CatalogKind,
     val coverUrl: String?,
@@ -84,7 +117,9 @@ data class CatalogEntry(
     val ancestors: List<LocationAncestor> = emptyList(),
     val isCurated: Boolean = false,
     val itineraryStops: List<PublicItineraryStop> = emptyList(),
-) {
+    val memberCount: Int? = null,
+    val itineraryDayTitles: Map<Int, String> = emptyMap(),
+) : CatalogSearchItem {
     val coverPhoto: CatalogPhoto? get() = coverUrl?.let { url -> photos.firstOrNull { it.url == url } ?: CatalogPhoto(url, title) }
 }
 
@@ -92,13 +127,13 @@ data class CatalogPage(val items: List<CatalogEntry>, val page: Int, val totalPa
 
 /** Public discovery only; Hidden Quest eligibility is never inferred from a Location. */
 data class LocationQuest(val id: String, val slug: String, val title: String, val xp: Long, val badgeImage: CatalogPhoto? = null,
-    val locations: List<LocationReference> = emptyList(), val activityCount: Int? = null)
-data class LocationQuestPage(val items: List<LocationQuest>, val page: Int, val totalPages: Int)
+    val locations: List<LocationReference> = emptyList(), val activityCount: Int? = null, val participationMode: String? = null)
+data class LocationQuestPage(val items: List<LocationQuest>, val page: Int, val totalPages: Int, val total: Int? = null)
 /** Lean map locators; details are fetched only for the selected object. */
 data class CatalogMapPage(val markers: List<CatalogEntry>, val truncated: Boolean)
 
 /** Server-owned page boundaries for a traveler's Saved Spots. */
-data class SavedSpotPage(val spots: List<CatalogEntry>, val page: Int, val totalPages: Int)
+data class SavedSpotPage(val spots: List<CatalogEntry>, val page: Int, val totalPages: Int, val total: Int? = null)
 
 sealed interface CatalogResult<out T> {
     data class Ready<T>(val value: T) : CatalogResult<T>

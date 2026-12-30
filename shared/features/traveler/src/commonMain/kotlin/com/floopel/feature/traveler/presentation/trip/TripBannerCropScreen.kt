@@ -1,6 +1,7 @@
 package com.floopel.feature.traveler.presentation.trip
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
@@ -17,7 +18,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -27,55 +28,46 @@ import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import com.floopel.core.designsystem.component.FloopelButton
-import com.floopel.core.designsystem.component.FloopelTopBar
 import com.floopel.core.designsystem.icons.FloopelIcons
-import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.resources.*
 import kotlin.math.max
 
-/** Figma 134:2933 selection anatomy; interactive crop requested by the product owner. */
+/** The 360:204 editor shows the crop sent to the server inside its guides. */
 @Composable
 internal fun TripBannerCropScreen(state: TripBannerCropState, model: TripBannerCropViewModel,
-    windowStyle: @Composable (Boolean) -> Unit) {
+    privateTrip: Boolean = false, windowStyle: @Composable (Boolean) -> Unit) {
     val image = state.image ?: return
     Dialog(onDismissRequest = model::cancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         windowStyle(false)
         Surface(Modifier.fillMaxSize().testTag("trip-banner-crop"), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                FloopelTopBar(s(Res.string.banner_selection_title), navigationIcon = {
-                    IconButton(model::cancel, Modifier.size(48.dp)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
-                })
-                BoxWithConstraints(Modifier.weight(1f)) {
-                    val minimum = maxHeight
-                    val metadata = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.55.sp)
-                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minimum).padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
-                        BannerCropPreview(image, state, model)
-                        // A status is read-only; the mapped FilterChip requires a click action.
-                        ReaderStatusLabel(s(Res.string.banner_selection_unsaved))
-                        Text(s(Res.string.banner_for_trip), style = MaterialTheme.typography.headlineSmall.copy(
-                            fontSize = 24.sp, lineHeight = 32.4.sp, fontWeight = FontWeight.Bold))
-                        if (state.title.isNotBlank()) Text(state.title, style = metadata, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(s(Res.string.banner_selection_requirements), style = metadata, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(s(Res.string.banner_crop_hint), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            IconButton({ model.transform(TripBannerCrop(quarterTurns = (state.crop.quarterTurns + 3) % 4)) },
-                                Modifier.size(48.dp).testTag("trip-banner-rotate"), enabled = state.previewReady && !state.applying) {
-                                Icon(FloopelIcons.RotateLeft, s(Res.string.photo_rotate))
-                            }
+                JournalToolbar(s(Res.string.banner_selection_title), model::cancel)
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    var editing by remember(image) { mutableStateOf(false) }
+                    BannerCropPreview(image, state, model, editing) { editing = it }
+                    Text(s(if (privateTrip) Res.string.banner_preview_private else Res.string.banner_preview_trip),
+                        modifier = Modifier.heightIn(min = 22.dp).wrapContentHeight(),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.24).sp))
+                    if (state.applying) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (state.failure) Text(s(Res.string.banner_crop_error), color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    FloopelButton(s(Res.string.banner_use), model::apply, Modifier.fillMaxWidth().testTag("trip-banner-crop-apply"),
+                        enabled = state.previewReady && !state.applying, inset = false)
+                    FloopelButton(s(Res.string.cancel), model::cancel, Modifier.fillMaxWidth().testTag("trip-banner-crop-cancel"),
+                        secondary = true, inset = false)
+                    if (editing) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(s(Res.string.banner_crop_hint), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        IconButton({ model.transform(TripBannerCrop(quarterTurns = (state.crop.quarterTurns + 3) % 4)) },
+                            Modifier.size(48.dp).testTag("trip-banner-rotate"), enabled = state.previewReady && !state.applying) {
+                            Icon(FloopelIcons.RotateLeft, s(Res.string.photo_rotate))
                         }
-                        if (state.applying) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        if (state.failure) Text(s(Res.string.banner_crop_error), color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                        FloopelButton(s(Res.string.banner_cancel_selection), model::cancel, Modifier.fillMaxWidth().testTag("trip-banner-crop-cancel"), secondary = true)
-                        FloopelButton(s(if (state.owner?.destination == Destination.TRIP_FORM) Res.string.banner_back_to_form else Res.string.banner_use),
-                            model::apply, Modifier.fillMaxWidth().testTag("trip-banner-crop-apply"), enabled = state.previewReady && !state.applying)
-                        if (state.owner?.destination == Destination.TRIP_FORM) Text(s(Res.string.banner_selection_save_hint),
-                            style = metadata, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    if (state.owner?.destination == Destination.TRIP_FORM) Text(s(Res.string.banner_selection_save_hint),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -83,7 +75,8 @@ internal fun TripBannerCropScreen(state: TripBannerCropState, model: TripBannerC
 }
 
 @Composable
-private fun BannerCropPreview(image: TravelerImage, state: TripBannerCropState, model: TripBannerCropViewModel) {
+private fun BannerCropPreview(image: TravelerImage, state: TripBannerCropState, model: TripBannerCropViewModel,
+    editing: Boolean, setEditing: (Boolean) -> Unit) {
     val bytes = remember(image) { image.bytes() }
     val context = LocalPlatformContext.current
     val request = remember(bytes, context) { ImageRequest.Builder(context).data(bytes).size(2048).build() }
@@ -103,9 +96,11 @@ private fun BannerCropPreview(image: TravelerImage, state: TripBannerCropState, 
     val up = s(Res.string.photo_pan_up); val down = s(Res.string.photo_pan_down)
     val description = s(Res.string.banner_crop_preview)
     val grid = MaterialTheme.colorScheme.surface.copy(alpha = .6f)
-    Box(Modifier.fillMaxWidth().aspectRatio(TripBannerPolicy.AspectRatio).clip(FloopelShape.publicationCover)
-        .background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Canvas(Modifier.fillMaxSize().testTag(if (loaded) "trip-banner-crop-ready" else "trip-banner-crop-loading")
+    val toggle = s(if (editing) Res.string.banner_hide_tools else Res.string.banner_show_tools)
+    Box(Modifier.fillMaxWidth().aspectRatio(360f / 204f).clip(RoundedCornerShape(16.dp))
+        .background(MaterialTheme.colorScheme.surfaceContainerLow), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize().testTag(if (loaded) "trip-banner-crop-ready" else "trip-banner-crop-loading")
+            .clickable(enabled = loaded && !state.applying, onClickLabel = toggle) { setEditing(!editing) }
             .semantics {
                 contentDescription = description
                 customActions = listOf(CustomAccessibilityAction(zoomIn) { update(latest.crop.zoom * 1.2f, latest.crop.panX, latest.crop.panY); loaded },
@@ -116,8 +111,10 @@ private fun BannerCropPreview(image: TravelerImage, state: TripBannerCropState, 
                     CustomAccessibilityAction(down) { update(latest.crop.zoom, latest.crop.panX, latest.crop.panY + .2f); loaded })
             }.pointerInput(loaded, intrinsic) {
                 if (loaded) detectTransformGestures { _, pan, zoom, _ ->
+                    setEditing(true)
                     val crop = latest.crop
-                    update(crop.zoom * zoom, crop.panX + pan.x / size.width, crop.panY + pan.y / size.height)
+                    val exportHeight = size.width / TripBannerPolicy.AspectRatio
+                    update(crop.zoom * zoom, crop.panX + pan.x / size.width, crop.panY + pan.y / exportHeight)
                 }
             }) {
             if (loaded) {
@@ -125,15 +122,29 @@ private fun BannerCropPreview(image: TravelerImage, state: TripBannerCropState, 
                 val odd = crop.quarterTurns % 2 != 0
                 val w = if (odd) intrinsic.height else intrinsic.width
                 val h = if (odd) intrinsic.width else intrinsic.height
-                val factor = max(size.width / w, size.height / h) * crop.zoom
+                // Keep pan in export coordinates. The taller preview can show the image beyond the guides.
+                val exportHeight = size.width / TripBannerPolicy.AspectRatio
+                val exportScale = max(size.width / w, exportHeight / h) * crop.zoom
+                val factor = if (editing) exportScale else max(exportScale, size.height / h)
+                val maxPanY = ((h * factor - size.height) / 2f).coerceAtLeast(0f)
+                val panY = crop.panY * exportHeight
                 withTransform({
-                    translate(size.width / 2 + crop.panX * size.width, size.height / 2 + crop.panY * size.height)
+                    translate(size.width / 2 + crop.panX * size.width,
+                        size.height / 2 + if (editing) panY else panY.coerceIn(-maxPanY, maxPanY))
                     rotate(crop.quarterTurns * 90f, Offset.Zero); scale(factor, factor, Offset.Zero)
                     translate(-intrinsic.width / 2, -intrinsic.height / 2)
                 }) { with(painter) { draw(Size(intrinsic.width, intrinsic.height)) } }
-                for (part in 1..2) {
-                    drawLine(grid, Offset(size.width * part / 3, 0f), Offset(size.width * part / 3, size.height), 1.dp.toPx())
-                    drawLine(grid, Offset(0f, size.height * part / 3), Offset(size.width, size.height * part / 3), 1.dp.toPx())
+                if (editing) {
+                    val shade = androidx.compose.ui.graphics.Color.Black.copy(alpha = .55f)
+                    val margin = (size.height - exportHeight) / 2f
+                    drawRect(shade, Offset.Zero, Size(size.width, margin))
+                    drawRect(shade, Offset(0f, size.height - margin), Size(size.width, margin))
+                    for (part in 1..2) {
+                        val x = size.width * part / 3
+                        val y = margin + exportHeight * part / 3
+                        drawLine(grid, Offset(x, margin), Offset(x, margin + exportHeight), 1.dp.toPx())
+                        drawLine(grid, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                    }
                 }
             }
         }

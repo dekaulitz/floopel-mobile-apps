@@ -18,7 +18,18 @@ class TravelerNavigationFixture {
     @Volatile var searchFails = false
     var beforeSearch: suspend (String) -> Unit = {}
     val catalog = object : TravelerCatalog by base.catalog {
-        override suspend fun topLocations(locale: String, perPage: Int) = CatalogResult.Ready(listOf(location))
+        override suspend fun topLocations(locale: String, perPage: Int, citiesOnly: Boolean) = CatalogResult.Ready(listOf(location))
+        override suspend fun searchPage(query: String, locale: String, page: Int, perPage: Int, category: String?,
+            locationScope: String?, kind: CatalogKind?): CatalogResult<CatalogSearchPage> {
+            require(page == 1)
+            return when (val result = search(query, locale, SearchSort.RELEVANCE, category, locationScope, kind)) {
+                is CatalogResult.Ready -> CatalogResult.Ready(CatalogSearchPage(result.value, 1, 1, null))
+                is CatalogResult.HttpError -> result
+                is CatalogResult.Maintenance -> result
+                CatalogResult.InvalidResponse -> CatalogResult.InvalidResponse
+                CatalogResult.NetworkError -> CatalogResult.NetworkError
+            }
+        }
         override suspend fun search(
             query: String,
             locale: String,
@@ -30,7 +41,7 @@ class TravelerNavigationFixture {
             reads += "explorer:$query"; beforeSearch(query)
             return if (searchFails) CatalogResult.NetworkError else CatalogResult.Ready(listOf(spot))
         }
-        override suspend fun searchSpotPage(query: String, locationId: String?, locale: String, page: Int): CatalogResult<CatalogPage> {
+        override suspend fun searchSpotPage(query: String, locationId: String?, locale: String, page: Int, category: String?): CatalogResult<CatalogPage> {
             reads += "search:$query:${locationId.orEmpty()}:$page"; beforeSearch(query)
             return if (searchFails) CatalogResult.NetworkError else CatalogResult.Ready(CatalogPage(listOf(spot), page, 1))
         }
@@ -52,6 +63,7 @@ class TravelerNavigationFixture {
     @Volatile var notification = notice
     @Volatile var lookupResult: CatalogResult<TravelerNotification>? = null
     @Volatile var actionsResult: CatalogResult<List<OwnerModerationAction>> = CatalogResult.Ready(listOf(action))
+    var appealResponse: ((String) -> CatalogResult<TravelerAppeal>)? = null
     var beforeActions: suspend () -> Unit = {}
     val notifications = object : TravelerNotificationRepository by base.notifications {
         override suspend fun notifications(page: Int, classification: NotificationClass?, locale: String) =
@@ -65,9 +77,20 @@ class TravelerNavigationFixture {
         override suspend fun itineraryPreview(id: String) = CatalogResult.InvalidResponse
         override suspend fun itineraryReport(id: String, reason: ItineraryReportReason, details: String, key: String) = rejected()
         override suspend fun appeal(actionId: String) = CatalogResult.InvalidResponse
-        override suspend fun submitAppeal(actionId: String, reason: String, key: String) = rejected()
+        override suspend fun submitAppeal(actionId: String, reason: String, key: String) =
+            appealResponse?.invoke(actionId) ?: rejected()
     }
-    val runtime = base.runtime.let { r -> TravelerRuntime(r.identity, catalog, r.itineraries, r.distribution, r.trips,
+    var hiddenPublication = false
+    private val ownerDistribution = object : TravelerItineraryDistributionRepository by base.distribution {
+        override suspend fun read(id: String): CatalogResult<ItineraryDistribution> {
+            val read = base.distribution.read(id)
+            return if (hiddenPublication && read is CatalogResult.Ready) {
+                CatalogResult.Ready(read.value.copy(visibility = "public", distributionStatus = "moderation_hidden"))
+            } else read
+        }
+    }
+    val runtime = createRuntime(globalSearch = false)
+    fun createRuntime(globalSearch: Boolean) = base.runtime.let { r -> TravelerRuntime(r.identity, catalog, r.itineraries, ownerDistribution, r.trips,
         notifications, r.account, r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup,
-        moderation = moderation) }
+        moderation = moderation, globalCatalogSearch = globalSearch) }
 }

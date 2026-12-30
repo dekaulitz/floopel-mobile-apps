@@ -2,6 +2,8 @@ package com.floopel.core.designsystem.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +45,6 @@ object FloopelMediaSize {
     val tripCover = 190.dp
     val publicationCover = 184.dp
     val curatedCover = 170.dp
-    val profileItineraryCover = 180.dp
     val locationCardWidth = 160.dp
     val locationCardHeight = 208.dp
 }
@@ -51,16 +52,16 @@ object FloopelMediaSize {
 /** Catalog text roles from the Home, Spot and Location frames. */
 object FloopelCatalogTypography {
     private val lineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
-    val toolbar = TextStyle(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold, lineHeightStyle = lineHeight)
-    val metadata = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, lineHeightStyle = lineHeight)
-    val detailMetadata = TextStyle(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Normal, lineHeightStyle = lineHeight)
-    val detailScore = detailMetadata.copy(fontWeight = FontWeight.Medium)
-    val compactTitle = detailScore.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-    val locationCategory = metadata.copy(fontWeight = FontWeight.Medium)
-    val locationParent = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal, lineHeightStyle = lineHeight)
-    val sectionAction = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, lineHeightStyle = lineHeight)
-    val mediaParent = TextStyle(fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, lineHeightStyle = lineHeight)
-    val discoveryTitle = TextStyle(fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp, lineHeightStyle = lineHeight)
-    val discoveryCategory = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.2.sp, lineHeightStyle = lineHeight)
-    val discoveryReference = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp, lineHeightStyle = lineHeight)
+    val toolbar: TextStyle @Composable get() = TextStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold, lineHeightStyle = lineHeight)
+    val metadata: TextStyle @Composable get() = TextStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, lineHeightStyle = lineHeight)
+    val detailMetadata: TextStyle @Composable get() = TextStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Normal, lineHeightStyle = lineHeight)
+    val detailScore: TextStyle @Composable get() = detailMetadata.copy(fontWeight = FontWeight.Medium)
+    val compactTitle: TextStyle @Composable get() = detailScore.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+    val locationCategory: TextStyle @Composable get() = metadata.copy(fontWeight = FontWeight.Medium)
+    val locationParent: TextStyle @Composable get() = TextStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal, lineHeightStyle = lineHeight)
+    val sectionAction: TextStyle @Composable get() = TextStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, lineHeightStyle = lineHeight)
+    val mediaParent: TextStyle @Composable get() = TextStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, lineHeightStyle = lineHeight)
+    val discoveryTitle: TextStyle @Composable get() = TextStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp, lineHeightStyle = lineHeight)
+    val discoveryCategory: TextStyle @Composable get() = TextStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.2.sp, lineHeightStyle = lineHeight)
+    val discoveryReference: TextStyle @Composable get() = TextStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp, lineHeightStyle = lineHeight)
 }

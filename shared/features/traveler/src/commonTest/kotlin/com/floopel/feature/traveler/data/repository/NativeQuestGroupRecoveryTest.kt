@@ -109,6 +109,10 @@ internal class QuestGroupRecoveryFixture {
     var forbiddenPageTwo = false
     var conflictWrite = false
     var overlapPageTwo = false
+    var historyTotal = 0
+    var historyForbidden = false
+    val historyPages = mutableListOf<Int>()
+    var beforeHistory: suspend (Int) -> Unit = {}
     var invitationTotal = 0
     var recipient = "guest-profile"
     var inviterProfileId: String? = null
@@ -166,6 +170,18 @@ internal class QuestGroupRecoveryFixture {
             else -> {
                 if (failReads) error("fixture offline")
                 when {
+                    path.endsWith("/quest-group-history") -> {
+                        val page = requireNotNull(request.url.parameters["page"]).toInt()
+                        historyPages += page
+                        beforeHistory(page)
+                        if (historyForbidden) return@MockEngine respond(problemFixture(403, "FORBIDDEN"),
+                            HttpStatusCode.Forbidden, headersOf(HttpHeaders.ContentType, "application/problem+json"))
+                        pagination = ""","pagination":{"page":$page,"per_page":20,"total":$historyTotal,"total_pages":${(historyTotal + 19) / 20}}"""
+                        ((page - 1) * 20 + 1..minOf(page * 20, historyTotal)).joinToString(prefix = "[", postfix = "]") { n ->
+                            val day = (31 - n).toString().padStart(2, '0')
+                            """{"group_id":"${invitationId(n)}","quest_id":"$questId","quest_title":"Quest $n","completed_at":"2026-12-${day}T10:00:00Z"}"""
+                        }
+                    }
                     path.endsWith("/quest-groups") -> {
                         beforeGroups()
                         val total = if (created) 1 else 0

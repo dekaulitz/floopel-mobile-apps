@@ -25,6 +25,28 @@ internal data class TripSchedule(
             day.visits.distinctBy { it.spotId }.size < day.visits.size
     }
 
+    /** Only an in-day reorder can be reset by discarding the draft without losing unrelated edits. */
+    fun arrivalConflictAfter(original: TripSchedule): Pair<Int, OwnedStop>? {
+        if (days.size != original.days.size) return null
+        val index = days.indices.singleOrNull { days[it] != original.days[it] } ?: return null
+        val before = original.days[index].visits
+        val after = days[index].visits
+        if (before.size != after.size || before != after.sortedBy { it.position }) return null
+        fun firstInversion(rows: List<OwnedStop>): OwnedStop? {
+            var previous: OwnedStop? = null
+            var lastTime = -1
+            for (row in rows) {
+                val time = timeMinutes(row.arriveTime) ?: continue
+                if (time < lastTime) return previous
+                previous = row
+                lastTime = time
+            }
+            return null
+        }
+        if (firstInversion(before) != null) return null
+        return firstInversion(after)?.let { index to it }
+    }
+
     fun resize(count: Int): TripSchedule {
         require(count > 0)
         return copy(days = List(count) { days.getOrNull(it) ?: VisitDay() })
@@ -46,18 +68,25 @@ internal data class TripSchedule(
 
     fun moveDay(from: Int, to: Int) = copy(days = days.toMutableList().apply { add(to, removeAt(from)) })
 
-    /** Reordering within a day keeps the time slots. Moving across days keeps the time if it fits. */
-    fun move(from: Int, position: Int, to: Int, target: Int? = null): TripSchedule? {
+    /** A Trip draft schedules by time slot. An itinerary keeps the visit's own optional time. */
+    fun move(from: Int, position: Int, to: Int, target: Int? = null, keepVisitTime: Boolean = false): TripSchedule? {
         val origin = days.getOrNull(from)?.visits?.toMutableList() ?: return null
         val visit = origin.getOrNull(position) ?: return null
         if (to == from) {
             if (target == null || target !in origin.indices) return null
             val times = origin.map { it.arriveTime }
             origin.add(target, origin.removeAt(position))
+            if (keepVisitTime) return day(from, origin)
             return day(from, origin.mapIndexed { i, stop -> stop.copy(arriveTime = times[i]) })
         }
         val destination = days.getOrNull(to)?.visits?.toMutableList() ?: return null
         if (destination.any { it.spotId == visit.spotId }) return null
+        if (keepVisitTime) {
+            val index = target ?: destination.size
+            if (index !in 0..destination.size) return null
+            destination.add(index, origin.removeAt(position))
+            return day(from, origin).day(to, destination)
+        }
         val index = target?.coerceIn(0, destination.size)
             ?: destination.indexOfFirst { it.arriveTime > visit.arriveTime }.takeIf { it >= 0 } ?: destination.size
         val time = insertionTime(destination, index, visit.arriveTime)
@@ -65,6 +94,19 @@ internal data class TripSchedule(
         origin.removeAt(position)
         destination.add(index, visit.copy(arriveTime = time))
         return day(from, origin).day(to, destination)
+    }
+
+    /** Resolve by visit ID, since a Spot can occur on more than one day. Indices are zero based. */
+    fun placeVisit(edited: OwnedStop, day: Int, index: Int): TripSchedule? {
+        val from = days.indexOfFirst { group -> group.visits.any { it.id == edited.id } }
+        val visits = days.getOrNull(from)?.visits ?: return null
+        val position = visits.indexOfFirst { it.id == edited.id }
+        val previous = visits[position]
+        if (previous.spotId != edited.spotId || edited.id.isBlank()) return null
+        val changes = visits.toMutableList().apply {
+            this[position] = edited.copy(day = previous.day, position = previous.position, label = previous.label)
+        }
+        return day(from, changes).move(from, position, day, index, keepVisitTime = true)
     }
 
     /** A null target explicitly discards that day's visits. Every other option must preserve all of them. */

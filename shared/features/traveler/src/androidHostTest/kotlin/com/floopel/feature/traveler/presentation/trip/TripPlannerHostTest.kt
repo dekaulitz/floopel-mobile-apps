@@ -15,6 +15,28 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TripPlannerHostTest {
+    @Test fun dayEditorDoesNotMutateTheTripUntilAcceptedAndKeepsTheFirstDay() {
+        val original = RouteEditor()
+        original.start(null, false, "Asia/Jakarta")
+        original.dates("2027-01-23", "2027-01-23")
+        val first = CatalogEntry("first", "first", "A", null, CatalogKind.SPOT, null)
+        val second = first.copy(id = "second", title = "B")
+        original.change(original.schedule.append(0, listOf(first)), 0)
+        val before = original.schedule
+        val dismissed = original.editDays(1, append = true)
+        dismissed.change(dismissed.schedule.append(1, listOf(second)), 1)
+        assertEquals(before, original.schedule)
+        assertEquals("2027-01-23", original.end)
+        val accepted = original.editDays(1, append = true)
+        assertTrue(accepted.schedule.days[1].visits.isEmpty())
+        accepted.change(accepted.schedule.append(1, listOf(second)), 1)
+        original.adoptDays(accepted)
+        assertEquals(before.days.first(), original.schedule.days.first())
+        assertEquals("2027-01-24", original.end)
+        assertEquals("second", original.schedule.days[1].visits.single().spotId)
+        assertEquals(1, original.selected)
+    }
+
     private val dispatcher = StandardTestDispatcher()
     private val owners = ViewModelStore()
     @BeforeTest fun start() = Dispatchers.setMain(dispatcher)
@@ -44,7 +66,7 @@ class TripPlannerHostTest {
                 return ItineraryWriteResult.Completed(route.copy(stopsLoaded = false))
             }
 
-            override suspend fun addStop(id: String, spotId: String, day: Int): ItineraryWriteResult<OwnedItineraryDetail> {
+            override suspend fun addStop(id: String, spotId: String, day: Int, arriveTime: String, note: String): ItineraryWriteResult<OwnedItineraryDetail> {
                 assertEquals("copy", id)
                 val current = requireNotNull(saved)
                 additions++
@@ -83,6 +105,37 @@ class TripPlannerHostTest {
         }
         val runtime = base.runtime.let { r -> TravelerRuntime(r.identity, r.catalog, itineraries, r.distribution, trips,
             r.notifications, r.account, r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup) }
+    }
+
+    @Test fun previewingAnItineraryRequiresCurrentOwnershipAndACompleteRouteWithoutWriting() = runTest(dispatcher) {
+        val f = Fixture()
+        val planner = TripPlanner(f.runtime, this, dispatcher)
+        val owned = f.source.copy(itinerary = f.source.itinerary.copy(id = "preview", isOwner = true))
+        f.saved = owned
+        assertEquals(owned, planner.source("preview").value)
+        f.saved = owned.copy(itinerary = owned.itinerary.copy(isOwner = false))
+        assertNull(planner.source("preview").value)
+        f.saved = owned.copy(stopsLoaded = false)
+        assertNull(planner.source("preview").value)
+        f.saved = owned.copy(stops = emptyList())
+        assertNull(planner.source("preview").value)
+        assertEquals(0, f.creates)
+        assertEquals(0, f.additions)
+        assertNull(f.issuedTrip)
+    }
+
+    @Test fun switchingToAnItineraryKeepsTheUnsavedRouteUntilReplacementIsConfirmed() {
+        val editor = RouteEditor()
+        editor.start(null, false, "Asia/Jakarta")
+        val spot = CatalogEntry("first", "first", "A", null, CatalogKind.SPOT, null)
+        assertFalse(editor.hasCustomVisits)
+        editor.change(editor.schedule.append(0, listOf(spot)), 0)
+        val original = editor.schedule
+        val owned = Fixture().source
+        editor.choose(owned)
+        assertTrue(editor.hasCustomVisits)
+        editor.choose(null)
+        assertEquals(original, editor.schedule)
     }
 
     @Test fun freshPublicRouteIsSavedOnceBeforeTripAndDescriptionIsOptIn() = runTest {

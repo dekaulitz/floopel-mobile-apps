@@ -1,0 +1,181 @@
+{
+  "apps": "5.10.0",
+  "cases": [
+    {
+      "id": "feed-1",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/feed",
+      "url": "/api/apps/v1/mobile/follows/feed?limit=2",
+      "file": "feed-1.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "stories-1",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/stories",
+      "url": "/api/apps/v1/mobile/follows/stories?limit=2",
+      "file": "stories-1.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "feed-2",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/feed",
+      "url": "/api/apps/v1/mobile/follows/feed?limit=2&cursor=feed1",
+      "file": "feed-2.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "stories-2",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/stories",
+      "url": "/api/apps/v1/mobile/follows/stories?limit=2&cursor=stories1",
+      "file": "stories-2.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "feed-3",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/feed",
+      "url": "/api/apps/v1/mobile/follows/feed?limit=2&cursor=feed2",
+      "file": "feed-3.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "stories-3",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/stories",
+      "url": "/api/apps/v1/mobile/follows/stories?limit=2&cursor=stories2",
+      "file": "stories-3.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "profile",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/feed",
+      "url": "/api/apps/v1/mobile/follows/feed?limit=3",
+      "file": "profile.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "itinerary",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/feed",
+      "url": "/api/apps/v1/mobile/follows/feed?kind=itinerary",
+      "file": "itinerary.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "open_trip",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/feed",
+      "url": "/api/apps/v1/mobile/follows/feed?kind=open_trip",
+      "file": "open_trip.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "empty",
+      "actor": "no-follow",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/feed",
+      "url": "/api/apps/v1/mobile/follows/feed",
+      "file": "empty.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "ayu",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/stories/{author_ref}",
+      "url": "/api/apps/v1/mobile/follows/stories/00000000-0000-4000-8000-000000000101",
+      "file": "ayu.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "seen",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "PUT",
+      "path": "/mobile/follows/stories/items/{publication_ref}/seen",
+      "url": "/api/apps/v1/mobile/follows/stories/items/00000000-0000-4000-8000-000000000001/seen",
+      "file": "seen.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "retry",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "PUT",
+      "path": "/mobile/follows/stories/items/{publication_ref}/seen",
+      "url": "/api/apps/v1/mobile/follows/stories/items/00000000-0000-4000-8000-000000000001/seen",
+      "file": "retry.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "revoked",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "PUT",
+      "path": "/mobile/follows/stories/items/{publication_ref}/seen",
+      "url": "/api/apps/v1/mobile/follows/stories/items/00000000-0000-4000-8000-000000000001/seen",
+      "file": "revoked.json",
+      "status": 404,
+      "content_type": "application/problem+json"
+    },
+    {
+      "id": "rani",
+      "actor": "rani",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/stories",
+      "url": "/api/apps/v1/mobile/follows/stories",
+      "file": "rani.json",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "id": "refreshed",
+      "actor": "nara",
+      "contract": "apps",
+      "method": "GET",
+      "path": "/mobile/follows/stories",
+      "url": "/api/apps/v1/mobile/follows/stories",
+      "file": "refreshed.json",
+      "status": 200,
+      "content_type": "application/json"
+    }
+  ]
+}

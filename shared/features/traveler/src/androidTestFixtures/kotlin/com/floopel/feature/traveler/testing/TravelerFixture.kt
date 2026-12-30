@@ -21,6 +21,7 @@ class TravelerFixture {
     val stopCalls = AtomicInteger()
     val workingPlanCalls = AtomicInteger()
     val tripCreateCalls = AtomicInteger()
+    @Volatile var createdTripDraft: TripDraft? = null
     val bannerCalls = AtomicInteger()
     val cloneCalls = AtomicInteger()
     @Volatile var introProgress = TravelerIntroProgress(completed = true)
@@ -74,6 +75,7 @@ class TravelerFixture {
     private val quest = QuestReader(QuestCard("quest", "quest-simulasi", "Jejak budaya simulasi", 200, null, 1, emptyList(), "personal"),
         "Pelajari cerita perjalanan.", "Selesaikan aktivitas sesuai petunjuk.", null, 5, 10, "active", "available",
         listOf(QuestStep("activity", "Pelajari cerita Spot", "question", 1)), emptyList())
+    var passwordLoginResponse: (() -> IdentityFailure)? = null
     val identity: TravelerIdentity = double { name, args -> when (name) {
         "getView" -> identityState
         "getGeneration" -> identityState.value.generation
@@ -88,8 +90,17 @@ class TravelerFixture {
             gpsSubmissionPending = gpsSubmissionPending); Unit }
         "answer" -> { identityState.value = identityState.value.copy(answerOutcome = "correct", completed = true); Unit }
         "logout" -> { identityState.value = TravelerIdentityView(generation = 2); Unit }
-        "login" -> { identityState.value = TravelerIdentityView(signedIn = true, generation = identityState.value.generation + 1,
-            passport = TravelerPassport(100, 1, "Penjelajah", emptyList(), emptyList())); Unit }
+        "login" -> {
+            val epoch = identityState.value.generation + 1
+            val reject = passwordLoginResponse
+            if (reject == null) identityState.value = TravelerIdentityView(signedIn = true, generation = epoch,
+                passport = TravelerPassport(100, 1, "Penjelajah", emptyList(), emptyList()))
+            else {
+                identityState.value = TravelerIdentityView(busy = true, generation = epoch)
+                identityState.value = TravelerIdentityView(generation = epoch, failure = reject())
+            }
+            Unit
+        }
         else -> Unit
     } }
     val catalog: TravelerCatalog = double { name, args -> featureReads.incrementAndGet(); when (name) {
@@ -114,7 +125,8 @@ class TravelerFixture {
         "addStop" -> {
             stopCalls.incrementAndGet(); val day = args[2] as Int
             plan = plan.copy(itinerary = plan.itinerary.copy(stops = plan.stops.size + 1, days = maxOf(plan.itinerary.days, day)),
-                stops = plan.stops + OwnedStop("added-stop", args[1] as String, spot.title, day, 1))
+                stops = plan.stops + OwnedStop("added-stop", args[1] as String, spot.title, day, 1,
+                    arriveTime = args[3] as String, note = args[4] as String))
             ItineraryWriteResult.Completed(plan)
         }
         "updateStop" -> { val stop = args[1] as OwnedStop; plan = plan.copy(stops = plan.stops.map { if (it.id == stop.id) stop else it }); CatalogResult.Ready(plan) }
@@ -134,7 +146,7 @@ class TravelerFixture {
             "https://fixture.invalid/id/shared-itineraries/synthetic-only-qa-token-abc0123456789"))
         else -> CatalogResult.NetworkError
     } }
-    val trips: TravelerTripRepository = double { name, _ -> when (name) {
+    val trips: TravelerTripRepository = double { name, args -> when (name) {
         "mine" -> CatalogResult.Ready(listOf(trip))
         "detail" -> CatalogResult.Ready(trip)
         "workingPlan" -> { workingPlanCalls.incrementAndGet(); CatalogResult.Ready(TripWorkingPlan(plan.itinerary.title, plan.stops)) }
@@ -142,7 +154,11 @@ class TravelerFixture {
         "pendingCreatedTrip" -> CatalogResult.Ready(pendingCreatedTrip)
         "createdTripForOperation" -> CatalogResult.Ready(routeCreatedTrip)
         "rememberTripCreationRoute" -> CatalogResult.Ready(Unit)
-        "create" -> { tripCreateCalls.incrementAndGet(); CatalogResult.Ready(trip) }
+        "create" -> {
+            createdTripDraft = args[1] as TripDraft
+            tripCreateCalls.incrementAndGet()
+            CatalogResult.Ready(trip)
+        }
         "completeTripCreation" -> { pendingCreatedTrip = null; CatalogResult.Ready(Unit) }
         "uploadBanner" -> { bannerCalls.incrementAndGet(); bannerResult }
         "bannerStatus" -> CatalogResult.HttpError(404)
@@ -169,15 +185,22 @@ class TravelerFixture {
     private val legal: TravelerLegalRepository = double { name, _ -> if (name == "pending") CatalogResult.Ready(emptyList<LegalDocument>()) else CatalogResult.Ready(Unit) }
     private val registration: TravelerRegistrationRepository = double { _, _ -> RegistrationResult.Failed(503) }
     private val publicContent: TravelerPublicRepository = double { name, args -> when (name) {
-        "searchItineraries" -> CatalogResult.Ready(listOf(publicPlan))
-        "profileItineraries" -> CatalogResult.Ready(listOf(publicPlan, publicPlan.copy(id = "second-public-plan", slug = "rute-kedua", title = "Rute publik kedua", allowClone = false)))
+        "searchItineraries" -> CatalogResult.Ready(PublicFeedPage(listOf(publicPlan), 1, 1))
+        "profileItineraries" -> {
+            val first = publicPlan.copy(ownerUsername = args[0] as String)
+            CatalogResult.Ready(PublicGalleryPage(listOf(first, first.copy(id = "second-public-plan", slug = "rute-kedua", title = "Rute publik kedua", allowClone = false)), 1, 2, 1))
+        }
+        "profileSpots" -> CatalogResult.Ready(PublicGalleryPage(listOf(spot), 1, 1, 1))
         "profile" -> CatalogResult.Ready(TravelerPublicProfile(args[0] as String, "Arif Simulasi", null, null, 2026, 2, 1, 0, null))
         "progress" -> CatalogResult.Ready(PublicProfileProgress(1, "Penjelajah", 100))
         "itinerary" -> CatalogResult.Ready(publicSnapshot)
         else -> CatalogResult.NetworkError
     } }
     private val savedSpots: TravelerSavedSpotRepository = double { _, _ -> CatalogResult.NetworkError }
-    private val questGroups: TravelerQuestGroupRepository = double { _, _ -> CatalogResult.NetworkError }
+    private val questGroups: TravelerQuestGroupRepository = double { method, _ ->
+        if (method == "history") CatalogResult.Ready(QuestGroupBatch<QuestGroupHistoryItem>(emptyList(), 1, 0, 0))
+        else CatalogResult.NetworkError
+    }
     val runtime = TravelerRuntime(identity, catalog, itineraries, distribution, trips, notifications, account, legal, registration, publicContent, savedSpots, questGroups,
         { "00000000-0000-4000-8000-${identities.incrementAndGet().toString().padStart(12, '0')}" }, startup)
 

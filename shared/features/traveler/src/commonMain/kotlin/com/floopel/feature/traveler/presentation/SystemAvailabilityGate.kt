@@ -12,8 +12,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,22 +45,27 @@ internal fun SystemAvailabilityGate(runtime: TravelerRuntime, backHandler: @Comp
         if (state.blocked) Surface(Modifier.fillMaxSize().testTag("system-maintenance"), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 if (state.checking) {
-                    Text(s(Res.string.maintenance_title), Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 24.dp, vertical = 14.dp), style = MaterialTheme.typography.titleLarge)
-                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(s(Res.string.maintenance_checking), style = MaterialTheme.typography.headlineMedium)
-                        Body(s(Res.string.maintenance_checking_body))
+                    SystemChecking(s(Res.string.maintenance_checking), s(Res.string.maintenance_checking_body)) {
+                        AsyncImage(Res.getUri("files/system_maintenance.svg"), null, Modifier.size(280.dp, 220.dp),
+                            contentScale = ContentScale.Fit)
                     }
                 } else {
                     SystemPage(s(Res.string.maintenance_heading), s(Res.string.maintenance_body), "system_maintenance.svg",
-                        s(if (state.seconds > 0) Res.string.maintenance_countdown else Res.string.retry, state.seconds),
+                        s(if (state.seconds > 0) Res.string.maintenance_countdown else Res.string.journal_recheck, state.seconds),
                         { model?.recheck() }, state.seconds == 0L, s(Res.string.maintenance_footer))
                 }
             }
         }
         if (!state.blocked && update.required) Surface(Modifier.fillMaxSize().testTag("system-required-update"), color = MaterialTheme.colorScheme.surface) {
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                SystemPage(s(Res.string.update_required_heading), s(Res.string.update_required_body), "system_update.svg",
+                if (update.checking) {
+                    SystemChecking(s(Res.string.update_checking), s(Res.string.update_checking_body)) {
+                        AsyncImage(Res.getUri("files/system_update.svg"), null,
+                            Modifier.size(280.dp, 220.dp).testTag("system-version-checking"), contentScale = ContentScale.Fit)
+                    }
+                } else SystemPage(s(Res.string.update_required_heading), s(Res.string.update_required_body), "system_update.svg",
                     s(Res.string.update_google_play), { updateModel?.openStore(openUpdate) }, footer = s(Res.string.update_required_footer),
+                    versionLabel = update.requirement?.versions?.let { s(Res.string.update_version_names, it.installed, it.minimum) },
                     recovery = if (update.storeFailed) ({
                         Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -75,26 +81,59 @@ internal fun SystemAvailabilityGate(runtime: TravelerRuntime, backHandler: @Comp
 }
 
 @Composable
-internal fun SystemPage(title: String, body: String, artwork: String, action: String, onAction: () -> Unit,
-    enabled: Boolean = true, footer: String, recovery: (@Composable () -> Unit)? = null) {
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().height(56.dp), Alignment.Center) {
-            Text("Floopel", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold))
+internal fun SystemChecking(title: String, body: String,
+    topPadding: androidx.compose.ui.unit.Dp = 20.dp, progressGap: androidx.compose.ui.unit.Dp = 14.dp,
+    illustration: @Composable () -> Unit) {
+    val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+    Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = topPadding, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(progressGap)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
+            illustration()
+            Text(title, textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineSmall.copy(lineHeightStyle = lines),
+                fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.79).sp)
+            Text(body, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = lines),
+                fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    AsyncImage(Res.getUri("files/$artwork"), null, Modifier.size(280.dp, 220.dp), contentScale = ContentScale.Fit)
-                    Text(title, textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineMedium)
-                    Text(body, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.25.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LinearProgressIndicator(Modifier.fillMaxWidth().height(5.dp), trackColor = MaterialTheme.colorScheme.primaryContainer)
+    }
+}
+
+@Composable
+internal fun SystemPage(title: String, body: String, artwork: String, action: String, onAction: () -> Unit,
+    enabled: Boolean = true, footer: String, versionLabel: String? = null, recovery: (@Composable () -> Unit)? = null) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+            .padding(start = 20.dp, end = 20.dp, top = 15.dp, bottom = 34.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Spacer(Modifier.weight(1f))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
+                AsyncImage(Res.getUri("files/$artwork"), null, Modifier.size(280.dp, 220.dp), contentScale = ContentScale.Fit)
+                if (versionLabel != null) {
+                    Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Text(versionLabel, Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 19.sp,
+                                letterSpacing = (-0.14).sp, fontWeight = FontWeight.Medium,
+                                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
+                    }
                 }
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    recovery?.invoke()
-                    FloopelButton(action, onAction, Modifier.fillMaxWidth().testTag("system-primary"), enabled = enabled)
-                    Text(footer, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.55.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text(title, textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.79).sp,
+                    lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
+                Text(body, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Spacer(Modifier.weight(1f))
+            recovery?.invoke()
+            FloopelButton(action, onAction, Modifier.fillMaxWidth().testTag("system-primary"), enabled = enabled, inset = false)
+            Text(footer, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

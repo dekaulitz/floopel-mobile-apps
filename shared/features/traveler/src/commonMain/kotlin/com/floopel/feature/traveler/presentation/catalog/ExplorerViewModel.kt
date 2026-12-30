@@ -12,14 +12,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.time.Clock
 
-internal enum class ExplorerOverlay { NONE, SEARCH, DEVICE, UNAVAILABLE }
-internal data class ExplorerState(val camera: TravelerMapCamera = TravelerMapCamera("initial", listOf(GeoPoint(0.0, 0.0)), 2f),
+internal enum class ExplorerOverlay { NONE, SEARCH, DEVICE, UNAVAILABLE, PERMISSION, DENIED, EMPTY, LIMITED }
+internal const val ExplorerPreviewCount = 2
+internal data class ExplorerState(val focusedSpot: String? = null, val camera: TravelerMapCamera = TravelerMapCamera("initial", listOf(GeoPoint(0.0, 0.0)), 2f),
     val location: ReadState<CatalogEntry> = ReadState(), val markers: ReadState<CatalogMapPage> = ReadState(),
     val children: ReadState<List<CatalogEntry>> = ReadState(), val spots: ReadState<List<CatalogEntry>> = ReadState(),
     val quests: ReadState<LocationQuestPage> = ReadState(), val trips: ReadState<OpenTripPage> = ReadState(),
     val stories: ReadState<CatalogPage> = ReadState(), val query: String = "",
     val results: ReadState<List<CatalogEntry>> = ReadState(), val locating: Boolean = false, val locationUnavailable: Boolean = false,
-    val overlay: ExplorerOverlay = ExplorerOverlay.NONE)
+    val overlay: ExplorerOverlay = ExplorerOverlay.NONE, val viewportOnly: Boolean = false, val zoomRequired: Boolean = false)
 
 /** Independent viewport/search/context lifetimes prevent panning or a rail read from resetting the map. */
 internal class ExplorerViewModel(private val catalog: TravelerCatalog, private val trips: TravelerTripRepository,
@@ -40,29 +41,53 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     private var markerJob: Job? = null
     private var searchJob: Job? = null
     private var locationJob: Job? = null
+    private var pendingLookup: GeoPoint? = null
     private var lastViewport: TravelerMapViewport? = null
     private var lastBoxes: List<String> = emptyList()
     private var searchSelection: Pair<Long, CatalogEntry>? = null
     private fun valid(token: Long) = active && token == epoch && owner == identity.generation
 
-    fun attach(language: String) {
+    fun attach(language: String, initialPosition: (suspend () -> GeoPoint?)? = null) {
         if (active && locale == language && owner == identity.generation) return
         val reset = locale != language || owner != identity.generation
         detach()
         owner = identity.generation; locale = language; active = true
-        if (reset) { mutable.value = ExplorerState(); lastViewport = null; lastBoxes = emptyList() }
+        if (reset) { pendingLookup = null; mutable.value = ExplorerState(); lastViewport = null; lastBoxes = emptyList() }
         val selection = searchSelection?.takeIf { it.first == owner }?.second
         searchSelection = null
         val location = mutable.value.location.value
-        if (selection != null) select(selection)
-        else if (location == null) initial() else if (mutable.value.location.loading || mutable.value.spots.value == null ||
-            listOf(mutable.value.children.loading, mutable.value.quests.loading, mutable.value.trips.loading, mutable.value.stories.loading).any { it }) select(location)
+        if (selection?.kind == CatalogKind.SPOT && selection.geo?.validMapPoint() == true) {
+            val point = selection.geo
+            cameraVersion++
+            lastViewport = null
+            lastBoxes = emptyList()
+            mutable.value = ExplorerState(focusedSpot = selection.id, viewportOnly = true,
+                camera = TravelerMapCamera("search-$cameraVersion", listOf(point), 16f))
+            resolvePosition(point)
+        } else if (selection != null) select(selection)
+        else if (mutable.value.viewportOnly) {
+            if (mutable.value.location.loading) pendingLookup?.let(::resolvePosition)
+        } else if (location == null && initialPosition != null && mutable.value.camera.key == "initial") {
+            // Resolve the device first. A catalog read racing the fix could move us to an unrelated city.
+            locate(initialPosition)
+        } else if (location == null) initial() else if (mutable.value.location.loading || mutable.value.spots.value == null ||
+            listOf(mutable.value.children.loading, mutable.value.quests.loading, mutable.value.trips.loading, mutable.value.stories.loading).any { it })
+            select(location, moveCamera = mutable.value.camera.key == "initial")
         if (mutable.value.query.isNotBlank()) query(mutable.value.query)
         lastViewport?.let { viewport(it, force = mutable.value.markers.value == null || mutable.value.markers.loading) }
     }
 
+    /** Reuse only the authorized map page that contained this selection. */
+    fun previewSpots(spotId: String, language: String): List<CatalogEntry> {
+        if (owner != identity.generation || locale != language) return emptyList()
+        val page = mutable.value.markers
+        if (page.loading || page.failure != null) return emptyList()
+        val spots = page.value?.markers.orEmpty().filter { it.kind == CatalogKind.SPOT }
+        return spots.takeIf { rows -> rows.any { it.id == spotId } }.orEmpty()
+    }
+
     fun selectFromSearch(location: CatalogEntry) {
-        if (location.kind == CatalogKind.LOCATION) searchSelection = identity.generation to location
+        if (location.kind == CatalogKind.LOCATION || location.kind == CatalogKind.SPOT && location.geo?.validMapPoint() == true) searchSelection = identity.generation to location
     }
 
     fun detach() {
@@ -84,11 +109,27 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
         }
     }
 
-    fun select(location: CatalogEntry, moveCamera: Boolean = true) {
+    suspend fun refreshContent() {
+        val current = state.value
+        if (!active || owner != identity.generation || current.locating || current.overlay != ExplorerOverlay.NONE) return
+        if (!current.viewportOnly && listOf(current.location, current.children, current.spots, current.quests,
+                current.trips, current.stories).all { retryAllowed(it.failure) }) {
+            if (current.location.value != null) loadArea(current.location.value, moveCamera = false, refreshing = true)
+            else if (!current.location.loading) initial()
+        }
+        if (retryAllowed(current.markers.failure)) lastViewport?.let { viewport(it, force = true) }
+        listOfNotNull(contextJob, markerJob).joinAll()
+    }
+
+    fun select(location: CatalogEntry, moveCamera: Boolean = true) =
+        loadArea(location, moveCamera, refreshing = false)
+
+    private fun loadArea(location: CatalogEntry, moveCamera: Boolean, refreshing: Boolean) {
         if (!active || location.kind != CatalogKind.LOCATION) return
+        pendingLookup = null
         contextJob?.cancel(); locationJob?.cancel(); searchJob?.cancel(); contextVersion++; searchVersion++; locationVersion++
         val version = contextVersion; val token = epoch
-        mutable.update { it.copy(location = ReadState(location, loading = true), query = "", results = ReadState(),
+        if (!refreshing) mutable.update { it.copy(focusedSpot = if (moveCamera) null else it.focusedSpot, viewportOnly = false, location = ReadState(location, loading = true), query = "", results = ReadState(),
             children = ReadState(loading = true), spots = ReadState(loading = true), quests = ReadState(loading = true),
             trips = ReadState(loading = true), stories = ReadState(loading = true), locating = false, locationUnavailable = false, overlay = ExplorerOverlay.NONE) }
         contextJob = viewModelScope.launch(worker) {
@@ -110,7 +151,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
                     }
                 } }
                 launch { val value = read { catalog.untakenLocationQuests(selected.id, locale, 1) }; if (valid(token) && version == contextVersion) mutable.update { it.copy(quests = value) } }
-                launch { val value = read { trips.openTrips(OpenTripQuery(locationId = selected.id, limit = 5)) }; if (valid(token) && version == contextVersion) mutable.update { it.copy(trips = value) } }
+                launch { val value = read { trips.openTrips(OpenTripQuery(locationId = selected.id, limit = ExplorerPreviewCount)) }; if (valid(token) && version == contextVersion) mutable.update { it.copy(trips = value) } }
                 launch { val value = read { catalog.browse(CatalogKind.STORY, locale, 1, StoryType.ARTICLE, locationId = selected.id) }; if (valid(token) && version == contextVersion) mutable.update { it.copy(stories = value) } }
             }
         }
@@ -134,27 +175,85 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     } }
     fun openDeviceLocation() { if (active) mutable.update { it.copy(overlay = ExplorerOverlay.DEVICE) } }
     fun position(status: TravelerMapLocationStatus, source: suspend () -> GeoPoint?) {
-        if (!active || mutable.value.locating) return
+        if (!active || mutable.value.locating || owner != identity.generation || mutable.value.overlay != ExplorerOverlay.NONE) return
         when (status) {
-            TravelerMapLocationStatus.READY, TravelerMapLocationStatus.PERMISSION_REQUIRED -> locate(source)
+            TravelerMapLocationStatus.READY -> locate(source)
+            TravelerMapLocationStatus.PERMISSION_REQUIRED -> mutable.update { it.copy(overlay = ExplorerOverlay.PERMISSION) }
             TravelerMapLocationStatus.SERVICES_DISABLED -> openDeviceLocation()
             TravelerMapLocationStatus.UNAVAILABLE -> mutable.update { it.copy(locationUnavailable = true) }
         }
     }
+    fun confirmPosition(status: TravelerMapLocationStatus, source: suspend () -> GeoPoint?) {
+        if (!active || owner != identity.generation || mutable.value.overlay != ExplorerOverlay.PERMISSION) return
+        closeOverlay()
+        // Only the platform source may request access. It can still return a denial.
+        if (status == TravelerMapLocationStatus.PERMISSION_REQUIRED) locate(source) else position(status, source)
+    }
+
+    fun declinePosition() {
+        if (mutable.value.overlay == ExplorerOverlay.PERMISSION)
+            mutable.update { it.copy(overlay = ExplorerOverlay.DENIED) }
+    }
+
+    fun showPositionFeedback(denied: Boolean) {
+        if (!active || mutable.value.overlay != ExplorerOverlay.NONE) return
+        mutable.update { it.copy(overlay = if (denied) ExplorerOverlay.DENIED else ExplorerOverlay.EMPTY) }
+    }
+
+    fun showLimit() {
+        val current = state.value
+        if (active && current.overlay == ExplorerOverlay.NONE &&
+            (current.zoomRequired || current.markers.value?.truncated == true &&
+                !current.markers.loading && current.markers.failure == null)) {
+            mutable.update { it.copy(overlay = ExplorerOverlay.LIMITED) }
+        }
+    }
+
+    /** Zoom around the last visible center. The map will report new bounds before the next marker read. */
+    fun narrowArea() {
+        val current = state.value
+        if (!active || current.overlay != ExplorerOverlay.LIMITED) return
+        val center = current.camera.points.singleOrNull()?.takeIf { it.validMapPoint() } ?: return
+        if (current.camera.zoom >= 21f) return
+        cameraVersion++
+        markerJob?.cancel()
+        viewportVersion++
+        lastBoxes = emptyList()
+        lastViewport = null
+        mutable.update { it.copy(overlay = ExplorerOverlay.NONE, zoomRequired = false, markers = ReadState(),
+            camera = TravelerMapCamera("narrower-$cameraVersion", listOf(center),
+                (current.camera.zoom + 1f).coerceAtMost(21f))) }
+    }
+
+    fun widenArea() {
+        val current = mutable.value
+        if (!active || !current.viewportOnly || current.zoomRequired || current.markers.loading) return
+        val center = current.camera.points.firstOrNull() ?: return
+        val zoom = (current.camera.zoom - 1f).coerceAtLeast(2f)
+        if (zoom >= current.camera.zoom) return
+        cameraVersion++
+        mutable.update { it.copy(overlay = ExplorerOverlay.NONE,
+            camera = TravelerMapCamera("wider-$cameraVersion", listOf(center), zoom)) }
+    }
+
     fun closeOverlay() {
         searchJob?.cancel(); locationJob?.cancel(); searchVersion++; locationVersion++
         mutable.update { it.copy(overlay = ExplorerOverlay.NONE, query = "", results = ReadState(), locating = false) }
     }
 
-    fun viewport(value: TravelerMapViewport, force: Boolean = false) {
-        if (!active) return
+    fun viewport(value: TravelerMapViewport, force: Boolean = false, cameraKey: String = state.value.camera.key) {
+        if (!active || cameraKey != state.value.camera.key) return
         val boxes = value.boundingBoxes()
         if (boxes.isEmpty() || !value.center.validMapPoint() || !value.zoom.isFinite()) return
         lastViewport = value
         mutable.update { it.copy(camera = it.camera.copy(points = listOf(value.center), zoom = value.zoom)) }
         if (!force && boxes == lastBoxes) return
         lastBoxes = boxes; markerJob?.cancel(); val version = ++viewportVersion; val token = epoch
-        mutable.update { it.copy(markers = it.markers.copy(loading = true, failure = null)) }
+        if (value.exceedsMarkerLimit()) {
+            mutable.update { it.copy(markers = ReadState(), zoomRequired = true) }
+            return
+        }
+        mutable.update { it.copy(markers = it.markers.copy(loading = true, failure = null), zoomRequired = false) }
         markerJob = viewModelScope.launch(worker) {
             delay(300)
             val pages = boxes.map { read { catalog.mapMarkers(it) } }
@@ -182,12 +281,48 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
             if (point == null) { mutable.update { it.copy(locating = false, locationUnavailable = true,
                 overlay = if (fromPrompt) ExplorerOverlay.UNAVAILABLE else it.overlay) }; return@launch }
             cameraVersion++
-            mutable.update { it.copy(locating = false, overlay = ExplorerOverlay.NONE, camera = TravelerMapCamera("position-$cameraVersion", listOf(point), 14f)) }
-            val nearest = read { catalog.nearestLocation(point) }
-            if (valid(token) && version == locationVersion && nearest.value != null && nearest.value.id != mutable.value.location.value?.id)
-                select(nearest.value, moveCamera = false)
+            contextJob?.cancel()
+            contextVersion++
+            markerJob?.cancel()
+            viewportVersion++
+            lastBoxes = emptyList()
+            lastViewport = null
+            mutable.update {
+                it.copy(focusedSpot = null, locating = false, overlay = ExplorerOverlay.NONE, markers = ReadState(loading = true), zoomRequired = false,
+                    camera = TravelerMapCamera("position-$cameraVersion", listOf(point), 16f), viewportOnly = true)
+            }
+            resolvePosition(point)
             } finally {
                 if (valid(token) && version == locationVersion) mutable.update { it.copy(locating = false) }
+            }
+        }
+    }
+
+    // A country fallback is not evidence of nearby content. Until a city is resolved,
+    // only use the backend's actual map bounds, never rails from the previous area.
+    private fun resolvePosition(point: GeoPoint) {
+        pendingLookup = point
+        val token = epoch
+        val version = ++contextVersion
+        mutable.update { it.copy(location = it.location.copy(loading = true, failure = null)) }
+        contextJob = viewModelScope.launch(worker) {
+            val nearest = read { catalog.nearestLocation(point) }
+            if (!valid(token) || version != contextVersion) return@launch
+            val area = nearest.value
+            if (nearest.failure != null) {
+                mutable.update { it.copy(location = it.location.copy(loading = false, failure = nearest.failure)) }
+                return@launch
+            }
+            pendingLookup = null
+            val current = mutable.value
+            when {
+                area == null || area.locationLevel in setOf("country", "region") -> mutable.update {
+                    ExplorerState(focusedSpot = it.focusedSpot, camera = it.camera, markers = it.markers, viewportOnly = true, zoomRequired = it.zoomRequired)
+                }
+                area.id == current.location.value?.id && current.spots.value != null &&
+                    !current.quests.loading && !current.trips.loading && !current.stories.loading && !current.children.loading ->
+                    mutable.update { it.copy(viewportOnly = false, location = ReadState(area)) }
+                else -> select(area, moveCamera = false)
             }
         }
     }
@@ -196,7 +331,9 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
         if (!active) return
         val current = mutable.value
         if (current.query.isNotBlank()) { if (retryAllowed(current.results.failure)) query(current.query); return }
-        if (current.location.failure != null && retryAllowed(current.location.failure)) current.location.value?.let(::select) ?: initial()
+        if (current.location.failure != null && retryAllowed(current.location.failure)) {
+            pendingLookup?.let(::resolvePosition) ?: current.location.value?.let(::select) ?: initial()
+        }
         else if (listOf(current.spots.failure, current.children.failure, current.quests.failure, current.trips.failure, current.stories.failure).any { it != null && retryAllowed(it) }) current.location.value?.let(::select)
         if (current.markers.failure != null && retryAllowed(current.markers.failure)) lastViewport?.let { viewport(it, force = true) }
     }

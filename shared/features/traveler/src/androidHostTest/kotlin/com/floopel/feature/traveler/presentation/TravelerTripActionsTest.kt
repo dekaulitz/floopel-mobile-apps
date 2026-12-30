@@ -5,6 +5,8 @@ import com.floopel.feature.traveler.TravelerRuntime
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.TravelerTripRepository
 import com.floopel.feature.traveler.testing.TravelerFixture
+import com.floopel.feature.traveler.presentation.trip.TripLanding
+import com.floopel.feature.traveler.presentation.trip.tripLanding
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import kotlin.test.*
@@ -46,8 +48,35 @@ class TravelerTripActionsTest {
     private fun model(f: Fixture) = TravelerViewModel(f.runtime, worker = dispatcher).also {
         owners += ViewModelStore().apply { put("test", it) }
     }
+    @Test fun aConfirmedPrivateScheduleChangeRefreshesTheTripBeforeOfferingInvitations() = runTest {
+        val f = Fixture()
+        f.base.trip = f.base.trip.copy(capabilities = TripMemberCapabilities(
+            TripVisibility.PRIVATE, null, null, 5, 4, true, null, false))
+        val model = model(f)
+        advanceUntilIdle()
+        model.open(TravelerRoute(Destination.TRIP_FORM, f.base.tripId, "edit"))
+        advanceUntilIdle()
+        val draft = TripDraft("Perjalanan", "2027-01-23", "2027-01-24", "Asia/Jakarta")
+        model.confirmTripEdit(draft)
+        assertNull(model.state.value.tripLanding)
+        assertEquals(0, f.updates)
+        model.confirmTripAction()
+        advanceUntilIdle()
+        assertEquals(TripLanding.UPDATED, model.state.value.tripLanding)
+        assertEquals(draft.endsOn, model.state.value.trip.value?.endsOn)
+        f.base.trip = f.base.trip.copy(role = TripCallerRole.PARTICIPANT)
+        model.refresh()
+        advanceUntilIdle()
+        assertNull(model.state.value.tripLanding)
+        assertEquals(1, f.updates)
+    }
+
     @Test fun transferRequiresExplicitConfirmationAndDuplicateTapsCannotIssueAnotherWrite() = runTest {
-        val f = Fixture(); val model = model(f); advanceUntilIdle()
+        val f = Fixture()
+        f.base.trip = f.base.trip.copy(capabilities = TripMemberCapabilities(
+            TripVisibility.PRIVATE, null, null, 5, 4, false, null, false))
+        val model = model(f)
+        advanceUntilIdle()
         model.open(TravelerRoute(Destination.MEMBERS, f.base.tripId)); advanceUntilIdle()
         model.requestTripTransfer(f.participant.profileId, "@public_username"); assertEquals(0, f.writes)
         val gate = CompletableDeferred<Unit>(); f.beforeWrite = { gate.await() }
@@ -56,8 +85,57 @@ class TravelerTripActionsTest {
         gate.complete(Unit); advanceUntilIdle()
         assertEquals(TripActionPhase.SUCCESS, model.state.value.tripAction?.phase)
         assertEquals(TripCallerRole.PARTICIPANT, model.state.value.trip.value?.role)
-        model.closeTripAction(); assertEquals(Destination.MEMBERS, model.state.value.route.destination)
+        model.closeTripAction(); advanceUntilIdle()
+        assertEquals(TravelerRoute(Destination.TRIP, f.base.tripId, tripArrival = TripArrival.TRANSFER), model.state.value.route)
+        assertEquals(TripLanding.TRANSFER, model.state.value.tripLanding)
+        assertEquals(TripCallerRole.PARTICIPANT, model.state.value.trip.value?.role)
         assertEquals(1, f.writes)
+    }
+
+    @Test fun transferReceiptBackRemovesManagerPagesAndProfileButtonGoesStraightToProfile() = runTest {
+        for (toProfile in listOf(false, true)) {
+            val f = Fixture()
+            val model = model(f)
+            advanceUntilIdle()
+            val id = f.base.tripId
+            model.open(TravelerRoute(Destination.TRIPS)); advanceUntilIdle()
+            model.open(TravelerRoute(Destination.TRIP, id)); advanceUntilIdle()
+            model.open(TravelerRoute(Destination.TRIP, id, "manage")); advanceUntilIdle()
+            model.open(TravelerRoute(Destination.MEMBERS, id)); advanceUntilIdle()
+            model.requestTripTransfer(f.participant.profileId, "@public_username")
+            model.confirmTripAction(); advanceUntilIdle()
+            if (toProfile) model.tripReceiptToProfile() else model.back()
+            advanceUntilIdle()
+            assertNull(model.state.value.tripAction)
+            if (toProfile) {
+                assertEquals(listOf(TravelerRoute(Destination.PROFILE)), model.state.value.stack)
+            } else {
+                assertEquals(TravelerRoute(Destination.TRIP, id, tripArrival = TripArrival.TRANSFER), model.state.value.route)
+                assertEquals(TripCallerRole.PARTICIPANT, model.state.value.trip.value?.role)
+                model.back(); advanceUntilIdle()
+                assertEquals(Destination.TRIPS, model.state.value.route.destination)
+            }
+            assertEquals(1, f.writes)
+        }
+    }
+
+    @Test fun cancelledOrCompletedTripReceiptBackAndProfileButtonBothReturnToProfile() = runTest {
+        for (action in listOf(TripLifecycleAction.CANCEL, TripLifecycleAction.COMPLETE)) {
+            for (toProfile in listOf(false, true)) {
+                val f = Fixture()
+                val model = model(f)
+                advanceUntilIdle()
+                model.open(TravelerRoute(Destination.TRIP, f.base.tripId)); advanceUntilIdle()
+                model.requestTripLifecycle(action)
+                model.confirmTripAction(); advanceUntilIdle()
+                assertEquals(TripActionPhase.SUCCESS, model.state.value.tripAction?.phase)
+                if (toProfile) model.tripReceiptToProfile() else model.back()
+                advanceUntilIdle()
+                assertEquals(listOf(TravelerRoute(Destination.PROFILE)), model.state.value.stack)
+                assertNull(model.state.value.tripAction)
+                assertEquals(1, f.writes)
+            }
+        }
     }
     @Test fun completionBeforeTheServerStartDateUsesTheDedicatedDenialAndNeverChangesLifecycle() = runTest {
         val f = Fixture(); f.lifecycleResult = CatalogResult.HttpError(422, code = "TRIP_NOT_STARTED")
@@ -76,6 +154,28 @@ class TravelerTripActionsTest {
         model.confirmTripAction(); model.refresh(); advanceUntilIdle()
         assertEquals(1, f.writes); assertEquals(TripCallerRole.ORGANIZER, model.state.value.trip.value?.role)
     }
+    @Test fun aRoleChangeAfterOpeningConfirmationCannotCancelCompleteOrLeaveTheTrip() = runTest {
+        for (action in listOf(TripLifecycleAction.CANCEL, TripLifecycleAction.COMPLETE, TripLifecycleAction.LEAVE)) {
+            val f = Fixture()
+            val leaving = action == TripLifecycleAction.LEAVE
+            f.base.trip = f.base.trip.copy(role = if (leaving) TripCallerRole.PARTICIPANT else TripCallerRole.ORGANIZER)
+            val model = model(f)
+            advanceUntilIdle()
+            model.open(TravelerRoute(Destination.TRIP, f.base.tripId))
+            advanceUntilIdle()
+            model.requestTripLifecycle(action)
+            assertEquals(TripActionPhase.CONFIRM, model.state.value.tripAction?.phase)
+            val newRole = if (leaving) TripCallerRole.ORGANIZER else TripCallerRole.PARTICIPANT
+            f.base.trip = f.base.trip.copy(role = newRole)
+            model.refresh()
+            advanceUntilIdle()
+            assertEquals(newRole, model.state.value.trip.value?.role)
+            model.confirmTripAction()
+            advanceUntilIdle()
+            assertEquals(0, f.writes, action.name)
+        }
+    }
+
     @Test fun participantCannotStageOrganizerOnlyCommands() = runTest {
         val f = Fixture(); f.base.trip = f.base.trip.copy(role = TripCallerRole.PARTICIPANT)
         val model = model(f); advanceUntilIdle(); model.open(TravelerRoute(Destination.TRIP, f.base.tripId)); advanceUntilIdle()

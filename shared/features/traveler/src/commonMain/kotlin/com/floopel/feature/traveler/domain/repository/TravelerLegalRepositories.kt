@@ -15,4 +15,7 @@ interface TravelerConsentGate {
 /** Read-only access to the current published legal text; never records consent. */
 interface TravelerLegalDocumentRepository {
  suspend fun current(type: String, locale: String): CatalogResult<LegalDocument>
+ /** Never substitute the current document for the specific edition named by an inbox item. */
+ suspend fun edition(type: String, version: String, locale: String): CatalogResult<LegalDocument> =
+     CatalogResult.InvalidResponse
 }

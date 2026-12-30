@@ -1,0 +1,10 @@
+<resources>
+    <string name="search_no_places">Tidak ada tempat ditemukan</string>
+    <string name="search_remove_or_edit">Coba hapus filter atau gunakan nama tempat lain.</string>
+    <string name="search_disconnected">Koneksi terputus</string>
+    <string name="search_keep_keyword">Periksa jaringanmu. Kata kuncimu tetap tersimpan.</string>
+    <string name="google_current_password_max">Kata sandi maksimal 72 byte.</string>
+    <string name="search_retry_later">Coba lagi nanti</string>
+    <string name="search_rate_title">Permintaan terlalu sering</string>
+    <string name="search_rate_retained">Pencarianmu tetap tersimpan.</string>
+</resources>

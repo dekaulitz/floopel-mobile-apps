@@ -99,7 +99,7 @@ class TravelerQuestGroupDesignTest {
         ui.onNodeWithText(if(language=="id") "Kelompok Quest" else "Quest group").performScrollTo().performClick()
     }
     private fun create(language:String="id") {
-        ui.onNodeWithText(if(language=="id") "Buat kelompok" else "Create group").performScrollTo().performClick()
+        ui.onNode(hasText(if(language=="id") "Buat kelompok" else "Create group") and hasClickAction()).performScrollTo().performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-mutation-recovery").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1,posts.get()); assertTrue(pending)
     }
@@ -113,7 +113,7 @@ class TravelerQuestGroupDesignTest {
     @Test fun unknownCheckingAndExplicitDecisionDoNotReplayOrAutomaticallyInvite() {
         launch(); create()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-artwork-ready").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithTag("quest-group-artwork-ready").assertWidthIsEqualTo(184.dp).assertHeightIsEqualTo(122.667.dp)
+        ui.onNodeWithTag("quest-group-artwork-ready").assertWidthIsEqualTo(133.757.dp).assertHeightIsEqualTo(99.dp)
         capture("unknown"); reviewGate=CompletableDeferred()
         ui.onNodeWithTag("quest-group-recovery-review").performScrollTo().performClick()
         ui.onNodeWithText("Kami memeriksa peran, anggota, undangan dan status terbaru.").assertExists(); capture("checking")
@@ -155,6 +155,9 @@ class TravelerQuestGroupDesignTest {
     }
     private fun pageTwoAndBack(manager:Boolean) {
         list(manager)
+        ui.onNodeWithText(if (manager) "TERKIRIM" else "MASUK").assertIsDisplayed()
+        ui.onNodeWithText(if (manager) "MASUK" else "TERKIRIM").assertDoesNotExist()
+        ui.onAllNodesWithText(if (manager) "@guest_b" else "@fixture_owner", substring = true).onFirst().assertIsDisplayed()
         ui.onNodeWithTag("quest-group-invitations-list").performScrollToKey("next-page")
         ui.waitUntil(5_000) { pages.any { it.second==2 } }
         ui.onNodeWithTag("quest-group-invitations-list").performScrollToKey(id(21))
@@ -177,7 +180,9 @@ class TravelerQuestGroupDesignTest {
     }
     @Test fun emptyListHasNoNextPageRequest() {
         total=0; list(false)
-        ui.onNodeWithText("Belum ada hasil").assertExists(); ui.onNodeWithTag("quest-group-invitations-next").assertDoesNotExist()
+        ui.onNodeWithText("Belum ada undangan").assertIsDisplayed()
+        ui.onNodeWithText("Undangan baru akan muncul di sini.").assertIsDisplayed()
+        ui.onNodeWithTag("quest-group-invitations-next").assertDoesNotExist()
         capture("empty"); assertEquals(listOf(1),pages.map { it.second }); assertEquals(0,posts.get())
     }
 }

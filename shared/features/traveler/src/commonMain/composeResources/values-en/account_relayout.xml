@@ -1,4 +1,15 @@
 <resources>
+    <string name="registration_fix_title">Check your details</string>
+    <string name="registration_fix_heading">Some details need updating</string>
+    <string name="registration_fix_hint">Correct the highlighted field.</string>
+    <string name="registration_fix_username">%1$s · Already taken</string>
+    <string name="registration_fix_edit">Edit details</string>
+    <string name="registration_fix_login">Sign in</string>
+    <string name="registration_review_title">Review profile</string>
+    <string name="registration_review_available">Username available</string>
+    <string name="registration_review_age">Born %1$s · Age requirement met.</string>
+    <string name="registration_review_edit">Edit profile</string>
+    <string name="registration_available_short">Available</string>
     <string name="account_complete_profile">Complete your profile</string>
     <string name="account_google_signup">Signing up with Google</string>
     <string name="account_send_code">Send verification code</string>
@@ -22,8 +33,7 @@
     <string name="account_birth_previous">Previous</string>
     <string name="account_birth_next">Next</string>
     <string name="account_birth_age">You must be at least 18 on %1$s.</string>
-    <string name="account_birth_format">%2$s %1$d, %3$d</string>
-    <string name="account_country_choose">Choose a country</string>
+    <string name="account_country_choose">Choose calling code</string>
     <string name="account_country_search">Search by country name or code</string>
     <string name="account_country_clear">Clear search</string>
     <string name="account_country_list">Countries and territories</string>
@@ -43,7 +53,13 @@
     <string name="account_profile_plans">Private and public</string>
     <string name="account_profile_plans_summary">%1$d private · %2$d public</string>
     <string name="account_profile_saved">Saved spots</string>
-    <string name="account_profile_saved_hint">Favorite places</string>
+    <string name="saved_collection_title">My collection</string>
+    <string name="saved_collection_hint">Open a Spot to see its details or remove it from your list.</string>
+    <string name="saved_collection_all">All saved Spots</string>
+    <string name="profile_show_saved_spots">Show saved Spots on my public profile</string>
+    <string name="public_saved_private">Only you can see your saved Spots.</string>
+    <string name="public_spots_hidden">Saved Spots are private</string>
+    <string name="public_spots_open_saved">View saved Spots</string>
     <string name="account_profile_saved_count">Saved · %1$d</string>
     <string name="account_profile_trips">Private and open trips</string>
     <string name="account_profile_requests">Applications</string>

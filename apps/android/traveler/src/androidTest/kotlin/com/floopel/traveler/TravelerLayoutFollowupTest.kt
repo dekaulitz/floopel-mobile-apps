@@ -8,8 +8,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -102,8 +105,10 @@ class TravelerLayoutFollowupTest {
     private fun quest(identity: TravelerIdentity, catalog: TravelerCatalog = f.catalog, reduceMotion: Boolean = true) {
         launch(runtime(identity, catalog), reduceMotion)
         ui.onAllNodesWithText("Quest").onFirst().performClick()
+        waitTag("quest-available-quest")
         ui.onNodeWithText("Jejak budaya simulasi").performScrollTo().performClick()
-        ui.onNodeWithTag("quest-take").performClick()
+        waitTag("quest-take")
+        ui.onNodeWithTag("quest-take").assertTextContains("Mulai Quest").performClick()
     }
     private fun questIdentity(completed: Boolean = false, reward: Boolean = false, foreign: Boolean = false,
         kind: QuestActivityKind = QuestActivityKind.GPS): TravelerIdentity {
@@ -111,7 +116,8 @@ class TravelerLayoutFollowupTest {
         return object : TravelerIdentity by f.identity {
             override suspend fun takeQuest() { f.identityState.value = f.identityState.value.copy(
                 running = QuestRunning(part, "Quest kontekstual", if (completed) "completed" else "active", if (completed) 2 else 0, 2,
-                    linkedMapOf("activity" to if (completed) "completed" else "available", "next" to if (completed) "completed" else "locked")),
+                    linkedMapOf("activity" to if (completed) "completed" else "available", "next" to if (completed) "completed" else "locked"),
+                    stepTitles = mapOf("activity" to "Pelajari cerita Spot")),
                 ownerStatus = if (completed) "completed" else "active", completed = completed,
                 question = if (completed) QuestQuestion("activity", "Final step", kind, "", emptyList(), null, part, f.spotId) else null,
                 completionReward = if (reward) QuestCompletionReward("receipt", part, "activity", true, 37, "granted",
@@ -142,8 +148,12 @@ class TravelerLayoutFollowupTest {
     @Test fun existingBuilderCoverRetainsItsOriginalSlot() {
         f.plan = f.plan.copy(itinerary = f.plan.itinerary.copy(coverUrl = photo()))
         launch(); builder()
-        val bounds = ui.onNodeWithTag("itinerary-cover").fetchSemanticsNode().boundsInRoot
-        assertEquals(154f * ui.activity.resources.displayMetrics.density, bounds.height, 1f); capture("builder-with-cover")
+        // The one-day overview has the full-width hero (Figma 2278:71430).
+        ui.onNodeWithTag("itinerary-cover").assertHeightIsEqualTo(264.dp)
+        capture("builder-with-cover")
+        ui.onNodeWithText("Judul, deskripsi & sampul").performScrollTo().performClick()
+        ui.onNodeWithTag("itinerary-edit-cover").assertHeightIsEqualTo(154.dp)
+        capture("builder-edit-cover")
     }
     @Test fun defaultFontStopPreviewShowsFallbackThenHydrationAndFullReviewSaveByScroll() {
         assertEquals(1f, ui.activity.resources.configuration.fontScale)
@@ -154,13 +164,15 @@ class TravelerLayoutFollowupTest {
         launch(runtime(catalog = catalog())); builder()
         ui.onNodeWithTag("itinerary-stop").performScrollTo().performClick(); waitTag("stop-spot-preview")
         ui.onNodeWithText("Spot simulasi").assertIsDisplayed()
+        val toolbar = ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot
+        assertTrue(ui.onNodeWithTag("stop-spot-preview").fetchSemanticsNode().boundsInRoot.top >= toolbar.bottom)
         capture("stop-font100-top-fallback")
         detailGate.complete(Unit)
         ui.waitUntil(8_000) { ui.onAllNodesWithText("Spot terhidrasi").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Spot terhidrasi").assertIsDisplayed()
         capture("stop-font100-top-hydrated")
         ui.onNodeWithContentDescription("Catatan").performScrollTo().assertTextContains("Jelajah kawasan candi pada pagi hari.")
-        ui.onNodeWithContentDescription("Tips").assertTextContains("Siapkan air minum dan gunakan alas kaki nyaman.")
+        ui.onNodeWithContentDescription("Tips kunjungan").assertTextContains("Siapkan air minum dan gunakan alas kaki nyaman.")
         ui.onNodeWithContentDescription("Catatan perjalanan").assertTextContains("Lanjutkan perjalanan menuju Spot berikutnya.")
         ui.onNodeWithTag("stop-save").performScrollTo().assertIsDisplayed().assertIsEnabled()
         capture("stop-font100-review-save")
@@ -178,8 +190,13 @@ class TravelerLayoutFollowupTest {
         launch(runtime(catalog = blankTitleCatalog)); builder()
         ui.onNodeWithTag("itinerary-stop").performScrollTo().performClick(); waitTag("stop-spot-preview")
         ui.onNodeWithText("Spot simulasi").assertIsDisplayed()
-        ui.onNodeWithText("Magelang").assertIsDisplayed()
         capture("stop-font100-top-label-fallback")
+        ui.onNodeWithTag("stop-position").performScrollTo().performClick()
+        val bar = ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot
+        val hint = ui.onNodeWithText("Seret Spot simulasi ke posisi baru atau ketuk tempat tujuan.")
+        assertTrue(hint.fetchSemanticsNode().boundsInRoot.top >= bar.bottom)
+        back()
+        ui.onNodeWithTag("stop-spot-preview").assertExists()
         assertEquals(0, f.stopCalls.get())
     }
     @Test fun stopDraftSurvivesLatePreviewWithLargeFontAndImeAndSaveRemainsReachable() {
@@ -188,7 +205,7 @@ class TravelerLayoutFollowupTest {
         handwritingBefore = shell("settings get secure stylus_handwriting_enabled"); shell("settings put secure stylus_handwriting_enabled 0")
         launch(runtime(catalog = catalog())); builder()
         ui.onNodeWithTag("itinerary-stop").performScrollTo().performClick(); waitTag("stop-spot-preview")
-        ui.onNode(hasSetTextAction() and hasText("Hari")).performTextReplacement("2")
+        ui.onNodeWithContentDescription("Durasi (menit)").performScrollTo().performTextReplacement("0")
         ui.onNodeWithContentDescription("Catatan").performScrollTo().performClick().performTextInput("Draft tetap ada")
         ui.runOnUiThread { WindowCompat.getInsetsController(ui.activity.window, ui.activity.window.decorView).show(WindowInsetsCompat.Type.ime()) }
         ui.waitUntil(8_000) {
@@ -208,7 +225,7 @@ class TravelerLayoutFollowupTest {
         detailGate.complete(Unit)
         ui.onNodeWithTag("stop-spot-preview").performScrollTo()
         ui.waitUntil(8_000) { ui.onAllNodesWithText("Spot terhidrasi").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNode(hasSetTextAction() and hasText("Hari")).assertTextContains("2")
+        ui.onNodeWithContentDescription("Durasi (menit)").performScrollTo().assertTextContains("0")
         ui.onNodeWithContentDescription("Catatan").performScrollTo().assertTextContains("Draft tetap ada")
         capture("stop-hydrated-draft"); assertEquals(0, f.stopCalls.get())
     }
@@ -228,6 +245,49 @@ class TravelerLayoutFollowupTest {
         ui.onNodeWithTag("quest-activity-context").assertDoesNotExist(); ui.onNodeWithTag("quest-activity-spot").assertDoesNotExist()
         assertEquals(0, detailReads.get()); assertEquals(0, gameplayWrites.get()); capture("quest-activity-foreign-context")
     }
+    @Test fun continueLaterReturnsHomeForAnActiveQuestionWithoutPostingAnAnswer() {
+        quest(questIdentity(kind = QuestActivityKind.QUESTION), catalog())
+        ui.onNodeWithText("Pelajari cerita Spot").performScrollTo().performClick()
+        waitTag("quest-continue-later")
+        ui.onNodeWithTag("quest-continue-later").performScrollTo().assertIsEnabled().performClick()
+        waitTag("home-shortcuts")
+        assertEquals(0, gameplayWrites.get())
+        assertEquals(part, f.identityState.value.running?.id)
+    }
+
+    @Test fun completedStepUsesOnlyTheCurrentParticipationAndAnUnsentChoiceCannotBeDiscarded() {
+        quest(questIdentity(kind = QuestActivityKind.QUESTION), catalog())
+        ui.onNodeWithText("Pelajari cerita Spot").performScrollTo().performClick()
+        waitTag("quest-continue-later")
+        val state = f.identityState.value
+        val step = requireNotNull(state.question).copy(options = listOf("a" to "Satu", "b" to "Dua"))
+        val running = requireNotNull(state.running).copy(completed = 1,
+            steps = linkedMapOf("previous" to "completed", step.id to "available"),
+            stepTitles = mapOf("previous" to "Taman Sari", step.id to "Museum"))
+        f.identityState.value = state.copy(running = running, question = step)
+        waitTag("quest-answer-option-a")
+        ui.onNodeWithText("1 dari 2 · Taman Sari selesai").assertIsDisplayed()
+        ui.onNodeWithText("Lanjutkan nanti").assertIsEnabled()
+        ui.onNodeWithTag("quest-answer-option-a").performClick().assertIsSelected()
+        ui.onNodeWithTag("quest-continue-later").assertDoesNotExist()
+        ui.onNodeWithTag("quest-answer-submit").assertIsEnabled()
+        assertEquals(0, gameplayWrites.get())
+    }
+
+    @Test fun continueLaterNeverDropsAnAnswerOrUsesAnotherParticipation() {
+        quest(questIdentity(kind = QuestActivityKind.QUESTION), catalog())
+        ui.onNodeWithText("Pelajari cerita Spot").performScrollTo().performClick()
+        waitTag("quest-continue-later")
+        ui.onNodeWithTag("quest-answer-input").performScrollTo().performTextInput("Belum dikirim")
+        ui.onNodeWithTag("quest-continue-later").assertDoesNotExist()
+        ui.onNodeWithTag("quest-answer-input").performTextClearance()
+        val identity = f.identityState.value
+        f.identityState.value = identity.copy(question = identity.question?.copy(participationId = "other"))
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-activity-context").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithTag("quest-continue-later").assertDoesNotExist()
+        assertEquals(0, gameplayWrites.get())
+    }
+
     @Test fun readingTheActivitySpotAndReturningPreservesTheUnsubmittedAnswer() {
         quest(questIdentity(kind = QuestActivityKind.QUESTION), catalog()); ui.onNodeWithText("Pelajari cerita Spot").performScrollTo().performClick()
         waitTag("quest-activity-spot")
@@ -242,6 +302,11 @@ class TravelerLayoutFollowupTest {
         ui.onNodeWithText("Badge dari receipt").assertExists()
         ui.onNodeWithTag("quest-replay-animation").assertDoesNotExist()
         val art = ui.onNodeWithTag("quest-celebration-art"); val density = ui.activity.resources.displayMetrics.density
+        val toolbar = ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot
+        assertEquals(56f * density, toolbar.height, 1f)
+        val title = ui.onNodeWithText("Quest selesai").fetchSemanticsNode().boundsInRoot
+        assertEquals(72f * density, title.left - toolbar.left, 1f)
+        assertEquals(27f * density, title.height, 1f)
         assertEquals(280f * density, art.fetchSemanticsNode().boundsInRoot.width, 1f)
         val halo = ui.onNodeWithTag("quest-celebration-halo", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertEquals(184f * density, halo.width, 1f)
@@ -267,9 +332,17 @@ class TravelerLayoutFollowupTest {
         val settled = art.captureToImage().asAndroidBitmap()
         ui.mainClock.advanceTimeBy(1_500)
         assertTrue(settled.sameAs(art.captureToImage().asAndroidBitmap()))
-        ui.onNodeWithTag("quest-replay-animation").performClick()
+        val replay = ui.onNodeWithTag("quest-replay-animation")
+            .assertContentDescriptionEquals("Putar ulang animasi")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assertHasClickAction()
+        val bounds = replay.fetchSemanticsNode().boundsInRoot
+        assertEquals(art.fetchSemanticsNode().boundsInRoot.center, bounds.center)
+        assertEquals(128f * ui.activity.resources.displayMetrics.density, bounds.width, 1f)
+        replay.performTouchInput { click(center) }
         ui.mainClock.advanceTimeBy(100)
         assertFalse(settled.sameAs(art.captureToImage().asAndroidBitmap()))
+        assertEquals(0, gameplayWrites.get())
         ui.onNodeWithText("+37 XP").assertExists()
         ui.mainClock.autoAdvance = true
     }

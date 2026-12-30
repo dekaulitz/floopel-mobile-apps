@@ -9,8 +9,20 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontFamily
+import com.floopel.core.designsystem.resources.Res
+import com.floopel.core.designsystem.resources.inter_regular
+import com.floopel.core.designsystem.resources.inter_medium
+import com.floopel.core.designsystem.resources.inter_semibold
+import com.floopel.core.designsystem.resources.inter_bold
+import org.jetbrains.compose.resources.Font
 import androidx.compose.ui.graphics.Color
 import com.floopel.core.model.AppProduct
+
+internal val LocalSecondaryButtonOutline = staticCompositionLocalOf { Color.Unspecified }
 
 @Composable
 fun FloopelTheme(
@@ -38,7 +50,11 @@ fun FloopelTheme(
             tertiaryContainer = Color(0xFFFFE4A8), onTertiaryContainer = Color(0xFF5B3500))
     }
 
-    MaterialTheme(colorScheme = colorScheme, typography = if (product == AppProduct.TRAVELER) travelerType else FloopelTypography, content = content)
+    val buttonOutline = if (product == AppProduct.TRAVELER) colorScheme.primaryContainer else colorScheme.outlineVariant
+    CompositionLocalProvider(LocalSecondaryButtonOutline provides buttonOutline) {
+        MaterialTheme(colorScheme = colorScheme,
+            typography = if (product == AppProduct.TRAVELER) travelerTypography() else FloopelTypography, content = content)
+    }
 }
 
 private val FloopelTypography = Typography(
@@ -80,17 +96,28 @@ private fun travelerPalette(dark: Boolean, primary: Color): androidx.compose.mat
     )
 }
 
-private val travelerType = Typography(
-    headlineLarge = TextStyle(fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp),
-    headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp),
-    headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold),
-    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
-    titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
-    titleSmall = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),
-    bodySmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    labelLarge = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold),
+@Composable
+private fun travelerTypography(): Typography {
+    val regular = Font(Res.font.inter_regular, FontWeight.Normal)
+    val medium = Font(Res.font.inter_medium, FontWeight.Medium)
+    val semibold = Font(Res.font.inter_semibold, FontWeight.SemiBold)
+    val bold = Font(Res.font.inter_bold, FontWeight.Bold)
+    return remember(regular, medium, semibold, bold) {
+        travelerType(FontFamily(regular, medium, semibold, bold))
+    }
+}
+
+private fun travelerType(family: FontFamily) = Typography(
+    headlineLarge = TextStyle(fontFamily = family, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp),
+    headlineMedium = TextStyle(fontFamily = family, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp),
+    headlineSmall = TextStyle(fontFamily = family, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold),
+    titleLarge = TextStyle(fontFamily = family, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+    titleMedium = TextStyle(fontFamily = family, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+    titleSmall = TextStyle(fontFamily = family, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = TextStyle(fontFamily = family, fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontFamily = family, fontSize = 15.sp, lineHeight = 22.sp),
+    bodySmall = TextStyle(fontFamily = family, fontSize = 14.sp, lineHeight = 20.sp),
+    labelLarge = TextStyle(fontFamily = family, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    labelMedium = TextStyle(fontFamily = family, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+    labelSmall = TextStyle(fontFamily = family, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold),
 )

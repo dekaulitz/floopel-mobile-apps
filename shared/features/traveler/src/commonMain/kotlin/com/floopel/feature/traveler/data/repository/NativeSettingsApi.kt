@@ -26,13 +26,14 @@ internal class NativeSettingsApi(rest: FloopelRestClient, session: TravelerSessi
     /** PATCH is never retried automatically after an uncertain response. */
     override suspend fun save(settings: TravelerSettings): CatalogResult<TravelerSettings> {
         val body = buildJsonObject {
-            put("notifications", buildJsonObject {
+            if (settings.tripUpdates != null || settings.marketing != null || settings.product != null) put("notifications", buildJsonObject {
                 settings.tripUpdates?.let { put("trip_updates", it) }
                 settings.marketing?.let { put("marketing", it) }
                 settings.product?.let { put("product", it) }
             })
-            put("privacy", buildJsonObject {
+            if (settings.profileDiscoverable != null || settings.showSavedSpots != null) put("privacy", buildJsonObject {
                 settings.profileDiscoverable?.let { put("profile_discoverable", it) }
+                settings.showSavedSpots?.let { put("show_saved_spots", it) }
             })
         }
         return request(RestMethod.PATCH, body.toString())
@@ -52,13 +53,14 @@ internal class NativeSettingsApi(rest: FloopelRestClient, session: TravelerSessi
                 val notifications = data["notifications"] as? JsonObject
                 val privacy = data["privacy"] as? JsonObject
                 val values = listOf(notifications?.get("trip_updates"), notifications?.get("marketing"),
-                    notifications?.get("product"), privacy?.get("profile_discoverable"))
+                    notifications?.get("product"), privacy?.get("profile_discoverable"), privacy?.get("show_saved_spots"))
                 if (values.any { it != null && (it !is JsonPrimitive || it.isString || it.booleanOrNull == null) }) {
                     return CatalogResult.InvalidResponse
                 }
                 CatalogResult.Ready(TravelerSettings(
                     notifications?.boolean("trip_updates"), notifications?.boolean("marketing"),
                     notifications?.boolean("product"), privacy?.boolean("profile_discoverable"),
+                    privacy?.boolean("show_saved_spots"),
                 ))
             }
             is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds,

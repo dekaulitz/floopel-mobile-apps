@@ -15,6 +15,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.floopel.core.designsystem.component.FloopelButton
 import com.floopel.core.designsystem.component.FloopelRatingRow
 import com.floopel.core.designsystem.icons.FloopelIcons
@@ -32,6 +35,18 @@ import kotlin.time.Clock
 
 @Composable
 internal fun s(resource: StringResource, vararg args: Any): String = stringResource(resource, *args)
+
+@Composable
+internal fun placeCount(count: Int, places: Boolean = false): String =
+    if (count == 1) s(if (places) Res.string.one_place else Res.string.one_spot)
+    else s(if (places) Res.string.journal_places else Res.string.spot_total, count)
+
+@Composable
+internal fun itinerarySummary(days: Int, stops: Int, places: Boolean = false): String {
+    val duration = com.floopel.feature.traveler.presentation.trip.dayTotal(days)
+    val count = placeCount(stops, places)
+    return "$duration · $count"
+}
 
 @Composable
 internal fun SectionTitle(title: String, action: String? = null, onAction: () -> Unit = {}) {
@@ -59,6 +74,16 @@ internal fun ReaderStatusLabel(label: String, filled: Boolean = false) {
 }
 
 @Composable
+internal fun rememberTravelerImageRequest(url: String?): ImageRequest? {
+    val context = LocalPlatformContext.current
+    val reduced = LocalTravelerReduceMotion.current
+    return remember(context, url, reduced) {
+        if (url.isNullOrBlank()) null else ImageRequest.Builder(context).data(url)
+            .crossfade(if (reduced) 0 else 180).build()
+    }
+}
+
+@Composable
 internal fun Media(url: String?, modifier: Modifier, description: String? = null,
     placeholderIcon: androidx.compose.ui.graphics.vector.ImageVector = FloopelIcons.CollectionsBookmark,
     contentScale: ContentScale = ContentScale.Crop, placeholderLabel: String? = null, placeholderIconSize: androidx.compose.ui.unit.Dp = 24.dp,
@@ -72,7 +97,8 @@ internal fun Media(url: String?, modifier: Modifier, description: String? = null
         }
     }
     Box(modifier) {
-        if (url.isNullOrBlank()) Placeholder() else SubcomposeAsyncImage(url, description,
+        val request = rememberTravelerImageRequest(url)
+        if (request == null) Placeholder() else SubcomposeAsyncImage(request, description,
             modifier = Modifier.fillMaxSize(), contentScale = contentScale,
             onSuccess = { onImageReady(true) }, onError = { onImageReady(false) },
             loading = { LoadingBlock(Modifier.fillMaxSize()) }, error = { Placeholder() })
@@ -83,16 +109,20 @@ internal fun Media(url: String?, modifier: Modifier, description: String? = null
 internal fun ActionRow(title: String, subtitle: String? = null, onClick: () -> Unit,
     leading: @Composable (() -> Unit)? = null, enabled: Boolean = true,
     titleStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleSmall,
-    minimumHeight: androidx.compose.ui.unit.Dp = 56.dp, verticalPadding: androidx.compose.ui.unit.Dp = 10.dp) {
+    minimumHeight: androidx.compose.ui.unit.Dp = 56.dp, verticalPadding: androidx.compose.ui.unit.Dp = 10.dp,
+    onClickLabel: String? = null, trailing: @Composable () -> Unit = {
+        Icon(FloopelIcons.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }) {
     Row(Modifier.fillMaxWidth().heightIn(min = minimumHeight).clip(FloopelShape.card)
-        .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(vertical = verticalPadding),
+        .clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+        .padding(vertical = verticalPadding),
         horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium), verticalAlignment = Alignment.CenterVertically) {
         leading?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = titleStyle)
             if (!subtitle.isNullOrBlank()) Body(subtitle)
         }
-        Icon(FloopelIcons.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        trailing()
     }
 }
 
@@ -104,12 +134,20 @@ internal fun InfoCard(text: String) {
 }
 
 @Composable
-internal fun ErrorPanel(failure: ReadFailure, retry: (() -> Unit)?) {
-    var current by remember(failure.retryAtMillis) { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
-    LaunchedEffect(failure.retryAtMillis) {
-        while (current < failure.retryAtMillis) { delay(1000); current = Clock.System.now().toEpochMilliseconds() }
+internal fun retrySecondsRemaining(deadline: Long): Int {
+    var current by remember(deadline) { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
+    LaunchedEffect(deadline) {
+        while (current < deadline) {
+            delay(minOf(1000L, deadline - current))
+            current = Clock.System.now().toEpochMilliseconds()
+        }
     }
-    val remaining = ((failure.retryAtMillis - current + 999) / 1000).coerceAtLeast(0).toInt()
+    return ((deadline - current + 999) / 1000).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+}
+
+@Composable
+internal fun ErrorPanel(failure: ReadFailure, retry: (() -> Unit)?) {
+    val remaining = retrySecondsRemaining(failure.retryAtMillis)
     val message = when {
         failure.code == "STARTUP_STORAGE" -> s(Res.string.startup_storage_error)
         failure.code == "EMPTY_ITINERARY" -> s(Res.string.publication_empty)
@@ -118,7 +156,7 @@ internal fun ErrorPanel(failure: ReadFailure, retry: (() -> Unit)?) {
         failure.code == "MEDIA_PROCESSING" -> s(Res.string.image_processing)
         failure.code == "PENDING_OPERATION" -> s(Res.string.pending_operation)
         failure.code == "EXPIRED_OPERATION" -> s(Res.string.expired_operation)
-        failure.code == "GOOGLE_UNAVAILABLE" -> s(Res.string.google_unavailable)
+        failure.code == "GOOGLE_UNAVAILABLE" -> s(Res.string.google_sign_in_interrupted)
         failure.code == "GOOGLE_CHALLENGE_INVALID" -> s(Res.string.google_challenge_expired)
         failure.code == GoogleLinkRequiredCode -> s(Res.string.google_link_requires_account_sign_in)
         failure.code == "GOOGLE_CREDENTIAL_INVALID" -> s(Res.string.google_link_verification_failed)
@@ -152,17 +190,18 @@ internal fun ErrorPanel(failure: ReadFailure, retry: (() -> Unit)?) {
 
 @Composable
 internal fun <T> ReadContent(read: ReadState<T>, retry: () -> Unit, content: @Composable (T) -> Unit) {
-    if (read.loading && read.value != null) LinearProgressIndicator(Modifier.fillMaxWidth())
+    // Refreshing cached content must not insert a new row or change parent spacing.
     read.failure?.let { ErrorPanel(it, retry) }
     if (read.value != null) content(read.value)
     else if (read.loading) LoadingRows()
 }
 
 @Composable
-internal fun EmptyContent(title: String = s(Res.string.empty_title), body: String = s(Res.string.empty_body)) {
-    Column(Modifier.fillMaxWidth().clip(FloopelShape.card).background(MaterialTheme.colorScheme.surfaceContainerLow)
-        .padding(FloopelSpace.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+internal fun EmptyContent(title: String = s(Res.string.empty_title), body: String = s(Res.string.empty_body), framed: Boolean = true) {
+    val container = if (framed) Modifier.clip(FloopelShape.card).background(MaterialTheme.colorScheme.surfaceContainerLow)
+        .padding(FloopelSpace.gutter) else Modifier
+    Column(Modifier.fillMaxWidth().then(container), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = if (framed) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
         Body(body)
     }
 }
@@ -200,7 +239,8 @@ internal fun CatalogCard(entry: CatalogEntry, onClick: (() -> Unit)?, modifier: 
 }
 
 @Composable
-internal fun Rating(entry: CatalogEntry, detail: Boolean = false, list: Boolean = false, compactComments: Boolean = false, inline: Boolean = false, showUnknown: Boolean = false) {
+internal fun Rating(entry: CatalogEntry, detail: Boolean = false, list: Boolean = false, compactComments: Boolean = false, inline: Boolean = false, showUnknown: Boolean = false,
+    starTint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary) {
     val decimal = s(Res.string.catalog_decimal_separator)
     val score = entry.aiReference?.takeUnless { it.suppressed }?.score
         ?.takeIf { it.isFinite() && it in 0.0..5.0 }?.let { catalogScore(it, decimal) }
@@ -211,6 +251,6 @@ internal fun Rating(entry: CatalogEntry, detail: Boolean = false, list: Boolean 
     FloopelRatingRow(if (list || showUnknown) score ?: s(Res.string.spot_rating_unknown) else score,
         if (list || showUnknown) comments ?: s(Res.string.catalog_comments_label, s(Res.string.spot_rating_unknown)) else comments,
         description.ifBlank { s(Res.string.spot_rating_unavailable) },
-        modifier = Modifier.fillMaxWidth().testTag("catalog-rating-${entry.id}"), detail = detail, list = list,
+        modifier = Modifier.fillMaxWidth().testTag("catalog-rating-${entry.id}"), detail = detail, list = list, starTint = starTint,
         inlineSummary = if (inline) "${score ?: s(Res.string.spot_rating_unknown)} · ${comments ?: s(Res.string.catalog_comments_label, s(Res.string.spot_rating_unknown))}" else null)
 }

@@ -14,6 +14,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -230,6 +231,36 @@ class AppsTravelerCatalogTest {
             assertEquals("Indonesia · Jawa Barat", entry.locationName)
         } finally { client.close() }
     }
+    @Test fun articleRejectsStaleOrUnverifiedTargetsEvenWhenAnOldLabelExists() = runBlocking {
+        val paths = mutableListOf<String>()
+        val client = FloopelRestClient("http://10.0.2.2:8080", HttpClient(MockEngine { request ->
+            val path = request.url.encodedPath.removePrefix("/api/apps/v1")
+            paths += path
+            when (path) {
+                "/content/short" -> respond(envelope("""{"id":"a","slug":"short","locations":[],"title":"Story",
+                    "attachments":[{"spot_id":"public","slug":"old","label":"Old"},
+                      {"spot_id":"public","slug":"old","label":"Duplicate"},
+                      {"spot_id":"hidden","label":"Not visible"}, {"location_id":"old-city","label":"Previous"},
+                      {"location_id":"ambiguous","spot_id":"other","label":"Uncertain"}]}"""))
+                "/spots/public" -> respond(envelope("""{"id":"public","slug":"new-public","name":"Current place"}"""))
+                "/spots/hidden" -> respond("", HttpStatusCode.NotFound)
+                "/locations/old-city" -> respond(envelope("""{"id":"unrelated","name":"Another location","level":"city"}"""))
+                "/public/comment-totals" -> respond(envelope("[]"))
+                else -> error("Unexpected route: $path")
+            }
+        }))
+        try {
+            val story = CatalogEntry("a","short","Story",null,CatalogKind.STORY,null)
+            val result = assertIs<CatalogResult.Ready<CatalogEntry>>(AppsTravelerCatalog(client).detail(story, "en")).value
+            assertEquals("Current place", result.related.single().title)
+            assertEquals("new-public", result.related.single().slug)
+            assertEquals(1, paths.count { it == "/spots/public" })
+            assertTrue("/spots/hidden" in paths)
+            assertTrue("/locations/old-city" in paths)
+            assertFalse("/spots/old" in paths || "/spots/other" in paths)
+        } finally { client.close() }
+    }
+
     @Test fun articleAttachmentUsesPublicParentPhotoAndOptionalFailureKeepsArticleReadable() = runBlocking {
         for (available in listOf(true, false)) {
             val client = FloopelRestClient("http://10.0.2.2:8080", HttpClient(MockEngine { request ->
@@ -248,8 +279,10 @@ class AppsTravelerCatalogTest {
                 val result = assertIs<CatalogResult.Ready<CatalogEntry>>(AppsTravelerCatalog(client).detail(
                     CatalogEntry("article", "article-one", "Article", null, CatalogKind.STORY, null), "en")).value
                 assertEquals("Article", result.title)
-                assertEquals("Bandung", result.related.single().title)
-                assertEquals(if (available) "http://10.0.2.2:8080/media/bandung.webp" else null, result.related.single().coverUrl)
+                if (available) {
+                    assertEquals("Bandung", result.related.single().title)
+                    assertEquals("http://10.0.2.2:8080/media/bandung.webp", result.related.single().coverUrl)
+                } else assertTrue(result.related.isEmpty())
             } finally { client.close() }
         }
     }
@@ -263,6 +296,26 @@ class AppsTravelerCatalogTest {
     private val collection = """{"id":"col-1","slug":"collection-one","locations":[],"title":"Collection One","cover_image":null}"""
     private val story = """{"id":"story-1","slug":"story-one","locations":[],"title":"Story One","type":"article","snippet":"About cultures"}"""
     private val itinerary = """{"id":"trip-1","locations":[],"title":"Trip One","source":"curated","visibility":"private","is_owner":false}"""
+
+    @Test fun spotPhotosKeepCoverFirstAndDoNotLeakAttributionAcrossAssets() = runBlocking {
+        val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine {
+            respond(envelope("""[{"id":"a","slug":"spot","name":"Spot",
+                "cover_hero_image":{"id":"one","credit":"  Photo source  ","license_label":null,
+                    "variants":{"medium":{"url":"https://cdn.example.test/one.webp"}}},
+                "media":[{"id":"one","variants":{"small":{"url":"https://cdn.example.test/one-small.webp"}}},
+                    {"id":"broken","variants":{}},
+                    {"id":"two","alt":"Arch","credit":" ","license_label":" CC BY 4.0 ",
+                     "variants":{"large":{"url":"https://cdn.example.test/two.webp"}}}]}]"""))
+        }))
+        try {
+            val item = assertIs<CatalogResult.Ready<List<CatalogEntry>>>(AppsTravelerCatalog(client).spots("id")).value.single()
+            assertEquals(listOf("one", "two"), item.photos.map { it.assetId })
+            assertEquals(item.coverUrl, item.photos.first().url)
+            assertEquals(listOf("Photo source", null), item.photos.map { it.credit })
+            assertEquals(listOf(null, "CC BY 4.0"), item.photos.map { it.licenseLabel })
+            assertEquals("Arch", item.photos.last().alt)
+        } finally { client.close() }
+    }
 
     @Test fun spotLocationNamesResolveOncePerLocationAndPreserveLocale() = runBlocking {
         var locationReads = 0
@@ -401,6 +454,63 @@ class AppsTravelerCatalogTest {
         }
     }
 
+    @Test fun pagedSearchKeepsSixFamiliesWithSharedIdsAndNoDetailReads() = runBlocking {
+        val id = "00000000-0000-4000-8000-000000000001"
+        val families = listOf("spot","location","collection","quest","open_trip","article")
+        val groups = families.joinToString(",") { kind ->
+            val slug = if (kind == "open_trip") id else "museum"
+            """{"kind":"$kind","items":[{"kind":"$kind","id":"$id","name":"Museum","slug":"$slug","cover_hero_image":null}]}"""
+        }
+        val body = envelope("""{"groups":[$groups]}""").replace(
+            """"code":"OK"""", """"code":"OK","pagination":{"page":1,"per_page":20,"total":6,"total_pages":1}""")
+        var calls = 0
+        val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine { request ->
+            calls++
+            assertEquals("/api/apps/v1/search", request.url.encodedPath)
+            assertEquals("Museum", request.url.parameters["q"])
+            assertEquals("1", request.url.parameters["page"])
+            assertEquals("20", request.url.parameters["per_page"])
+            assertNull(request.url.parameters["limit"])
+            respond(body)
+        }))
+        try {
+            val repository = AppsTravelerCatalog(client)
+            val page = assertIs<CatalogResult.Ready<CatalogSearchPage>>(repository.searchPage(" Museum ", "id", 1, 20)).value
+            assertEquals(6, page.items.map { it.searchKey }.distinct().size)
+            assertEquals(id, assertIs<OpenTripSearchItem>(page.items[4]).id)
+            assertEquals("museum", assertIs<QuestSearchItem>(page.items[3]).slug)
+            assertEquals(CatalogKind.STORY, assertIs<CatalogEntry>(page.items[5]).kind)
+            assertEquals(1, calls)
+        } finally { client.close() }
+    }
+
+    @Test fun pagedSearchRejectsLostAreaCategoryAndUnexpectedPageWithoutBroadeningTheQuery() = runBlocking {
+        val scope = "00000000-0000-4000-8000-000000000002"
+        val data = """{"location_scope":"$scope","groups":[{"kind":"spot","items":[{"kind":"spot","type":"heritage","slug":"braga","name":"Braga","id":"$scope"}]}]}"""
+        val body = envelope(data).replace(
+            """"code":"OK"""", """"code":"OK","pagination":{"page":2,"per_page":1,"total":2,"total_pages":2}""")
+        val responses = listOf(body, body.replace("heritage","other"), body.replace(scope, "wrong"),
+            body.replace("\"page\":2", "\"page\":1"), envelope(data))
+        var calls = 0
+        val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine { request ->
+            assertEquals("spot", request.url.parameters["kinds"])
+            assertEquals(scope, request.url.parameters["location_scope"])
+            assertEquals("heritage", request.url.parameters["category"])
+            assertEquals("2", request.url.parameters["page"])
+            respond(responses[calls++])
+        }))
+        try {
+            val repository = AppsTravelerCatalog(client)
+            suspend fun read() = repository.searchPage("Braga","id",2,1,"heritage",scope,CatalogKind.SPOT)
+            assertEquals("Braga", assertIs<CatalogResult.Ready<CatalogSearchPage>>(read()).value.items.single().title)
+            repeat(4) { assertEquals(CatalogResult.InvalidResponse, read()) }
+            assertEquals(CatalogResult.InvalidResponse, repository.searchPage("ab","id",1,5))
+            assertEquals(CatalogResult.InvalidResponse, repository.searchPage("Braga","id",1,51))
+            assertEquals(CatalogResult.InvalidResponse, repository.searchPage("Braga","id",1,20,"heritage",scope,CatalogKind.LOCATION))
+            assertEquals(responses.size, calls)
+        } finally { client.close() }
+    }
+
     @Test fun searchUsesCanonicalSortAndSpotCategoryWithoutInventingEndpoints() {
         runBlocking {
             val requests = mutableListOf<String>()
@@ -431,6 +541,61 @@ class AppsTravelerCatalogTest {
             } finally {
                 client.close()
             }
+        }
+    }
+
+    @Test fun spotCategoryVocabularyUsesLocalizedServerLabelsAndAllPages() = runBlocking {
+        val calls = mutableListOf<String>()
+        val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine { request ->
+            calls += request.url.toString()
+            assertEquals("/api/apps/v1/categories", request.url.encodedPath)
+            assertEquals("en", request.url.parameters["locale"])
+            assertEquals("100", request.url.parameters["per_page"])
+            assertEquals(calls.size.toString(), request.url.parameters["page"])
+            val item = if (calls.size == 1) """{"slug":"heritage","label":"Historical places"}"""
+                else """{"slug":"museum","label":"Museums"}"""
+            respond("""{"meta":{"code":"OK","pagination":{"page":${calls.size},"total_pages":2,"total":2}},"data":[$item]}""")
+        }))
+        try {
+            val options = assertIs<CatalogResult.Ready<List<SpotCategory>>>(AppsTravelerCatalog(client).spotCategories("en"))
+            assertEquals(listOf(SpotCategory("heritage", "Historical places"), SpotCategory("museum", "Museums")), options.value)
+            assertEquals(2, calls.size)
+        } finally { client.close() }
+    }
+
+    @Test fun categoryBrowseHasNoQueryAndRejectsAnIgnoredFacet() = runBlocking {
+        val area = "00000000-0000-4000-8000-000000000201"
+        var calls = 0
+        val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine { request ->
+            calls++
+            assertEquals("/api/apps/v1/spots", request.url.encodedPath)
+            assertEquals("heritage", request.url.parameters["category"])
+            assertEquals(area, request.url.parameters["location_id"])
+            assertNull(request.url.parameters["q"])
+            assertNull(request.url.parameters["location_scope"])
+            assertEquals("2", request.url.parameters["page"])
+            val slug = if (calls == 1) "heritage" else "museum"
+            respond("""{"meta":{"code":"OK","pagination":{"page":2,"total_pages":2,"total":11}},"data":[{"id":"spot","name":"Braga","category_slug":"$slug","category_label":"Warisan"}]}""")
+        }))
+        try {
+            val catalog = AppsTravelerCatalog(client)
+            val page = assertIs<CatalogResult.Ready<CatalogPage>>(catalog.searchSpotPage("", area, "id", 2, "heritage")).value
+            assertEquals(11, page.total)
+            assertEquals("heritage", page.items.single().categorySlug)
+            assertEquals(CatalogResult.InvalidResponse, catalog.searchSpotPage("", area, "id", 2, "heritage"))
+            assertEquals(CatalogResult.InvalidResponse, catalog.searchSpotPage("", " ", "id", 2, "heritage"))
+            assertEquals(CatalogResult.InvalidResponse, catalog.searchSpotPage("", area, "id", 2, " "))
+            assertEquals(2, calls)
+        } finally { client.close() }
+    }
+
+    @Test fun malformedOrRepeatedVocabularyNeverExposesPartialChoices() = runBlocking {
+        for (row in listOf("""{"slug":"museum","label":null}""", """{"slug":"museum","label":"Museum"}""")) {
+            val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine {
+                respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":[{"slug":"museum","label":"Museum"},$row]}""")
+            }))
+            try { assertEquals(CatalogResult.InvalidResponse, AppsTravelerCatalog(client).spotCategories("id")) }
+            finally { client.close() }
         }
     }
 

@@ -29,6 +29,21 @@ class LocationDiscoveryTest {
         } finally { client.close() }
     }
 
+    @Test fun spotQuestsKeepTheServerParticipationModeIndependentOfTitleAndOrder() = runTest {
+        val client = HttpClient(MockEngine { request ->
+            assertEquals("selected", request.url.parameters["spot_id"])
+            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":[
+                {"id":"one","slug":"one","title":"Walk","locations":[],"participation_mode":"group","reward_preview":{"xp":100}},
+                {"id":"two","slug":"two","title":"Walk","locations":[],"participation_mode":"personal","reward_preview":{"xp":100}}
+            ]}""")
+        })
+        try {
+            val api = AppsTravelerCatalog(FloopelRestClient("https://fixture.invalid", client))
+            val page = assertIs<CatalogResult.Ready<LocationQuestPage>>(api.spotQuests("selected", "id", 1)).value
+            assertEquals(listOf("group", "personal"), page.items.map { it.participationMode })
+        } finally { client.close() }
+    }
+
     @Test fun questBadgeImageUsesTheExistingMediaResolver() = runTest {
         val client = HttpClient(MockEngine {
             respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1}},"data":[{"id":"q","slug":"walk","locations":[],"title":"Walk","reward_preview":{"xp":500,"badge":{"name":"Explorer","image":{"url":"https://fixture.invalid/media/badge.webp"}}}}]}""")

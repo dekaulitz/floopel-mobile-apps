@@ -136,10 +136,13 @@ internal class NativeItineraryDistributionApi(private val rest: FloopelRestClien
         val status = value.optional("distribution_status") ?: "active"
         require(status in setOf("active", "moderation_hidden"))
         val cover = media(value["cover_image"])
+        val owner = !value.containsKey("is_owner") || value.flag("is_owner")
         return ItineraryDistribution(value.text("id"), value.text("title"), value.optional("description") ?: "", visibility,
             value.flagOrMissing("allow_clone"), status, value.flagOrMissing("has_unpublished_changes"), value.optional("public_slug"),
             value.optional("updated_at"), if (cover != null) listOf(cover) else emptyList(), value.number("stop_count")?.also { require(it >= 0) },
-            coverPhotos = catalogMediaPhoto(value["cover_image"], rest, value.text("title"))?.let(::listOf).orEmpty(), locations = value.readLocations())
+            coverPhotos = catalogMediaPhoto(value["cover_image"], rest, value.text("title"))?.let(::listOf).orEmpty(), locations = value.readLocations(),
+            currentPublicationId = if (owner) value.optional("current_publication_id") else null,
+            publicationVersion = if (owner) value.number("publication_version") else null)
     }
     private fun media(element: JsonElement?): String? {
         return catalogMediaPhoto(element, rest, "")?.url

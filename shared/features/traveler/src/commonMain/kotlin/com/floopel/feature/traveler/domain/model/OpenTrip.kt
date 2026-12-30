@@ -14,7 +14,7 @@ enum class OpenTripSchedule(val wire: String) {
 
 /** Public organizer identity, separate from the list of active participants. */
 data class OpenTripOrganizer(val profileId: String, val username: String, val displayName: String,
-    val appearance: TravelerAvatarIdentity? = null)
+    val appearance: TravelerAvatarIdentity? = null, val photoUrl: String? = null)
 
 /** A public display label and the permitted photo only. No member or account identifier. */
 data class OpenTripParticipant(val displayName: String, val photoUrl: String?)
@@ -22,6 +22,9 @@ data class OpenTripParticipant(val displayName: String, val photoUrl: String?)
 /** One public route item keeps its ordering alongside the canonical Spot card projection. */
 data class OpenTripStop(val spot: CatalogEntry, val location: LocationReference, val day: Int, val position: Int,
     val arriveTime: String? = null, val durationMinutes: Int? = null, val note: String? = null)
+
+/** Public list projection in visit order. Only the first visit can supply a time. */
+data class OpenTripRoutePreview(val spotNames: List<String>, val firstArriveTime: String? = null)
 
 /** Read-only server capabilities; the Android device clock is not an admission authority. */
 data class OpenTrip(
@@ -50,12 +53,14 @@ data class OpenTrip(
     val description: String? = null,
     val updatedAt: Instant? = null,
     val participants: List<OpenTripParticipant>? = null,
+    val routePreview: OpenTripRoutePreview? = null,
+    val publicInfo: TripPublicInfo = TripPublicInfo(),
 )
 
 /** Filters and cursor are passed to the server before pagination. */
 data class OpenTripQuery(val query: String = "", val locationId: String? = null, val spotId: String? = null,
     val cursor: String? = null, val limit: Int = 20, val fromDate: String? = null, val toDate: String? = null,
-    val canApplyOnly: Boolean = false)
+    val canApplyOnly: Boolean = false, val soloFriendly: Boolean = false)
 
 /** Opaque continuation is retained only after a successful page. */
 data class OpenTripPage(val items: List<OpenTrip>, val nextCursor: String?)

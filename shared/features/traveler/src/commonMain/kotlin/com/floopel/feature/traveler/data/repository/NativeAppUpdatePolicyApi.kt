@@ -61,7 +61,8 @@ internal class NativeAppUpdatePolicyApi(private val rest: FloopelRestClient, pri
             return AppUpdateEvaluation.Unconfigured
         }
         val policy = data.getValue("policy").jsonObject
-        val minimum = policy.getValue("minimum_supported").jsonObject.number("version_code")
+        val minimumSupported = policy.getValue("minimum_supported").jsonObject
+        val minimum = minimumSupported.number("version_code")
         require(minimum in 1..2_100_000_000L)
         val required = data.flag("update_required")
         require(required == (target.versionCode < minimum))
@@ -72,8 +73,14 @@ internal class NativeAppUpdatePolicyApi(private val rest: FloopelRestClient, pri
             val uri = Url(raw)
             require(uri.protocol.name == "https" && uri.host.isNotBlank() && uri.user == null && uri.password == null && '#' !in raw)
         }
-        return AppUpdateEvaluation.Configured(required, revision, url)
+        // Optional labels must never invalidate an otherwise authoritative update decision.
+        val name = (minimumSupported["version_name"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val versions = if (required && name != null && name != target.versionName &&
+            versionLabel.matches(name) && versionLabel.matches(target.versionName))
+            UpdateVersionNames(target.versionName, name) else null
+        return AppUpdateEvaluation.Configured(required, revision, url, versions)
     }
+    private val versionLabel = Regex("[0-9][0-9A-Za-z.+_-]{0,31}")
     private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.also { require(it.isString) }.content
     private fun JsonObject.number(key: String): Long = getValue(key).jsonPrimitive.also { require(!it.isString) }.long
     private fun JsonObject.flag(key: String): Boolean = getValue(key).jsonPrimitive.also { require(!it.isString) }.boolean

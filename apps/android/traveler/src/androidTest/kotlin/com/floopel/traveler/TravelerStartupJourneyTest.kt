@@ -32,18 +32,18 @@ private fun startupOptIn(base: org.junit.runners.model.Statement, completed: Boo
 
 @RunWith(AndroidJUnit4::class)
 class TravelerStartupJourneyTest {
-    private val ui = nativeTravelerRule(startupScope(), startupDelayMillis = 600)
+    private val ui = nativeTravelerRule(startupScope(), startupDelayMillis = 2_000)
     @get:Rule val rule: TestRule = RuleChain.outerRule(TestRule { base, _ -> startupOptIn(base, completed = false) }).around(ui)
 
-    @Test fun brandedStartupAndFourIntroPagesPersistAcrossRecreation() {
-        ui.waitUntil(5_000) { ui.onAllNodesWithTag("startup-splash").fetchSemanticsNodes().isNotEmpty() }
-        val root = ui.onRoot().fetchSemanticsNode().boundsInRoot
-        val mark = ui.onNodeWithTag("startup-mark").fetchSemanticsNode().boundsInRoot
-        val density = ui.activity.resources.displayMetrics.density
-        assertEquals(96f * density, mark.width, 1f); assertEquals(mark.width, mark.height, 1f)
-        assertEquals(root.center.x, mark.center.x, 1f); assertEquals(root.center.y, mark.center.y, 1f)
-        capture("startup-branded")
+    @Test fun singleSystemSplashAndFourIntroPagesPersistAcrossRecreation() {
         waitTitle("Perjalanan yang lebih bermakna")
+        val activity = ui.activity
+        val density = activity.resources.displayMetrics.density
+        val launcher = requireNotNull(activity.packageManager.getLaunchIntentForPackage(activity.packageName))
+        assertEquals("Floopel", requireNotNull(launcher.resolveActivityInfo(activity.packageManager, 0)).loadLabel(activity.packageManager).toString())
+        ui.onNodeWithTag("startup-brand").assertDoesNotExist()
+        ui.onNodeWithText("Kenali budaya di setiap langkahmu.").assertDoesNotExist()
+        ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
         val illustration = ui.onNodeWithTag("intro-illustration").fetchSemanticsNode().boundsInRoot
         assertEquals(280f * density, illustration.width, 1f); assertEquals(236f * density, illustration.height, 1f)
@@ -58,7 +58,7 @@ class TravelerStartupJourneyTest {
         ui.onNodeWithText("Lanjut").performClick(); waitTitle("Jadikan jelajah sebuah petualangan"); capture("intro-4")
         ui.onNodeWithContentDescription("Langkah 4 dari 4").assertExists()
         ui.onNodeWithText("Lanjut ke login").performClick()
-        ui.waitUntil(10_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertTrue(runBlocking { AndroidTravelerStartupPreferences(context, startupScope()).read() }.completed)
@@ -114,10 +114,13 @@ class TravelerStartupReopenTest {
     @get:Rule val rule: TestRule = RuleChain.outerRule(TestRule { base, _ -> startupOptIn(base, completed = true) }).around(ui)
 
     @Test fun returningSignedOutInstallationGoesDirectlyToLogin() {
-        ui.waitUntil(10_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("intro-heading").assertDoesNotExist()
+        ui.onNodeWithTag("startup-brand").assertDoesNotExist()
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
         ui.onNodeWithContentDescription("Kembali").assertDoesNotExist()
+        ui.onNodeWithTag("traveler-top-bar").assertDoesNotExist()
+        ui.onNodeWithTag("login-submit").assertHasClickAction()
         val output = File(ui.activity.getExternalFilesDir(null), "audit/intro-returning-login.png")
         output.outputStream().use { requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
             .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }

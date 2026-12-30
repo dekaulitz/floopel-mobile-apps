@@ -24,11 +24,14 @@ import org.junit.runner.RunWith
 class TravelerAuditFixDesignTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
     private val f = TravelerFigmaFixture()
-    private val quest = QuestCard("quest", "quest-simulasi", "Jejak budaya Magelang", 200, null, 4,
-        listOf(LocationReference("area", "Magelang", "magelang", "city")), "personal")
+    private val quest = QuestRunning("participation", "Jejak budaya Magelang", "active", 2, 4, emptyMap())
     private fun launch(runtime: TravelerRuntime = f.runtime, home: Boolean = true) {
         ui.runOnUiThread { WindowCompat.enableEdgeToEdge(ui.activity.window) }
-        ui.setContent { TravelerApp(runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) }) }
+        ui.setContent {
+            IndonesianTestContent {
+                TravelerApp(runtime, {}, language = "id", backHandler = { enabled, back -> BackHandler(enabled, back) })
+            }
+        }
         ui.waitUntil(8_000) { ui.onAllNodesWithTag(if (home) "home-content" else "traveler-viewport").fetchSemanticsNodes().isNotEmpty() }
     }
     private fun runtime(identity: TravelerIdentity = f.runtime.identity, catalog: TravelerCatalog = f.runtime.catalog,
@@ -37,42 +40,42 @@ class TravelerAuditFixDesignTest {
         TravelerRuntime(identity, catalog, itineraries, r.distribution, r.trips, r.notifications, r.account, r.legal,
             registration, public, r.savedSpots, r.questGroups, r.newOperationKey, r.startup, comments = r.comments)
     }
-    private fun identity(items: List<QuestCatalogItem>) = object : TravelerIdentity by f.runtime.identity {
-        override suspend fun questCatalog(filter: QuestDiscoveryFilter, page: Int) = CatalogResult.Ready(QuestCatalogPage(items, 1, 1))
+    private fun withQuests(vararg items: QuestRunning) {
+        val identity = f.base.identityState.value
+        f.base.identityState.value = identity.copy(passport = identity.passport!!.copy(running = items.toList()))
+        launch()
     }
-    private fun scrollQuests() { ui.onNodeWithTag("home-content").performScrollToKey("quests") }
     private fun capture(name: String) {
         ui.waitForIdle()
         val file = ui.activity.getExternalFilesDir("audit-fixes")!!.resolve("$name.png")
         file.outputStream().use { ui.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
-    @Test fun questSliderUses304DpCards44DpBadge12DpGapAndShowsNextPeek() {
-        val a = QuestCatalogItem(quest, "active", "available", false)
-        val b = a.copy(card = quest.copy(id = "second", slug = "second", title = "Quest kedua dengan judul panjang yang tetap dibatasi dua baris"))
-        launch(runtime(identity = identity(listOf(a, b)))); scrollQuests()
-        val density = ui.activity.resources.displayMetrics.density
-        val card = ui.onNodeWithTag("home-quest-${quest.id}").fetchSemanticsNode().boundsInRoot
-        val badge = ui.onNodeWithTag("home-quest-badge-${quest.id}", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val second = ui.onNodeWithTag("home-quest-second").fetchSemanticsNode().boundsInRoot
-        assertEquals(304 * density, card.width, 1f); assertEquals(44 * density, badge.width, 1f)
-        assertEquals(51.333f * density, badge.height, 1.1f); assertEquals(12 * density, badge.left - card.left, 1f)
-        assertEquals(12 * density, second.left - card.right, 1f)
-        ui.onNode(hasText("Magelang · 4 aktivitas") and hasAnyAncestor(hasTestTag("home-quest-${quest.id}")), useUnmergedTree = true).assertExists()
-        ui.onAllNodesWithText("Preview badge · Belum diambil", useUnmergedTree = true).onFirst().assertExists()
-        capture("home-quest-slider")
-        ui.onNodeWithTag("home-quest-${quest.id}").performClick()
-        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-detail").fetchSemanticsNodes().isNotEmpty() || ui.onAllNodesWithText("Detail Quest").fetchSemanticsNodes().isNotEmpty() }
+    @Test fun carouselPreservesAllActiveParticipationsIncludingSuspendedOnes() {
+        withQuests(quest, quest.copy(id = "paused", executionStatus = "suspended"), quest.copy(id = "last"))
+        val rail = ui.onNodeWithTag("home-quests")
+        ui.onNodeWithTag("home-quest-participation").assertIsEnabled().assert(hasText("2 dari 4 aktivitas", substring = true))
+        rail.performScrollToKey("paused")
+        ui.onNodeWithTag("home-quest-paused").assert(hasText("Lihat status"))
+            .assert(hasText("Ditangguhkan", substring = true)).performClick()
+        ui.onNodeWithTag("home-quest-status").assertIsDisplayed()
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-quest-status").fetchSemanticsNodes().isEmpty() }
+        rail.performScrollToKey("last")
+        ui.onNodeWithTag("home-quest-last").assertIsEnabled().assertIsDisplayed()
+        capture("home-quest-carousel")
     }
-    @Test fun oneQuestIsNeverDuplicatedAndUnknownOwnerStateDoesNotClaimItIsUntaken() {
-        launch(runtime(identity = identity(listOf(QuestCatalogItem(quest, "active", "available", null))))); scrollQuests()
-        ui.onAllNodesWithTag("home-quest-${quest.id}").assertCountEquals(1)
-        ui.onNodeWithText("Preview badge", useUnmergedTree = true).assertExists()
-        ui.onNodeWithText("Preview badge · Belum diambil", useUnmergedTree = true).assertDoesNotExist(); capture("home-quest-one")
+    @Test fun singleQuestLinksToParticipationProgressWithoutInventingRewards() {
+        withQuests(quest)
+        ui.onNodeWithText("QUEST HARIAN", substring = true).assertDoesNotExist()
+        val card = ui.onNodeWithTag("home-quest-participation").assert(hasText("Lanjutkan Quest"))
+        capture("home-quest-running")
+        card.performClick()
+        ui.onNodeWithTag("home-content").assertDoesNotExist()
     }
-    @Test fun noQuestsKeepSeeAllReachableWithoutInventingCards() {
-        launch(runtime(identity = identity(emptyList()))); scrollQuests()
-        ui.onNodeWithTag("home-quest-${quest.id}").assertDoesNotExist()
-        ui.onNode(hasText("Lihat semua") and hasAnyAncestor(hasTestTag("home-quests"))).assertHasClickAction().performClick()
+    @Test fun noQuestsHideTheCarouselAndKeepTheShortcut() {
+        withQuests()
+        ui.onNodeWithTag("home-quests").assertDoesNotExist()
+        ui.onNode(hasText("Quest") and hasAnyAncestor(hasTestTag("home-shortcuts"))).performClick()
         ui.onNodeWithTag("quest-catalog").assertExists()
     }
     @Test fun allSpotsShowKnownRatingsAndExplicitUnknownValuesWithoutFakeZero() {
@@ -83,36 +86,84 @@ class TravelerAuditFixDesignTest {
                 else f.runtime.catalog.browse(kind, locale, page, storyType, locationId, parentId)
         }
         launch(runtime(catalog = catalog))
-        ui.onNode(hasText("Lihat semua") and hasAnyAncestor(hasTestTag("home-rail-SPOT"))).performClick()
+        ui.onNode(hasText("Spot") and hasAnyAncestor(hasTestTag("home-shortcuts"))).performClick()
         ui.onNodeWithTag("catalog-rating-${f.spot.id}", useUnmergedTree = true).assert(hasAnyDescendant(hasText("4,8")))
         ui.onNodeWithTag("catalog-rating-${unknown.id}", useUnmergedTree = true).assert(hasAnyDescendant(hasText("—")))
         ui.onNodeWithTag("catalog-rating-${unknown.id}", useUnmergedTree = true).assert(hasAnyDescendant(hasText("— komentar")))
         ui.onNodeWithText("0,0", useUnmergedTree = true).assertDoesNotExist(); capture("all-spot-ratings")
     }
     @Test fun anEmptyOwnedPlanListStillAllowsCreatingAPlanAndAddingTheSelectedSpot() {
+        createPlanFromSpot(failFirstTitle = true)
+    }
+
+    @Test fun chooseDayAfterCreatingPlanRequiresSeparateVisitConfirmation() {
+        createPlanFromSpot(failFirstTitle = false)
+    }
+
+    private fun createPlanFromSpot(failFirstTitle: Boolean) {
         val created = CopyOnWriteArrayList<ItineraryDraft>()
+        val dayTitles = CopyOnWriteArrayList<String>()
         val itineraries = object : TravelerItineraryRepository by f.runtime.itineraries {
             override suspend fun mine(): CatalogResult<List<OwnedItinerary>> = CatalogResult.Ready(emptyList())
             override suspend fun create(draft: ItineraryDraft): ItineraryWriteResult<OwnedItineraryDetail> {
-                created += draft; return ItineraryWriteResult.Completed(f.base.plan.copy(itinerary = f.base.plan.itinerary.copy(title = draft.title)))
+                created += draft
+                f.base.plan = f.base.plan.copy(itinerary = f.base.plan.itinerary.copy(title = draft.title, stops = 0, isOwner = true), stops = emptyList())
+                return ItineraryWriteResult.Completed(f.base.plan)
+            }
+            override suspend fun titleDay(id: String, day: Int, title: String): CatalogResult<OwnedItineraryDetail> {
+                dayTitles += title
+                if (failFirstTitle && dayTitles.size == 1) return CatalogResult.NetworkError
+                f.base.plan = f.base.plan.copy(dayTitles = mapOf(day to title))
+                return CatalogResult.Ready(f.base.plan)
             }
         }
         launch(runtime(itineraries = itineraries))
         ui.onAllNodesWithText("Spot simulasi").onFirst().performClick()
-        ui.onNodeWithText("Tambahkan ke rencana").performScrollTo().performClick()
+        ui.onNodeWithText("Tambah ke itinerary").performScrollTo().performClick()
         ui.onNodeWithTag("spot-create-plan").performScrollTo().assertIsEnabled().performClick()
         ui.onNodeWithTag("spot-new-plan-title").assertExists()
+        ui.onNodeWithTag("spot-first-day").performScrollTo().performTextReplacement("Jelajah kota")
         capture("create-plan-with-spot")
         ui.onNodeWithTag("spot-create-and-add").performScrollTo().performClick()
         ui.waitUntil(5_000) { created.size == 1 }
-        assertEquals(f.spot.id, created.single().initialSpotId)
+        assertNull(created.single().initialSpotId)
+        if (!failFirstTitle) {
+            ui.waitUntil(8_000) { ui.onAllNodesWithText("Jelajah kota").fetchSemanticsNodes().isNotEmpty() &&
+                ui.onAllNodesWithTag("spot-day-order").fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText("Pilih hari").assertExists()
+            ui.onNodeWithTag("spot-day-order").assertIsEnabled()
+            ui.onNodeWithTag("spot-day-new").assertIsEnabled()
+            ui.onNodeWithTag("spot-confirm-plan").assertDoesNotExist()
+            ui.onNodeWithText("Jelajah kota").performClick()
+            ui.waitUntil(8_000) { ui.onAllNodes(hasTestTag("spot-confirm-plan") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(listOf("Jelajah kota"), dayTitles.toList())
+            assertEquals(0, f.base.stopCalls.get())
+            return
+        }
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("spot-retry-day").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("spot-confirm-plan").performScrollTo().assertIsNotEnabled()
+        ui.onNodeWithTag("spot-retry-day").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("spot-retry-day").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithTag("spot-add-day").performScrollTo().performClick()
+        ui.onNodeWithText("Hari 1 · Jelajah kota").performClick()
+        assertEquals(listOf("Jelajah kota", "Jelajah kota"), dayTitles.toList())
+        assertEquals(0, f.base.stopCalls.get())
+        ui.onNodeWithTag("spot-confirm-plan").performScrollTo().assertIsEnabled().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("added-visit").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("added-visit-remove").performClick()
+        ui.onNodeWithText("Batal").performClick()
+        ui.onNodeWithTag("added-visit-edit").assertIsDisplayed()
+        assertEquals(1, f.base.plan.stops.size)
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("spot-detail-content").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1, created.size)
+        assertEquals(1, f.base.stopCalls.get())
+        assertEquals(f.spot.id, f.base.plan.stops.single().spotId)
     }
     @Test fun communityNetworkStateUsesTheFigmaArtworkAndRetryRestoresTheFeed() {
-        var result: CatalogResult<List<PublicItinerarySummary>> = CatalogResult.NetworkError
+        var result: CatalogResult<PublicFeedPage> = CatalogResult.NetworkError
         val public = object : TravelerPublicRepository by f.runtime.publicContent {
-            override suspend fun searchItineraries(query: String, locationId: String?, page: Int) = result
+            override suspend fun searchItineraries(query: String, locationId: String?, page: Int, filter: FeedFilter) = result
         }
         launch(runtime(public = public)); ui.onNodeWithTag("navigation-community").performClick()
         ui.onNodeWithText("Periksa koneksi internet dan coba lagi.").assertExists()
@@ -120,9 +171,9 @@ class TravelerAuditFixDesignTest {
         val artwork = ui.onNodeWithTag("community-status-illustration").fetchSemanticsNode().boundsInRoot
         assertEquals(192 * density, artwork.width, 1f); assertEquals(128 * density, artwork.height, 1f)
         capture("community-network")
-        result = CatalogResult.Ready(emptyList()); ui.onNodeWithText("Coba lagi").performClick()
+        result = CatalogResult.Ready(PublicFeedPage(emptyList(), 0, 0)); ui.onNodeWithText("Coba lagi").performClick()
         ui.onNodeWithText("Belum ada itinerary publik.").assertExists(); capture("community-empty")
-        ui.onNodeWithTag("discovery-location-filter").assertHasClickAction()
+        ui.onNodeWithTag("community-filter").assertHasClickAction()
     }
     @Test fun verificationHasSixDigitPasteResendCooldownAndNeverVerifiesAutomatically() {
         f.base.identityState.value = f.base.identityState.value.copy(signedIn = false)
@@ -142,7 +193,8 @@ class TravelerAuditFixDesignTest {
             override suspend fun resend(email: String): RegistrationResult<Int> { resend.incrementAndGet(); return RegistrationResult.Ready(60) }
         }
         launch(runtime(identity = identity, registration = registration), home = false)
-        ui.onNode(hasText("Buat akun") and hasClickAction()).performScrollTo().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("login-register").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("login-register").performScrollTo().assertHasClickAction().performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("registration-first").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("registration-first").performTextInput("Traveler")
         ui.onNodeWithTag("registration-last").performTextInput("Simulasi")
@@ -162,11 +214,22 @@ class TravelerAuditFixDesignTest {
         ui.onNodeWithTag("verification-code").performTextInput("12a34567")
         ui.onNodeWithTag("verification-submit").assertIsEnabled(); assertTrue(verify.isEmpty())
         ui.onNodeWithTag("verification-resend").performScrollTo().performClick()
+        ui.onNodeWithTag("verification-secondary").performClick()
+        assertEquals(0, resend.get())
+        ui.onNodeWithTag("verification-submit").assertIsEnabled()
+        ui.onNodeWithTag("verification-resend").performScrollTo().performClick()
+        ui.onNodeWithTag("verification-primary").performClick()
+        ui.waitUntil(5000) { resend.get() == 1 && ui.onAllNodesWithTag("verification-code").fetchSemanticsNodes().isNotEmpty() }
         ui.waitUntil(5_000) {
             androidx.core.view.ViewCompat.getRootWindowInsets(ui.activity.window.decorView)
                 ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) != true
         }
         ui.onNodeWithTag("verification-resend").assertIsNotEnabled(); assertEquals(1, resend.get()); capture("verification-ready")
+        ui.onNodeWithTag("verification-submit").assertIsNotEnabled()
+        ui.onNodeWithTag("verification-code").performTextInput("123456")
+        ui.onNodeWithTag("verification-submit").assertIsEnabled()
+        ui.onNodeWithTag("verification-resend").assertIsNotEnabled()
+        assertTrue(verify.isEmpty())
         ui.onNodeWithTag("verification-submit").performScrollTo().performClick()
         ui.waitUntil(5_000) { verify.size == 1 }; assertEquals("123456", verify.single())
     }

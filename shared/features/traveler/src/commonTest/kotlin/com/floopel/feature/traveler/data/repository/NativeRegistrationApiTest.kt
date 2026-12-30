@@ -21,6 +21,30 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class NativeRegistrationApiTest {
+    @Test fun onlyAnExplicitUsernameConflictOnRegistrationCanMarkTheNameTaken() = runTest {
+        val fixture = RegistrationFixture()
+        try {
+            val refs = assertIs<RegistrationResult.Ready<RegistrationReferences>>(fixture.repository.references("en")).value
+            val draft = RegistrationDraft("fixture@example.invalid", "ExamplePassword123", "Test", "Owner", "traveler", "1990-01-01", "ID", refs)
+            fixture.status = HttpStatusCode.Conflict
+            fixture.failureCode = "CONFLICT"
+            val key = "00000000-0000-4000-8000-000000000001"
+            val conflict = """[{"field":"username","message":"taken"}]"""
+            fixture.failureDetails = conflict
+            assertTrue(assertIs<RegistrationResult.Failed>(fixture.repository.register(draft, key)).usernameTaken)
+            assertFalse(assertIs<RegistrationResult.Failed>(fixture.repository.usernameAvailable("traveler")).usernameTaken)
+            for (details in listOf(null, "[]", conflict.replace("username", "email"),
+                conflict.replace("taken", "invalid"), """[{"field":"username","message":"taken"},{"field":"other","message":"taken"}]""")) {
+                fixture.failureDetails = details
+                assertFalse(assertIs<RegistrationResult.Failed>(fixture.repository.register(draft, key)).usernameTaken)
+            }
+            fixture.status = HttpStatusCode.UnprocessableEntity
+            fixture.failureDetails = conflict
+            assertFalse(assertIs<RegistrationResult.Failed>(fixture.repository.register(draft, key)).usernameTaken)
+            assertFalse(fixture.session.view.value.signedIn)
+        } finally { fixture.client.close() }
+    }
+
     @Test fun nativeRegistrationEchoesServedLegalHashesAndNeverIssuesAViewerSessionBeforeVerification() = runTest {
         val fixture = RegistrationFixture()
         try {
@@ -119,6 +143,7 @@ private class RegistrationFixture {
     var lastBody: String? = null
     var lastPath: String? = null
     var failureCode = "VALIDATION"
+    var failureDetails: String? = null
     var credential: String? = null
     private val tokens = """{"token_type":"Bearer","access_token":"fixture","access_expires_at":"2099-01-01T00:00:00Z","refresh_token":"protected","refresh_expires_at":"2099-02-01T00:00:00Z"}"""
     val client = HttpClient(MockEngine { request ->
@@ -155,7 +180,7 @@ private class RegistrationFixture {
         val headers = headersOf(HttpHeaders.ContentType, mediaType).let {
             if (status == HttpStatusCode.TooManyRequests) headersOf(HttpHeaders.ContentType to listOf(mediaType), HttpHeaders.RetryAfter to listOf("40")) else it
         }
-        respond(if (status.value >= 400) problemFixture(status.value, code) else """{"meta":{"code":"$code"},"data":$responseData}""", status, headers)
+        respond(if (status.value >= 400) problemFixture(status.value, code, failureDetails) else """{"meta":{"code":"$code"},"data":$responseData}""", status, headers)
     })
     private val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
     val session = TravelerSession(api, object : RefreshCredentialStore {

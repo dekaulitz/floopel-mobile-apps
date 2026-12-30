@@ -59,6 +59,13 @@ internal class NativeQuestGroupApi(rest: FloopelRestClient, session: TravelerSes
             pagination(envelope).toBatch(items, page, items.map { it.id })
         }
 
+    override suspend fun history(page: Int, locale: String): CatalogResult<QuestGroupBatch<QuestGroupHistoryItem>> =
+        if (!validPage(page) || !validLocale(locale)) invalid()
+        else request(RestMethod.GET, "/quest-group-history?page=$page&per_page=$QuestGroupBatchSize&locale=$locale") { envelope ->
+            val items = json.decodeFromJsonElement<List<QuestGroupHistoryDto>>(envelope.getValue("data")).map { it.toDomain() }
+            pagination(envelope).toBatch(items, page, items.map { it.groupId })
+        }
+
     override suspend fun group(id: String, locale: String): CatalogResult<QuestGroup> =
         if (!questObjectId(id) || !validLocale(locale)) invalid()
         else request(RestMethod.GET, "/quest-groups/$id?locale=$locale") { json.decodeFromJsonElement<QuestGroupDto>(it.getValue("data")).toDomain().also { group -> require(group.id.equals(id, ignoreCase = true)) } }

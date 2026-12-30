@@ -82,22 +82,30 @@ private fun decodeEntities(text: String): String = Regex("&(#x[0-9a-fA-F]+|#[0-9
 }
 
 @Composable
-internal fun RichBody(html: String, textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium, legalHeadings: Boolean = false) {
-    val blocks = remember(html) { richBlocks(html) }; val uri = LocalUriHandler.current
+internal fun RichBody(html: String, textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium, legalHeadings: Boolean = false,
+    blockSpacing: androidx.compose.ui.unit.Dp = if (legalHeadings) 16.dp else 12.dp,
+    headingStyle: TextStyle? = null) {
+    RichContent(remember(html) { richBlocks(html) }, textStyle, legalHeadings, blockSpacing, headingStyle)
+}
+
+@Composable
+internal fun RichContent(blocks: List<RichBlock>, textStyle: TextStyle, legalHeadings: Boolean,
+    blockSpacing: androidx.compose.ui.unit.Dp, headingStyle: TextStyle? = null) {
+    val uri = LocalUriHandler.current
     val linkStyle = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
-    Column(verticalArrangement = Arrangement.spacedBy(if (legalHeadings) 16.dp else 12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(blockSpacing)) {
         blocks.forEachIndexed { index, block -> when (block) {
             is RichBlock.Image -> Media(block.url, Modifier.fillMaxWidth().aspectRatio(1.6f), block.alt)
             is RichBlock.Paragraph -> Text(buildAnnotatedString {
                 block.spans.forEach { span ->
-                    withStyle(SpanStyle(fontWeight = if (span.bold) FontWeight.Bold else FontWeight.Normal,
+                    withStyle(SpanStyle(fontWeight = if (span.bold) FontWeight.Bold else null,
                         fontStyle = if (span.italic) FontStyle.Italic else FontStyle.Normal)) {
                         if (span.link != null) withLink(LinkAnnotation.Url(span.link, TextLinkStyles(linkStyle)) { runCatching { uri.openUri(span.link) } }) { append(span.text) }
                         else append(span.text)
                     }
                 }
             }, modifier = if (legalHeadings && block.headingLevel != null) Modifier.semantics { heading() } else Modifier,
-                style = if (legalHeadings && block.headingLevel != null) textStyle.copy(
+                style = if (legalHeadings && block.headingLevel != null) headingStyle ?: textStyle.copy(
                     fontSize = if (index == 0 || block.headingLevel == 1) 26.sp else 20.sp,
                     lineHeight = if (index == 0 || block.headingLevel == 1) 35.1.sp else 27.sp, fontWeight = FontWeight.Bold) else textStyle)
         } }

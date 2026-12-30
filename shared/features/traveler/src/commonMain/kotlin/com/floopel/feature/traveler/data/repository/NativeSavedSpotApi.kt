@@ -62,6 +62,8 @@ internal class NativeSavedSpotApi(
 
     override suspend fun savedSpots(page: Int): CatalogResult<SavedSpotPage> = readSavedSpots(page, true)
 
+    override suspend fun savedSpotSummary(): CatalogResult<SavedSpotPage> = readSavedSpots(1, false)
+
     private suspend fun readSavedSpots(page: Int, resolveLocations: Boolean): CatalogResult<SavedSpotPage> {
         val epoch = session.identityGeneration
         if (page < 1) return CatalogResult.HttpError(422)
@@ -85,9 +87,10 @@ internal class NativeSavedSpotApi(
                 if (currentPage != page || totalPages < 0 || (spots.isNotEmpty() && currentPage > totalPages)) {
                     return CatalogResult.InvalidResponse
                 }
+                val total = (pagination["total"] as? JsonPrimitive)?.intOrNull?.takeIf { it >= spots.size }
                 val projected = if (resolveLocations) catalog.withSpotLocations(spots, locale) else spots
                 if (session.identityGeneration != epoch) return CatalogResult.HttpError(401)
-                CatalogResult.Ready(SavedSpotPage(projected, currentPage, totalPages))
+                CatalogResult.Ready(SavedSpotPage(projected, currentPage, totalPages, total))
             }
             else -> failure(response)
         }

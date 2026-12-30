@@ -47,7 +47,7 @@ class AndroidQuestLocation(private val activity: ComponentActivity) : QuestLocat
                     continuation.invokeOnCancellation { permission = null }
                     launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
-                if (!granted) throw QuestLocationUnavailable()
+                if (!granted) throw QuestLocationUnavailable(permissionDenied = true)
             }
             if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || !manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) throw QuestLocationUnavailable()
             try { withTimeout(30_000) { freshFix() } }

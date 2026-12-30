@@ -28,6 +28,11 @@ internal class TripPlanner(
     fun editor(operation: String): RouteEditor = session?.takeIf { it.first == operation }?.second
         ?: RouteEditor().also { session = operation to it }
 
+    fun takeReviewReturn(operation: String): RouteEditor.ReviewReturn? {
+        val editor = session?.takeIf { it.first == operation }?.second ?: return null
+        return editor.reviewReturn.also { editor.reviewReturn = null }
+    }
+
     fun clear() {
         reporting?.cancel()
         reports.value = TripReportState()
@@ -114,15 +119,23 @@ internal class TripPlanner(
     }
 
     /** Owner-only edits are based on an exact read. A changed itinerary must be reviewed afresh. */
-    suspend fun revise(source: OwnedItineraryDetail, schedule: TripSchedule): CatalogResult<OwnedItineraryDetail> {
-        val owner = runtime.identity.generation
+    suspend fun revise(source: OwnedItineraryDetail, schedule: TripSchedule,
+                       owner: Long = runtime.identity.generation): CatalogResult<OwnedItineraryDetail> {
+        ensureOwner(owner)
         val id = source.itinerary.id
         val before = repository.detail(id)
+        ensureOwner(owner)
         if (before !is CatalogResult.Ready) return before
         if (!before.value.matchesSource(source) || schedule.source != source)
             return CatalogResult.HttpError(409)
-        val desired = schedule.stops
         val previous = source.stops.associateBy { it.id }
+        if (previous.size != source.stops.size) return CatalogResult.InvalidResponse
+        val ordered = schedule.stops
+        // Deletions may leave gaps. Editing the fields of an unmoved visit must not renumber it.
+        val desired = if (ordered.size == source.stops.size && ordered.indices.all {
+                ordered[it].id == source.stops[it].id && ordered[it].day == source.stops[it].day
+            }) ordered.mapIndexed { i, visit -> visit.copy(position = source.stops[i].position) }
+            else ordered
         if (desired.distinctBy { it.id }.size != desired.size ||
             desired.any { it.spotId != previous[it.id]?.spotId }) return CatalogResult.HttpError(422)
         val removed = source.stops.filter { old -> desired.none { it.id == old.id } }
@@ -156,13 +169,22 @@ internal class TripPlanner(
             }) {
             ensureOwner(owner)
             val ordered = repository.reorder(id, desired)
+            ensureOwner(owner)
             if (ordered !is CatalogResult.Ready) return ordered
             current = ordered.value
+            // PUT only moves stops. Never PATCH an unconfirmed slot or overwrite a concurrent edit.
+            val previous = initial.stops.associateBy { it.id }
+            if (current.itinerary.id != id || !current.itinerary.isOwner || !current.stopsLoaded ||
+                current.stops.size != desired.size || desired.indices.any { index ->
+                    val next = desired[index]
+                    val actual = current.stops[index]
+                    previous[next.id]?.copy(day = next.day, position = next.position, label = actual.label) != actual
+                }) return CatalogResult.HttpError(409)
         }
         for ((index, visit) in desired.withIndex()) {
             val actual = current.stops.getOrNull(index) ?: return CatalogResult.InvalidResponse
             if (current.itinerary.id != id || actual.id != visit.id || actual.spotId != visit.spotId ||
-                actual.day != visit.day) return CatalogResult.InvalidResponse
+                actual.day != visit.day || actual.position != visit.position) return CatalogResult.InvalidResponse
             val patch = visit.copy(label = actual.label, position = actual.position)
             if (actual == patch) continue
             ensureOwner(owner)

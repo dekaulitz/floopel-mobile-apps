@@ -1,0 +1,10 @@
+<resources>
+    <string name="area_spots">Spot di area peta</string>
+    <string name="area_quests">Quest di area peta</string>
+    <string name="area_trips">Open Trip di area peta</string>
+    <string name="area_articles">Artikel di area peta</string>
+    <string name="area_with">Bersama %1$s</string>
+    <string name="area_no_results">Belum ada hasil di area ini.</string>
+    <string name="area_category_no_results">Belum ada Spot dengan kategori ini di area peta.</string>
+    <string name="area_starts_at">Mulai dari %1$s</string>
+</resources>

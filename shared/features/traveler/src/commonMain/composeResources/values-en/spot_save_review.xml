@@ -1,0 +1,13 @@
+<resources>
+    <string name="save_check_heading">Check result</string>
+    <string name="save_not_saved">Not saved</string>
+    <string name="save_not_removed">Still saved</string>
+    <string name="save_uncertain">The change has not been confirmed yet.</string>
+    <string name="save_absent">This Spot is not on your saved list.</string>
+    <string name="save_present">This Spot is still on your saved list.</string>
+    <string name="save_again">Save again</string>
+    <string name="save_remove_again">Remove again</string>
+    <string name="save_return">Back to details</string>
+    <string name="save_prevent_duplicate">Check the last request before trying again to avoid duplicates.</string>
+    <string name="save_check_offline">Connection lost. Check the status to avoid sending the request twice.</string>
+</resources>

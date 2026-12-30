@@ -4,7 +4,7 @@
     <string name="travel_existing">Dari itinerary</string>
     <string name="travel_audience">Siapa yang bisa ikut?</string>
     <string name="travel_private_hint">Hanya orang yang kamu undang yang bisa ikut.</string>
-    <string name="travel_public_hint">Siapa pun bisa mendaftar. Kamu pilih maksimal 5 peserta.</string>
+    <string name="travel_public_hint">Siapa pun bisa mendaftar. Kamu pilih hingga 5 peserta.</string>
     <string name="travel_name">Nama trip</string>
     <string name="travel_name_hint">Misalnya, Akhir pekan di Jogja</string>
     <string name="travel_change">Ganti</string>
@@ -24,7 +24,7 @@
     <string name="travel_change_period">Atur</string>
     <string name="travel_auto_period">Gunakan jadwal otomatis</string>
     <string name="travel_share_description">Tampilkan deskripsi itinerary ke publik</string>
-    <string name="travel_capacity">Publik · Pilih hingga 5 peserta</string>
+    <string name="travel_capacity">Maksimal 5 peserta · Kamu pilih yang ikut</string>
     <string name="travel_change_trip">Ubah trip</string>
     <string name="travel_days">%1$d hari</string>
     <string name="travel_one_day">1 hari</string>
@@ -93,16 +93,27 @@
     <string name="travel_note_clear">Hapus catatan</string>
     <string name="travel_note_label">Catatan Spot</string>
     <string name="travel_visit_details">Catatan dan durasi</string>
-    <string name="travel_note_visibility">Hanya anggota trip yang dapat melihat catatan ini, kecuali jika kamu membagikannya saat meninjau Open Trip.</string>
+    <string name="travel_note_visibility">Hanya untuk anggota, kecuali dibagikan di Open Trip.</string>
     <string name="travel_invalid_duration">Masukkan jumlah menit lebih dari 0 atau kosongkan durasi.</string>
     <string name="travel_public_options">Detail untuk publik</string>
-    <string name="travel_public_consent">Pilih informasi yang dapat dilihat semua orang. Pilihan ini berlaku untuk semua Spot.</string>
+    <string name="travel_public_consent">Pilihan ini berlaku untuk semua Spot.</string>
     <string name="travel_share_timing">Bagikan jam dan durasi</string>
     <string name="travel_share_notes">Bagikan catatan Spot</string>
     <string name="travel_no_visit_notes">Belum ada catatan Spot. Kamu bisa menambahkannya di jadwal harian.</string>
     <string name="travel_schedule_stale">Jadwal berubah sejak ditinjau. Buka ulang itinerary untuk memeriksa perubahan sebelum membagikannya.</string>
-    <string name="travel_shared_value">Publik</string>
-    <string name="travel_members_value">Hanya anggota trip</string>
     <string name="travel_review_visibility">Semua orang dapat melihat nama trip, foto, nama dan username pengelola, tanggal, lokasi, rute, serta detail yang kamu bagikan. Profil pengelola harus tetap publik selama trip aktif.</string>
-    <string name="travel_visible_schedule">Jam, durasi, dan catatan ditampilkan jika dibagikan oleh pengelola.</string>
+    <string name="travel_registration_period">Pendaftaran %1$s</string>
+    <string name="travel_open_places">%1$d tempat tersisa</string>
+    <string name="travel_taken_places">%1$d dari %2$d terisi</string>
+    <string name="travel_note_duration">Durasi (menit, opsional)</string>
+    <string name="travel_note_hint">Misalnya, bertemu di loket utama.</string>
+    <string-array name="travel_weekdays_long">
+        <item>Senin</item>
+        <item>Selasa</item>
+        <item>Rabu</item>
+        <item>Kamis</item>
+        <item>Jumat</item>
+        <item>Sabtu</item>
+        <item>Minggu</item>
+    </string-array>
 </resources>

@@ -4,6 +4,7 @@ import com.floopel.feature.traveler.data.dto.*
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** Strict wire decoding precedes domain validation because tree serializers can coerce scalar strings. */
 internal fun decodeOpenTrip(data: JsonObject, detail: Boolean = false): OpenTripDto = OpenTripDto(
@@ -20,6 +21,17 @@ internal fun decodeOpenTrip(data: JsonObject, detail: Boolean = false): OpenTrip
     canApply = data.tripBoolean("can_apply"), applyUnavailableReason = data.tripNullableText("apply_unavailable_reason"),
     description = if ("description" in data) data.tripNullableText("description") else null,
     updatedAt = if ("updated_at" in data) data.wireText("updated_at") else null,
+    meetingArea = data["meeting_area"]?.let { data.wireText("meeting_area") },
+    activityLabel = data["activity_label"]?.let { data.wireText("activity_label") },
+    soloFriendly = data["solo_friendly"]?.let { data.tripBoolean("solo_friendly") },
+    routePreview = if (detail) null else data["route_preview"]?.jsonObject?.let { preview ->
+        OpenTripRoutePreviewDto(
+            spotNames = preview.getValue("spot_names").jsonArray.map { name ->
+                name.jsonPrimitive.also { require(it.isString) }.content
+            },
+            firstArriveTime = if ("first_arrive_time" in preview) preview.wireText("first_arrive_time") else null,
+        )
+    },
     participants = if (detail) data["participants"]?.jsonArray?.map { item ->
         val person = item.jsonObject
         OpenTripParticipantDto(person.wireText("display_name"), person.tripNullableText("photo_url"))
@@ -27,7 +39,10 @@ internal fun decodeOpenTrip(data: JsonObject, detail: Boolean = false): OpenTrip
 )
 
 /** Public organizer text is not coerced from numeric or boolean JSON. */
-private fun decodeOpenTripOrganizer(data: JsonObject) = OpenTripOrganizerDto(data.wireText("profile_id"), data.wireText("username"), data.wireText("display_name"))
+private fun decodeOpenTripOrganizer(data: JsonObject) = OpenTripOrganizerDto(
+    data.wireText("profile_id"), data.wireText("username"), data.wireText("display_name"),
+    data["photo_url"]?.let { data.tripNullableText("photo_url") },
+)
 
 /** Keeps the canonical administrative identity separate from Spot and Trip identifiers. */
 private fun decodeOpenTripLocation(data: JsonObject) = LocationReferenceDto(data.wireText("id"), data.wireText("name"), data.wireText("slug"), data.wireText("level"))

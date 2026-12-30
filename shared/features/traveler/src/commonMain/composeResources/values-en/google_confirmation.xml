@@ -1,0 +1,11 @@
+<resources>
+    <string name="gl_password">Confirm password</string>
+    <string name="gl_identity">Verify account</string>
+    <string name="gl_pick">Choose a Google account</string>
+    <string name="gl_title">Check account</string>
+    <string name="gl_retry">Choose again</string>
+    <string name="gl_not_linked">Account not linked</string>
+    <string name="gl_unchanged">Your sign-in method has not changed.</string>
+    <string name="gl_linked">Google account linked</string>
+    <string name="gl_current">Current password</string>
+</resources>

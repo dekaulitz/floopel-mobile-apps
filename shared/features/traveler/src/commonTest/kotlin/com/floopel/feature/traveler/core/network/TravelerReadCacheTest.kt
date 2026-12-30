@@ -110,27 +110,31 @@ class TravelerReadCacheTest {
     private val path = "/api/apps/v1/spots?locale=id"
 
     @Test fun profileAvailabilityIsReadAgainAfterPrivacyChanges() = runBlocking {
+        val paths = listOf("profiles/traveler", "profiles/traveler/itineraries?page=1", "profiles/traveler/spots?page=1",
+            "profiles/traveler/progress", "profiles/traveler/badges", "public-itineraries/rute")
+        var visible = true
         var requests = 0
         val client = FloopelRestClient("https://local.example.test", HttpClient(MockEngine {
             requests++
-            if (requests == 1) respond(body(1)) else respond("{}", HttpStatusCode.NotFound)
+            if (visible) respond(body(1)) else respond("{}", HttpStatusCode.NotFound)
         }), readCache = TravelerReadCache())
         try {
-            assertIs<ApiOutcome.Success>(client.execute(RestMethod.GET, "/api/apps/v1/profiles/traveler"))
-            assertFalse(client.execute(RestMethod.GET, "/api/apps/v1/profiles/traveler") is ApiOutcome.Success)
-            assertEquals(2, requests)
+            for (route in paths) assertIs<ApiOutcome.Success>(client.execute(RestMethod.GET, "/api/apps/v1/$route"))
+            visible = false
+            for (route in paths) assertFalse(client.execute(RestMethod.GET, "/api/apps/v1/$route") is ApiOutcome.Success, route)
+            assertEquals(2 * paths.size, requests)
         } finally { client.close() }
     }
 
-    @Test fun revisitingUsesOneMinuteSnapshotThenExpiresWithoutExtendingLifetime() = runBlocking {
+    @Test fun revisitingUsesTenSecondSnapshotThenExpiresWithoutExtendingLifetime() = runBlocking {
         var time = 0L; var requests = 0
         val cache = TravelerReadCache(nowMillis = { time })
         val client = FloopelRestClient("https://local.example.test", HttpClient(MockEngine { respond(body(++requests)) }), readCache = cache)
         try {
-            client.execute(RestMethod.GET, path); time = 59_999
+            client.execute(RestMethod.GET, path); time = 9_999
             assertEquals(body(1), assertIs<ApiOutcome.Success>(client.execute(RestMethod.GET, path)).responseBody)
             assertEquals(1, requests)
-            time = 60_000; client.execute(RestMethod.GET, path); assertEquals(2, requests)
+            time = 10_000; client.execute(RestMethod.GET, path); assertEquals(2, requests)
         } finally { client.close() }
     }
 
@@ -141,13 +145,49 @@ class TravelerReadCacheTest {
         try {
             for (owner in listOf("fixture-owner-a", "fixture-owner-b")) {
                 for (query in listOf("locale=id", "locale=en", "locale=id&page=2")) {
-                    repeat(2) { client.execute(RestMethod.GET, "/api/apps/v1/me/itineraries?$query", headers = mapOf("Authorization" to owner)) }
+                    repeat(2) { client.execute(RestMethod.GET, "/api/apps/v1/spots?$query", headers = mapOf("Authorization" to owner)) }
                 }
             }
             assertEquals(6, requests)
             cache.clear()
-            client.execute(RestMethod.GET, "/api/apps/v1/me/itineraries?locale=id", headers = mapOf("Authorization" to "fixture-owner-a"))
+            client.execute(RestMethod.GET, path, headers = mapOf("Authorization" to "fixture-owner-a"))
             assertEquals(7, requests)
+        } finally { client.close() }
+    }
+
+    @Test fun onlyPublicCatalogPagesUseTheShortCache() = runBlocking {
+        var requests = 0
+        val client = FloopelRestClient("https://fixture.invalid", HttpClient(MockEngine { respond(body(++requests)) }),
+            readCache = TravelerReadCache())
+        try {
+            val cached = listOf("spots/fort", "locations/city/content", "collections", "content/story",
+                "search?q=Jogja", "itineraries?source=curated")
+            val live = listOf("spots?lat=-6&lng=106", "locations/nearest", "spots/fort/save", "spots/fort/comments",
+                "collections/for-you", "comments", "open-trips", "me/trip-applications", "me/itineraries",
+                "me/profile", "me/saved-spots", "notifications", "itineraries/plan/share-link", "public-itineraries")
+            for (route in cached + live) {
+                val before = requests
+                repeat(2) { client.execute(RestMethod.GET, "/api/apps/v1/$route") }
+                assertEquals(if (route in cached) 1 else 2, requests - before, route)
+            }
+        } finally { client.close() }
+    }
+
+    @Test fun shorterServerFreshnessWinsAndAnOlderRequestCannotUndoRefresh() = runBlocking {
+        var time = 0L
+        var requests = 0
+        val cache = TravelerReadCache(nowMillis = { time })
+        val client = FloopelRestClient("https://fixture.invalid", HttpClient(MockEngine {
+            respond(body(++requests), headers = headersOf(HttpHeaders.CacheControl to listOf("public, max-age=4"), "Age" to listOf("1")))
+        }), readCache = cache)
+        try {
+            val previous = cache.generation()
+            cache.withFreshReads { client.execute(RestMethod.GET, path) }
+            cache.put(TravelerReadCache.Key(path, null), ApiOutcome.Success(200, body(99)), previous)
+            time = 2_999
+            assertEquals(body(1), assertIs<ApiOutcome.Success>(client.execute(RestMethod.GET, path)).responseBody)
+            time++
+            assertEquals(body(2), assertIs<ApiOutcome.Success>(client.execute(RestMethod.GET, path)).responseBody)
         } finally { client.close() }
     }
 

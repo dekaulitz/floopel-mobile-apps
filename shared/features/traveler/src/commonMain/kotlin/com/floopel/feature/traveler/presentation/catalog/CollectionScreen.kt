@@ -2,7 +2,7 @@ package com.floopel.feature.traveler.presentation.catalog
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -15,6 +15,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -27,7 +29,7 @@ import com.floopel.feature.traveler.resources.*
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 
-/** Collection reader, Figma 276:7604 / 276:7728. The root owns the pinned toolbar and system insets. */
+/** Collection reader, Figma 04. The standalone title comes from the published introduction. */
 @Composable
 internal fun CollectionScreen(state: TravelerState, model: TravelerViewModel) {
     val read = state.detail
@@ -36,57 +38,69 @@ internal fun CollectionScreen(state: TravelerState, model: TravelerViewModel) {
         return
     }
     LazyColumn(Modifier.fillMaxSize().testTag("collection-content"),
-        contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (read.loading) item { LoadingRows(if (read.value == null) 3 else 1) }
+        contentPadding = PaddingValues(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        if (read.loading && read.value == null) item { CatalogDetailLoading(184.dp) }
         read.failure?.let { item { ErrorPanel(it, model::refresh) } }
         read.value?.let { entry ->
             item(key = "cover") { Media(entry.coverUrl,
                 Modifier.fillMaxWidth().height(184.dp).clip(FloopelShape.card).testTag("collection-cover"),
                 placeholderIcon = FloopelIcons.CollectionsBookmark) }
-            item { Text(s(Res.string.collection_type), style = FloopelCatalogTypography.metadata.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.primary) }
-            item { Text(entry.title, Modifier.fillMaxWidth().testTag("collection-title").semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium) }
-            val coverage = entry.locations.map { it.name }.filter { it.isNotBlank() }.joinToString(" · ")
-                .ifBlank { entry.locationName.orEmpty() }
-            if (coverage.isNotBlank()) item { Text(coverage, style = FloopelCatalogTypography.detailMetadata,
-                color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            entry.bodyHtml?.takeIf { it.isNotBlank() }?.let { intro -> item {
-                RichBody(intro, MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.6.sp))
-            } }
-            items(entry.related.distinctBy { it.id }, key = { "member-${it.id}" }) { member ->
-                if (member.kind == CatalogKind.SPOT) CollectionSpotCard(member) { model.openEntry(member) }
-                else CatalogCard(member, { model.openEntry(member) })
+            val members = entry.related.distinctBy { it.kind to it.id }
+            val source = state.stack.getOrNull(state.stack.lastIndex - 1)?.takeIf {
+                it.destination == Destination.DETAIL && it.extra == CatalogKind.SPOT.name
+            }
+            val fromSpot = source?.let { route ->
+                members.firstOrNull { it.kind == CatalogKind.SPOT && it.id.isNotBlank() &&
+                    (it.id == route.id || (it.slug.isNotBlank() && it.slug == route.slug && route.id == route.slug)) }
+            }
+            item(key = "intro") { CollectionIntro(entry) }
+            itemsIndexed(members, key = { _, member -> "member-${member.kind}-${member.id}" }) { index, member ->
+                if (member.kind == CatalogKind.SPOT) {
+                    DirectoryRow(member, Modifier.testTag("collection-member-${member.id}"), collectionMember = true,
+                        showDivider = index < members.lastIndex) { model.openEntry(member) }
+                } else Box(Modifier.padding(vertical = 14.dp)) { CatalogCard(member, { model.openEntry(member) }) }
+            }
+            item(key = "actions") {
+                Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (fromSpot != null) FloopelButton(s(Res.string.collection_build_plan), {
+                        model.open(TravelerRoute(Destination.PICK_PLAN, extra = fromSpot.id, slug = fromSpot.slug))
+                    }, Modifier.fillMaxWidth().testTag("collection-plan"), enabled = !state.busy && !read.loading && read.failure == null, inset = false)
+                    FloopelButton(s(Res.string.journal_all_collections), {
+                        if (state.stack.getOrNull(state.stack.lastIndex - 1)?.let { it.destination == Destination.CATALOG &&
+                                it.extra == CatalogKind.COLLECTION.name && it.id.isBlank() } == true) model.back()
+                        else model.open(TravelerRoute(Destination.CATALOG, extra = CatalogKind.COLLECTION.name))
+                    }, Modifier.fillMaxWidth(), secondary = true, inset = false, outlineColor = MaterialTheme.colorScheme.outlineVariant)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun CollectionSpotCard(entry: CatalogEntry, open: () -> Unit) {
-    val decimal = s(Res.string.catalog_decimal_separator)
-    val score = entry.aiReference?.takeUnless { it.suppressed }?.score?.takeIf { it.isFinite() && it in 0.0..5.0 }
-        ?.let { catalogScore(it, decimal) }
-    val count = entry.commentCount?.takeIf { it >= 0 }
-    val comments = s(Res.string.catalog_comments_label, count?.let { catalogCount(it, decimal) } ?: s(Res.string.spot_rating_unknown))
-    val description = listOfNotNull(score?.let { s(Res.string.reference_rating, it) } ?: s(Res.string.spot_rating_unavailable),
-        count?.let { s(Res.string.comments_count, it) }).joinToString(", ")
-    FloopelDiscoveryCard(entry.title, image = { media ->
-        // The Figma absent-photo tile is square; supplied photographs use the mapped 10dp radius.
-        Media(entry.coverUrl, media.testTag("collection-member-media-${entry.id}"), placeholderIcon = FloopelIcons.CollectionsBookmark)
-    }, list = true, onClick = open, modifier = Modifier.fillMaxWidth().testTag("collection-member-${entry.id}"),
-        framed = false, category = entry.locationName?.takeIf { it.isNotBlank() },
-        listVerticalAlignment = Alignment.Top,
-        listImageShape = if (entry.coverUrl.isNullOrBlank()) androidx.compose.ui.graphics.RectangleShape else FloopelShape.media,
-        titleStyle = MaterialTheme.typography.titleSmall.copy(lineHeight = 21.6.sp),
-        categoryStyle = FloopelCatalogTypography.metadata.copy(lineHeight = 16.2.sp)) {
-        FloopelRatingRow(score ?: s(Res.string.spot_rating_unknown), comments, description,
-            Modifier.fillMaxWidth().testTag("collection-member-rating-${entry.id}"))
+private fun CollectionIntro(entry: CatalogEntry) {
+    val blocks = remember(entry.bodyHtml) { richBlocks(entry.bodyHtml.orEmpty()) }
+    val heading = (blocks.firstOrNull() as? RichBlock.Paragraph)?.takeIf { it.headingLevel != null }
+    val body = if (heading == null) blocks else blocks.drop(1)
+    val coverage = entry.locations.map { it.name }.filter(String::isNotBlank).distinct().joinToString(" · ")
+        .ifBlank { entry.locationName.orEmpty() }
+    val summary = listOfNotNull(entry.directoryLabel(), coverage.takeIf(String::isNotBlank)).joinToString(" · ")
+    val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+    Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (heading != null || summary.isNotBlank()) Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (heading != null) RichContent(listOf(heading), MaterialTheme.typography.titleLarge, true, 0.dp,
+                headingStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, lineHeightStyle = lines))
+            if (summary.isNotBlank()) Text(summary, style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = (-0.14).sp, lineHeightStyle = lines,
+                fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (body.isNotEmpty()) RichContent(body, MaterialTheme.typography.bodyLarge.copy(
+            lineHeight = 22.sp, fontSize = 16.sp, letterSpacing = (-0.24).sp, lineHeightStyle = lines,
+            textMotion = TextMotion.Animated), legalHeadings = false, blockSpacing = 14.dp)
     }
 }
 
-/** Empty collection archive, Figma 276:8604. A valid collection with no members keeps its real reader metadata. */
 @Composable
 internal fun EmptyCollection(explore: () -> Unit) {
     CollectionStateLayout(s(Res.string.collection_empty_title), s(Res.string.collection_empty_body)) {

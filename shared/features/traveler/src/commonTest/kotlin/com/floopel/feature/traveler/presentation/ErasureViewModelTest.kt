@@ -29,18 +29,20 @@ class ErasureViewModelTest {
         override suspend fun activity(id: String) = Unit
         override suspend fun answer(value: String) = Unit
         override suspend fun collectGps() = Unit
+        override suspend fun checkGpsStatus(participationId: String, activityId: String) = Unit
         override suspend fun submitGps() = Unit
         override suspend fun background() = Unit
     }
     private class Repository : TravelerErasureRepository {
         var status = AccountErasureState("active", null, false, true, null)
         var write: CatalogResult<AccountErasureState> = CatalogResult.Ready(AccountErasureState("pending", null, true, false, null))
+        var failRead = false
         var reads = 0; var requests = 0; var cancellations = 0; var clears = 0
         var beforeWrite: suspend () -> Unit = {}
         var beforeAuth: suspend () -> Unit = {}
         val keys = mutableListOf<String>()
         override suspend fun authenticate(email: String, password: String): CatalogResult<Unit> { beforeAuth(); return CatalogResult.Ready(Unit) }
-        override suspend fun state(): CatalogResult<AccountErasureState> { reads++; return CatalogResult.Ready(status) }
+        override suspend fun state(): CatalogResult<AccountErasureState> { reads++; return if (failRead) CatalogResult.NetworkError else CatalogResult.Ready(status) }
         override suspend fun request(key: String): CatalogResult<AccountErasureState> { requests++; keys += key; beforeWrite(); return write }
         override suspend fun cancel(key: String): CatalogResult<AccountErasureState> { cancellations++; keys += key; beforeWrite(); return write }
         override fun clear() { clears++ }
@@ -53,6 +55,50 @@ class ErasureViewModelTest {
         try { model.signedIn(true); model.open(false); runCurrent(); block(identity, repository, model) }
         finally { model.close(); model.viewModelScope.cancel(); Dispatchers.resetMain() }
     }
+    @Test fun erasureDeadlineUsesTheDeviceZoneAtTheActualInstant() {
+        val deadline = kotlin.time.Instant.parse("2027-01-16T02:41:00Z")
+        assertEquals("WIB", erasureZone(deadline, kotlinx.datetime.TimeZone.of("Asia/Jakarta")))
+        assertEquals("UTC+07:00", erasureZone(deadline, kotlinx.datetime.TimeZone.of("Asia/Bangkok")))
+        assertEquals("UTC-05:00", erasureZone(deadline, kotlinx.datetime.TimeZone.of("America/New_York")))
+        assertEquals("UTC", erasureZone(deadline, kotlinx.datetime.TimeZone.UTC))
+    }
+
+    @Test fun proofAndStatusReadHaveSeparateFailuresAndRetryNeverWrites() = runCase { _, repository, model ->
+        repository.failRead = true
+        model.authenticate("fixture@example.invalid", "fixture-password"); advanceUntilIdle()
+        val failure = model.state.value
+        assertEquals(ErasureOperation.READ, failure.operation)
+        assertEquals(ErasureNotice.READ, failure.notice(true))
+        assertNull(failure.notice(false))
+        assertNull(failure.copy(unknownOutcome = true).notice(true))
+        assertNull(failure.copy(cancellationRetry = true).notice(true))
+        assertNull(failure.copy(failure = ReadFailure(429, retryAtMillis = 5000L)).notice(true))
+        repository.failRead = false
+        model.checkStatus(); advanceUntilIdle()
+        assertEquals(2, repository.reads)
+        assertEquals(ErasurePhase.REVIEW, model.state.value.phase)
+        assertFalse(model.state.value.acknowledged)
+        assertEquals(0, repository.requests + repository.cancellations)
+    }
+
+    @Test fun pendingWithoutCancellationDoesNotOfferCancellationEvenBeforeTheDeadline() = runCase { identity, repository, model ->
+        repository.status = AccountErasureState("pending", "2099-01-01T00:00:00Z", false, false, null)
+        model.authenticate("fixture@example.invalid", "fixture-password"); advanceUntilIdle()
+        assertEquals(ErasureNotice.RESTRICTED, model.state.value.notice(false))
+        model.acknowledge(true); model.cancel(); advanceUntilIdle()
+        assertEquals(0, repository.cancellations)
+        assertEquals(1, identity.logouts)
+        // The accepted erasure cleared the normal credentials. Re-read only after fresh proof.
+        model.checkStatus(); advanceUntilIdle()
+        assertEquals(ErasurePhase.VERIFY, model.state.value.phase)
+        assertFalse(model.state.value.cancelVerification)
+        assertEquals(1, repository.reads)
+        model.authenticate("fixture@example.invalid", "fixture-password"); advanceUntilIdle()
+        assertEquals(2, repository.reads)
+        assertEquals(ErasureNotice.RESTRICTED, model.state.value.notice(false))
+        assertEquals(0, repository.requests + repository.cancellations)
+    }
+
     @Test fun openingAndReadRetryNeverSubmitAndConsentIsRequired() = runCase { _, repository, model ->
         model.request(); model.cancel(); advanceUntilIdle()
         assertEquals(0, repository.requests); assertEquals(0, repository.cancellations)

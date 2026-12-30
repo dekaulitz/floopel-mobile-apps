@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TravelerStartupSmallWindowTest {
+    @get:Rule val locale: org.junit.rules.TestRule = IndonesianLocaleRule()
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun introRemainsScrollableAt320By640AndFont130() {
@@ -31,13 +32,19 @@ class TravelerStartupSmallWindowTest {
         ui.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 1.3f)) {
-                Box(Modifier.requiredSize(320.dp, 640.dp)) {
-                    TravelerApp(fixture.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+                IndonesianTestContent {
+                    Box(Modifier.requiredSize(320.dp, 640.dp)) {
+                        TravelerApp(fixture.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+                    }
                 }
             }
         }
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("intro-heading").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Lanjut").performScrollTo().assertIsDisplayed().performClick()
+        val next = ui.onNodeWithText("Lanjut").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        val indicator = ui.onNodeWithTag("intro-progress").fetchSemanticsNode().boundsInRoot
+        val gap = next.fetchSemanticsNode().boundsInRoot.top - indicator.bottom
+        org.junit.Assert.assertEquals(20f * ui.activity.resources.displayMetrics.density, gap, 1f)
+        next.performClick()
         ui.onNodeWithText("Kembali").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Lanjut").performClick()
         ui.onNodeWithText("Lanjut").performScrollTo().performClick()
@@ -45,7 +52,7 @@ class TravelerStartupSmallWindowTest {
         val output = ui.activity.getExternalFilesDir("audit")!!.resolve("intro-small-font130.png"); output.parentFile?.mkdirs()
         output.outputStream().use { ui.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         ui.onNodeWithText("Lanjut ke login").performClick()
-        ui.waitUntil(5_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
     }
 }

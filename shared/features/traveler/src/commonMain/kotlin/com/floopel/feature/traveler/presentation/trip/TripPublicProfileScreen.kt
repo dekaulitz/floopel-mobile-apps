@@ -16,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.floopel.core.designsystem.theme.FloopelSpace
+import com.floopel.core.designsystem.component.FloopelButton
+import com.floopel.feature.traveler.presentation.StatusSummary
 import com.floopel.feature.traveler.presentation.ActionResultContent
 import com.floopel.feature.traveler.presentation.TravelerState
 import com.floopel.feature.traveler.presentation.TravelerViewModel
@@ -52,6 +54,14 @@ internal fun TripPublicProfileScreen(state: TravelerState, model: TravelerViewMo
     }
     val checking = phase == TripPublicProfilePhase.CHECKING
     Column(Modifier.fillMaxSize().testTag("trip-public-profile")) {
+        if (phase == TripPublicProfilePhase.REQUIRED) {
+            StatusSummary(s(title), s(body), s(Res.string.trip_profile_change_hint)) {
+                FloopelButton(s(primary), onPrimary, Modifier.fillMaxWidth().testTag("action-result-primary"), inset = false)
+                FloopelButton(s(Res.string.trip_profile_back_draft), model::back,
+                    Modifier.fillMaxWidth().testTag("trip-profile-back"), secondary = true, inset = false)
+            }
+            return@Column
+        }
         Column(Modifier.fillMaxWidth().padding(start = FloopelSpace.gutter, end = FloopelSpace.gutter, top = FloopelSpace.gutter),
             verticalArrangement = Arrangement.spacedBy(FloopelSpace.medium)) {
             Text(tripName, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))

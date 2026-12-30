@@ -50,6 +50,43 @@ class TravelerCatalogSearchBackTest {
         m.query("newquery"); advanceTimeBy(351); runCurrent(); gate.complete(Unit); advanceUntilIdle()
         assertEquals("newquery", m.state.value.query); assertEquals("search:newquery:location-a:1", f.reads.last { it.startsWith("search:") })
     }
+    @Test fun articleRequiresAConfirmedMemberAndItsMatchingCollectionOnTheStack() {
+        val story = CatalogEntry("article", "article", "Story", null, CatalogKind.STORY, null)
+        val source = CatalogEntry("parent", "parent", "Collection", null, CatalogKind.COLLECTION, null, related = listOf(story))
+        val parent = TravelerRoute(Destination.DETAIL, source.id, source.kind.name)
+        val origin = TravelerState(stack = listOf(parent), detail = ReadState(source))
+        val reader = origin.copy(stack = origin.stack + origin.entryRoute(story), detail = ReadState(story))
+        assertTrue(reader.canReturnToCollection(story))
+        assertFalse(reader.canReturnToCollection(story.copy(id = "different")))
+        assertFalse(reader.copy(stack = listOf(parent.copy(id = "different"), reader.route)).canReturnToCollection(story))
+        assertFalse(reader.copy(detail = ReadState(story, loading = true)).canReturnToCollection(story))
+        assertNull(origin.entryRoute(story.copy(id = "different")).sourceCollectionId)
+        assertNull(origin.copy(detail = ReadState(source, failure = ReadFailure(403, "FORBIDDEN"))).entryRoute(story).sourceCollectionId)
+        assertNull(origin.copy(detail = ReadState(source.copy(related = listOf(story.copy(kind = CatalogKind.SPOT))))).entryRoute(story).sourceCollectionId)
+        assertNull(TravelerState().entryRoute(story).sourceCollectionId)
+    }
+
+    @Test fun addSpotClearsOldSelectionAndExplicitSubmitReplacesThePendingSearch() = runTest {
+        val fixture = TravelerNavigationFixture()
+        val model = model(fixture)
+        advanceUntilIdle()
+        model.open(TravelerRoute(Destination.ADD_SPOT, "owned", CatalogKind.SPOT.name, day = 1))
+        advanceUntilIdle()
+        model.query("museum")
+        advanceUntilIdle()
+        assertNotNull(model.state.value.catalog.value)
+        model.query("taman")
+        assertNull(model.state.value.catalog.value)
+        assertTrue(model.state.value.catalog.loading)
+        model.submitSpotSearch()
+        runCurrent()
+        assertEquals(1, fixture.reads.count { it == "search:taman::1" })
+        assertNotNull(model.state.value.catalog.value)
+        advanceUntilIdle()
+        assertEquals(1, fixture.reads.count { it == "search:taman::1" })
+        assertEquals(0, fixture.unexpectedWrites.get())
+    }
+
     @Test fun changingIdentityClearsAllOriginQueriesWithoutPersistingTheSearchTerm() = runTest {
         val f = TravelerNavigationFixture(); val m = model(f); advanceUntilIdle()
         m.open(archive("location-a")); advanceUntilIdle(); m.query("private-search-term"); advanceUntilIdle()

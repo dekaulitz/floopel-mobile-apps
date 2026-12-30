@@ -11,5 +11,5 @@ internal fun QuestSummary.toUntakenLocationQuest(rest: FloopelRestClient): Locat
     require(availability == "active" && activityCount >= 0 && reward.xp >= 0)
     val badge = reward.badge
     val image = badge?.image?.url?.let(rest::resolveMediaUrl)?.let { CatalogPhoto(it, badge.name) }
-    return LocationQuest(id, slug, title, reward.xp, image, locations.map { it.toDomain() }, activityCount)
+    return LocationQuest(id, slug, title, reward.xp, image, locations.map { it.toDomain() }, activityCount, participationMode)
 }

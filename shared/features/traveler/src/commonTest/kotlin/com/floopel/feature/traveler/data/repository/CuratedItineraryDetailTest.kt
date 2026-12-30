@@ -35,7 +35,11 @@ class CuratedItineraryDetailTest {
         val client = FloopelRestClient("https://fixture.invalid", HttpClient(MockEngine { request ->
             val path = request.url.encodedPath
             val data = when {
-                path.endsWith("/itineraries/curated") -> detail(stops).toString()
+                path.endsWith("/itineraries/curated") -> JsonObject(detail(stops) + ("days" to buildJsonArray {
+                    add(buildJsonObject { put("day", 2); put("title", "  Kota lama  ") })
+                    add(buildJsonObject { put("day", 1); put("title", "   ") })
+                    add(buildJsonObject { put("day", 3); put("title", "Di luar rute") })
+                })).toString()
                 path.contains("/comment-totals/") -> """{"items":[{"target_id":"first","total_comments":2},{"target_id":"second","total_comments":0}]}"""
                 path.contains("/spots/") -> {
                     assertEquals("en", request.url.parameters["locale"])
@@ -53,6 +57,7 @@ class CuratedItineraryDetailTest {
             assertEquals(listOf("a", "b", "c"), result.itineraryStops.map { it.id })
             assertEquals(listOf(1, 1, 2), result.itineraryStops.map { it.day })
             assertEquals(listOf(0, 1, 0), result.itineraryStops.map { it.position })
+            assertEquals(mapOf(2 to "Kota lama"), result.itineraryDayTitles)
             assertEquals(setOf("first", "second"), cardReads.toSet()); assertEquals(2, cardReads.size)
             val stop = result.itineraryStops.first()
             assertEquals(0, stop.durationMinutes); assertEquals("Catatan", stop.note); assertEquals("Tips", stop.tips)

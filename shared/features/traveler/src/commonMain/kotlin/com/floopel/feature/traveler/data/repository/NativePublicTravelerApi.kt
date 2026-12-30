@@ -4,6 +4,7 @@ import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
 
 import com.floopel.feature.traveler.core.network.*
 import com.floopel.feature.traveler.data.dto.PublicQuestActivityDto
+import com.floopel.feature.traveler.data.dto.LocationReferenceDto
 import com.floopel.feature.traveler.feature.auth.*
 
 import com.floopel.feature.traveler.domain.model.*
@@ -23,9 +24,12 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
     override suspend fun profile(username: String) = read("/profiles/" + username.encodeURLPathPart()) { element ->
         val value = element.jsonObject
         val counts = value["counts"]?.takeUnless { it is JsonNull }?.jsonObject
+        // Older servers count published stops. They do not authorize a public bookmark gallery.
+        val visible = if ("saved_spots_visible" in value) value.flag("saved_spots_visible") else null
         fun count(key: String) = counts?.number(key)?.also { require(it >= 0) }
         TravelerPublicProfile(value.text("username"), value.optional("display_name")?.takeIf(String::isNotBlank) ?: value.optional("first_name"), rest.resolveMediaUrl(value.optional("avatar_url")),
-            value.optional("bio"), value.number("joined_year")?.also { require(it in 1..9999) }, count("itineraries"), count("regions"), count("published_stories"), count("saved_spots"))
+            value.optional("bio"), value.number("joined_year")?.also { require(it in 1..9999) }, count("itineraries"), count("regions"), count("published_stories"),
+            count("spots").takeIf { visible == true }, visible, count("followers"))
     }
     override suspend fun progress(username: String) = read("/profiles/${username.encodeURLPathPart()}/progress") {
         val value = it.jsonObject
@@ -44,7 +48,41 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
         require(remaining == null || floor != null && remaining <= Long.MAX_VALUE - (xp - floor))
         PublicProfileProgress(level, value.text("level_name"), xp, floor, remaining)
     }
-    override suspend fun profileItineraries(username: String) = summaries("/profiles/${username.encodeURLPathPart()}/itineraries")
+    override suspend fun profileItineraries(username: String, page: Int) =
+        gallery(username, "itineraries", page, "PUBLIC_ITINERARIES", PublicItinerarySummary::id) { raw ->
+            summary(raw).also { require(it.ownerUsername == username) }
+        }
+
+    override suspend fun profileSpots(username: String, page: Int) =
+        gallery(username, "spots", page, "PUBLIC_PROFILE_SPOTS", CatalogEntry::id) { raw ->
+            val item = raw.jsonObject
+            val name = item.text("name").also { require(it.isNotBlank()) }
+            val slug = item.text("slug").also { require(it.isNotBlank()) }
+            val area = item.getValue("location").takeUnless { it is JsonNull }
+                ?.let { json.decodeFromJsonElement<LocationReferenceDto>(it).toDomain() }
+            val photo = catalogMediaPhoto(item.getValue("cover_image"), rest, name)
+            CatalogEntry(item.text("id"), slug, name, null, CatalogKind.SPOT, photo?.url,
+                locationName = area?.name, locationId = area?.id, locations = listOfNotNull(area), photos = listOfNotNull(photo))
+        }
+
+    private suspend fun <T> gallery(username: String, resource: String, page: Int, code: String, id: (T) -> String,
+        project: (JsonElement) -> T): CatalogResult<PublicGalleryPage<T>> {
+        if (username.isBlank() || page < 1) return CatalogResult.HttpError(422)
+        return readEnvelope("/profiles/${username.encodeURLPathPart()}/$resource?page=$page&per_page=20") { envelope ->
+            val meta = envelope.getValue("meta").jsonObject
+            require(meta.text("code") == code)
+            val pagination = meta.getValue("pagination").jsonObject
+            val total = requireNotNull(pagination.number("total"))
+            val pages = requireNotNull(pagination.number("total_pages"))
+            require(pagination.number("page") == page && pagination.number("per_page") == 20)
+            require(total >= 0 && pages == (total + 19L).div(20).toInt() && page <= maxOf(1, pages))
+            val items = envelope.getValue("data").jsonArray.map(project)
+            require(items.size == minOf(20, total - (page - 1) * 20))
+            require(items.all { id(it).isNotBlank() } && items.distinctBy(id).size == items.size)
+            PublicGalleryPage(items, page, total, pages)
+        }
+    }
+
     /** Public activity identities share one batch lookup; late results are discarded after account changes. */
     override suspend fun questActivities(point: GeoPoint?, locale: String, page: Int, perPage: Int, radiusMeters: Int): CatalogResult<PublicAchievementPage<PublicQuestActivity>> {
         if (page < 1 || perPage !in 1..100 || locale !in listOf("id", "en") || radiusMeters !in TravelerExploreRadius.OPTIONS_METERS ||
@@ -88,27 +126,52 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
         }
     }
     override suspend fun itineraries(page: Int): CatalogResult<List<PublicItinerarySummary>> =
-        if (page < 1) CatalogResult.HttpError(422) else summaries("/public-itineraries?page=$page&per_page=20")
+        when (val result = searchItineraries("", null, page)) {
+            is CatalogResult.Ready -> CatalogResult.Ready(result.value.items)
+            is CatalogResult.HttpError -> result
+            is CatalogResult.Maintenance -> result
+            CatalogResult.NetworkError -> CatalogResult.NetworkError
+            CatalogResult.InvalidResponse -> CatalogResult.InvalidResponse
+        }
     /** Keeps query and region in the server request, including every appended page. */
-    override suspend fun searchItineraries(query: String, locationId: String?, page: Int): CatalogResult<List<PublicItinerarySummary>> {
+    override suspend fun searchItineraries(query: String, locationId: String?, page: Int, filter: FeedFilter): CatalogResult<PublicFeedPage> {
         val text = query.trim()
         if (page < 1 || text.length > 160 || locationId != null && !Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").matches(locationId)) return CatalogResult.HttpError(422)
+        if (filter.duration !in 0..3 || filter.order == FeedOrder.TITLE ||
+            filter.author.isNotEmpty() && !Regex("[a-z0-9_]{3,64}").matches(filter.author)) return CatalogResult.HttpError(422)
         val criteria = buildString {
+            when (filter.order) {
+                FeedOrder.SHORTEST -> append("&sort=shortest")
+                FeedOrder.STOPS -> append("&sort=most_spots")
+                else -> Unit // Default is newest.
+            }
+            if (filter.duration > 0) {
+                val days = if (filter.duration == 3) "3+" else filter.duration.toString()
+                append("&day_count=" + days.encodeURLQueryComponent(encodeFull = true))
+            }
+            if (filter.author.isNotEmpty()) append("&author=${filter.author}")
             if (text.isNotEmpty()) append("&q=${text.encodeURLQueryComponent(encodeFull = true)}")
             locationId?.let { append("&location_id=$it") }
         }
-        return summaries("/public-itineraries?page=$page&per_page=20$criteria")
-    }
-    /** Public authors share one level batch and cannot outlive the session that read their page. */
-    private suspend fun summaries(path: String): CatalogResult<List<PublicItinerarySummary>> {
         val generation = session.identityGeneration
-        val result = read(path) { it.jsonArray.map(::summary) }
+        val result = readEnvelope("/public-itineraries?page=$page&per_page=20$criteria") { envelope ->
+            val rows = envelope.getValue("data").jsonArray.map(::summary)
+            require(rows.size <= 20 && rows.distinctBy { it.id }.size == rows.size)
+            val meta = envelope.getValue("meta").jsonObject["pagination"]?.jsonObject
+                ?: return@readEnvelope PublicFeedPage(rows)
+            val total = requireNotNull(meta.number("total"))
+            val pages = requireNotNull(meta.number("total_pages"))
+            require(meta.number("page") == page && meta.number("per_page") == 20 && total >= 0 &&
+                pages.toLong() == (total + 19L) / 20 && rows.size.toLong() == (total - (page - 1L) * 20L).coerceIn(0L, 20L))
+            PublicFeedPage(rows, total, pages)
+        }
         if (result !is CatalogResult.Ready) return result
-        val totals = AppsCommentTotals(rest).read("itinerary",result.value.map { it.id })
-        val identities = avatarIdentities.read(result.value.map { it.ownerUsername })
+        val items = result.value.items
+        val totals = AppsCommentTotals(rest).read("itinerary", items.map { it.id })
+        val identities = avatarIdentities.read(items.map { it.ownerUsername })
         if (generation != session.identityGeneration) return CatalogResult.HttpError(401)
-        return CatalogResult.Ready(result.value.map { it.copy(commentCount = totals[it.id], ownerLevel = identities[it.ownerUsername]?.level,
-            ownerAvatarUrl = identities[it.ownerUsername]?.avatarUrl) })
+        return CatalogResult.Ready(result.value.copy(items = items.map { it.copy(commentCount = totals[it.id],
+            ownerLevel = identities[it.ownerUsername]?.level, ownerAvatarUrl = identities[it.ownerUsername]?.avatarUrl) }))
     }
     /** Snapshot authors use the target identity, while account changes discard the entire projection. */
     override suspend fun itinerary(slug: String): CatalogResult<PublicItinerarySnapshot> {
@@ -132,7 +195,8 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
             require(stops.isNotEmpty())
             PublicItinerarySnapshot(value.text("id"), value.text("slug").also { require(it == slug) }, value.text("title"), value.text("description"), media(value["cover_image"]),
                 value.flag("allow_clone"), value.text("publication_id"), value.number("publication_version")!!.also { require(it >= 1) }, owner.text("username"), owner.text("display_name"), stops, coverPhoto = catalogMediaPhoto(value["cover_image"], rest, value.text("title")), locations = value.readLocations(),
-                dayCount = value.number("day_count")?.also { require(it >= stops.maxOf(PublicItineraryStop::day)) })
+                dayCount = value.number("day_count")?.also { require(it >= stops.maxOf(PublicItineraryStop::day)) },
+                publishedAt = value.optional("published_at")?.let(kotlin.time.Instant::parse))
         }
         if (result !is CatalogResult.Ready) return result
         val enriched = AppsTravelerCatalog(rest).publicSpotCards(result.value.stops.map { it.spot },locale).associateBy { it.id }
@@ -147,7 +211,7 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
     private fun summary(element: JsonElement) = element.jsonObject.let {
         require(it.text("visibility") == "public")
         PublicItinerarySummary(it.text("id"), it.text("slug"), it.text("title"), it.text("description"), media(it["cover_image"]), it.text("publication_id"),
-            it.number("publication_version")!!.also { require(it >= 1) }, it.number("stop_count")!!.also { require(it >= 1) }, it.text("owner_username"), coverPhoto = catalogMediaPhoto(it["cover_image"], rest, it.text("title")), locations = it.readLocations(),
+            it.number("publication_version")!!.also { require(it >= 1) }, it.number("stop_count")!!.also { require(it >= 0) }, it.text("owner_username"), coverPhoto = catalogMediaPhoto(it["cover_image"], rest, it.text("title")), locations = it.readLocations(),
             previewPhotos = (it["preview_images"] as? JsonArray)?.mapNotNull { asset -> catalogMediaPhoto(asset, rest, it.text("title")) }?.distinctBy { it.url }?.take(4).orEmpty(), previewUrls = (it["preview_images"] as? JsonArray)?.mapNotNull(::media)?.distinct()?.take(4).orEmpty(),
             ownerDisplayName = it.optional("owner_display_name")?.takeIf(String::isNotBlank),
             dayCount = it.number("day_count")?.also { days -> require(days >= 0) },

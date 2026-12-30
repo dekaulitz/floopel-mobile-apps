@@ -1,6 +1,7 @@
 package com.floopel.feature.traveler.data.dto
 
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -17,7 +18,12 @@ internal data class QuestSummary(
     @SerialName("participation_mode") val participationMode: String = "personal",
     @SerialName("group_size_limit") val groupSizeLimit: Int? = null,
     @SerialName("is_taken") val isTaken: Boolean? = null,
+    @SerialName("has_gps") val hasGps: Boolean? = null,
     val locations: List<LocationReferenceDto>,
+    @SerialName("cover_image") val coverImage: JsonObject? = null,
+    // Older catalogs omit both public fields. Zero questions is a known count.
+    val description: String? = null,
+    @SerialName("question_count") val questionCount: Int? = null,
 ) {
     init { requireQuestParticipationMode(participationMode, groupSizeLimit) }
 }
@@ -40,6 +46,9 @@ internal data class QuestDetail(
     @SerialName("participation_mode") val participationMode: String = "personal",
     @SerialName("group_size_limit") val groupSizeLimit: Int? = null,
     val locations: List<LocationReferenceDto>,
+    @SerialName("cover_image") val coverImage: JsonObject? = null,
+    @SerialName("starts_at") val startsAt: String? = null,
+    @SerialName("activity_order") val activityOrder: String? = null,
 ) {
     init {
         requireQuestParticipationMode(participationMode, groupSizeLimit)
@@ -58,7 +67,7 @@ private fun requireQuestParticipationMode(mode: String, limit: Int?) {
     require(if (mode == "personal") limit == null else limit != null && limit >= 2)
 }
 @Serializable
-internal data class QuestPageInfo(val page: Int, @SerialName("total_pages") val totalPages: Int)
+internal data class QuestPageInfo(val page: Int, @SerialName("total_pages") val totalPages: Int, val total: Int? = null)
 internal data class QuestPage(val items: List<QuestSummary>, val pagination: QuestPageInfo)
 @Serializable
 internal data class QuestParticipation(
@@ -70,6 +79,7 @@ internal data class QuestParticipation(
     @SerialName("total_activity_count") val totalCount: Int,
     val activities: List<QuestActivityProgress> = emptyList(),
     @SerialName("participation_mode") val participationMode: String? = null,
+    @SerialName("cover_image") val coverImage: JsonObject? = null,
 ) {
     init { require(participationMode == null || participationMode in setOf("personal", "group")) }
 }
@@ -86,7 +96,7 @@ internal data class QuestOwnerState(
 )
 
 @Serializable
-internal data class QuestActivityProgress(@SerialName("activity_id") val id: String, val status: String)
+internal data class QuestActivityProgress(@SerialName("activity_id") val id: String, val status: String, val title: String? = null)
 @Serializable
 internal data class QuestOption(val id: String, val text: String)
 @Serializable

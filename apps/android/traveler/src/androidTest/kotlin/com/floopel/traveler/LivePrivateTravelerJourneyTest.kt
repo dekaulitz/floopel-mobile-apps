@@ -41,7 +41,7 @@ class LivePrivateTravelerJourneyTest {
         val manifest = JSONObject(File(context.getExternalFilesDir(null), "private-fixture.json").readText())
         val accounts = manifest.getJSONArray("accounts")
         val owner = (0 until accounts.length()).map { accounts.getJSONObject(it) }.single { it.getString("role") == "organizer" }
-        ui.waitUntil(30_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() ||
+        ui.waitUntil(30_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() ||
             ui.onAllNodesWithTag("traveler-navigation").fetchSemanticsNodes().isNotEmpty() }
         if (ui.onAllNodesWithTag("traveler-navigation").fetchSemanticsNodes().isNotEmpty()) {
             // An earlier fixture journey may have left its own session valid. Never clear another account.
@@ -49,12 +49,14 @@ class LivePrivateTravelerJourneyTest {
             val label = "@${owner.getString("username")}"
             ui.waitUntil(30_000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
             ui.onNodeWithText(label).assertExists()
-            ui.onNodeWithText("Keluar", substring = false).performScrollTo().performClick()
+            ui.onNodeWithContentDescription("Pengaturan").performClick()
+            ui.onNodeWithTag("profile-sign-out").performScrollTo().performClick()
+            ui.onNodeWithText("Keluar").performScrollTo().performClick()
         }
-        ui.waitUntil(30_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(30_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
-        ui.onNode(hasSetTextAction() and hasText("Email")).performTextInput(owner.getString("email"))
-        ui.onNode(hasSetTextAction() and hasText("Password")).performTextInput(owner.getString("password"))
+        ui.onNodeWithTag("login-email").performTextInput(owner.getString("email"))
+        ui.onNodeWithTag("login-password").performTextInput(owner.getString("password"))
         ui.onNode(hasText("Masuk", substring = false) and hasClickAction()).performScrollTo().performClick()
         ui.waitUntil(30_000) { ui.onAllNodesWithTag("traveler-navigation").fetchSemanticsNodes().isNotEmpty() }
         ui.onAllNodesWithText("Profile").onLast().performClick()
@@ -136,12 +138,16 @@ class LivePrivateSessionRestoreTest {
         capture("live-open-trip-catalog")
         ui.onAllNodesWithText("Profile").onLast().performClick()
         ui.waitUntil(30_000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Keluar", substring = false).performScrollTo().performClick()
-        ui.waitUntil(30_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithContentDescription("Pengaturan").performClick()
+        ui.onNodeWithTag("profile-sign-out").performScrollTo().performClick()
+        ui.onNodeWithText("Keluar").performScrollTo().performClick()
+        ui.waitUntil(30_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
         recordProcess(context, "restore")
         capture("live-login-after-logout")
-        // Real system key, with ON_STOP as evidence that root Back was delegated to the host.
+        ui.onNodeWithContentDescription("Kembali").assertDoesNotExist()
+        ui.onNodeWithTag("login-email").assertExists()
+        // System Back belongs to the host when the login form is the root.
         val activity = ui.activity
         val stopped = CountDownLatch(1)
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) stopped.countDown() }
@@ -151,7 +157,7 @@ class LivePrivateSessionRestoreTest {
             val keyTime = android.os.SystemClock.uptimeMillis()
             assertTrue(instrumentation.uiAutomation.injectInputEvent(KeyEvent(keyTime, keyTime, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, 0), true))
             assertTrue(instrumentation.uiAutomation.injectInputEvent(KeyEvent(keyTime, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK, 0), true))
-            assertTrue("Root Login must delegate system Back and stop the activity", stopped.await(10, TimeUnit.SECONDS))
+            assertTrue("Login must delegate system Back and stop the activity", stopped.await(10, TimeUnit.SECONDS))
             val output = File(context.getExternalFilesDir(null), "audit/live-private-back.json")
             output.writeText(JSONObject().put("key", "KEYCODE_BACK").put("activity_stopped", true)
                 .put("navigation_absent", true).put("pid", android.os.Process.myPid()).toString())
@@ -190,12 +196,12 @@ class LivePrivateLoginBackTest {
         assertTrue(back.getBoolean("activity_stopped"))
         val accounts = JSONObject(File(context.getExternalFilesDir(null), "private-fixture.json").readText()).getJSONArray("accounts")
         val owner = (0 until accounts.length()).map { accounts.getJSONObject(it) }.single { it.getString("role") == "organizer" }
-        ui.waitUntil(30_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(30_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
-        ui.onNodeWithContentDescription("Kembali").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Kembali").assertExists()
         capture("live-login-after-back")
-        ui.onNode(hasSetTextAction() and hasText("Email")).performTextInput(owner.getString("email"))
-        ui.onNode(hasSetTextAction() and hasText("Password")).performTextInput(owner.getString("password"))
+        ui.onNodeWithTag("login-email").performTextInput(owner.getString("email"))
+        ui.onNodeWithTag("login-password").performTextInput(owner.getString("password"))
         ui.onNode(hasText("Masuk", substring = false) and hasClickAction()).performScrollTo().performClick()
         ui.waitUntil(30_000) { ui.onAllNodesWithTag("traveler-navigation").fetchSemanticsNodes().isNotEmpty() }
         ui.onAllNodesWithText("Home").onLast().assertIsSelected()
@@ -205,8 +211,10 @@ class LivePrivateLoginBackTest {
         ui.onAllNodesWithText("Profile").onLast().assertIsSelected()
         val label = "@${owner.getString("username")}"
         ui.waitUntil(30_000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Keluar", substring = false).performScrollTo().performClick()
-        ui.waitUntil(30_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithContentDescription("Pengaturan").performClick()
+        ui.onNodeWithTag("profile-sign-out").performScrollTo().performClick()
+        ui.onNodeWithText("Keluar").performScrollTo().performClick()
+        ui.waitUntil(30_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
         recordProcess(context, "login-back")
     }

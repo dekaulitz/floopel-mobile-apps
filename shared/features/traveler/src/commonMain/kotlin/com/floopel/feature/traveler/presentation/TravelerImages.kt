@@ -2,15 +2,18 @@ package com.floopel.feature.traveler.presentation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.floopel.core.designsystem.component.FloopelAvatar
 import com.floopel.core.designsystem.component.FloopelButton
+import com.floopel.core.designsystem.component.FloopelCompactButton
 import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.resources.*
@@ -19,7 +22,7 @@ import org.jetbrains.compose.resources.StringResource
 internal typealias TravelerImageSelection = ((TravelerImage) -> Unit) -> Unit
 
 internal fun profileInitials(name: String): String =
-    name.trim().split(Regex("\\s+")).filter(String::isNotEmpty).take(2).joinToString("") { it.take(1) }
+    name.trim().removePrefix("@").split(Regex("\\s+")).filter(String::isNotEmpty).take(2).joinToString("") { it.take(1) }
 
 /** Shares the Traveler photo fallback while keeping image loading out of the design system. */
 @Composable
@@ -43,6 +46,12 @@ internal fun TravelerAvatar(
     )
 }
 
+internal val TravelerState.canChooseCover: Boolean get() =
+    !busy && !media.loading && media.value !in setOf(CoverProcessing.UPLOADED, CoverProcessing.PROCESSING) &&
+        (route.destination != Destination.PUBLICATION || (!unknownOutcome && !pendingPublication.loading &&
+            pendingPublication.failure == null && pendingPublication.value == null && distribution.value?.id == route.id &&
+            !distribution.loading && distribution.failure == null))
+
 @Composable
 internal fun ImageEditor(state: TravelerState, select: TravelerImageSelection?, retry: () -> Unit,
     chooseLabel: StringResource = Res.string.choose_image,
@@ -58,9 +67,14 @@ internal fun ImageEditor(state: TravelerState, select: TravelerImageSelection?, 
         }
         if (state.mediaPartial) InfoCard(s(Res.string.trip_banner_partial))
         state.media.failure?.let { ErrorPanel(it, retry) }
-        if (select != null) FloopelButton(s(chooseLabel), { select(upload) }, Modifier.fillMaxWidth(), secondary = true,
-            enabled = !state.busy && !state.media.loading && state.media.value !in setOf(CoverProcessing.UPLOADED, CoverProcessing.PROCESSING) &&
-                (state.route.destination != Destination.PUBLICATION || state.pendingPublication.value == null && !state.unknownOutcome))
+        if (compact && state.media.loading && state.media.value == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (select != null) {
+            val modifier = Modifier.fillMaxWidth().testTag("choose-cover")
+            if (compact) FloopelCompactButton(s(chooseLabel), { select(upload) }, modifier,
+                secondary = true, enabled = state.canChooseCover)
+            else FloopelButton(s(chooseLabel), { select(upload) }, modifier, secondary = true,
+                outlineColor = MaterialTheme.colorScheme.primaryContainer, enabled = state.canChooseCover)
+        }
         if (state.media.value in setOf(CoverProcessing.UPLOADED, CoverProcessing.PROCESSING))
             FloopelButton(s(Res.string.check_image), retry, secondary = true, enabled = !state.busy && !state.media.loading)
         if (!compact) Text(s(Res.string.image_requirements))

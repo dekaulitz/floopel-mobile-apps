@@ -1,0 +1,21 @@
+<resources>
+    <string name="erase_trip_bar">Deletion restricted</string>
+    <string name="erase_trip_title">You still have an active trip</string>
+    <string name="erase_trip_hint">Finish, cancel or leave the trip according to your role.</string>
+    <string name="erase_profile_bar">Review profiles</string>
+    <string name="erase_profile_title">Another profile is still active</string>
+    <string name="erase_profile_hint">Resolve the linked profile before deleting your account.</string>
+    <string name="erase_read_bar">Check failed</string>
+    <string name="erase_read_title">Status unavailable</string>
+    <string name="erase_read_hint">No request was sent.</string>
+    <string name="erase_conflict_title">Request not accepted</string>
+    <string name="erase_conflict_hint">Check your active trips and profiles again.</string>
+    <string name="erase_received">Request received</string>
+    <string name="erase_no_cancel">Cancellation unavailable</string>
+    <string name="erase_limited">Account access is restricted.</string>
+    <string name="erase_running_bar">Deletion in progress</string>
+    <string name="erase_cancellable_until">Cancellation deadline · %1$s&#160;%2$s. You can still cancel.</string>
+    <string name="erase_grace">Grace period ends %1$s %2$s</string>
+    <string name="erase_recheck">Check again</string>
+    <string name="erase_view_status">View processing status</string>
+</resources>

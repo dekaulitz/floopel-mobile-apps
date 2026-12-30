@@ -1,0 +1,10 @@
+<resources>
+    <string name="notice_required_on">Perlu persetujuan · %1$s</string>
+    <string name="notice_privacy_update">Kebijakan Privasi diperbarui</string>
+    <string name="notice_terms_update">Syarat dan Ketentuan diperbarui</string>
+    <string name="notice_privacy_intro">Baca versi baru Kebijakan Privasi sebelum menyetujuinya. Membuka dokumen tidak berarti kamu setuju.</string>
+    <string name="notice_terms_intro">Baca versi baru Syarat dan Ketentuan sebelum menyetujuinya. Membuka dokumen tidak berarti kamu setuju.</string>
+    <string name="notice_privacy_read">Baca Kebijakan Privasi</string>
+    <string name="notice_terms_read">Baca Syarat dan Ketentuan</string>
+    <string name="notice_return_inbox">Kembali ke Inbox</string>
+</resources>

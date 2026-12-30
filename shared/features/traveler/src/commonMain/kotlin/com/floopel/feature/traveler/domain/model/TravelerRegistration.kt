@@ -10,7 +10,8 @@ data class RegistrationDraft(val email: String, val password: String, val firstN
 }
 sealed interface RegistrationResult<out T> {
     data class Ready<T>(val value: T) : RegistrationResult<T>
-    data class Failed(val status: Int, val code: String? = null, val retryAfterSeconds: Long? = null) : RegistrationResult<Nothing>
+    data class Failed(val status: Int, val code: String? = null, val retryAfterSeconds: Long? = null,
+        val usernameTaken: Boolean = false) : RegistrationResult<Nothing>
 }
 
 fun validVerificationCode(value: String): Boolean = value.length == 6 && value.all { it in '0'..'9' }

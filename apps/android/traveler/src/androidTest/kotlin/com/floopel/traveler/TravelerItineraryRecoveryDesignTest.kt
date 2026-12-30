@@ -67,7 +67,8 @@ class TravelerItineraryRecoveryDesignTest {
         } }
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("navigation-community").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("navigation-community").performClick()
-        ui.onNodeWithTag("public-plan-copy").performScrollTo().performClick()
+        ui.onNodeWithTag("community-card-options-${f.publicPlan.id}").performScrollTo().performClick()
+        ui.onNodeWithTag("public-plan-copy").assertIsDisplayed().performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("itinerary-mutation-recovery").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1, posts.get()); assertEquals(0, releases.get())
     }

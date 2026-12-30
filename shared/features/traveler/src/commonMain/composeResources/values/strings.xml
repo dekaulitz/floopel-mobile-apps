@@ -137,17 +137,9 @@
 
     <string name="stories">Cerita perjalanan</string>
 
-    <string name="home_content_article">Artikel</string>
-
-    <string name="home_content_news">Berita</string>
-
-    <string name="home_content_editorial">Editorial</string>
-
-    <string name="home_article_comments_unknown">— komentar</string>
-
     <string name="passport">Passport</string>
 
-    <string name="passport_brand">FLOOPEL PASSPORT</string>
+    <string name="passport_brand">FLOOPEL / PASSPORT</string>
 
     <string name="passport_summary">Ringkasan</string>
 
@@ -193,7 +185,16 @@
 
     <string name="passport_identity_failed">Identitas belum termuat</string>
 
-    <string name="passport_identity_failed_body">Muat ulang identitas untuk menampilkan barcode.</string>
+    <string name="passport_identity_failed_body">Muat ulang identitas untuk menampilkan kode QR.</string>
+    <string name="passport_identity_missing">Lengkapi identitas</string>
+    <string name="passport_identity_hidden">QR disembunyikan sampai nama pengguna, level, dan total XP tersedia.</string>
+    <string name="passport_check_profile">Periksa profil</string>
+    <string name="passport_history_title">Riwayat Quest</string>
+    <string name="passport_open_quest">Buka Quest</string>
+    <string name="passport_view_result">Lihat hasil Quest</string>
+    <string name="passport_return_quest">Kembali ke Quest</string>
+    <string name="passport_revoked_history">Riwayat · %1$s selesai. Hadiah dicabut.</string>
+    <string name="passport_reward_preview">Hadiah %1$d XP</string>
 
     <string name="passport_identity_retry">Muat ulang identitas</string>
 
@@ -261,9 +262,15 @@
 
     <string name="password">Password</string>
 
-    <string name="forgot_password">Lupa password?</string>
+    <string name="forgot_password">Lupa sandi?</string>
 
-    <string name="login_title">Selamat datang</string>
+    <string name="login_restoring">Memulihkan sesi…</string>
+    <string name="login_rejected_title">Belum dapat masuk</string>
+    <string name="login_rejected_help">Periksa email dan kata sandi.</string>
+    <string name="login_rejected_message">Email atau sandi tidak sesuai.</string>
+    <string name="login_check_again">Periksa kembali</string>
+    <string name="login_recover">Lupa sandi</string>
+    <string name="login_title">Selamat datang kembali</string>
 
     <string name="login_body">Masuk untuk melanjutkan perjalananmu.</string>
 
@@ -284,7 +291,7 @@
 
     <string name="legal_title">Tinjau persetujuan</string>
 
-    <string name="legal_terms_label">Syarat &amp; Ketentuan</string>
+    <string name="legal_terms_label">Syarat dan Ketentuan</string>
 
     <string name="legal_privacy_label">Kebijakan Privasi</string>
 
@@ -292,7 +299,7 @@
 
     <string name="legal_documents_heading">Dokumen akun</string>
 
-    <string name="legal_review_body">Sebelum melanjutkan, baca dan setujui dokumen yang diperbarui.</string>
+    <string name="legal_review_body">Baca dan setujui dokumen yang diperbarui untuk melanjutkan.</string>
 
     <string name="legal_read_only">Tidak ada pembaruan yang perlu disetujui. Dokumen aktif tetap dapat dibaca.</string>
 
@@ -329,13 +336,15 @@
 
     <string name="otp">Kode verifikasi</string>
 
-    <string name="verify">Verifikasi</string>
+    <string name="verify">Verifikasi kode</string>
 
     <string name="forgot_body">Jika email terdaftar, petunjuk pemulihan akan dikirim.</string>
 
-    <string name="send_recovery">Kirim petunjuk</string>
+    <string name="send_recovery">Kirim tautan pemulihan</string>
 
-    <string name="recovery_sent">Permintaan diterima. Periksa email jika akun tersebut terdaftar.</string>
+    <string name="journal_startup_tagline">Kenali budaya di setiap langkahmu.</string>
+    <string name="recovery_check_inbox">Periksa kotak masuk</string>
+    <string name="recovery_sent">Jika alamatnya terdaftar, petunjuk pemulihan akan dikirim.</string>
 
     <string name="account_recovery">Akun membutuhkan pemulihan. Selesaikan pemulihan akun sebelum masuk.</string>
 
@@ -367,7 +376,7 @@
 
     <string name="quest_progress_count">%1$d dari %2$d aktivitas selesai</string>
 
-    <string name="quest_locked">Terkunci · selesaikan aktivitas sebelumnya</string>
+    <string name="quest_locked">Terkunci · Selesaikan aktivitas sebelumnya</string>
 
     <string name="quest_ready">Siap dikerjakan</string>
 
@@ -377,7 +386,7 @@
 
     <string name="quest_provider_missing">Verifikasi perangkat belum tersedia pada versi ini. Kamu tetap dapat membaca Quest.</string>
 
-    <string name="quest_group_note">Bergabung dalam kelompok belum memulai Quest. Progres dan hadiah tetap milik masing-masing traveler.</string>
+    <string name="quest_group_note">Bergabung dalam kelompok belum memulai Quest. Progres dan hadiah tetap milik masing-&#8203;masing traveler.</string>
 
     <string name="quest_complete_title">Quest selesai</string>
 
@@ -452,7 +461,7 @@
 
     <string name="stop_order">Urutan</string>
 
-    <string name="arrival_time">Waktu tiba</string>
+    <string name="arrival_time">Jam tiba</string>
 
     <string name="arrival_hint">Format 24 jam, HH:mm. Kosongkan bila belum ditentukan.</string>
 
@@ -484,7 +493,7 @@
 
     <string name="back_to_plan">Kembali ke rencana</string>
 
-    <string name="publication_body">Publikasi membuat salinan publik itinerary. Periksa deskripsi, catatan, dan gambar; hindari informasi pribadi.</string>
+    <string name="publication_body">Periksa deskripsi, gambar, dan rute sebelum menerbitkan. Catatan dan tips pribadi tidak dibagikan.</string>
 
     <string name="publication_notes">Saya telah meninjau catatan untuk publik.</string>
 
@@ -505,7 +514,6 @@
 
     <string name="revoke_link">Cabut tautan</string>
 
-    <string name="link_unavailable">Belum ada tautan aktif.</string>
 
     <string name="trip">Trip</string>
 
@@ -562,7 +570,7 @@
     <string name="trip_remove_member">Keluarkan peserta</string>
 
 
-    <string name="trip_apply">Ajukan bergabung</string>
+    <string name="trip_apply">Ajukan diri</string>
 
     <string name="trip_apply_message">Pesan untuk pengelola (opsional)</string>
 
@@ -593,12 +601,19 @@
 
     <string name="invite">Undang traveler</string>
 
-    <string name="invite_recipient">Username atau email</string>
+    <string name="invite_recipient">Nama pengguna atau email</string>
+    <string name="invite_recipient_username">Nama pengguna</string>
+    <string name="trip_invite_processing">Undangan sedang diproses.</string>
 
     <string name="invitation_accept">Terima undangan</string>
 
     <string name="invitation_decline">Tolak undangan</string>
 
+    <string name="notice_application_approved">Permohonan disetujui</string>
+    <string name="notice_membership_ended">Keanggotaan sudah berakhir.</string>
+    <string name="notice_membership">Status keanggotaan</string>
+    <string name="notice_access_ended">Akses anggota tidak lagi tersedia.</string>
+    <string name="notice_back_open_trip">Kembali ke Open Trip</string>
     <string name="trip_notice">Status Trip</string>
 
     <string name="notice_removed">Keanggotaanmu telah diakhiri</string>
@@ -613,7 +628,7 @@
 
     <string name="spot_location_named">Lihat Detail Lokasi %1$s</string>
 
-    <string name="spot_add_to_plan">Tambahkan ke rencana</string>
+    <string name="spot_add_to_plan">Tambah ke itinerary</string>
 
     <string name="about_spot">Tentang Spot</string>
 
@@ -669,35 +684,27 @@
 
     <string name="location_cities_body">%1$s · Ketuk tujuan untuk melihat Detail Lokasi.</string>
 
-    <string name="location_label">LOKASI</string>
 
-    <string name="location_spots">Spot di %1$s</string>
 
     <string name="location_rating">Rating %1$s</string>
 
-    <string name="location_untaken_quests">Quest belum diambil</string>
 
     <string name="location_activity_count">%1$d aktivitas</string>
 
-    <string name="location_not_taken">Belum diambil</string>
 
     <string name="location_view_quest">Lihat quest</string>
 
-    <string name="location_open_trips">Open Trip tersedia</string>
 
     <string name="location_seats">%1$d kursi tersedia</string>
 
-    <string name="location_view_open_trip">Lihat Open Trip</string>
 
     <string name="location_articles">Artikel terkait</string>
 
-    <string name="location_articles_body">Bacaan di sekitar %1$s</string>
 
     <string name="location_article_label">ARTIKEL</string>
 
     <string name="location_reading_minutes">%1$d menit baca</string>
 
-    <string name="location_articles_scroll">Geser untuk melihat artikel lainnya</string>
 
 
     <string name="gallery">Galeri Spot</string>
@@ -770,7 +777,7 @@
 
     <string name="curated_heading">Pilihan Floopel</string>
 
-    <string name="curated_body">Itinerary yang dikurasi untuk menjadi inspirasi perjalananmu.</string>
+    <string name="curated_body">Rute yang dipilih dan disusun oleh tim Floopel.</string>
 
     <string name="curated_by_floopel">Dikurasi Floopel</string>
 
@@ -809,14 +816,18 @@
 
     <string name="map_location_unavailable">Lokasi perangkat tidak tersedia. Anda tetap dapat mencari lokasi.</string>
 
-    <string name="map_explore_hint">Temukan Spot, quest, perjalanan, dan cerita di lokasi ini.</string>
 
     <string name="map_subregions">Wilayah di lokasi ini</string>
 
-    <string name="map_badge_preview">Pratinjau lencana</string>
 
-    <string name="map_stories">Cerita dari %1$s</string>
 
+    <string name="map_named_area">Peta %1$s</string>
+    <string name="map_limit_title">Perbesar peta</string>
+    <string name="map_limit_help">Sebagian hasil belum ditampilkan.</string>
+    <string name="map_open_spot">Buka %1$s</string>
+    <string name="map_smaller_area">Muat area lebih kecil</string>
+    <string name="map_places">Daftar tempat</string>
+    <string name="map_zoom_required">Perbesar peta untuk melihat Spot di area ini.</string>
     <string name="map_zoom_for_spots">Perbesar peta untuk melihat Spot lainnya.</string>
 
     <string name="map_device_location">Lokasi perangkat</string>
@@ -876,6 +887,7 @@
     <string name="google_continue">Lanjutkan dengan Google</string>
 
     <string name="google_unavailable">Masuk dengan Google belum tersedia pada versi ini. Gunakan email untuk melanjutkan.</string>
+    <string name="google_sign_in_interrupted">Belum bisa masuk dengan Google. Coba lagi atau masuk dengan email.</string>
 
     <string name="search_public">Cari itinerary publik</string>
 
@@ -893,9 +905,16 @@
 
     <string name="quest_groups">Kelompok Quest</string>
 
+    <string name="quest_group_received_label">MASUK</string>
+    <string name="quest_group_sent_label">TERKIRIM</string>
     <string name="quest_group_invitations">Undangan kelompok</string>
 
     <string name="quest_group_create">Buat kelompok</string>
+    <string name="group_list_empty">Belum ada kelompok</string>
+    <string name="group_choose_quest">Pilih Quest yang mendukung aktivitas grup.</string>
+    <string name="group_one_activity">1 aktivitas</string>
+    <string name="group_capacity">Kapasitas %1$d anggota</string>
+    <string name="group_history_title">Kelompok saya</string>
 
     <string name="quest_group_join">Terima undangan</string>
 
@@ -942,7 +961,7 @@
 
     <string name="quest_group_invitation_heading">Undangan kelompok</string>
 
-    <string name="quest_group_invitation_note">Menerima hanya bergabung ke kelompok, belum mengambil Quest.</string>
+    <string name="quest_group_invitation_note">Bergabung tidak otomatis memulai Quest pribadimu.</string>
 
     <string name="quest_group_manage">Kelola kelompok</string>
 
@@ -990,7 +1009,7 @@
 
     <string name="quest_gps_expired">Sesi lokasi kedaluwarsa. Kumpulkan lokasi baru untuk mencoba lagi.</string>
 
-    <string name="quest_gps_rejected">Lokasi belum memenuhi syarat aktivitas. Periksa petunjuk dan coba lagi.</string>
+    <string name="quest_gps_rejected">Lokasi belum memenuhi syarat aktivitas.</string>
 
     <string name="choose_image">Pilih foto sampul</string>
 
@@ -1046,7 +1065,6 @@
 
     <string name="link_rotation_body">Tautan lama akan berhenti berlaku. Hanya tautan aktif terbaru yang dapat dibagikan.</string>
 
-    <string name="notification_locale">id-ID</string>
 
     <string name="notification_device">Notifikasi perangkat</string>
 
@@ -1060,6 +1078,8 @@
 
     <string name="notification_return">Kembali ke notifikasi</string>
 
+    <string name="notification_open_invitation">Buka undangan</string>
+    <string name="notification_check_invitation">Memeriksa akses undangan…</string>
     <string name="notification_detail">Detail notifikasi</string>
 
     <string name="notification_opening">Membuka notifikasi</string>
@@ -1094,23 +1114,15 @@
 
     <string name="notification_read">Sudah dibaca</string>
 
-    <string name="profile_manage">Kelola profil</string>
 
-    <string name="profile_share_identity">%1$s (@%2$s) · Floopel</string>
 
-    <string name="profile_saved_tab">Saved Spot</string>
 
-    <string name="profile_xp">%1$s XP</string>
 
-    <string name="profile_published">Terbit</string>
 
-    <string name="profile_private">Pribadi</string>
 
     <string name="profile_badges_title">Lencana publik</string>
 
-    <string name="profile_plans_private">Hanya kamu yang dapat melihat itinerary ini.</string>
 
-    <string name="profile_saved_private">Hanya kamu yang dapat melihat Saved Spot.</string>
 
     <string name="spot_all">Semua Spot</string>
 
@@ -1128,7 +1140,6 @@
 
     <string name="spot_location_empty">Belum ada Spot untuk lokasi ini.</string>
 
-    <string name="profile_share">Bagikan profil</string>
 
 
     <string name="spot_share_text">%1$s · %2$s · Floopel</string>
@@ -1140,7 +1151,7 @@
 
     <string name="spot_comments_close">Tutup komentar</string>
 
-    <string name="spot_comment_placeholder">Tambahkan komentar…</string>
+    <string name="spot_comment_placeholder">Tulis komentar…</string>
 
     <string name="spot_comment_send">Kirim komentar</string>
 
@@ -1200,7 +1211,6 @@
 
     <string name="profile_saved">Perubahan tersimpan.</string>
 
-    <string name="profile_xp_progress">%1$s / %2$s XP menuju level berikutnya</string>
 
     <string name="profile_total_xp">Total XP</string>
 
@@ -1248,25 +1258,28 @@
 
     <string name="profile_emergency_save">Simpan kontak darurat</string>
 
-    <string name="profile_password_change">Ubah password</string>
+    <string name="profile_password_change">Ubah kata sandi</string>
 
-    <string name="profile_password_current">Password saat ini</string>
+    <string name="profile_password_current">Kata sandi saat ini</string>
 
-    <string name="profile_password_new">Password baru</string>
+    <string name="profile_password_new">Kata sandi baru</string>
 
-    <string name="profile_password_confirm">Ulangi password baru</string>
+    <string name="profile_password_confirm">Ulangi kata sandi baru</string>
 
-    <string name="profile_password_save">Ubah password</string>
+    <string name="password_change_success_title">Sandi diperbarui</string>
+    <string name="password_change_saved">Kata sandi disimpan</string>
+    <string name="password_change_sign_in">Masuk dengan sandi baru.</string>
+    <string name="profile_password_save">Ubah kata sandi</string>
 
     <string name="profile_google_connected">Akun terhubung Google</string>
 
-    <string name="profile_password_missing">Akun ini belum memiliki password.</string>
+    <string name="profile_password_missing">Akun ini belum memiliki kata sandi.</string>
 
-    <string name="profile_password_setup">Siapkan password</string>
+    <string name="profile_password_setup">Buat kata sandi</string>
 
-    <string name="profile_password_setup_body">Minta tautan untuk membuat password melalui email.</string>
+    <string name="profile_password_setup_body">Minta tautan untuk membuat kata sandi melalui email.</string>
 
-    <string name="profile_password_setup_send">Kirim tautan pembuatan password</string>
+    <string name="profile_password_setup_send">Kirim tautan pembuatan kata sandi</string>
 
     <string name="profile_password_setup_sent">Periksa email setelah permintaan diterima.</string>
 
@@ -1326,9 +1339,9 @@
 
     <string name="profile_password_hint">Gunakan minimal 12 karakter, termasuk huruf dan angka.</string>
 
-    <string name="profile_password_different">Gunakan password yang berbeda dari sebelumnya.</string>
+    <string name="profile_password_different">Gunakan kata sandi yang berbeda dari sebelumnya.</string>
 
-    <string name="profile_password_relogin">Setelah password diganti, Anda harus login kembali.</string>
+    <string name="profile_password_relogin">Setelah kata sandi diganti, Anda harus login kembali.</string>
 
     <string name="notification_unread_summary">belum dibaca</string>
 
@@ -1350,7 +1363,7 @@
 
     <string name="quest_catalog_reward">%1$d XP · %2$d aktivitas</string>
 
-    <string name="quest_catalog_badge">Lencana %1$s</string>
+    <string name="quest_catalog_badge">Badge %1$s</string>
 
     <string name="quest_catalog_empty">Belum ada Quest</string>
 
@@ -1364,7 +1377,7 @@
 
     <string name="quest_mode_personal_upper">PRIBADI</string>
 
-    <string name="quest_mode_personal_detail">PERSONAL</string>
+    <string name="quest_mode_personal_detail">INDIVIDU</string>
 
     <string name="quest_mode_group_upper">KELOMPOK</string>
 
@@ -1446,6 +1459,10 @@
 
     <string name="erasure_request_title">Ajukan penghapusan akun</string>
 
+    <string name="erasure_confirm_cancel">Konfirmasi pembatalan</string>
+    <string name="erasure_review_verified">Pemeriksaan akun selesai. Jika pengajuan diterima, akses dibatasi dan kamu akan keluar.</string>
+    <string name="erasure_review_question">Ajukan penghapusan akun?</string>
+    <string name="erasure_review_timing">Kamu dapat membatalkan sebelum tenggat selama proses penghapusan belum dimulai.</string>
     <string name="erasure_submit">Ajukan penghapusan</string>
 
     <string name="erasure_impact_body">Saat permintaan diterima, akses akun dibatasi dan kamu akan keluar dari akun. Pembatalan hanya tersedia selama status masih menunggu dan sebelum tenggat yang ditampilkan.</string>
@@ -1477,7 +1494,7 @@
 
     <string name="erasure_active_heading">Penghapusan dibatalkan</string>
 
-    <string name="erasure_sign_in_again">Masuk kembali untuk menggunakan aplikasi.</string>
+    <string name="erasure_sign_in_again">Masuk kembali untuk mengakses akun.</string>
 
     <string name="erasure_sign_in">Masuk kembali</string>
 
@@ -1578,6 +1595,9 @@
     <string name="erasure_reading_body">Mengambil status penghapusan terbaru.</string>
 
     <string name="erasure_verify_failed_title">Verifikasi belum berhasil</string>
+    <string name="erasure_identity_heading">Konfirmasi identitas</string>
+    <string name="erasure_password_failed">Verifikasi gagal</string>
+    <string name="erasure_password_check">Periksa kata sandi sebelum mengajukan kembali.</string>
 
     <string name="erasure_verify_failed_heading">Identitas belum terverifikasi</string>
 
@@ -1631,6 +1651,13 @@
 
     <string name="moderation_restored_body">Distribusi kembali mengikuti status yang diizinkan layanan.</string>
 
+    <string name="appeal_title">Banding</string>
+    <string name="appeal_start">Ajukan banding</string>
+    <string name="appeal_receipt_settings">Buka pengaturan</string>
+    <string name="appeal_receipt_body">Keputusan berikutnya akan tersedia di inbox.</string>
+    <string name="appeal_send">Kirim banding</string>
+    <string name="appeal_reason">Alasan banding</string>
+    <string name="appeal_limits">Tulis alasan sepanjang 10–2.000 karakter.</string>
     <string name="moderation_submitted">Banding diajukan</string>
 
     <string name="moderation_submitted_body">Banding berhasil dicatat. Hasilnya belum diputuskan.</string>
@@ -1667,27 +1694,36 @@
 
     <string name="publication_copy_own">Rencana ini milikmu. Buka rencana asal melalui Itinerary saya.</string>
 
+    <string name="photo_processing_retry">Pilih foto lain dan coba lagi.</string>
+    <string name="progress_trip_banner">Banner</string>
+    <string name="progress_processing_banner">Memproses banner…</string>
+    <string name="photo_select_title">Pilih foto</string>
+    <string name="photo_reselect">Pilih ulang</string>
+    <string name="erasure_pending_read">Memeriksa status pengajuan…</string>
+    <string name="erasure_pending_cancel">Memeriksa pembatalan…</string>
     <string name="photo_title">Foto profil</string>
 
     <string name="photo_current">Foto profil saat ini</string>
 
-    <string name="photo_limits">JPEG, PNG, atau WebP · maksimal %1$d MB. Ganti foto sekali setiap 7 hari.</string>
+    <string name="photo_limits">JPG, PNG, atau WebP · Maks. %1$d MB</string>
 
     <string name="photo_choose">Pilih foto dari perangkat</string>
 
-    <string name="photo_choose_hint">Setelah memilih, atur crop sebelum foto diunggah.</string>
+    <string name="photo_choose_hint">Kamu bisa mengganti foto sekali setiap 7 hari. Atur potongan foto sebelum mengunggah.</string>
 
     <string name="photo_crop_title">Atur foto profil</string>
 
-    <string name="photo_crop_hint">Geser dan perbesar untuk mengatur foto</string>
+    <string name="photo_crop_hint">Atur area foto yang akan terlihat di profilmu.</string>
 
     <string name="photo_preview">Pratinjau foto</string>
 
+    <string name="photo_tools_show">Tampilkan alat putar dan petunjuk unggah</string>
+    <string name="photo_tools_hide">Sembunyikan alat putar dan petunjuk unggah</string>
     <string name="photo_rotate">Putar 90°</string>
 
-    <string name="photo_crop_done">Selesai</string>
+    <string name="photo_crop_done">Gunakan hasil potong</string>
 
-    <string name="photo_crop_upload_hint">Foto diunggah setelah kamu memilih Selesai.</string>
+    <string name="photo_crop_upload_hint">Foto akan diunggah saat kamu memilih Gunakan hasil potong.</string>
 
     <string name="photo_upload_title">Mengunggah foto profil</string>
 
@@ -1699,7 +1735,7 @@
 
     <string name="photo_processing_title">Memproses foto profil</string>
 
-    <string name="photo_processing_heading">Foto sedang diproses</string>
+    <string name="photo_processing_heading">Foto diproses. Menunggu hasil…</string>
 
     <string name="photo_processing_wait">Tunggu hingga pemrosesan selesai.</string>
 
@@ -1717,15 +1753,17 @@
 
     <string name="photo_failed_title">Foto profil gagal</string>
 
-    <string name="photo_failed_heading">Foto belum dapat diperbarui</string>
+    <string name="photo_failed_heading">Foto belum tersimpan</string>
 
     <string name="photo_failed_body">Unggahan gagal. Pilih foto lagi ketika koneksi tersedia.</string>
+    <string name="photo_processing_failed">Foto tidak dapat diproses. Pilih foto lain dan coba lagi.</string>
 
     <string name="photo_choose_again">Pilih foto lagi</string>
 
-    <string name="photo_ready_title">Foto profil diperbarui</string>
+    <string name="photo_ready_title">Foto siap</string>
+    <string name="photo_open_profile">Buka profil</string>
 
-    <string name="photo_ready_body">Foto baru sudah siap digunakan.</string>
+    <string name="photo_ready_body">Foto profil sudah selesai diproses.</string>
 
     <string name="photo_return">Kembali ke profil</string>
 
@@ -1765,14 +1803,6 @@
 
     <string name="trip_application_organizer">%1$s · Pengelola</string>
 
-    <string-array name="trip_application_months">
-
-        <item>Januari</item><item>Februari</item><item>Maret</item><item>April</item><item>Mei</item><item>Juni</item>
-
-        <item>Juli</item><item>Agustus</item><item>September</item><item>Oktober</item><item>November</item><item>Desember</item>
-
-    </string-array>
-
     <string name="spot_create_and_add">Buat rencana dan tambahkan</string>
 
     <string name="spot_create_plan">Buat rencana baru</string>
@@ -1797,7 +1827,7 @@
 
     <string name="verification_heading">Periksa emailmu</string>
 
-    <string name="verification_sent_to">Masukkan kode 6 digit yang dikirim ke %1$s.</string>
+    <string name="verification_sent_to">Masukkan kode enam angka untuk %1$s.</string>
 
     <string name="verification_context_missing">Buka verifikasi dari proses pendaftaran atau masuk kembali menggunakan emailmu.</string>
 
@@ -1805,7 +1835,7 @@
 
     <string name="verification_resent">Kode verifikasi sudah dikirim ulang.</string>
 
-    <string name="verification_resend_countdown">Kirim ulang kode (%1$d dtk)</string>
+    <string name="verification_resend_countdown">Tunggu %1$d detik…</string>
 
     <string name="verification_resend">Kirim ulang kode</string>
 
@@ -1818,10 +1848,6 @@
     <string name="home_location_permission">Aktifkan akses lokasi</string>
 
     <string name="home_location_services">Aktifkan GPS</string>
-
-    <string name="home_quest_activities">%1$d aktivitas</string>
-
-    <string name="home_quest_preview">Preview lencana</string>
 
     <string name="reader_own_publication">PUBLIKASI MILIKMU</string>
 
@@ -1847,7 +1873,17 @@
 
     <string name="trip_list_invitation_hint">Lihat undangan yang menunggu jawaban</string>
 
-    <string name="trip_list_invitation_count">%1$d undangan menunggu jawaban</string>
+    <string name="trip_list_invitation_count">%1$d undangan Trip</string>
+    <string name="pending_invite_total">%1$d menunggu jawaban</string>
+    <string name="trip_incoming_total">%1$d permohonan masuk</string>
+    <string name="application_history_total">%1$d di riwayat</string>
+    <string name="trip_waiting_total">%1$d menunggu · %2$s</string>
+    <string name="journey_archive_heading">Riwayat trip</string>
+    <string name="journey_ended_label">Berakhir</string>
+    <string name="all_received_invitations">Semua undangan</string>
+    <string name="market_invitation_title">Undangan Trip</string>
+    <string name="market_invitation_from">Undangan dari %1$s</string>
+    <string name="market_invitation_waiting">Menunggu jawabanmu</string>
 
     <string name="trip_list_footer">Buat perjalanan baru melalui itinerary milikmu.</string>
 
@@ -1868,6 +1904,8 @@
     <string name="trip_registration_closed">Pendaftaran ditutup</string>
 
     <string name="trip_registration_full">Kuota peserta penuh</string>
+    <string name="trip_registration_full_title">Kuota penuh</string>
+    <string name="trip_registration_all_taken">Semua %1$d tempat sudah terisi.</string>
 
     <string name="trip_registration_pending">Pengajuan sedang ditinjau</string>
 
@@ -2005,13 +2043,18 @@
 
     <string name="trip_current_heading">Trip saya</string>
 
-    <string name="banner_selection_title">Pilihan banner Trip</string>
+    <string name="banner_selection_title">Atur banner</string>
+    <string name="banner_preview_private">Pratinjau sampul Trip privat.</string>
+    <string name="banner_preview_trip">Pratinjau sampul Trip.</string>
 
     <string name="banner_selection_unsaved">Pilihan belum disimpan</string>
 
     <string name="banner_for_trip">Banner untuk Trip</string>
 
-    <string name="banner_crop_hint">Geser foto dan cubit untuk mengatur bagian yang tampil.</string>
+    <string name="invitation_trips_hint">Lihat perjalanan yang kamu kelola</string>
+    <string name="banner_show_tools">Tampilkan panduan dan kontrol rotasi</string>
+    <string name="banner_hide_tools">Sembunyikan panduan dan kontrol rotasi</string>
+    <string name="banner_crop_hint">Geser dan cubit foto. Hanya bagian di dalam garis yang akan digunakan.</string>
 
     <string name="banner_crop_preview">Pratinjau area banner Trip</string>
 
@@ -2021,7 +2064,7 @@
 
     <string name="banner_back_to_form">Kembali ke form Trip</string>
 
-    <string name="banner_use">Gunakan banner</string>
+    <string name="banner_use">Gunakan foto</string>
 
     <string name="banner_selection_requirements">JPEG, PNG, atau WebP · maksimal 5 MB.</string>
 
@@ -2085,7 +2128,6 @@
 
     <string name="profile_save_retry">Coba simpan lagi</string>
 
-    <string name="home_nearby_catalog">Lokasi katalog terdekat</string>
     <string name="save_changes">Simpan perubahan</string>
     <string name="trip_edit">Edit Trip</string>
     <string name="trip_action_continue">Lanjutkan</string>
@@ -2099,16 +2141,17 @@
     <string name="trip_edit_banner_partial">Perubahan Trip tersimpan, tetapi banner belum berhasil diunggah. Buka Trip untuk mencoba banner kembali.</string>
     <string name="trip_edit_banner_unknown">Perubahan Trip tersimpan. Status unggahan banner belum pasti; periksa hasilnya sebelum mencoba unggahan lagi.</string>
     <string name="trip_transfer">Pindahkan pengelola</string>
-    <string name="trip_transfer_done">Pengelola telah dipindahkan</string>
-    <string name="trip_transfer_confirm">Jadikan %1$s pengelola?</string>
-    <string name="trip_transfer_body">%1$s akan mengelola Trip. Peranmu berubah menjadi peserta setelah pemindahan berhasil.</string>
+    <string name="trip_transfer_done">%1$s kini menjadi organizer</string>
+    <string name="trip_transfer_confirm">Alihkan ke %1$s?</string>
+    <string name="trip_transfer_body">Kamu akan menjadi anggota biasa.</string>
     <string name="trip_transfer_named">Jadikan %1$s pengelola</string>
     <string name="trip_remove_named">Hapus %1$s dari peserta</string>
     <string name="trip_cancel_confirm">Batalkan Trip?</string>
-    <string name="trip_cancel_done">Trip berhasil dibatalkan</string>
-    <string name="trip_cancel_body">%1$s akan berstatus dibatalkan. Peserta tidak dapat melanjutkan aktivitas pengelolaan Trip.</string>
+    <string name="trip_cancel_done">Trip dibatalkan</string>
+    <string name="trip_cancel_body">%1$s akan dibatalkan untuk semua anggota dan tidak bisa dilanjutkan.</string>
+    <string name="trip_complete_ended">Tanggal selesai sudah lewat. Perjalanan ini bisa diselesaikan.</string>
     <string name="trip_complete_confirm">Selesaikan Trip?</string>
-    <string name="trip_complete_done">Trip ditandai selesai</string>
+    <string name="trip_complete_done">Trip selesai</string>
     <string name="trip_complete_body">%1$s ditandai selesai setelah konfirmasi berhasil.</string>
     <string name="trip_complete_unavailable">Trip belum bisa diselesaikan</string>
     <string name="trip_complete_unavailable_body">Pengelola dapat menyelesaikan trip sejak tanggal pertama perjalanan.</string>
@@ -2116,12 +2159,12 @@
     <string name="trip_leave_done">Kamu sudah keluar dari Trip</string>
     <string name="trip_leave_body">Kamu kehilangan akses ke %1$s sebagai peserta.</string>
     <string name="maintenance_title">Pemeliharaan</string>
-    <string name="maintenance_heading">Sebentar, kami sedang\nmelakukan pemeliharaan</string>
-    <string name="maintenance_body">Kami sedang menyiapkan layanan agar perjalananmu kembali lancar. Coba lagi setelah waktu tunggu selesai.</string>
+    <string name="maintenance_heading">Floopel sedang dalam pemeliharaan</string>
+    <string name="maintenance_body">Kami sedang memperbarui layanan. Sesi dan isianmu tetap tersimpan.</string>
     <string name="maintenance_countdown">Coba lagi dalam %1$d detik</string>
-    <string name="maintenance_footer">Kamu akan kembali ke halaman sebelumnya setelah layanan tersedia.</string>
-    <string name="maintenance_checking">Memeriksa ketersediaan layanan…</string>
-    <string name="maintenance_checking_body">Halaman dan isianmu tetap dipertahankan selama pemeriksaan.</string>
+    <string name="maintenance_footer">Kamu bisa melanjutkan setelah layanan tersedia.</string>
+    <string name="maintenance_checking">Memeriksa layanan…</string>
+    <string name="maintenance_checking_body">Halaman dan isianmu tetap tersimpan.</string>
     <string name="notification_activate">Aktifkan notifikasi</string>
     <string name="notification_permission_heading">Dapatkan pembaruan perjalananmu</string>
     <string name="notification_permission_body">Aktifkan notifikasi perangkat agar undangan dan pembaruan Trip tetap masuk saat Floopel ditutup. Notifikasi di aplikasi tetap bisa dibaca tanpa izin ini.</string>
@@ -2134,17 +2177,24 @@
     <string name="notification_device_card">Notifikasi di perangkat</string>
     <string name="notification_device_card_body">Dapatkan pembaruan saat Floopel ditutup. Notifikasi di aplikasi tetap bisa dibaca tanpa izin perangkat.</string>
     <string name="publication_upload_cover">Unggah sampul</string>
+    <string name="publication_replace_cover_hint">Sampul baru disimpan di draf. Terbitkan ulang agar pengunjung melihatnya.</string>
     <string name="publication_ready_summary">%1$d hari · %2$d Spot · Sampul tersedia</string>
     <string name="publication_ack_hint">Konfirmasi kedua pernyataan untuk melanjutkan.</string>
     <string name="profile_save_unknown">Status penyimpanan belum pasti</string>
-    <string name="update_required_heading">Waktunya memperbarui\nFloopel</string>
+    <string name="update_checking">Memeriksa versi…</string>
+    <string name="update_checking_body">Memastikan versi terbaru sudah terpasang.</string>
+    <string name="update_required_heading">Perbarui Floopel</string>
+    <string name="update_version_names">Versi %1$s → %2$s</string>
     <string name="update_required_body">Versi aplikasi ini sudah tidak didukung. Perbarui untuk melanjutkan perjalananmu.</string>
-    <string name="update_google_play">Perbarui di Google Play</string>
+    <string name="update_google_play">Buka Google Play</string>
     <string name="update_required_footer">Setelah diperbarui, buka kembali Floopel.</string>
     <string name="update_store_failed">Google Play belum terbuka</string>
     <string name="update_store_failed_body">Periksa koneksi, lalu coba kembali.</string>
     <string name="quest_replay_animation">Putar ulang animasi</string>
     <string name="quest_celebration_title">Tada! Quest selesai!</string>
+    <string name="quest_xp_only">Hadiah Quest ini berupa XP.</string>
+    <string name="quest_celebration_single">Satu aktivitas. Satu perjalanan penuh cerita.</string>
+    <string name="quest_celebration_four">Empat aktivitas. Satu perjalanan penuh cerita.</string>
     <string name="quest_celebration_count">%1$d aktivitas. Satu perjalanan penuh cerita.</string>
     <string name="quest_awarded_xp">+%1$d XP</string>
     <string name="quest_new_badge">BADGE BARU</string>
@@ -2197,9 +2247,9 @@
     <string name="trip_public_approve_empty">Saya memahami siapa yang dapat melihat Trip dan jenis Trip tidak dapat diubah setelah dibuat.</string>
     <string name="trip_public_description_changed">Deskripsi sudah berubah. Periksa versi terbaru dan setujui kembali.</string>
     <string name="trip_public_create">Buat Trip publik</string>
-    <string name="trip_profile_required">Profil publik diperlukan</string>
-    <string name="trip_profile_required_body">Profil pengelola harus publik. Nama dan username kamu dapat dilihat traveler.</string>
-    <string name="trip_profile_setup">Atur profil publik</string>
+    <string name="trip_profile_required">Profil masih dibatasi</string>
+    <string name="trip_profile_required_body">Open Trip memerlukan profil publik.</string>
+    <string name="trip_profile_setup">Buka privasi</string>
     <string name="trip_profile_confirm">Buka profil publik?</string>
     <string name="trip_profile_confirm_body">Nama dan username kamu dapat dilihat traveler. Profilmu harus tetap publik selama menjadi pengelola, sampai trip selesai atau dibatalkan.</string>
     <string name="trip_profile_make_public">Jadikan profil publik</string>
@@ -2237,4 +2287,53 @@
     <string name="travel_no_rating">Belum ada rating</string>
     <string name="travel_member_schedule">Buka perjalanan untuk melihat jam kunjungan dan catatan per Spot.</string>
     <string name="travel_public_schedule">Jadwal rinci dan catatan tersedia untuk anggota trip.</string>
+    <string name="public_profile_missing">Profil tidak tersedia</string>
+    <string name="public_profile_restricted">Profil ini dibatasi atau sudah tidak tersedia.</string>
+    <string name="public_plans_empty">Belum ada itinerary publik.</string>
+    <string name="public_spots_empty">Belum ada Spot yang ditampilkan.</string>
+    <string name="article_story_label">Cerita Floopel</string>
+    <string name="article_by_anonymous">Penulis anonim</string>
+    <string name="article_published">Terbit %1$s</string>
+    <string name="feed_edit_filter">Ubah filter</string>
+    <string name="feed_sort_filter">Urutkan dan filter</string>
+    <string name="feed_curated_routes">%1$d rute pilihan</string>
+    <string name="quest_incorrect_heading">Belum tepat</string>
+    <string name="quest_your_answer">Jawabanmu</string>
+    <string name="quest_progress_unchanged">Progres belum berubah. Belum ada XP yang ditambahkan.</string>
+    <string name="application_declined">Permohonan ditolak</string>
+    <string name="application_declined_body">Kamu belum bisa ikut %1$s. Pilih perjalanan lain.</string>
+    <string name="application_find_other">Cari perjalanan lain</string>
+    <string name="article_source_collection">Telusuri koleksi</string>
+    <string name="article_view_target">Lihat %1$s</string>
+    <string name="verify_invalid">Kode tidak sesuai</string>
+    <string name="verify_expired">Kode kedaluwarsa</string>
+    <string name="verify_request">Kirim ulang</string>
+    <string name="verify_new">Kirim kode baru?</string>
+    <string name="verify_check">Masukkan kode terbaru</string>
+    <string name="verify_replace">Minta kode terbaru</string>
+    <string name="verify_new_body">Kode sebelumnya akan berhenti berlaku.</string>
+    <string name="verify_check_body">Periksa enam digit di email.</string>
+    <string name="verify_expired_body">Kode sebelumnya tidak berlaku lagi.</string>
+    <string name="verify_existing">Gunakan kode yang ada</string>
+    <string name="verify_correct">Perbaiki email</string>
+    <string name="home_paused_title">Quest ditangguhkan</string>
+    <string name="map_area">Area peta</string>
+    <string name="map_empty_title">Belum ada Spot</string>
+    <string name="map_empty_explainer">Tidak ada penanda di area ini.</string>
+    <string name="map_widen">Perluas area</string>
+    <string name="map_denied">Izin lokasi ditolak</string>
+    <string name="map_denied_body">Pilih kota secara manual untuk melanjutkan penjelajahan.</string>
+    <string name="session_expired_title">Sesi berakhir</string>
+    <string name="session_login_again">Masuk kembali</string>
+    <string name="session_expired_body">Sesi telah berakhir. Masuk untuk membuka data pribadi.</string>
+    <string name="session_login_continue">Masuk dan lanjutkan</string>
+    <string name="session_trips_expired">Sesi berakhir sebelum membuka Trip saya. Masuk kembali untuk melihat perjalananmu.</string>
+    <string name="trip_review_dates">Periksa tanggal</string>
+    <string name="trip_end_early">Tanggal selesai terlalu awal</string>
+    <string name="trip_end_early_help">Pilih %1$s atau setelahnya. Untuk perjalanan sehari, cukup pilih tanggal berangkat.</string>
+    <string name="trip_use_day">Gunakan %1$s</string>
+    <string name="quest_view_activity_spot">Lihat Spot</string>
+    <string name="group_pending_membership">Undangan ini belum diterima. Penerima belum menjadi anggota kelompok.</string>
+    <string name="group_return">Kembali ke kelompok</string>
+    <string name="group_cancel_invite">Batalkan undangan</string>
 </resources>

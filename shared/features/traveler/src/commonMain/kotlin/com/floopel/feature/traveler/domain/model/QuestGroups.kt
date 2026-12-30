@@ -9,6 +9,11 @@ data class QuestGroup(
     val questSlug: String? = null,
 )
 
+/** Visible to the audience captured at completion. It does not grant access to the current group. */
+data class QuestGroupHistoryItem(
+    val groupId: String, val questId: String, val questTitle: String?, val completedAt: Instant,
+)
+
 /** Membership ID identifies one admission episode, including after leave/rejoin. */
 data class QuestGroupMember(
     val id: String, val profileId: String, val displayName: String, val manager: Boolean,
@@ -24,6 +29,7 @@ data class QuestGroupInvitation(
     val profileId: String, val inviterProfileId: String, val status: String,
     val createdAt: Instant, val decidedAt: Instant?,
     val username: String? = null, val inviterUsername: String? = null,
+    val questSlug: String? = null,
 )
 
 /** Page is internal batch transport; presentation renders an automatically appended list. */

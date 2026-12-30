@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModelStore
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.search.*
 import com.floopel.feature.traveler.testing.TravelerHomeSearchFixture
+import com.floopel.feature.traveler.domain.repository.TravelerDirectory
+import com.floopel.feature.traveler.domain.repository.TravelerHit
+import com.floopel.feature.traveler.domain.repository.TravelerHits
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import kotlin.test.*
@@ -14,9 +17,166 @@ class HomeSearchViewModelTest {
     private val owners = mutableListOf<ViewModelStore>()
     @BeforeTest fun before() { Dispatchers.setMain(ui) }
     @AfterTest fun after() { owners.forEach(ViewModelStore::clear); Dispatchers.resetMain() }
-    private fun model(f: TravelerHomeSearchFixture) = HomeSearchViewModel(f.catalog, f.runtime.identity, ui).also {
+    private fun model(f: TravelerHomeSearchFixture, people: TravelerDirectory? = null) =
+        HomeSearchViewModel(f.catalog, f.runtime.identity, ui, directory = people).also {
         owners += ViewModelStore().apply { put("search", it) }
         it.attach("id")
+    }
+
+    @Test fun travelerResultsAreScopedToTheQueryAndViewer() = runTest {
+        val f = TravelerHomeSearchFixture()
+        val calls = mutableListOf<Pair<String, Int>>()
+        val search = model(f, TravelerDirectory { q, page ->
+            calls += q to page
+            val row = TravelerHit("ayu", "Ayu", null, 0)
+            if (q == "museum") CatalogResult.NetworkError
+            else if (page == 1) CatalogResult.Ready(TravelerHits(listOf(row), 2))
+            else CatalogResult.Ready(TravelerHits(listOf(row, row.copy(username = "ayulestari")), null))
+        })
+        runCurrent()
+        search.query("@ay")
+        advanceUntilIdle()
+        assertTrue(calls.isEmpty())
+        search.query("@old")
+        search.query("@ayu")
+        search.submit()
+        advanceUntilIdle()
+        assertEquals(listOf("@ayu" to 1), calls)
+        assertEquals(0, search.state.value.travelers?.value?.items?.single()?.followers)
+        search.moreTravelers()
+        advanceUntilIdle()
+        assertEquals(listOf("ayu", "ayulestari"), search.state.value.travelers?.value?.items?.map { it.username })
+        search.detach()
+        assertNull(search.state.value.travelers)
+        search.attach("id")
+        advanceUntilIdle()
+        assertEquals("@ayu" to 1, calls.last())
+        search.query("museum")
+        advanceUntilIdle()
+        assertNotNull(search.state.value.travelers?.failure)
+        assertTrue(search.state.value.results.value.orEmpty().isNotEmpty())
+        f.base.identityState.value = f.base.identityState.value.copy(generation = 2)
+        runCurrent()
+        assertNull(search.state.value.travelers)
+    }
+
+    @Test fun resultsReturnToEditableSearchButRelaunchOnlyKeepsTwoDistinctRecentPlacesForTheSameSession() = runTest {
+        val f = TravelerHomeSearchFixture()
+        val search = model(f)
+        runCurrent()
+        search.query("museum")
+        advanceUntilIdle()
+        assertFalse(search.state.value.showResults)
+        search.submit()
+        assertTrue(search.state.value.showResults)
+        val entries = search.state.value.results.value!!
+        entries.forEach(search::opened)
+        search.opened(entries[1])
+        search.editSearch()
+        assertEquals("museum", search.state.value.query)
+        assertFalse(search.state.value.showResults)
+        search.resetForLaunch("", HomeSearchType.ALL)
+        assertEquals("", search.state.value.query)
+        assertNull(search.state.value.results.value)
+        assertEquals(listOf(entries[1], entries[2]), search.state.value.recent)
+        f.base.identityState.value = f.base.identityState.value.copy(generation = 2)
+        runCurrent()
+        assertTrue(search.state.value.recent.isEmpty())
+    }
+
+    private fun pagedModel(f: TravelerHomeSearchFixture,
+        readPage: suspend (String, Int, CatalogKind?) -> CatalogResult<CatalogSearchPage>): HomeSearchViewModel {
+        val catalog = object : com.floopel.feature.traveler.domain.repository.TravelerCatalog by f.catalog {
+            override suspend fun searchPage(query: String, locale: String, page: Int, perPage: Int, category: String?,
+                locationScope: String?, kind: CatalogKind?) = readPage(query, page, kind)
+        }
+        return HomeSearchViewModel(catalog, f.runtime.identity, ui).also {
+            owners += ViewModelStore().apply { put("search", it) }
+            it.attach("id")
+        }
+    }
+
+    @Test fun sixFamiliesShareIdsWithoutCollidingAndBackRestoresThePreviousPage() = runTest {
+        val f = TravelerHomeSearchFixture()
+        val first = listOf(f.base.spot.copy(id = "same"), f.area.copy(id = "same"),
+            f.base.spot.copy(id = "same", kind = CatalogKind.COLLECTION))
+        val second = listOf(first[0], QuestSearchItem("same", "quest", "Quest"),
+            first[0].copy(kind = CatalogKind.STORY), OpenTripSearchItem("same", "Open Trip"))
+        var fail = true
+        val pages = mutableListOf<Int>()
+        val vm = pagedModel(f) { _, page, _ ->
+            pages += page
+            when {
+                page == 1 -> CatalogResult.Ready(CatalogSearchPage(first, 1, 2, 7))
+                fail -> CatalogResult.NetworkError
+                else -> CatalogResult.Ready(CatalogSearchPage(second, 2, 2, 7))
+            }
+        }
+        runCurrent()
+        vm.query("Museum"); vm.submit(); advanceUntilIdle()
+        assertTrue(vm.state.value.groupedResults)
+        vm.more(); vm.more(); advanceUntilIdle()
+        assertEquals(listOf(1, 2), pages)
+        assertEquals(first, vm.state.value.results.value)
+        assertNotNull(vm.state.value.results.failure)
+        fail = false
+        vm.retry(); advanceUntilIdle()
+        assertEquals(6, vm.state.value.results.value!!.size)
+        assertNull(vm.state.value.nextPage)
+        vm.more(); advanceUntilIdle()
+        vm.backFromResults()
+        assertEquals(first, vm.state.value.results.value)
+        assertEquals(2, vm.state.value.nextPage)
+        assertEquals(listOf(1, 2, 2), pages)
+        vm.backFromResults()
+        assertFalse(vm.state.value.showResults)
+        assertEquals("Museum", vm.state.value.query)
+    }
+
+    @Test fun latePagesCannotOverwriteChangedFiltersOrSurviveIdentityChanges() = runTest {
+        val f = TravelerHomeSearchFixture()
+        var delayPage = CompletableDeferred<Unit>()
+        val vm = pagedModel(f) { query, page, kind ->
+            if (page == 2) withContext(NonCancellable) { delayPage.await() }
+            val result = f.base.spot.copy(title = query, id = "page-$page", kind = kind ?: CatalogKind.SPOT)
+            CatalogResult.Ready(CatalogSearchPage(listOf(result), page, 2, 2))
+        }
+        runCurrent()
+        vm.query("Museum"); vm.submit(); advanceUntilIdle()
+        vm.more(); runCurrent()
+        assertTrue(vm.state.value.appending)
+        vm.type(HomeSearchType.LOCATION); runCurrent()
+        delayPage.complete(Unit); advanceUntilIdle()
+        assertEquals(CatalogKind.LOCATION, (vm.state.value.results.value!!.single() as CatalogEntry).kind)
+        assertEquals(1, vm.state.value.page)
+        vm.type(HomeSearchType.ALL); advanceUntilIdle()
+        delayPage = CompletableDeferred()
+        vm.more(); runCurrent()
+        vm.backFromResults()
+        assertTrue(vm.state.value.groupedResults)
+        assertFalse(vm.state.value.results.loading)
+        delayPage.complete(Unit); advanceUntilIdle()
+        assertEquals(1, vm.state.value.page)
+        delayPage = CompletableDeferred()
+        vm.more(); runCurrent()
+        f.base.identityState.value = f.base.identityState.value.copy(generation = 2); runCurrent()
+        delayPage.complete(Unit); advanceUntilIdle()
+        assertEquals(HomeSearchState(), vm.state.value)
+    }
+
+    @Test fun revokedAccessDuringPaginationClearsPreviousEntriesAndRetryPosition() = runTest {
+        val f = TravelerHomeSearchFixture()
+        val vm = pagedModel(f) { _, page, _ ->
+            if (page == 1) CatalogResult.Ready(CatalogSearchPage(listOf(f.base.spot), 1, 2, 2))
+            else CatalogResult.HttpError(403)
+        }
+        runCurrent()
+        vm.query("Museum"); vm.submit(); advanceUntilIdle()
+        vm.more(); advanceUntilIdle()
+        assertEquals(403, vm.state.value.results.failure?.status)
+        assertNull(vm.state.value.results.value)
+        assertNull(vm.state.value.nextPage)
+        assertFalse(vm.state.value.groupedResults)
     }
 
     @Test fun shortQueryMakesNoRequestAndSubmitTrimsKeyword() = runTest {
@@ -36,6 +196,74 @@ class HomeSearchViewModelTest {
         assertEquals("\uD83D\uDE00ab", f.requests.single().query)
     }
 
+    @Test fun categoryIsScopedToSpotAndAreaIsIndependent() = runTest {
+        val f = TravelerHomeSearchFixture(); val m = model(f); runCurrent()
+        m.openCategories(); assertFalse(m.state.value.categoryPickerOpen)
+        m.selectArea(f.area); m.type(HomeSearchType.SPOT)
+        m.query(" Br "); m.openCategories(); advanceUntilIdle()
+        m.category(SpotCategory("unknown", "Unknown")); assertTrue(m.state.value.categoryPickerOpen)
+        m.category(f.heritage); m.submit(); advanceUntilIdle()
+        assertTrue(f.requests.isEmpty()); assertFalse(m.state.value.showResults)
+        m.query(" Braga "); m.submit(); advanceUntilIdle()
+        assertEquals(TravelerHomeSearchFixture.Request("Braga", "id", CatalogKind.SPOT, f.area.id, "heritage"), f.requests.single())
+        m.openCategories(); advanceUntilIdle(); m.closeCategories()
+        assertEquals(f.heritage, m.state.value.spotFilter); assertEquals(1, f.requests.size)
+        m.clearArea(); advanceUntilIdle()
+        assertNull(f.requests.last().area); assertEquals("heritage", f.requests.last().category)
+        m.selectArea(f.area); m.category(null); advanceUntilIdle()
+        assertEquals(f.area.id, f.requests.last().area); assertNull(f.requests.last().category)
+        for (target in listOf(HomeSearchType.LOCATION, HomeSearchType.COLLECTION, HomeSearchType.ALL)) {
+            m.type(HomeSearchType.SPOT); m.openCategories(); advanceUntilIdle(); m.category(f.museum); advanceUntilIdle()
+            m.type(target); advanceUntilIdle()
+            assertNull(m.state.value.category); assertNull(f.requests.last().category)
+            assertEquals(target.kind, f.requests.last().kind); assertEquals(f.area.id, f.requests.last().area)
+        }
+    }
+
+    @Test fun categoryOnlyPagesUseServerTotalsAndRetryTheFailedPage() = runTest {
+        val f = TravelerHomeSearchFixture(); val m = model(f); runCurrent()
+        m.type(HomeSearchType.SPOT); m.selectArea(f.area); m.openCategories(); advanceUntilIdle()
+        m.category(f.museum); advanceUntilIdle()
+        assertTrue(m.state.value.canSubmit); assertTrue(f.requests.isEmpty())
+        m.submit(); advanceUntilIdle()
+        assertEquals(TravelerHomeSearchFixture.Request("", "id", CatalogKind.SPOT, f.area.id, "museum", 1), f.requests.single())
+        assertEquals(2, m.state.value.totalSpots)
+        f.failPage = 2; m.more(); m.more(); advanceUntilIdle()
+        assertNotNull(m.state.value.results.failure)
+        assertEquals(1, m.state.value.results.value!!.size)
+        f.failPage = null; m.retry(); advanceUntilIdle(); m.more(); advanceUntilIdle()
+        assertEquals(listOf(1, 2, 2), f.requests.map { it.page })
+        assertEquals(listOf("spot-1","spot-2"), m.state.value.results.value!!.map { it.id })
+        assertTrue(f.requests.all { it.area == f.area.id && it.category == "museum" })
+        m.category(null); advanceUntilIdle()
+        assertFalse(m.state.value.showResults); assertFalse(m.state.value.canSubmit)
+        assertEquals(f.area, m.state.value.area); assertEquals(3, f.requests.size)
+    }
+
+    @Test fun lateCategoryReadsNeverReplaceNewerResultsOrAnotherSession() = runTest {
+        val f = TravelerHomeSearchFixture(); val m = model(f); runCurrent()
+        m.type(HomeSearchType.SPOT); m.openCategories(); advanceUntilIdle()
+        m.category(f.heritage)
+        val old = CompletableDeferred<Unit>()
+        f.beforeSearch = { if (it.isBlank()) withContext(NonCancellable) { old.await() } }
+        m.submit(); runCurrent(); m.query("Braga"); advanceTimeBy(301); runCurrent()
+        old.complete(Unit); advanceUntilIdle()
+        assertEquals("Spot hasil Braga", m.state.value.results.value!!.single().title)
+        assertNull(m.state.value.nextPage)
+        m.clearFilters(); advanceUntilIdle()
+        assertEquals(HomeSearchType.ALL, m.state.value.type); assertNull(f.requests.last().category)
+        assertEquals("Braga", m.state.value.query)
+        m.type(HomeSearchType.SPOT); f.failVocabulary = true; m.openCategories(); advanceUntilIdle()
+        assertNotNull(m.state.value.categories.failure)
+        f.failVocabulary = false
+        val pending = CompletableDeferred<Unit>()
+        f.beforeCategories = { withContext(NonCancellable) { pending.await() } }
+        m.openCategories(); runCurrent()
+        f.base.identityState.value = f.base.identityState.value.copy(generation = 2); runCurrent()
+        pending.complete(Unit); advanceUntilIdle()
+        assertEquals(HomeSearchState(), m.state.value)
+    }
+
     @Test fun everyTypeAppliesSameKeywordAndExplicitAreaAtTheServerAndClearRemovesScope() = runTest {
         val f = TravelerHomeSearchFixture(); val m = model(f); runCurrent()
         m.selectArea(f.area); m.query("museum"); advanceUntilIdle()
@@ -46,6 +274,47 @@ class HomeSearchViewModelTest {
         }
         m.clearArea(); advanceUntilIdle(); assertNull(f.requests.last().area)
         assertEquals(0, f.marketplaceReads.get())
+    }
+
+    @Test fun rateLimitRetainsFiltersAndWaitsForManualRetryEvenAfterTheDeadline() = runTest {
+        val f = TravelerHomeSearchFixture()
+        var now = 10_000L
+        val m = HomeSearchViewModel(f.catalog, f.runtime.identity, ui) { now }
+        owners += ViewModelStore().apply { put("search", m) }
+        m.attach("id")
+        runCurrent()
+        m.type(HomeSearchType.SPOT)
+        m.selectArea(f.area)
+        m.openCategories()
+        advanceUntilIdle()
+        m.category(f.heritage)
+        f.retryAfterSeconds = 5
+        m.query("museum")
+        m.submit()
+        advanceUntilIdle()
+        assertTrue(m.state.value.rateLimited)
+        val request = f.requests.single()
+        assertEquals(f.area.id, request.area)
+        assertEquals(f.heritage.slug, request.category)
+        now += 4999
+        m.retry()
+        m.refreshResults()
+        advanceUntilIdle()
+        assertEquals(1, f.requests.size)
+        now++
+        f.retryAfterSeconds = null
+        advanceUntilIdle()
+        assertEquals(1, f.requests.size)
+        m.editSearch()
+        assertFalse(m.state.value.rateLimited)
+        assertEquals("museum", m.state.value.query)
+        m.submit()
+        assertTrue(m.state.value.rateLimited)
+        m.retry()
+        advanceUntilIdle()
+        assertEquals(listOf(request, request), f.requests.toList())
+        assertFalse(m.state.value.rateLimited)
+        assertNotNull(m.state.value.results.value)
     }
 
     @Test fun noMatchErrorAndRetryAreDistinctAndCannotDisplayPriorQueryResults() = runTest {

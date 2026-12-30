@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import com.floopel.core.designsystem.component.FloopelButton
 import com.floopel.core.designsystem.component.FloopelCheckboxRow
 import com.floopel.core.designsystem.icons.FloopelIcons
@@ -40,16 +42,16 @@ internal fun RegistrationConsent(
     val terms = s(Res.string.legal_terms_label)
     val privacy = s(Res.string.legal_privacy_label)
     val count = listOf(termsAccepted, privacyAccepted).count { it }
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(s(Res.string.account_consent_heading), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Text(s(Res.string.account_consent_heading), Modifier.weight(1f), style = consentText())
             Text(s(Res.string.account_consent_count, count), Modifier.testTag("registration-consent-count")
                 .semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                style = consentLabel(), color = MaterialTheme.colorScheme.onSurface)
         }
         Surface(Modifier.fillMaxWidth(), shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 2.5.dp)) {
                 ConsentRow("terms", terms, termsAccepted, enabled, onTerms) { onOpen("terms") }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 ConsentRow("privacy", privacy, privacyAccepted, enabled, onPrivacy) { onOpen("privacy") }
@@ -94,12 +96,21 @@ private fun ConsentRow(
     Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         FloopelCheckboxRow(agreed, title, onChange, Modifier.weight(1f)
-            .testTag("registration-accept-$type").semantics { contentDescription = check }, enabled)
+            .testTag("registration-accept-$type").semantics { contentDescription = check }, enabled,
+            rounded = true, compact = true, labelStyle = consentText())
         TextButton({ focus.clearFocus(); onRead() },
             Modifier.heightIn(min = 48.dp).testTag("registration-read-$type").semantics { contentDescription = read },
             contentPadding = PaddingValues(4.dp), enabled = enabled) {
-            Text(s(Res.string.account_consent_read), style = MaterialTheme.typography.labelMedium)
+            Text(s(Res.string.account_consent_read), style = consentLabel())
             Icon(FloopelIcons.ChevronRight, null, Modifier.size(16.dp))
         }
     }
 }
+
+@Composable
+private fun consentText() = MaterialTheme.typography.titleSmall.copy(
+    fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.225).sp)
+
+@Composable
+private fun consentLabel() = MaterialTheme.typography.labelMedium.copy(
+    fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)

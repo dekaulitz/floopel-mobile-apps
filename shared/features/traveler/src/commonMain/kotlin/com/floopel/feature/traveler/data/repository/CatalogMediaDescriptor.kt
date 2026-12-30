@@ -21,5 +21,8 @@ internal fun catalogMediaPhoto(asset: JsonElement?, rest: FloopelRestClient, alt
         val height = (value["height"] as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
         if (width > 0 && height > 0) CatalogPhotoVariant(url, width, height) else null
     }.distinctBy { it.url }
-    return CatalogPhoto(fallback, (descriptor["alt"] as? JsonPrimitive)?.contentOrNull?.takeUnless { it == "null" } ?: alt, sizes)
+    fun label(key: String) = (descriptor[key] as? JsonPrimitive)?.takeIf { it.isString }
+        ?.content?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+    return CatalogPhoto(fallback, label("alt") ?: alt, sizes, assetId = label("id"),
+        credit = label("credit"), licenseLabel = label("license_label"))
 }

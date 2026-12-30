@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="private_link_copy">Salin tautan</string>
+    <string name="private_link_copied">Tautan disalin</string>
+    <string name="private_link_copy_failed">Tautan belum berhasil disalin. Coba lagi atau bagikan langsung.</string>
+    <string name="private_link_copy_help">Siapa pun yang memiliki tautan ini dapat membaca itinerary.</string>
+    <string name="private_link_manage">Kelola tautan</string>
     <string name="private_link_create">Buat tautan</string>
     <string name="private_link_create_body">Orang yang memegang tautan dapat membaca itinerary. Simpan atau bagikan URL saat ditampilkan.</string>
     <string name="private_link_active_masked">Tautan masih aktif. Pilih Ganti tautan privat untuk mendapatkan URL baru.</string>
-    <string name="private_link_revoked">Tautan sudah dicabut.</string>
     <string name="private_link_revoke_body">Orang yang memiliki tautan ini akan kehilangan akses melalui tautan tersebut.</string>
     <string name="private_link_pending">Ada aksi sebelumnya yang belum selesai. Selesaikan aksi tersebut sebelum memulai aksi baru.</string>
     <string name="private_link_resume">Selesaikan aksi sebelumnya</string>
@@ -12,4 +16,19 @@
     <string name="private_link_release">Siapkan aksi baru</string>
     <string name="private_link_release_body">Aplikasi akan memeriksa status server dan menutup pemulihan lokal. Perubahan tautan tetap memerlukan aksi terpisah.</string>
     <string name="private_link_validation">Periksa judul itinerary dan pastikan ada setidaknya satu Spot sebelum membuat tautan.</string>
+    <string name="private_link_title">Tautan privat</string>
+    <string name="private_link_intro">Bagikan ke teman</string>
+    <string name="private_link_audience">Siapa pun yang punya tautan dapat melihat versi yang dibagikan sampai tautan dicabut. Perubahan draf tidak langsung terlihat.</string>
+    <string name="private_link_back">Kembali ke itinerary</string>
+    <string name="private_link_sharing">Tautan berbagi</string>
+    <string name="private_link_active">Tautan aktif</string>
+    <string name="private_link_inactive">Tautan belum aktif</string>
+    <string name="private_link_changed">Tautan diganti</string>
+    <string name="private_link_previous">Tautan lama dinonaktifkan</string>
+    <string name="private_link_revoked_title">Tautan dicabut</string>
+    <string name="private_link_stopped">Akses dihentikan</string>
+    <string name="private_link_retained">Rencana tetap tersimpan di akunmu.</string>
+    <string name="private_link_new">Buat tautan baru</string>
+    <string name="private_link_generation">Tautan versi %1$d · Hanya baca</string>
+    <string name="private_link_once">Bagikan atau salin tautan ini sekarang. Alamat lengkap hanya ditampilkan sekali.</string>
 </resources>

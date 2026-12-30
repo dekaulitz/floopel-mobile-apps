@@ -19,6 +19,24 @@ class NativeAppUpdatePolicyApiTest {
         override fun write(record: String) { if (fail) error("Synthetic storage failure"); body = record }
     }
     private fun body(required: Boolean = true) = """{"data":{"target":{"platform":"android","application_id":"com.example.traveler","environment":"dev","channel":"internal"},"installed":{"version_code":41,"version_name":"2.3.9"},"configured":true,"policy":{"revision":"fixture-r1","minimum_supported":{"version_code":${if (required) 42 else 41},"version_name":"informational"},"update_url":"https://play.google.com/store/apps/details?id=com.example.traveler"},"update_required":$required,"reason":"${if (required) "below_minimum" else "minimum_met"}","evaluated_at":"2026-11-15T00:00:00Z","expires_at":"2026-11-15T00:05:00Z","cache_ttl_seconds":300},"meta":{"request_id":"fixture-request","timestamp":1794700800000,"code":"OK"}}"""
+    @Test fun optionalVersionLabelsNeverDecideWhetherAnUpdateIsRequired() {
+        val store = Store()
+        val rest = FloopelRestClient("https://fixture.invalid", HttpClient(MockEngine { error("Cache only") }))
+        try {
+            val api = NativeAppUpdatePolicyApi(rest, target, store)
+            store.body = body().replace("informational", "2.4.0")
+            assertEquals(UpdateVersionNames("2.3.9", "2.4.0"), api.cached?.versions)
+            for (label in listOf("null", "{}", "17", "\"2.3.9\"", "\"bad label\"")) {
+                store.body = body().replace("\"informational\"", label)
+                assertTrue(api.cached?.required == true)
+                assertNull(api.cached?.versions)
+            }
+            store.body = body(false).replace("informational", "2.4.0")
+            assertTrue(api.cached?.required == false)
+            assertNull(api.cached?.versions)
+        } finally { rest.close() }
+    }
+
     @Test fun publicPolicyBindsEverySelectorAndCachedVerdictToTheInstalledBinary() = runTest {
         val store = Store()
         val rest = FloopelRestClient("https://fixture.invalid", HttpClient(MockEngine { request ->

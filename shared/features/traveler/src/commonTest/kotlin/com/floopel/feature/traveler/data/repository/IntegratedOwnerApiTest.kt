@@ -48,7 +48,7 @@ class IntegratedOwnerApiTest {
                 }
             }
             val pagination = when {
-                path.endsWith("/saved-spots") && savedPaginationValid -> ",\"pagination\":{\"page\":${savedPageSeen ?: 1},\"total_pages\":2}"
+                path.endsWith("/saved-spots") && savedPaginationValid -> ",\"pagination\":{\"page\":${savedPageSeen ?: 1},\"total_pages\":2,\"total\":21}"
                 path.endsWith("/me/itineraries") -> ",\"pagination\":{\"page\":1,\"per_page\":20,\"total\":1,\"total_pages\":1}"
                 else -> ""
             }
@@ -71,9 +71,9 @@ class IntegratedOwnerApiTest {
         assertEquals(CatalogResult.HttpError(401), saved.account())
         session.login("fixture@example.invalid", "fixture-password")
         assertIs<CatalogResult.Ready<*>>(saved.account())
-        assertEquals(CatalogResult.Ready(SavedSpotPage(emptyList(), 1, 2)), saved.savedSpots())
+        assertEquals(CatalogResult.Ready(SavedSpotPage(emptyList(), 1, 2, 21)), saved.savedSpots())
         assertEquals("1", savedPageSeen)
-        assertEquals(CatalogResult.Ready(SavedSpotPage(emptyList(), 2, 2)), saved.savedSpots(2))
+        assertEquals(CatalogResult.Ready(SavedSpotPage(emptyList(), 2, 2, 21)), saved.savedSpots(2))
         assertEquals("2", savedPageSeen)
         assertEquals(CatalogResult.Ready(false), saved.isSaved("spot"))
         assertEquals("2", savedPageSeen)

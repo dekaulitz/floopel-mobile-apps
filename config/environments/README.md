@@ -4,7 +4,7 @@ Android memakai dimension `environment` dengan flavor `development` dan `product
 
 | Produk | Development | Production |
 | --- | --- | --- |
-| Traveler | `com.floopel.traveler.dev` / Floopel Traveler Dev | `com.floopel.traveler` / Floopel Traveler |
+| Traveler | `com.floopel.traveler.dev` / Floopel | `com.floopel.traveler` / Floopel |
 | Partner | `com.floopel.partner.dev` / Floopel Partner Dev | `com.floopel.partner` / Floopel Partner |
 
 Template: [development](development.env.example) dan [production](production.env.example). Copy ke nama yang berakhiran `.env` jika perlu; file lokal tersebut diabaikan Git. Gradle membaca **environment proses**, bukan otomatis memuat file `.env`. Export melalui shell atau secret/environment CI. Ubah nilai lalu build ulang APK; nilai client bukan dibaca dari environment komputer ketika APK berjalan di Android.

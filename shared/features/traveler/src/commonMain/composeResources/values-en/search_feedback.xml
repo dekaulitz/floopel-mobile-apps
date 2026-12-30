@@ -1,0 +1,10 @@
+<resources>
+    <string name="search_no_places">No places found</string>
+    <string name="search_remove_or_edit">Try clearing filters or entering another place name.</string>
+    <string name="search_disconnected">Connection lost</string>
+    <string name="search_keep_keyword">Check your connection. Your search term is still here.</string>
+    <string name="google_current_password_max">Password must be at most 72 bytes.</string>
+    <string name="search_retry_later">Try again later</string>
+    <string name="search_rate_title">Too many requests</string>
+    <string name="search_rate_retained">Your search is still here.</string>
+</resources>

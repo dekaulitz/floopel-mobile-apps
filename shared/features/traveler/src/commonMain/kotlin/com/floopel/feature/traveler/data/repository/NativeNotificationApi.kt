@@ -18,7 +18,8 @@ import kotlinx.serialization.json.*
 import kotlin.time.Instant
 
 /** Uses the existing session/refresh owner and rejects malformed success envelopes. */
-internal class NativeNotificationApi(rest: FloopelRestClient, session: TravelerSession) :
+internal class NativeNotificationApi(rest: FloopelRestClient, session: TravelerSession,
+    private val socialEnabled: Boolean = false) :
     TravelerNotificationRepository, TravelerPushRegistration {
     private val requests = NativeAuthorizedRequests(rest, session)
     private val json = Json { ignoreUnknownKeys = true }
@@ -30,14 +31,16 @@ internal class NativeNotificationApi(rest: FloopelRestClient, session: TravelerS
         return request(RestMethod.GET, "/notifications?page=$page&per_page=$BatchSize&locale=$locale$filter") { envelope ->
             val pagination = decodeNotificationPagination(envelope.getValue("meta").jsonObject.getValue("pagination").jsonObject)
             val items = envelope.getValue("data").jsonArray.map { decodeNotification(it.jsonObject) }
-            pagination.toDomainPage(items, page, BatchSize)
+            pagination.toDomainPage(items, page, BatchSize, socialEnabled)
         }
     }
 
     /** GET never changes read state; the screen acknowledges only after displaying this result. */
     override suspend fun notification(id: String, locale: String): CatalogResult<TravelerNotification> {
         if (!validNotificationId(id) || !validLocale(locale)) return CatalogResult.HttpError(422)
-        return request(RestMethod.GET, "/notifications/$id?locale=$locale") { decodeNotification(it.getValue("data").jsonObject).toDomain().also { value -> require(value.id == id) } }
+        return request(RestMethod.GET, "/notifications/$id?locale=$locale") {
+            decodeNotification(it.getValue("data").jsonObject).toDomain(socialEnabled).also { value -> require(value.id == id) }
+        }
     }
 
     /** The mutation executes once through NativeAuthorizedRequests without credential replay. */

@@ -43,9 +43,9 @@ class TravelerPublicLinkDesignTest {
         launch(f)
         ui.waitUntil(10_000) { ui.onAllNodesWithText("Masuk").fetchSemanticsNodes().isNotEmpty() }
         ui.runOnIdle { assertTrue(consumed.isEmpty()); assertEquals(0, f.base.workingPlanCalls.get()) }
-        ui.onNode(hasSetTextAction() and hasText("Email")).performTextInput("fixture@example.test")
-        ui.onNode(hasSetTextAction() and hasText("Password")).performTextInput("synthetic-password")
-        ui.onNodeWithText("Masuk").performScrollTo().performClick()
+        ui.onNodeWithTag("login-email").performTextInput("fixture@example.test")
+        ui.onNodeWithTag("login-password").performTextInput("synthetic-password")
+        ui.onNodeWithTag("login-submit").performScrollTo().assertIsEnabled().performClick()
         ui.waitUntil(10_000) { ui.onAllNodesWithText(f.base.openTrip.name).fetchSemanticsNodes().isNotEmpty() }
         ui.runOnIdle { assertEquals(listOf(1L), consumed); assertEquals(0, f.base.tripCreateCalls.get()); assertEquals(0, f.base.workingPlanCalls.get()) }
         ui.onNodeWithTag("trip-application-open-form").assertExists()

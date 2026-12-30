@@ -27,6 +27,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TravelerTripBannerCropTest {
+    @get:Rule val locale: org.junit.rules.TestRule = IndonesianLocaleRule()
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
     private val files = mutableListOf<File>()
     @After fun cleanup() { files.forEach { check(it.delete()) } }
@@ -45,17 +46,22 @@ class TravelerTripBannerCropTest {
                 return f.trips.uploadBanner(id, bytes, mimeType, key)
             }
         }
+        f.plan = f.plan.copy(stops = f.plan.stops.map { it.copy(arriveTime = "09:00") })
         val r = f.runtime
         val runtime = TravelerRuntime(r.identity, r.catalog, r.itineraries, r.distribution, triples, r.notifications, r.account,
             r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup)
         val source = portrait()
-        ui.setContent { TravelerApp(runtime, {}, photoPicker = { source }, bannerCropper = AndroidTripBannerCropper,
-            backHandler = { enabled, back -> BackHandler(enabled, back) }) }
+        ui.setContent {
+            IndonesianTestContent {
+                TravelerApp(runtime, {}, photoPicker = { source }, bannerCropper = AndroidTripBannerCropper,
+                    backHandler = { enabled, back -> BackHandler(enabled, back) })
+            }
+        }
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("navigation-profile").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("navigation-profile").performClick(); ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
-        ui.onNodeWithTag("owned-plan-action-${f.planId}").performScrollTo().performClick()
-        ui.onNodeWithText("Buat Trip dari itinerary").performScrollTo().performClick()
-        ui.onNodeWithTag("trip-create-name").performTextInput("Trip crop fixture")
+        ui.onNodeWithTag("owned-plan-${f.planId}").performScrollTo().performClick()
+        ui.onNodeWithTag("itinerary-create-private").performScrollTo().performClick()
+        ui.onNodeWithTag("trip-create-name").performScrollTo().performTextReplacement("Trip crop fixture")
         ui.onNodeWithTag("trip-create-name").performImeAction()
         ui.onNodeWithTag("trip-create-name").assertIsNotFocused()
         ui.onNodeWithText("Pilih banner Trip (opsional)").performScrollTo().performClick()
@@ -90,9 +96,9 @@ class TravelerTripBannerCropTest {
         val previewProof = ui.activity.getExternalFilesDir("audit-crop")!!.resolve("portrait-form.png")
         previewProof.outputStream().use { ui.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
         assertEquals(0, f.bannerCalls.get()); assertNull(uploaded.get())
-        ui.onNode(hasClickAction() and hasText("Pilih tanggal mulai dan selesai", substring = true)).performScrollTo().performClick()
-        val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
-        ui.onNodeWithTag("trip-date-$today").performClick(); ui.onNodeWithTag("trip-date-$today").performClick()
+        ui.onNodeWithTag("trip-date-field").performScrollTo().performClick()
+        val departure = LocalDate.now(ZoneId.of("Asia/Jakarta")).plusDays(14)
+        repeat(2) { ui.onNodeWithTag("trip-date-$departure").performClick() }
         ui.onNodeWithTag("trip-dates-confirm").performScrollTo().performClick()
         ui.onNodeWithTag("trip-create-submit").performScrollTo().performClick()
         ui.onNodeWithTag("action-result-primary").performScrollTo().performClick()
@@ -105,6 +111,21 @@ class TravelerTripBannerCropTest {
     }
     @Test fun cancelingThePreviewKeepsTheFormAndDoesNotCreateOrUploadAnything() {
         val f = TravelerFixture(); val uploaded = AtomicReference<ByteArray>(); form(f, uploaded)
+        val photo = ui.onNodeWithTag("trip-banner-crop-ready")
+        fun assertPreviewEdges(editing: Boolean) {
+            val image = photo.captureToImage().asAndroidBitmap()
+            for (y in listOf(image.height / 20, image.height * 19 / 20)) {
+                val blue = Color.blue(image.getPixel(image.width / 2, y))
+                assertTrue("Only crop mode shades the preview edges ($blue)", if (editing) blue < 110 else blue > 140)
+            }
+        }
+        assertPreviewEdges(false)
+        photo.performClick()
+        ui.onNodeWithTag("trip-banner-rotate").assertExists()
+        assertPreviewEdges(true)
+        photo.performClick()
+        ui.onNodeWithTag("trip-banner-rotate").assertDoesNotExist()
+        assertPreviewEdges(false)
         ui.onNodeWithTag("trip-banner-crop-cancel").performScrollTo().performClick()
         ui.onNode(hasSetTextAction() and hasText("Trip crop fixture")).assertExists()
         ui.onNodeWithText("Foto telah dipilih. Foto akan diunggah setelah Trip berhasil dibuat.").assertDoesNotExist()

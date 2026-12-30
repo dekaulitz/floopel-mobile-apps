@@ -5,6 +5,7 @@ import com.floopel.feature.traveler.TravelerMapViewport
 import com.floopel.feature.traveler.TravelerMapLocationStatus
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.TravelerCatalog
+import com.floopel.feature.traveler.domain.repository.TravelerTripRepository
 import com.floopel.feature.traveler.presentation.catalog.*
 import com.floopel.feature.traveler.testing.TravelerFixture
 import kotlinx.coroutines.*
@@ -17,9 +18,60 @@ class ExplorerStateTest {
     private val owners = mutableListOf<ViewModelStore>()
     @BeforeTest fun setup() { Dispatchers.setMain(dispatcher) }
     @AfterTest fun close() { owners.forEach(ViewModelStore::clear); Dispatchers.resetMain() }
-    private fun model(f: Fixture, now: () -> Long = { 0L }) = ExplorerViewModel(f.catalog, f.base.trips, f.base.identity, dispatcher, now)
+    private fun model(f: Fixture, now: () -> Long = { 0L }) = ExplorerViewModel(f.catalog, f.trips, f.base.identity, dispatcher, now)
         .also { owners += ViewModelStore().apply { put("explorer", it) }; it.attach("id") }
     private fun viewport(west: Double = 106.0, east: Double = 108.0) = TravelerMapViewport(GeoPoint(-6.0, 107.0), 12f, west, -7.0, east, -5.0)
+
+    @Test fun deviceFixWinsBeforeAnyCatalogDefaultAndReturningPreservesPan() = runTest {
+        val f = Fixture()
+        val m = ExplorerViewModel(f.catalog, f.trips, f.base.identity, dispatcher)
+        owners += ViewModelStore().apply { put("explorer", m) }
+        val fix = CompletableDeferred<GeoPoint>()
+        m.attach("id") { fix.await() }
+        runCurrent()
+        assertTrue(m.state.value.locating)
+        assertEquals(0, f.topCalls)
+        val point = GeoPoint(-6.83, 107.55)
+        fix.complete(point)
+        advanceUntilIdle()
+        assertEquals(0, f.topCalls)
+        assertEquals(f.b.id, f.spotScopes.single())
+        assertEquals(point, m.state.value.camera.points.single())
+        assertEquals(16f, m.state.value.camera.zoom)
+        m.viewport(viewport(), cameraKey = "initial")
+        assertEquals(point, m.state.value.camera.points.single())
+        m.viewport(viewport())
+        val pan = m.state.value.camera
+        m.detach()
+        m.attach("id") { error("Returning from detail should not recenter") }
+        advanceUntilIdle()
+        assertEquals(pan, m.state.value.camera)
+        m.position(TravelerMapLocationStatus.READY) { point }
+        advanceUntilIdle()
+        assertEquals(point, m.state.value.camera.points.single())
+        assertEquals(16f, m.state.value.camera.zoom)
+    }
+
+    @Test fun explicitSearchWinsOverAutoLocationAndPendingFixCannotOverrideSelection() = runTest {
+        val f = Fixture()
+        val m = ExplorerViewModel(f.catalog, f.trips, f.base.identity, dispatcher)
+        owners += ViewModelStore().apply { put("explorer", m) }
+        val slow = CompletableDeferred<GeoPoint>()
+        m.attach("id") { withContext(NonCancellable) { slow.await() } }
+        runCurrent()
+        m.select(f.a)
+        slow.complete(GeoPoint(-6.83, 107.55))
+        advanceUntilIdle()
+        assertEquals(f.a.geo, m.state.value.camera.points.single())
+        m.detach()
+        m.selectFromSearch(f.spot)
+        var attempts = 0
+        m.attach("id") { attempts++; null }
+        advanceUntilIdle()
+        assertEquals(0, attempts)
+        assertEquals(f.spot.geo, m.state.value.camera.points.single())
+        assertEquals(f.spot.id, m.state.value.focusedSpot)
+    }
 
     @Test fun rapidCameraMovesDebounceToTheLatestBoundsWithoutReloadingLocationRails() = runTest {
         val f = Fixture(); val m = model(f); advanceUntilIdle(); val details = f.details.size
@@ -29,6 +81,27 @@ class ExplorerStateTest {
         assertEquals(details, f.details.size); assertEquals(f.a.id, m.state.value.location.value?.id)
         assertEquals(listOf(f.spot.id), m.state.value.markers.value?.markers?.map { it.id })
         assertEquals(listOf(GeoPoint(-6.0, 107.0)), m.state.value.camera.points)
+    }
+    @Test fun oversizedMapCancelsQueuedMarkersThenZoomingInRestoresThemAtTheAllowedLimit() = runTest {
+        val f = Fixture(); val m = model(f); advanceUntilIdle()
+        val limit = viewport(90.0, 130.0).copy(south = -20.0, north = 20.0)
+        m.viewport(viewport()); advanceTimeBy(100)
+        m.viewport(limit.copy(east = 130.01)); advanceUntilIdle()
+        assertTrue(m.state.value.zoomRequired)
+        assertFalse(m.state.value.markers.loading)
+        assertNull(m.state.value.markers.failure)
+        assertTrue(f.boxes.isEmpty())
+        m.viewport(limit); advanceUntilIdle()
+        assertFalse(m.state.value.zoomRequired)
+        assertEquals(listOf("90.0,-20.0,130.0,20.0"), f.boxes)
+        assertEquals(f.spot.id, m.state.value.markers.value?.markers?.single()?.id)
+        m.viewport(limit.copy(west = 170.0, east = -130.0)); advanceUntilIdle()
+        assertTrue(m.state.value.zoomRequired)
+        assertNull(m.state.value.markers.value)
+        assertEquals(1, f.boxes.size)
+        m.viewport(limit.copy(west = 150.0, east = -150.0)); advanceUntilIdle()
+        assertFalse(m.state.value.zoomRequired)
+        assertEquals(3, f.boxes.size)
     }
     @Test fun aCancelledOldViewportCannotOverwriteTheNewViewport() = runTest {
         val f = Fixture(); val barrier = CompletableDeferred<Unit>(); val old = CompletableDeferred<Unit>()
@@ -103,6 +176,34 @@ class ExplorerStateTest {
         m.position(TravelerMapLocationStatus.READY) { calls++; point }; advanceUntilIdle()
         assertEquals(2, calls); assertEquals(ExplorerOverlay.NONE, m.state.value.overlay); assertEquals(initialReads, f.details.size)
     }
+    @Test fun gpsOutsideCatalogNeverKeepsCountryOrPreviousAreaRecommendations() = runTest {
+        val f = Fixture()
+        val m = model(f)
+        advanceUntilIdle()
+        assertNotNull(m.state.value.spots.value)
+        for (fallback in listOf(f.a.copy(locationLevel = "country"), null)) {
+            f.nearest = fallback
+            m.position(TravelerMapLocationStatus.READY) { GeoPoint(37.42, -122.08) }
+            advanceUntilIdle()
+            assertTrue(m.state.value.viewportOnly)
+            assertNull(m.state.value.location.value)
+            assertNull(m.state.value.spots.value)
+            assertNull(m.state.value.quests.value)
+            f.markers = { CatalogMapPage(emptyList(), false) }
+            m.viewport(TravelerMapViewport(GeoPoint(37.42, -122.08), 14f, -123.0, 37.0, -122.0, 38.0))
+            advanceUntilIdle()
+            assertTrue(m.state.value.markers.value!!.markers.isEmpty())
+            m.detach()
+            m.attach("id")
+            advanceUntilIdle()
+            assertTrue(m.state.value.viewportOnly)
+            m.select(f.b)
+            advanceUntilIdle()
+            assertFalse(m.state.value.viewportOnly)
+            assertEquals(f.b.id, m.state.value.location.value?.id)
+        }
+    }
+
     @Test fun positionOnlyOpensActivationWhenLocationServicesAreDisabled() = runTest {
         val f = Fixture(); val m = model(f); advanceUntilIdle(); var calls = 0
         for (status in listOf(TravelerMapLocationStatus.SERVICES_DISABLED)) {
@@ -111,9 +212,19 @@ class ExplorerStateTest {
             assertFalse(m.state.value.locating); m.closeOverlay()
         }
     }
-    @Test fun firstPositionRequestUsesTheNativePermissionFlowAndDenialKeepsExplorerOpen() = runTest {
+    @Test fun firstPositionRequestExplainsAccessBeforeCallingTheNativeProvider() = runTest {
         val f = Fixture(); val m = model(f); advanceUntilIdle(); var nativeRequests = 0
         m.position(TravelerMapLocationStatus.PERMISSION_REQUIRED) { nativeRequests++; null }; advanceUntilIdle()
+        assertEquals(0, nativeRequests); assertEquals(ExplorerOverlay.PERMISSION, m.state.value.overlay)
+        m.declinePosition()
+        m.confirmPosition(TravelerMapLocationStatus.PERMISSION_REQUIRED) { nativeRequests++; GeoPoint(-6.12, 107.21) }
+        advanceUntilIdle()
+        assertEquals(0, nativeRequests); assertEquals(ExplorerOverlay.DENIED, m.state.value.overlay)
+        m.closeOverlay()
+        m.position(TravelerMapLocationStatus.PERMISSION_REQUIRED) { nativeRequests++; null }
+        m.confirmPosition(TravelerMapLocationStatus.PERMISSION_REQUIRED) { nativeRequests++; null }
+        m.confirmPosition(TravelerMapLocationStatus.PERMISSION_REQUIRED) { nativeRequests++; GeoPoint(-6.12, 107.21) }
+        advanceUntilIdle()
         assertEquals(1, nativeRequests); assertEquals(ExplorerOverlay.NONE, m.state.value.overlay)
         assertFalse(m.state.value.locating); assertTrue(m.state.value.locationUnavailable)
     }
@@ -150,8 +261,35 @@ class ExplorerStateTest {
         assertNotNull(m.state.value.spots.value)
     }
 
+    @Test fun areaPreviewComesFromThePageAndCannotFollowAnAreaChange() = runTest {
+        val f = Fixture()
+        val preview = OpenTripRoutePreview(listOf("Benteng", "Benteng"), "08:00")
+        val requests = mutableListOf<String?>()
+        val details = mutableListOf<String>()
+        f.trips = object : TravelerTripRepository by f.base.trips {
+            override suspend fun openTrips(query: OpenTripQuery): CatalogResult<OpenTripPage> {
+                requests += query.locationId
+                val trip = f.base.openTrip.copy(routePreview = preview.takeIf { query.locationId == f.a.id })
+                return CatalogResult.Ready(OpenTripPage(listOf(trip), null))
+            }
+            override suspend fun openTripStops(id: String, cursor: String?): CatalogResult<OpenTripStopPage> {
+                details += id
+                return CatalogResult.NetworkError
+            }
+        }
+        val m = model(f)
+        advanceUntilIdle()
+        assertEquals(preview, m.state.value.trips.value!!.items.single().routePreview)
+        m.select(f.b)
+        advanceUntilIdle()
+        assertNull(m.state.value.trips.value!!.items.single().routePreview)
+        assertEquals(listOf(f.a.id, f.b.id), requests.toList())
+        assertTrue(details.isEmpty())
+    }
+
     private class Fixture {
         val base = TravelerFixture()
+        var trips: TravelerTripRepository = base.trips
         val a = CatalogEntry("location-a", "a", "Location A", null, CatalogKind.LOCATION, null, geo = GeoPoint(-6.0, 107.0), locationLevel = "city")
         val b = a.copy(id = "location-b", slug = "b", title = "Location B", geo = GeoPoint(-7.0, 108.0))
         val spot = base.spot.copy(geo = GeoPoint(-6.1, 107.1))
@@ -162,7 +300,7 @@ class ExplorerStateTest {
         var search: suspend (String) -> List<CatalogEntry> = { listOf(a, b) }
         var markers: suspend (String) -> CatalogMapPage = { CatalogMapPage(listOf(spot), false) }
         val catalog = object : TravelerCatalog by base.catalog {
-            override suspend fun topLocations(locale: String, perPage: Int): CatalogResult<List<CatalogEntry>> {
+            override suspend fun topLocations(locale: String, perPage: Int, citiesOnly: Boolean): CatalogResult<List<CatalogEntry>> {
                 topCalls++; return if (topFailure) CatalogResult.Maintenance(2) else CatalogResult.Ready(listOf(a))
             }
             override suspend fun detail(item: CatalogEntry, locale: String): CatalogResult<CatalogEntry> {

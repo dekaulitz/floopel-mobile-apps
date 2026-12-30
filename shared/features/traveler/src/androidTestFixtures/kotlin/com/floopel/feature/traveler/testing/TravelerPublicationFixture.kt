@@ -12,13 +12,16 @@ class TravelerPublicationFixture {
     val planReads = AtomicInteger()
     val unpublishCalls = AtomicInteger()
     @Volatile var published = false
+    var publishedSlug: String? = null
+    var unpublishedChanges = false
+    @Volatile var rejectOutdatedReview = false
     @Volatile var failOwnerRead = false
     @Volatile var failPlanRead = false
     var beforeOwnerRead: suspend () -> Unit = {}
     var beforePlanRead: suspend () -> Unit = {}
     var onPublished: () -> Unit = {}
     fun owner(id: String = base.planId) = ItineraryDistribution(id, base.plan.itinerary.title, base.plan.itinerary.description,
-        if (published) "public" else "private", true, "active", false, null,
+        if (published) "public" else "private", true, "active", unpublishedChanges, if (published) publishedSlug else null,
         if (base.publicationCalls.get() + unpublishCalls.get() == 0) "revision-1" else "revision-2",
         emptyList(), base.plan.stops.size)
     val itineraries = object : TravelerItineraryRepository by base.itineraries {
@@ -34,7 +37,9 @@ class TravelerPublicationFixture {
             return if (failOwnerRead) CatalogResult.NetworkError else CatalogResult.Ready(owner(id))
         }
         override suspend fun publish(id: String, review: ItineraryPublicationReview, key: String): CatalogResult<ItineraryDistribution> {
-            base.publicationCalls.incrementAndGet(); published = true
+            base.publicationCalls.incrementAndGet()
+            if (rejectOutdatedReview) return CatalogResult.HttpError(409, code = "CONFLICT")
+            published = true
             onPublished()
             return CatalogResult.Ready(owner(id).copy(updatedAt = null, stopCount = null))
         }
@@ -43,6 +48,12 @@ class TravelerPublicationFixture {
             return CatalogResult.Ready(owner(id).copy(updatedAt = null, stopCount = null))
         }
     }
+    private val feed = object : TravelerPublicRepository by base.runtime.publicContent {
+        override suspend fun searchItineraries(query: String, locationId: String?, page: Int, filter: FeedFilter): CatalogResult<PublicFeedPage> {
+            val own = base.publicPlan.copy(id = base.planId, slug = publishedSlug ?: base.publicPlan.slug)
+            return CatalogResult.Ready(PublicFeedPage(listOf(own), 1, 1))
+        }
+    }
     val runtime = base.runtime.let { r -> TravelerRuntime(r.identity, r.catalog, itineraries, distribution, r.trips,
-        r.notifications, r.account, r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup) }
+        r.notifications, r.account, r.legal, r.registration, feed, r.savedSpots, r.questGroups, r.newOperationKey, r.startup) }
 }

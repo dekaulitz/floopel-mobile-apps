@@ -25,10 +25,10 @@ class TravelerCommunitySearchFixture {
         }
     }
     val publicContent = object : TravelerPublicRepository by navigation.runtime.publicContent {
-        override suspend fun searchItineraries(query: String, locationId: String?, page: Int): CatalogResult<List<PublicItinerarySummary>> {
+        override suspend fun searchItineraries(query: String, locationId: String?, page: Int, filter: FeedFilter): CatalogResult<PublicFeedPage> {
             publicQueries += PublicQuery(query, locationId, page); beforePublicSearch(query)
             return if (publicSearchFails) CatalogResult.NetworkError else
-                CatalogResult.Ready(listOf(base.publicPlan.copy(title = "Rencana hasil $query")))
+                CatalogResult.Ready(PublicFeedPage(listOf(base.publicPlan.copy(title = "Rencana hasil $query")), total = 1, totalPages = 1))
         }
     }
     val runtime = navigation.runtime.let { r -> TravelerRuntime(r.identity, r.catalog, r.itineraries, r.distribution, trips,

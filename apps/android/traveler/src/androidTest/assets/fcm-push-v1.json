@@ -1,0 +1,254 @@
+[
+  {
+    "kind": "trip.invitation_received",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000001",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Trip invitation",
+      "body": "You're invited to join a trip. Open the invitation for details.",
+      "locale": "en",
+      "alternate_title": "Undangan Trip",
+      "alternate_body": "Kamu diundang bergabung dalam Trip. Buka undangan untuk melihat detailnya."
+    }
+  },
+  {
+    "kind": "trip.member_joined",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000002",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "New trip member",
+      "body": "A Traveler joined your trip.",
+      "locale": "en",
+      "alternate_title": "Anggota Trip baru",
+      "alternate_body": "Seorang Traveler bergabung dalam Trip kamu."
+    }
+  },
+  {
+    "kind": "trip.member_left",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000003",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "A member left your trip",
+      "body": "A Traveler left your trip.",
+      "locale": "en",
+      "alternate_title": "Anggota keluar dari Trip",
+      "alternate_body": "Seorang Traveler meninggalkan Trip kamu."
+    }
+  },
+  {
+    "kind": "itinerary.moderation_decided",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000004",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Itinerary moderation decision",
+      "body": "Open Floopel to see the decision on your itinerary.",
+      "locale": "en",
+      "alternate_title": "Hasil moderasi itinerary",
+      "alternate_body": "Buka Floopel untuk melihat hasil moderasi itinerary kamu."
+    }
+  },
+  {
+    "kind": "itinerary.appeal_decided",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000005",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Itinerary appeal decision",
+      "body": "Your appeal has been reviewed. See the decision in Floopel.",
+      "locale": "en",
+      "alternate_title": "Hasil banding itinerary",
+      "alternate_body": "Banding kamu sudah ditinjau. Lihat hasilnya di Floopel."
+    }
+  },
+  {
+    "kind": "quest.group_invitation_received",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000006",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Quest group invitation",
+      "body": "You're invited to join a Quest group.",
+      "locale": "en",
+      "alternate_title": "Undangan kelompok Quest",
+      "alternate_body": "Kamu diundang bergabung dalam kelompok Quest."
+    }
+  },
+  {
+    "kind": "quest.group_member_joined",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000007",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "New Quest group member",
+      "body": "A Traveler joined your Quest group.",
+      "locale": "en",
+      "alternate_title": "Anggota kelompok Quest baru",
+      "alternate_body": "Seorang Traveler bergabung dalam kelompok Quest kamu."
+    }
+  },
+  {
+    "kind": "quest.group_member_left",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000008",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "A member left your Quest group",
+      "body": "A Traveler left your Quest group.",
+      "locale": "en",
+      "alternate_title": "Anggota keluar dari kelompok Quest",
+      "alternate_body": "Seorang Traveler meninggalkan kelompok Quest kamu."
+    }
+  },
+  {
+    "kind": "quest.group_member_completed",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000009",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "A member completed a Quest",
+      "body": "Someone in your group completed the Quest.",
+      "locale": "en",
+      "alternate_title": "Anggota menyelesaikan Quest",
+      "alternate_body": "Seorang anggota kelompokmu berhasil menyelesaikan Quest."
+    }
+  },
+  {
+    "kind": "trip.application_received",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000010",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "New Open Trip application",
+      "body": "Someone applied to join an Open Trip you manage.",
+      "locale": "en",
+      "alternate_title": "Permohonan bergabung ke Open Trip",
+      "alternate_body": "Ada permohonan baru untuk Open Trip yang kamu kelola."
+    }
+  },
+  {
+    "kind": "trip.application_approved",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000011",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Open Trip application approved",
+      "body": "Your application was approved. Check its current status in Floopel.",
+      "locale": "en",
+      "alternate_title": "Permohonan Open Trip disetujui",
+      "alternate_body": "Permohonan bergabungmu disetujui. Lihat status terbaru di Floopel."
+    }
+  },
+  {
+    "kind": "trip.application_rejected",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000012",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Open Trip application declined",
+      "body": "Your application was declined. Open Floopel for details.",
+      "locale": "en",
+      "alternate_title": "Permohonan Open Trip ditolak",
+      "alternate_body": "Permohonan bergabungmu ditolak. Buka Floopel untuk melihat detailnya."
+    }
+  },
+  {
+    "kind": "trip.cancelled",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000013",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Trip cancelled",
+      "body": "A trip you joined was cancelled. Open Floopel for details.",
+      "locale": "en",
+      "alternate_title": "Trip dibatalkan",
+      "alternate_body": "Trip yang kamu ikuti dibatalkan. Lihat detailnya di Floopel."
+    }
+  },
+  {
+    "kind": "trip.schedule_changed",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000014",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Trip schedule changed",
+      "body": "Check the updated schedule for your trip.",
+      "locale": "en",
+      "alternate_title": "Jadwal Trip berubah",
+      "alternate_body": "Periksa jadwal terbaru untuk Trip kamu."
+    }
+  },
+  {
+    "kind": "trip.member_removed",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000015",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Trip membership ended",
+      "body": "You're no longer a member of this trip.",
+      "locale": "en",
+      "alternate_title": "Keanggotaan Trip berakhir",
+      "alternate_body": "Kamu tidak lagi terdaftar sebagai peserta Trip ini."
+    }
+  },
+  {
+    "kind": "follow.request_received",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000016",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Follow request",
+      "body": "Someone wants to follow you. Open Floopel to review the request.",
+      "locale": "en",
+      "alternate_title": "Permintaan mengikuti",
+      "alternate_body": "Ada yang ingin mengikuti kamu. Buka Floopel untuk meninjau permintaannya."
+    }
+  },
+  {
+    "kind": "follow.approved",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000017",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Follow request approved",
+      "body": "You're now following this Traveler.",
+      "locale": "en",
+      "alternate_title": "Permintaan mengikuti disetujui",
+      "alternate_body": "Kamu kini mengikuti Traveler ini."
+    }
+  },
+  {
+    "kind": "follow.itinerary_published",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000018",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "New itinerary",
+      "body": "A Traveler you follow published a new itinerary.",
+      "locale": "en",
+      "alternate_title": "Itinerary baru",
+      "alternate_body": "Traveler yang kamu ikuti menerbitkan itinerary baru."
+    }
+  },
+  {
+    "kind": "follow.open_trip_published",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000019",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "Open Trip registration is open",
+      "body": "Registration is open for an Open Trip from a Traveler you follow.",
+      "locale": "en",
+      "alternate_title": "Pendaftaran Open Trip dibuka",
+      "alternate_body": "Pendaftaran Open Trip dari Traveler yang kamu ikuti sudah dibuka."
+    }
+  },
+  {
+    "kind": "trip.comment_received",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000020",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "New Open Trip comment",
+      "body": "Someone commented on an Open Trip you manage.",
+      "locale": "en",
+      "alternate_title": "Komentar baru di Open Trip",
+      "alternate_body": "Buka diskusi di trip yang kamu kelola."
+    }
+  },
+  {
+    "kind": "trip.comment_replied",
+    "data": {
+      "notification_id": "10000000-0000-4000-8000-000000000021",
+      "device_id": "20000000-0000-4000-8000-000000000001",
+      "title": "New Open Trip reply",
+      "body": "The organizer replied to your comment.",
+      "locale": "en",
+      "alternate_title": "Balasan baru di Open Trip",
+      "alternate_body": "Pengelola membalas komentarmu."
+    }
+  }
+]

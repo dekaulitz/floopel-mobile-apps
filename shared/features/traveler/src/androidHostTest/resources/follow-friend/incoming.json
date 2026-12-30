@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "request_id": "00000000-0000-4000-8000-000000000001",
+      "person": {
+        "username": "rani",
+        "display_name": "Rani",
+        "avatar_url": null
+      },
+      "status": "pending",
+      "direction": "incoming",
+      "created_at": "2027-01-01T00:00:02Z",
+      "expires_at": "2027-01-31T00:00:02Z",
+      "approved_at": null
+    }
+  ],
+  "meta": {
+    "request_id": "00000000-0000-4000-8000-000000000204",
+    "timestamp": 1798761604000,
+    "code": "FOLLOW_LIST",
+    "pagination": {
+      "page": 1,
+      "per_page": 1,
+      "total": 1,
+      "total_pages": 1
+    }
+  }
+}

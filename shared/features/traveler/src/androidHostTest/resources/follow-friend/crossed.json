@@ -1,0 +1,19 @@
+{
+  "data": {
+    "target_ref": "00000000-0000-4000-8000-000000000020",
+    "incoming": {
+      "request_id": "00000000-0000-4000-8000-000000000002",
+      "status": "pending"
+    },
+    "outgoing": {
+      "request_id": "00000000-0000-4000-8000-000000000001",
+      "status": "pending"
+    },
+    "can_request": false
+  },
+  "meta": {
+    "request_id": "00000000-0000-4000-8000-000000000205",
+    "timestamp": 1798761605000,
+    "code": "FOLLOW_STATE"
+  }
+}

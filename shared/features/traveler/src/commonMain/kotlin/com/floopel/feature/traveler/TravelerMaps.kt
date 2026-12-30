@@ -12,6 +12,12 @@ data class TravelerMapPin(val id: String, val title: String, val point: GeoPoint
 data class TravelerMapCamera(val key: String, val points: List<GeoPoint>, val zoom: Float = 13f)
 data class TravelerMapViewport(val center: GeoPoint, val zoom: Float,
     val west: Double, val south: Double, val east: Double, val north: Double) {
+    /** The marker endpoint limits each non-crossing bounding box to 1,600 square degrees. */
+    internal fun exceedsMarkerLimit(): Boolean {
+        val widest = if (west <= east) east - west else maxOf(180.0 - west, east + 180.0)
+        return widest * (north - south) > 1600.0
+    }
+
     /** The API accepts non-crossing west,south,east,north bounds. Split a dateline viewport. */
     fun boundingBoxes(): List<String> {
         if (!listOf(west, south, east, north).all(Double::isFinite) || south >= north ||
@@ -28,7 +34,9 @@ data class TravelerMapViewport(val center: GeoPoint, val zoom: Float,
 data class TravelerMapRequest(val camera: TravelerMapCamera, val pins: List<TravelerMapPin>,
     val labels: Boolean = false, val bottomPaddingDp: Float = 0f,
     /** Native host draws the real device position only while foregrounded and permitted. */
-    val showUserLocation: Boolean = false)
+    val showUserLocation: Boolean = false,
+    /** Map overlays in front of the SDK, excluded from the camera's usable area. */
+    val topPaddingDp: Float = 0f)
 enum class TravelerMapStatus { LOADING, READY, UNAVAILABLE }
 enum class TravelerMapLocationStatus { READY, PERMISSION_REQUIRED, SERVICES_DISABLED, UNAVAILABLE }
 class TravelerMapEvents(val selected: (String) -> Unit, val viewport: (TravelerMapViewport) -> Unit = {},

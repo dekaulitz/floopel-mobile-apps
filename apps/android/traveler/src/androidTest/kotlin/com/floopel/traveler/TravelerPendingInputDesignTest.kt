@@ -54,8 +54,8 @@ class TravelerPendingInputDesignTest {
     private fun activity() {
         ui.onAllNodesWithText("Quest").onFirst().performClick()
         ui.onNodeWithText("Jejak budaya simulasi").performClick()
-        ui.onNodeWithText("Ambil Quest").performScrollTo().performClick()
-        ui.onNodeWithText("Pelajari cerita Spot").performScrollTo().performClick()
+        ui.onNodeWithTag("quest-take").performScrollTo().performClick()
+        ui.onNodeWithText("Aktivitas 1").performScrollTo().performClick()
         ui.onNodeWithTag(if (f.textQuestion) "quest-answer-input" else "quest-answer-option-a").assertExists()
     }
     private fun submit() = ui.onNodeWithTag("quest-answer-submit").performScrollTo().performClick()
@@ -68,6 +68,9 @@ class TravelerPendingInputDesignTest {
         ui.onNodeWithTag("quest-answer-option-a").assertIsSelected(); ui.onNodeWithTag("quest-answer-option-b").assertIsNotSelected()
         ui.onNodeWithTag("quest-answer-submit").assertIsNotEnabled(); assertEquals(listOf("a"), f.answers); capture("radio-pending-a")
         gate.complete(Unit); waitAnswer("a"); ui.onNodeWithText("Hasil untuk a").assertExists(); capture("radio-result-a")
+        ui.onNodeWithTag("quest-retry-answer").performScrollTo().performClick()
+        ui.onNodeWithTag("quest-answer-option-a").assertIsSelected()
+        assertEquals(listOf("a"), f.answers)
         ui.onNodeWithTag("quest-answer-option-b").performClick(); ui.onNodeWithText("Hasil untuk a").assertDoesNotExist()
         f.answerOutcome = "correct"; f.beforeAnswer = {}; submit(); waitAnswer("b")
         assertEquals(listOf("a", "b"), f.answers); ui.onNodeWithText("Hasil untuk b").assertExists()
@@ -79,6 +82,9 @@ class TravelerPendingInputDesignTest {
         runCatching { ui.onNodeWithTag("quest-answer-input").performTextReplacement("Jawaban B") }
         exact("quest-answer-input", "Jawaban A"); assertEquals(listOf("Jawaban A"), f.answers); capture("text-pending-a")
         gate.complete(Unit); waitAnswer("Jawaban A")
+        ui.onNodeWithTag("quest-retry-answer").performScrollTo().performClick()
+        exact("quest-answer-input", "Jawaban A")
+        assertEquals(listOf("Jawaban A"), f.answers)
         ui.onNodeWithTag("quest-answer-input").performTextReplacement("Jawaban B"); ui.onNodeWithText("Hasil untuk Jawaban A").assertDoesNotExist()
         f.beforeAnswer = {}; f.answerOutcome = "correct"; submit(); waitAnswer("Jawaban B")
         exact("quest-answer-input", "Jawaban B"); assertEquals(listOf("Jawaban A", "Jawaban B"), f.answers); capture("text-result-b")
@@ -95,8 +101,10 @@ class TravelerPendingInputDesignTest {
         val gate = gate(); f.beforeAnswer = { gate.await() }; launch(); activity()
         ui.onNodeWithTag("quest-answer-option-a").performClick(); submit(); ui.waitUntil(5_000) { f.base.identityState.value.busy }
         back(); ui.onNodeWithTag("quest-answer-submit").assertDoesNotExist(); gate.complete(Unit); waitAnswer("a")
-        ui.onNodeWithText("Pelajari cerita Spot").performScrollTo().performClick()
-        ui.onNodeWithTag("quest-answer-option-a").assertIsSelected(); ui.onNodeWithText("Hasil untuk a").assertExists()
+        ui.onNodeWithText("Aktivitas 1").performScrollTo().performClick()
+        ui.onNodeWithText("Hasil untuk a").assertExists()
+        ui.onNodeWithTag("quest-retry-answer").performScrollTo().performClick()
+        ui.onNodeWithTag("quest-answer-option-a").assertIsSelected()
         assertEquals(1, f.answers.size); capture("answer-back-revisit")
     }
     @Test fun actorChangeDiscardsTheLateAnswerAndItsSelectedInput() {
@@ -110,7 +118,7 @@ class TravelerPendingInputDesignTest {
     private fun dayEditor(value: String) {
         ui.onNodeWithTag("navigation-profile").performClick()
         ui.onNodeWithText("Itinerary saya").performScrollTo().performClick(); ui.onNodeWithText("Rencana budaya simulasi").performClick()
-        ui.onAllNodesWithText("Ubah").onFirst().performScrollTo().performClick()
+        ui.onNodeWithText("Nama hari perjalanan").performScrollTo().performClick()
         ui.onNodeWithTag("day-title-input").performTextReplacement(value)
     }
     private fun saveDay() = ui.onNodeWithTag("day-title-save").performClick()
@@ -119,8 +127,8 @@ class TravelerPendingInputDesignTest {
     }
     private fun saved(value: String) {
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("day-title-editor").fetchSemanticsNodes().isEmpty() }
-        ui.waitUntil(5_000) { ui.onAllNodesWithText(value).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText(value).assertExists()
+        ui.waitUntil(5_000) { ui.onAllNodesWithText(value, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        ui.onAllNodesWithText(value, substring = true).onFirst().assertExists()
     }
     @Test fun failedLegalPreflightKeepsTheDraftAndReadyRetryWritesOnce() {
         launch(); dayEditor("Hari baru"); f.legalResult = CatalogResult.NetworkError; saveDay(); failureVisible()
@@ -132,15 +140,23 @@ class TravelerPendingInputDesignTest {
     @Test fun preflight503AndExplicitCancelDoNotWriteOrReuseTheDiscardedDraft() {
         launch(); dayEditor("Draft dibatalkan"); f.legalResult = CatalogResult.HttpError(503); saveDay(); failureVisible()
         exact("day-title-input", "Draft dibatalkan"); capture("day-preflight-503")
-        ui.onNodeWithTag("day-title-cancel").performClick(); ui.onAllNodesWithText("Ubah").onFirst().performScrollTo().performClick()
+        ui.onNodeWithTag("day-title-cancel").performClick(); ui.onNodeWithText("Nama hari perjalanan").performScrollTo().performClick()
         exact("day-title-input", "Hari awal"); assertTrue(f.titleWrites.isEmpty())
     }
     @Test fun legalReviewBackRetainsTheDraftUntilAnExplicitSave() {
         launch(); dayEditor("Hari setelah tinjauan")
         f.legalResult = CatalogResult.Ready(listOf(LegalDocument("terms", "fixture", "id", "<p>Dokumen fixture</p>", "fixture-hash")))
         saveDay(); ui.waitUntil(5_000) { ui.onAllNodesWithTag("day-title-editor").fetchSemanticsNodes().isEmpty() }
-        f.legalResult = CatalogResult.Ready(emptyList()); back()
-        if (ui.onAllNodesWithTag("day-title-editor").fetchSemanticsNodes().isEmpty()) back()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("legal-acknowledgement-terms").fetchSemanticsNodes().isNotEmpty() }
+        back()
+        ui.onNodeWithTag("legal-review").assertExists()
+        assertTrue(f.titleWrites.isEmpty())
+        // The consent preflight can become current on a second device. Only a fresh
+        // server read may release the gate, not Back or the local checkbox.
+        ui.onNodeWithTag("legal-acknowledgement-terms").performScrollTo().performClick()
+        f.legalResult = CatalogResult.Ready(emptyList())
+        ui.onNodeWithTag("legal-accept").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("day-title-input").fetchSemanticsNodes().isNotEmpty() }
         exact("day-title-input", "Hari setelah tinjauan"); assertTrue(f.titleWrites.isEmpty()); capture("day-legal-back")
         saveDay(); saved("Hari setelah tinjauan"); assertEquals(1, f.titleWrites.size)
     }

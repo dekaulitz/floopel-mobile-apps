@@ -90,7 +90,7 @@ internal class NativeAccountApi(private val rest: FloopelRestClient, private val
 
     override suspend fun linkGoogleIdentity(currentPassword: String, idToken: String, challengeId: String,
         expectedGeneration: Long): CatalogResult<Unit> {
-        if (currentPassword.isEmpty() || currentPassword.length > 128 || idToken.isBlank() || !googleChallengeValue.matches(challengeId))
+        if (!validGoogleLinkPassword(currentPassword) || idToken.isBlank() || !googleChallengeValue.matches(challengeId))
             return CatalogResult.HttpError(422)
         val body = buildJsonObject {
             put("current_password", currentPassword)
@@ -107,10 +107,12 @@ internal class NativeAccountApi(private val rest: FloopelRestClient, private val
             return CatalogResult.HttpError(422)
         }
         val body = buildJsonObject { put("current_password", current); put("new_password", replacement) }
-        return when (val result = http.execute(RestMethod.PUT, "/api/apps/v1/me/password", body.toString())) {
+        val owner = session.identityGeneration
+        return when (val result = http.execute(RestMethod.PUT, "/api/apps/v1/me/password", body.toString(),
+            expectedGeneration = owner)) {
             is ApiOutcome.Success -> if (result.status == 204) {
                 // Revocation has committed: discard the shared session before any further owner screen renders.
-                session.logout()
+                session.finishPasswordChange(owner)
                 CatalogResult.Ready(Unit)
             } else CatalogResult.InvalidResponse
             else -> result.failure()

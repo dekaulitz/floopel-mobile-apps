@@ -25,6 +25,7 @@ class QuestCollectionsReadTest {
             val filter = QuestDiscoveryFilter(0, 500, "00000000-0000-4000-8000-000000000301", "Magelang", "group")
             val page = assertIs<CatalogResult.Ready<QuestCatalogPage>>(identity.questCatalog(filter, 1)).value
             val row = page.items.single(); assertEquals(100L, row.card.xp); assertEquals("group", row.card.mode); assertEquals(true, row.isTaken)
+            assertEquals(3, row.card.groupSizeLimit)
             val query = fixture.requests.last().parameters
             assertEquals("0", query["min_xp"]); assertEquals("500", query["max_xp"]); assertEquals(filter.locationId, query["location_id"])
             assertEquals("group", query["participation_mode"]); assertEquals("/api/apps/v1/gamification/me/quests", fixture.requests.last().encodedPath)
@@ -50,6 +51,7 @@ class QuestCollectionsReadTest {
             val identity = NativeTravelerIdentity(fixture.session, fixture.api)
             val reader = assertIs<CatalogResult.Ready<QuestReader>>(identity.quest("quest")).value
             assertEquals(reader.card.id, reader.owner?.questId); assertEquals("active", reader.owner?.status)
+            assertEquals(3, reader.card.groupSizeLimit)
             assertEquals(fixture.id, reader.owner?.participation?.id); assertEquals("Public guidance", reader.instructions)
             assertTrue(fixture.requests.none { it.encodedPath.contains("/activities/") })
         } finally { fixture.api.close() }

@@ -15,6 +15,48 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class NativeQuestFeaturesApiTest {
+    @Test fun groupHistoryUsesOnlyAuthorizedSnapshotsAndPreservesHiddenTitles() = runTest {
+        val f = QuestFeaturesFixture()
+        try {
+            f.session.login("fixture@example.invalid", "fixture-password")
+            val row = """{"group_id":"${f.id}","quest_id":"${f.revision}","quest_title":null,"completed_at":"2026-12-27T00:15:00+07:00"}"""
+            f.data = "[$row]"
+            f.pagination = ""","pagination":{"page":2,"per_page":20,"total":21,"total_pages":2}"""
+            val page = assertIs<CatalogResult.Ready<QuestGroupBatch<QuestGroupHistoryItem>>>(f.groups.history(2, "id")).value
+            assertEquals("/api/apps/v1/mobile/gamification/quest-group-history", f.path)
+            assertEquals(mapOf("page" to "2", "per_page" to "20", "locale" to "id"), f.query)
+            assertEquals(21, page.total)
+            assertEquals(QuestGroupHistoryItem(f.id, f.revision, null, kotlin.time.Instant.parse("2026-12-26T17:15:00Z")), page.items.single())
+            assertEquals(1, f.reads)
+            assertEquals(0, f.writes)
+            f.data = "[]"
+            f.pagination = ""","pagination":{"page":1,"per_page":20,"total":0,"total_pages":0}"""
+            val empty = assertIs<CatalogResult.Ready<QuestGroupBatch<QuestGroupHistoryItem>>>(f.groups.history(1, "en")).value
+            assertTrue(empty.items.isEmpty())
+            f.status = HttpStatusCode.Forbidden
+            f.code = "FORBIDDEN"
+            assertEquals(403, assertIs<CatalogResult.HttpError>(f.groups.history(1, "id")).status)
+        } finally { f.client.close() }
+    }
+
+    @Test fun invalidHistoryCannotBeSubstitutedWithMemberProgressOrOlderResults() = runTest {
+        val f = QuestFeaturesFixture()
+        try {
+            f.session.login("fixture@example.invalid", "fixture-password")
+            f.pagination = ""","pagination":{"page":1,"per_page":20,"total":1,"total_pages":1}"""
+            val row = """{"group_id":"${f.id}","quest_id":"${f.revision}","quest_title":"Jelajah","completed_at":"2026-12-26T17:00:00Z"}"""
+            for (bad in listOf(row.replace(f.id, "bad-id"), row.replace("completed_at", "joined_at"),
+                row.replace("2026-12-26T17:00:00Z", "invalid"), row.replace("quest_title", "private_title"))) {
+                f.data = "[$bad]"
+                assertEquals(CatalogResult.InvalidResponse, f.groups.history(1, "id"))
+            }
+            f.data = "[$row]"
+            assertEquals(CatalogResult.InvalidResponse, f.groups.history(2, "id"))
+            assertEquals(422, assertIs<CatalogResult.HttpError>(f.groups.history(0, "id")).status)
+            assertEquals(5, f.reads)
+        } finally { f.client.close() }
+    }
+
     @Test fun untakenPaginationAcceptsAnEmptyPageWhenConcurrentAdmissionsShrinkTheCatalog() = runTest {
         val f = QuestFeaturesFixture()
         try {
@@ -22,7 +64,7 @@ class NativeQuestFeaturesApiTest {
             f.data = "[]"
             f.pagination = ""","pagination":{"page":2,"per_page":8,"total":0,"total_pages":0}"""
             val result = assertIs<CatalogResult.Ready<LocationQuestPage>>(f.catalog.untakenLocationQuests(f.id, "id", 2)).value
-            assertEquals(LocationQuestPage(emptyList(), 2, 0), result)
+            assertEquals(LocationQuestPage(emptyList(), 2, 0, total = 0), result)
             f.pagination = ""","pagination":{"page":"2","per_page":8,"total":0,"total_pages":0}"""
             assertEquals(CatalogResult.InvalidResponse, f.catalog.untakenLocationQuests(f.id, "id", 2))
         } finally { f.client.close() }

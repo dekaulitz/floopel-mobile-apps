@@ -11,19 +11,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.floopel.core.designsystem.theme.FloopelShape
+import com.floopel.core.designsystem.theme.LocalSecondaryButtonOutline
+import androidx.compose.ui.graphics.takeOrElse
 import com.floopel.core.designsystem.icons.FloopelIcons
 
 /** Native 48dp target; a growing label never clips under font scaling. */
 @Composable
 fun FloopelButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, secondary: Boolean = false, colors: ButtonColors? = null,
-    leadingIcon: (@Composable () -> Unit)? = null, trailingIcon: (@Composable () -> Unit)? = null) {
-    Button(onClick, modifier.heightIn(min = 48.dp).padding(vertical = 4.dp), enabled = enabled,
+    leadingIcon: (@Composable () -> Unit)? = null, inset: Boolean = true,
+    outlineColor: androidx.compose.ui.graphics.Color = LocalSecondaryButtonOutline.current.takeOrElse { MaterialTheme.colorScheme.outlineVariant },
+    trailingIcon: (@Composable () -> Unit)? = null) {
+    Button(onClick, modifier.heightIn(min = 48.dp).padding(vertical = if (inset) 4.dp else 0.dp), enabled = enabled,
         shape = FloopelShape.action, contentPadding = PaddingValues(horizontal = 15.dp, vertical = 8.dp),
-        border = if (secondary && colors == null) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-        colors = colors ?: if (secondary) ButtonDefaults.buttonColors(
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.primary) else ButtonDefaults.buttonColors()) {
+        border = if (secondary && colors == null) androidx.compose.foundation.BorderStroke(1.dp, outlineColor) else null,
+        colors = colors ?: ButtonDefaults.buttonColors(
+            containerColor = if (secondary) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.primary,
+            contentColor = if (secondary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
         if (leadingIcon != null) { leadingIcon(); Spacer(Modifier.width(8.dp)) }
         Text(label, Modifier.weight(1f, fill = false), textAlign = TextAlign.Center)
         if (trailingIcon != null) { Spacer(Modifier.width(8.dp)); trailingIcon() }

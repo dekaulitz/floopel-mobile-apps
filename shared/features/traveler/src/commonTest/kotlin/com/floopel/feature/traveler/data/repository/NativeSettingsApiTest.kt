@@ -27,6 +27,7 @@ class NativeSettingsApiTest {
         var networkFailure = false
         var failureBody: String? = null
         var writes = 0
+        var sharingChange: Boolean? = null
         val client = HttpClient(MockEngine { request ->
             val path = request.url.encodedPath
             val data = when {
@@ -39,8 +40,14 @@ class NativeSettingsApiTest {
                     if (request.method == HttpMethod.Patch) {
                         writes++
                         val payload = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
-                        assertEquals(false, payload["notifications"]!!.jsonObject["marketing"]!!.jsonPrimitive.boolean)
-                        assertEquals(false, payload["privacy"]!!.jsonObject["profile_discoverable"]!!.jsonPrimitive.boolean)
+                        val sharing = sharingChange
+                        if (sharing == null) {
+                            assertEquals(false, payload["notifications"]!!.jsonObject["marketing"]!!.jsonPrimitive.boolean)
+                            assertEquals(false, payload["privacy"]!!.jsonObject["profile_discoverable"]!!.jsonPrimitive.boolean)
+                            assertFalse("show_saved_spots" in payload["privacy"]!!.jsonObject)
+                        } else {
+                            assertEquals(Json.parseToJsonElement("""{"privacy":{"show_saved_spots":$sharing}}"""), payload)
+                        }
                     }
                     if (networkFailure) error("fixture network failure")
                     return@MockEngine respond(failureBody ?: """{"meta":{"code":"OK"},"data":$settingsBody}""", status,
@@ -83,6 +90,15 @@ class NativeSettingsApiTest {
         assertTrue(session.view.value.signedIn)
         failureBody = null
         status = HttpStatusCode.OK
+        for (visible in listOf(true, false)) {
+            sharingChange = visible
+            settingsBody = """{"privacy":{"show_saved_spots":$visible}}"""
+            val privacyOnly = TravelerSettings(null, null, null, null, visible)
+            assertEquals(CatalogResult.Ready(privacyOnly), settings.load())
+            assertEquals(CatalogResult.Ready(privacyOnly), settings.save(privacyOnly))
+        }
+        settingsBody = """{"privacy":{"show_saved_spots":"true"}}"""
+        assertEquals(CatalogResult.InvalidResponse, settings.load())
         settingsBody = "{}"
         assertEquals(CatalogResult.Ready(TravelerSettings(null, null, null, null)), settings.load())
         settingsBody = """{"notifications":{"marketing":"false"}}"""

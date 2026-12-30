@@ -41,6 +41,7 @@ class TravelerQuestGroupInvitationDesignTest {
     private val pages=CopyOnWriteArrayList<Int>()
     private val puts=AtomicInteger()
     private val groupReads=AtomicInteger()
+    @Volatile private var withLink=true
     @Volatile private var status="pending"
     @Volatile private var recipient=recipientActor
     @Volatile private var inviter:String?="pengundang"
@@ -51,7 +52,7 @@ class TravelerQuestGroupInvitationDesignTest {
     private fun id(n:Int)="33333333-3333-4333-8333-${n.toString().padStart(12,'0')}"
     private fun invitation(n:Int,reader:Boolean=false)=QuestGroupInvitation(id(n),groupId,f.card.id,
         if(reader || n==21 && status!="pending") readerTitle else "Invitation $n",recipient,"manager-fixture",if(n==21) status else "pending",
-        Instant.parse("2026-11-08T00:00:00Z"),null,"penerima",inviter)
+        Instant.parse("2026-11-08T00:00:00Z"),null,"penerima",inviter, if (withLink) f.card.slug else null)
     private fun launch(language:String="id",scale:Float=1f,ready:Boolean=true) {
         Locale.setDefault(Locale.forLanguageTag(language)); f.readyReader=f.readyReader.copy(card=f.card.copy(mode="group"))
         readerScale.floatValue=if(scale<=1.3f) scale else 1f
@@ -100,7 +101,9 @@ class TravelerQuestGroupInvitationDesignTest {
         if(ready) ready()
     }
     private fun ready() {
-        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-invitation-quest").fetchSemanticsNodes().isNotEmpty() }
+        val anchor = if (status in setOf("declined", "cancelled") && recipient == recipientActor)
+            "quest-closed-groups" else "quest-group-invitation-quest"
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag(anchor, useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty() }
         ui.waitForIdle()
     }
     private fun capture(name:String) {
@@ -110,16 +113,20 @@ class TravelerQuestGroupInvitationDesignTest {
         folder.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
     }
     private fun back() { InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK) }
-    @Test fun pendingRecipientUsesExactMailSlotHierarchySpacingAndTwoReachableActions() {
+    @Test fun pendingRecipientUsesCompactSummaryAndTwoReachableActions() {
         launch()
-        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-invitation-artwork-ready").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithTag("quest-group-invitation-artwork-slot").assertWidthIsEqualTo(360.dp).assertHeightIsEqualTo(96.dp)
-        ui.onNodeWithTag("quest-group-invitation-artwork-ready").assertWidthIsEqualTo(144.dp).assertHeightIsEqualTo(96.dp)
-        val tags=listOf("artwork-slot","quest","context","inviter","note","accept","decline")
+        // The current 04 invitation reader starts with the Quest and its sender.
+        ui.onNodeWithTag("quest-group-invitation-artwork-slot").assertDoesNotExist()
+        val tags=listOf("inviter","preview","note","accept","decline")
         val bounds=tags.map { ui.onNodeWithTag("quest-group-invitation-$it").getUnclippedBoundsInRoot() }
         bounds.forEach { assertTrue("20dp gutter: $it",abs(it.left.value-20f)<.6f) }
-        bounds.zipWithNext().forEach { (a,b) -> assertTrue("16dp gap: $a $b",abs(b.top.value-a.bottom.value-16f)<.6f) }
-        ui.onNodeWithText("@pengundang mengundangmu").assertExists()
+        ui.onNodeWithTag("quest-group-invitation-preview").assertHeightIsAtLeast(80.dp)
+        bounds.zipWithNext().forEachIndexed { i, (a, b) ->
+            val expected = 14f
+            assertTrue("${expected}dp gap after ${tags[i]}: $a $b", abs(b.top.value - a.bottom.value - expected) < .6f)
+        }
+        ui.onNodeWithText("Bergabung tidak otomatis memulai Quest pribadimu.").assertIsDisplayed()
+        ui.onNodeWithText("Undangan dari @pengundang").assertExists()
         ui.onNodeWithTag("quest-group-invitation-accept").assertHeightIsAtLeast(48.dp).assertIsEnabled()
         ui.onNodeWithTag("quest-group-invitation-decline").assertHeightIsAtLeast(48.dp).assertIsEnabled()
         capture("pending-id"); back(); assertEquals(0,puts.get()); assertEquals(0,groupReads.get()); assertEquals(listOf(1,2),pages.toList())
@@ -129,17 +136,57 @@ class TravelerQuestGroupInvitationDesignTest {
         ui.onNodeWithTag("quest-group-invitation-decline").performScrollTo().assertIsEnabled()
         if(language=="en") capture("pending-en-font130")
         ui.onNodeWithTag("quest-group-invitation-decline").performClick()
-        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-invitation-reader").fetchSemanticsNodes().isEmpty() }
-        ui.onNode(hasText(if(language=="id") "Ditolak" else "Declined") and hasAnyAncestor(hasTestTag("quest-group-invitation-${id(21)}"))).assertIsDisplayed()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-declined-return").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("quest-group-invitation-accept").assertDoesNotExist()
+        ui.onNodeWithTag("quest-group-invitation-decline").assertDoesNotExist()
+        if (language == "id") ui.onNodeWithTag("quest-declined-return").performScrollTo().performClick()
+        else back()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-invitations-list").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasText(if(language=="id") "Ditolak" else "Declined", substring = true) and hasAnyAncestor(hasTestTag("quest-group-invitation-${id(21)}"))).assertIsDisplayed()
         capture(if(language=="id") "declined-list-id" else "declined-list-en")
         assertEquals(listOf(1,2),pages.toList()); assertEquals(1,puts.get()); assertEquals(0,groupReads.get())
     }
+    @Test fun invitationOpensOnlyItsQuestAndReturnsWithoutDeciding() {
+        launch()
+        val reads = f.readerCalls.size
+        ui.onNodeWithTag("quest-group-invitation-preview").performClick()
+        ui.waitUntil(8_000) { f.readerCalls.size > reads &&
+            ui.onAllNodesWithTag("quest-group-invitation-reader").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText(f.readyReader.card.title).assertExists()
+        assertEquals(f.card.slug, f.readerCalls.last())
+        back()
+        ready()
+        ui.onNodeWithTag("quest-group-invitation-accept").assertIsEnabled()
+        assertEquals(0, puts.get())
+        assertEquals(0, f.startCalls.get())
+    }
+
+    @Test fun missingQuestSlugDoesNotUseAnEarlierCatalogRead() {
+        withLink = false
+        launch()
+        ui.onNodeWithTag("quest-group-invitation-preview").assertIsNotEnabled()
+        ui.onNodeWithText("Detail Quest tidak tersedia").assertExists()
+        ui.onNodeWithTag("quest-group-invitation-decline").assertIsEnabled()
+        assertEquals(0, puts.get())
+    }
+
+    @Test fun mismatchedDetailDoesNotOpenOrChangeAnInvitation() {
+        launch()
+        f.readyReader = f.readyReader.copy(card=f.card.copy(id=id(91), title="Unrelated Quest"))
+        ui.onNodeWithTag("quest-group-invitation-preview").performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Detail Quest tidak tersedia").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Unrelated Quest").assertDoesNotExist()
+        ui.onNodeWithTag("quest-group-invitation-accept").assertIsEnabled()
+        assertEquals(0, puts.get())
+        assertEquals(0, f.startCalls.get())
+    }
+
     @Test fun acknowledgedDeclineReturnsToItem21WithIndonesianStatus() { decline("id",1f) }
     @Test fun englishAt130PercentDeclinesAndRetainsTheOlderRow() { decline("en",1.3f) }
     @Test fun missingInviterAt200PercentKeepsNeutralCopyAndScrollableActions() {
         inviter=null; readerTitle="A long fixture Quest title describing a journey through several neighborhoods"
         launch("en",2f)
-        ui.onNodeWithTag("quest-group-invitation-inviter").assertTextEquals("Group invitation")
+        ui.onNodeWithText("Group invitation").assertExists()
         val toolbar=ui.onNodeWithTag("traveler-top-bar").getUnclippedBoundsInRoot().top
         ui.onNodeWithTag("quest-group-invitation-decline").performScrollTo().assertIsDisplayed().assertIsEnabled()
         assertEquals(toolbar,ui.onNodeWithTag("traveler-top-bar").getUnclippedBoundsInRoot().top)
@@ -158,11 +205,21 @@ class TravelerQuestGroupInvitationDesignTest {
         ui.onNodeWithTag("quest-group-invitation-decline").assertIsEnabled(); assertEquals(0,puts.get()); assertEquals(0,groupReads.get())
     }
     private fun readOnly(expected:String,name:String) {
-        launch(); ui.onNodeWithTag("quest-group-invitation-status").assertTextEquals(expected)
+        launch()
+        if (status in setOf("declined", "cancelled")) {
+            ui.onNodeWithText("Undangan sudah berakhir").assertExists()
+            ui.onNodeWithText(expected).assertExists()
+            ui.onNodeWithText("Keputusan tersimpan.").assertDoesNotExist()
+            ui.onNodeWithTag("quest-closed-groups").assertIsEnabled()
+        } else ui.onNodeWithTag("quest-group-invitation-status").assertTextEquals(expected)
         ui.onNodeWithTag("quest-group-invitation-accept").assertDoesNotExist(); ui.onNodeWithTag("quest-group-invitation-decline").assertDoesNotExist()
         capture(name); assertEquals(0,puts.get()); assertEquals(0,groupReads.get())
     }
     @Test fun acceptedInvitationDoesNotOfferAnotherDecisionOrAutoOpenTheGroup() { status="accepted"; readOnly("Diterima","accepted") }
+    @Test fun cancelledInvitationDoesNotClaimThatTheRecipientMadeADecision() {
+        status="cancelled"
+        readOnly("Dibatalkan","cancelled")
+    }
     @Test fun declinedInvitationRemainsReadOnly() { status="declined"; readOnly("Ditolak","declined") }
     @Test fun managerReadingAnotherRecipientsPendingInvitationHasNoRecipientControls() {
         recipient="other-recipient"; readOnly("Menunggu jawaban","manager-readonly")

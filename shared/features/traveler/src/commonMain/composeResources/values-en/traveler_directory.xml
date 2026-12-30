@@ -1,0 +1,5 @@
+<resources>
+    <string name="home_search_with_travelers">Find places, stories, or @Travelers</string>
+    <string name="home_search_travelers">Traveler</string>
+    <string name="home_search_travelers_failed">Could not search for Travelers. Try again.</string>
+</resources>

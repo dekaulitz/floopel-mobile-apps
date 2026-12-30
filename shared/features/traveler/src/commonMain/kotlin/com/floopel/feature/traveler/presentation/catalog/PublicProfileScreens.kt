@@ -1,160 +1,460 @@
 package com.floopel.feature.traveler.presentation.catalog
 
+import com.floopel.feature.traveler.presentation.friends.*
+
+import com.floopel.core.designsystem.component.FloopelNavigationIconButton
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.SubcomposeAsyncImageContent
 import com.floopel.core.designsystem.component.*
 import com.floopel.core.designsystem.icons.FloopelIcons
+import com.floopel.core.designsystem.theme.FloopelBrand
+import com.floopel.core.designsystem.theme.FloopelCatalogTypography
 import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
+import com.floopel.feature.traveler.presentation.home.JournalIcon
+import com.floopel.feature.traveler.presentation.home.JournalPhotoRow
 import com.floopel.feature.traveler.resources.*
-import com.floopel.feature.traveler.links.*
+import org.jetbrains.compose.resources.painterResource
+
+/** Only derive a saved count from the owner's read, never from their published itineraries. */
+internal fun SavedSpotPage.displayCount(): String = total?.coerceAtLeast(spots.size)?.toString()
+    ?: if (page >= totalPages) spots.size.toString() else "${spots.size}+"
 
 @Composable
-internal fun PublicProfileContent(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit,
-    publicLinks: TravelerPublicLinks, language: String) {
-    val owner = state.ownsPublicProfile
-    val selection = state.route.extra.takeUnless { !owner && it in setOf("saved", "private") }.orEmpty()
-    if (selection == "badge-gallery") {
+internal fun PublicProfileContent(state: TravelerState, model: TravelerViewModel) {
+    if (state.route.extra == "my-publications") {
+        MyPublications(state, model)
+        return
+    }
+    if (state.publicProfile.failure?.status in setOf(401, 403, 404)) {
+        RestrictedProfile(model::back)
+        return
+    }
+    if (state.route.extra == "badge-gallery") {
         PublicBadgeGallery(state, model)
         return
     }
-    Column(Modifier.fillMaxSize()) {
-        FloopelTopBar(s(Res.string.public_profile), Modifier.testTag("traveler-top-bar"),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), spacing = 8.dp, navigationIcon = {
-            IconButton(model::back, Modifier.size(48.dp)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
-        }) {
-            val publicProfile = state.publicProfile.value?.takeIf { it.username == state.route.id }
-            val sharedIdentity = publicProfile?.let { publicLinks.text(TravelerPublicTarget.Profile(it.username), language,
-                s(Res.string.profile_share_identity, it.displayName ?: it.username, it.username)) }
-            IconButton({ sharedIdentity?.let(share) }, Modifier.size(48.dp), enabled = sharedIdentity != null) { Icon(FloopelIcons.Share, s(Res.string.profile_share)) }
+    val profile = state.currentPublicProfile()
+    if (state.organizerSourceId != null) {
+        OrganizerProfile(state, model, profile)
+        return
+    }
+    // The application's reader links only to the public projection. Never fall back to its private payload.
+    if (state.route.applicantPreview && state.stack.getOrNull(state.stack.lastIndex - 1)?.destination == Destination.APPLICATION) {
+        ApplicantProfile(state, model, profile)
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compact = maxWidth <= 365.dp
+        val scroll = rememberLazyListState()
+        val threshold = with(LocalDensity.current) { 72.dp.roundToPx() }
+        val solidBar by remember(scroll, threshold) {
+            derivedStateOf { scroll.firstVisibleItemIndex > 0 || scroll.firstVisibleItemScrollOffset >= threshold }
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        // Keep the visible tab anchor when a long list becomes a short/loading/empty panel.
-        val tabViewport = (maxHeight - 48.dp).coerceAtLeast(0.dp)
-        Column(Modifier.fillMaxWidth().testTag("public-profile-content").verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ReadContent(state.publicProfile, model::refresh) { profile ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                TravelerAvatar(profileInitials(profile.displayName ?: profile.username), 64.dp, profile.avatarUrl,
-                    Modifier.testTag("public-profile-avatar"))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(profile.displayName ?: profile.username, style = MaterialTheme.typography.titleLarge.copy(fontSize = 23.sp, lineHeight = 31.05.sp))
-                    Text("@${profile.username}", style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        val spots = state.route.extra == "spots"
+        val own = state.viewingOwnPublicProfile
+        val privatePage = state.savedSpots.value.takeIf {
+            own && !state.savedSpotsChanged && state.savedSpots.failure?.status !in setOf(401, 403, 404)
+        }
+        val published = if (spots) state.profileSpots else state.profilePlans
+        val privateTab = spots && own
+        val hidden = spots && !own && profile?.savedSpotsVisible != true
+        val showPrivateNotice = privateTab && (state.preferences.takeUnless { it.loading || it.failure != null }
+            ?.value?.showSavedSpots ?: profile?.savedSpotsVisible) != true
+        val panel = if (privateTab) state.savedSpots else published
+        val currentPage = if (privateTab) privatePage?.page else published.value?.page
+        val lastPage = if (privateTab) privatePage?.totalPages else published.value?.totalPages
+        val cards = remember(panel.value, profile, spots, privateTab, privatePage, hidden) {
+            if (privateTab) privatePage?.spots.orEmpty().distinctBy { it.id }
+            else if (hidden) emptyList()
+            else if (spots) state.profileSpots.value?.items.orEmpty()
+            else state.profilePlans.value?.items.orEmpty().filter { it.ownerUsername == profile?.username }.map { plan ->
+                CatalogEntry(plan.id, plan.slug, plan.title, null, CatalogKind.ITINERARY,
+                    plan.coverUrl ?: plan.coverPhoto?.url, locations = plan.locations, spotCount = plan.stopCount,
+                    previewUrls = plan.previewUrls.ifEmpty { plan.previewPhotos.map { it.url } })
             }
         }
-        ReadContent(state.publicProgress, model::refresh) { progress ->
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(FloopelIcons.Passport, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                    Text(s(Res.string.level, progress.level, progress.levelName), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.primary)
-                }
-                Text(s(Res.string.profile_xp, groupedProfileNumber(progress.totalXP)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        if (owner) FloopelButton(s(Res.string.profile_manage), { model.tab(Destination.PROFILE) }, Modifier.fillMaxWidth().testTag("public-profile-manage"), secondary = true)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProfileTab(s(Res.string.itinerary), selection !in setOf("saved", "badges"), { model.publicProfileTab("") }, "profile-tab-itineraries")
-            if (owner) ProfileTab(s(Res.string.profile_saved_tab), selection == "saved", { model.publicProfileTab("saved") }, "profile-tab-saved")
-            ProfileTab(s(Res.string.badges), selection == "badges", { model.publicProfileTab("badges") }, "profile-tab-badges")
-        }
-        Column(Modifier.fillMaxWidth().heightIn(min = tabViewport).testTag("public-profile-tab-content"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        when (selection) {
-            "badges" -> ReadContent(state.publicBadges, model::refreshPublicProfileTab) { page ->
-                if (page.items.isEmpty()) PublicBadgeEmpty()
-                else {
-                    BadgeTiles(page.items.take(3))
-                    FloopelButton(s(Res.string.passport_all_badges) + " (" + page.total + ")",
-                        { model.open(state.route.copy(extra = "badge-gallery")) },
-                        Modifier.fillMaxWidth().testTag("all-public-badges"), secondary = true)
-                }
-            }
-            "saved" -> if (owner) {
-                PrivateProfileNote(s(Res.string.profile_saved_private))
-                ReadContent(state.savedSpots, model::refreshPublicProfileTab) { page ->
-                    if (page.spots.isEmpty()) EmptyContent()
-                    page.spots.forEach { spot -> ProfileSavedSpot(spot, state.busy, { model.openEntry(spot) }, { model.removeProfileSavedSpot(spot.id) }) }
-                    if (page.page < page.totalPages) NextPage(page.page, state.savedSpots, model::more)
-                }
-            }
-            else -> {
-                if (owner) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FloopelFilterChip(selection != "private", { model.publicProfileTab("") }, { Text(s(Res.string.profile_published)) })
-                    FloopelFilterChip(selection == "private", { model.publicProfileTab("private") }, { Text(s(Res.string.profile_private)) })
-                }
-                if (selection == "private" && owner) {
-                    PrivateProfileNote(s(Res.string.profile_plans_private))
-                    ReadContent(state.publicPrivatePlans, model::refreshPublicProfileTab) { plans ->
-                        if (plans.isEmpty()) EmptyContent()
-                        plans.forEach { plan -> PrivateProfileItinerary(plan) { model.open(TravelerRoute(Destination.ITINERARY, plan.id)) } }
+        val rows = (cards.size + 1) / 2
+        // Revalidate the public data on back. Restore only the scroll anchor, never the previous identity or photos.
+        val restorePage = rememberSaveable { mutableIntStateOf(1) }
+        val needsPage = currentPage != null && lastPage != null && currentPage < minOf(restorePage.intValue, lastPage)
+        val gap = if (compact) 9.dp else 12.dp
+        val minRowHeight = if (compact) 186.dp else 198.dp
+        // Keep the tab anchor even when switching from a tall gallery to an empty or loading one.
+        val footerHeight = (maxHeight - 76.dp - 74.dp - 24.dp - (minRowHeight + gap) * rows).coerceAtLeast(0.dp)
+        if (profile == null) {
+            PublicProfileHeader(state, null, compact, model::refresh)
+        } else if (!hidden && restorePage.intValue > 1 && (currentPage == null || needsPage) && panel.failure == null) {
+            if (needsPage && !panel.loading) LaunchedEffect(currentPage, spots) { model.more() }
+            Box(Modifier.padding(top = 80.dp)) { LoadingRows() }
+        } else {
+            LaunchedEffect(currentPage, panel.failure) { restorePage.intValue = 1 }
+            LazyColumn(Modifier.fillMaxSize().testTag("public-profile-content"), state = scroll,
+                contentPadding = PaddingValues(bottom = 24.dp)) {
+                item("identity") { PublicProfileHeader(state, profile, compact, model::refresh) }
+                if (model.friends != null) item("follow") { PublicFollowActions(state, model, profile) }
+                item("tabs") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 12.dp)) {
+                        ProfileTab(s(Res.string.itinerary), "tab_route", (state.profilePlans.value?.total ?: profile.itineraries)?.toString(),
+                            !spots, compact, "profile-tab-itineraries") { model.publicProfileTab("") }
+                        ProfileTab(s(Res.string.stop_spot_fallback), "tab_pin",
+                            if (own) privatePage?.displayCount() else if (profile.savedSpotsVisible == true)
+                                (state.profileSpots.value?.total ?: profile.spots)?.toString() else null,
+                            spots, compact, "profile-tab-spots") { model.publicProfileTab("spots") }
                     }
-                } else ReadContent(state.publicPlans, model::refreshPublicProfileTab) { plans ->
-                    if (plans.isEmpty()) EmptyContent()
-                    plans.forEach { ProfileItineraryCard(it, model, visitor = !owner) }
+                }
+                if (showPrivateNotice) item("saved-visibility") {
+                    Text(s(Res.string.public_saved_private),
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                        color = MaterialTheme.colorScheme.onSurface)
+                }
+                items(rows, key = { "gallery-$spots-${cards[it * 2].id}" }) { row ->
+                    Box(Modifier.padding(horizontal = 20.dp).padding(bottom = gap)) {
+                        JournalPhotoRow(cards.subList(row * 2, minOf(row * 2 + 2, cards.size)), !spots, { card ->
+                            restorePage.intValue = currentPage ?: 1
+                            if (spots) model.openEntry(card) else model.open(TravelerRoute(Destination.PUBLIC_PLAN, card.slug))
+                        }, profile = true, compact = compact,
+                            privateSaves = privateTab)
+                    }
+                }
+                item("gallery-status-$spots") {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = footerHeight).testTag("public-profile-tab-content")) {
+                        when {
+                            !own && spots && state.profile.loading -> LoadingRows(1)
+                            hidden -> Text(s(Res.string.public_spots_hidden), Modifier.fillMaxWidth().padding(top = 24.dp),
+                                textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface)
+                            panel.failure != null -> ErrorPanel(panel.failure, model::refreshPublicProfileTab)
+                            currentPage == null -> LoadingRows(1)
+                            cards.isEmpty() -> Body(s(when {
+                                privateTab -> Res.string.journal_no_saved
+                                spots -> Res.string.public_spots_empty
+                                else -> Res.string.public_plans_empty
+                            }))
+                            lastPage != null && currentPage < lastPage -> NextPage(currentPage, panel, model::more)
+                        }
+                        if (privateTab && currentPage != null && panel.failure == null && currentPage >= (lastPage ?: 0)) {
+                            Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                OpenSavedSpots(model)
+                            }
+                        }
+                    }
                 }
             }
         }
-        }
-        }
-        }
+        PublicProfileToolbar(
+            compact = compact, solid = solidBar, onBack = model::back,
+            onBadges = if (profile == null) null else { { model.open(state.route.copy(extra = "badge-gallery")) } },
+        )
     }
 }
 
 @Composable
-private fun ProfileTab(label: String, active: Boolean, onClick: () -> Unit, tag: String) {
-    FloopelTab(label, active, onClick, Modifier.testTag(tag), emphasized = true, horizontalPadding = 14.dp)
+private fun OpenSavedSpots(model: TravelerViewModel) {
+    FloopelButton(s(Res.string.public_spots_open_saved), { model.open(TravelerRoute(Destination.SAVED_SPOTS, extra = "collection")) },
+        Modifier.fillMaxWidth().testTag("profile-open-saved-spots"), secondary = true, inset = false)
 }
 
 @Composable
-private fun PrivateProfileNote(text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(FloopelIcons.Lock, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Body(text)
-    }
-}
-
-@Composable
-private fun PrivateProfileItinerary(plan: OwnedItinerary, open: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Media(plan.coverUrl ?: plan.previewUrls.firstOrNull(), Modifier.fillMaxWidth().height(180.dp).clip(FloopelShape.publicationCover))
-        Text(plan.title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 25.65.sp))
-        if (plan.locations.isNotEmpty()) Body(plan.locations.joinToString(" · ") { it.name })
-        Text(s(Res.string.catalog_itinerary_summary, plan.days, plan.stops), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.primary)
-        FloopelButton(s(Res.string.view_public_itinerary), open, Modifier.fillMaxWidth(), secondary = true)
-    }
-}
-
-@Composable
-private fun ProfileSavedSpot(spot: CatalogEntry, busy: Boolean, open: () -> Unit, remove: () -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Media(spot.coverUrl, Modifier.size(88.dp).clip(FloopelShape.media).clickable(role = Role.Button, onClick = open))
-            Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = open), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(spot.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                spot.locationName?.let { Body(it) }
-                Rating(spot, list = true, compactComments = true)
+private fun ApplicantProfile(state: TravelerState, model: TravelerViewModel, profile: TravelerPublicProfile?) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize()) {
+        JournalToolbar(s(Res.string.trip_applicant_profile), model::back)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) content@{
+            if (profile == null) {
+                state.publicProfile.failure?.let { ErrorPanel(it, model::refresh) }
+                if (state.publicProfile.loading) LoadingRows(1)
+                return@content
             }
-            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                IconButton(remove, Modifier.requiredSize(48.dp), enabled = !busy) { Icon(FloopelIcons.Bookmark, s(Res.string.unsave_spot), tint = MaterialTheme.colorScheme.primary) }
+            val name = profile.displayName?.takeIf(String::isNotBlank) ?: profile.username
+            Surface(onClick = { model.open(TravelerRoute(Destination.PUBLIC_PROFILE, profile.username)) },
+                enabled = !state.busy, shape = RoundedCornerShape(20.dp), color = colors.primary,
+                contentColor = colors.onPrimary, modifier = Modifier.fillMaxWidth().testTag("applicant-public-card")) {
+                Row(Modifier.heightIn(min = 94.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    TravelerAvatar(profileInitials(name), 60.dp, profile.avatarUrl, labelStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = (-.5).sp)
+                        Text("@" + profile.username, style = MaterialTheme.typography.bodyMedium,
+                            fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-.15).sp)
+                        state.publicProfileLevel()?.let { level ->
+                            Box(Modifier.padding(top = 3.dp)) { PublicProfileLevelChip(level) }
+                        }
+                    }
+                }
             }
+            Text(s(Res.string.public_profile).uppercase(), color = colors.primary, fontWeight = FontWeight.Bold,
+                fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = .72.sp)
+            FloopelButton(s(Res.string.trip_return_application), model::back, Modifier.fillMaxWidth()
+                .testTag("applicant-return"), enabled = !state.busy, inset = false)
+        }
+    }
+}
+
+@Composable
+private fun OrganizerProfile(state: TravelerState, model: TravelerViewModel, profile: TravelerPublicProfile?) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize()) {
+        JournalToolbar(s(Res.string.public_profile), model::back)
+        if (profile == null) {
+            ReadContent(state.publicProfile, model::refresh) {}
+            return@Column
+        }
+        StatusSummary(profile.displayName?.takeIf(String::isNotBlank) ?: "@${profile.username}", "@${profile.username}") {
+            ReadContent(state.openTrip, model::refresh) { trip ->
+                if (trip.id != state.organizerSourceId || trip.organizer.username.removePrefix("@") != profile.username)
+                    return@ReadContent
+                Text(s(Res.string.journal_org_label).uppercase(), color = colors.primary,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp,
+                        letterSpacing = 0.72.sp, fontWeight = FontWeight.Bold))
+                Row(Modifier.fillMaxWidth().testTag("organizer-trip").clickable(role = Role.Button, onClick = model::back),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Media(trip.banner?.url ?: trip.previewSpot?.spot?.coverUrl,
+                        Modifier.size(82.dp, 76.dp).clip(RoundedCornerShape(12.dp)))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(trip.name, style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 17.sp, lineHeight = 23.sp, letterSpacing = (-0.255).sp, fontWeight = FontWeight.SemiBold))
+                        val dates = if (trip.startsOn == trip.endsOn)
+                            com.floopel.feature.traveler.presentation.trip.fullVisitDate(trip.startsOn)
+                        else com.floopel.feature.traveler.presentation.trip.tripCatalogDate(trip.startsOn, trip.endsOn,
+                            travelerMonths())
+                        Text(dates, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = (-0.14).sp))
+                    }
+                    JournalIcon("chevron", 18.dp, colors.primary)
+                }
+            }
+            FloopelButton(s(Res.string.journal_open_public_profile), {
+                model.open(TravelerRoute(Destination.PUBLIC_PROFILE, profile.username))
+            }, Modifier.fillMaxWidth().testTag("organizer-full"), secondary = true, inset = false)
+        }
+    }
+}
+
+private fun TravelerState.currentPublicProfile(): TravelerPublicProfile? =
+    publicProfile.value?.takeIf { route.destination == Destination.PUBLIC_PROFILE && route.id.isNotBlank() &&
+        it.username == route.id && !publicProfile.loading && publicProfile.failure == null }
+
+/** Only published snapshots owned by this exact profile may supply the header. */
+internal fun TravelerState.publicProfileCover(): String? {
+    val username = currentPublicProfile()?.username ?: return null
+    if (profilePlans.failure?.status in setOf(401, 403, 404)) return null
+    return profilePlans.value?.items?.firstNotNullOfOrNull { plan ->
+        if (plan.ownerUsername != username) null
+        else plan.coverUrl?.takeIf(String::isNotBlank) ?: plan.coverPhoto?.url?.takeIf(String::isNotBlank)
+            ?: plan.previewUrls.firstOrNull(String::isNotBlank)
+            ?: plan.previewPhotos.firstOrNull { it.url.isNotBlank() }?.url
+    }
+}
+
+@Composable
+private fun PublicProfileToolbar(compact: Boolean, solid: Boolean, onBack: () -> Unit,
+    onBadges: (() -> Unit)?) {
+    val colors = MaterialTheme.colorScheme
+    val iconOnly = LocalDensity.current.fontScale > 1.15f
+    Row(
+        Modifier.fillMaxWidth().testTag("traveler-top-bar")
+            .background(if (solid) colors.surface else Color.Transparent)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+    ) {
+        FloopelNavigationIconButton(onBack, Modifier.size(48.dp), shape = CircleShape, color = colors.surface, contentColor = colors.primary) {
+            Box(contentAlignment = Alignment.Center) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
+        }
+        Text(s(Res.string.public_profile), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+            color = if (solid) colors.onSurface else Color.White)
+        if (onBadges != null) Surface(onBadges, Modifier.testTag("public-profile-badges").sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+            shape = FloopelShape.pill, color = colors.surface, contentColor = colors.primary) {
+            Row(Modifier.padding(horizontal = if (iconOnly) 14.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                JournalIcon("medal", 19.dp, description = if (iconOnly) s(Res.string.badges) else null)
+                if (!iconOnly) Text(s(Res.string.badges), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.PublicProfileDoodle() {
+    val indigo = FloopelBrand.travelerStartup
+    Image(
+        painterResource(Res.drawable.profile_doodle),
+        contentDescription = null,
+        modifier = Modifier.fillMaxSize().background(indigo).testTag("public-profile-cover-doodle"),
+        contentScale = ContentScale.Fit,
+    )
+    // Keep the toolbar clear of the cloud outlines without dimming the route below.
+    Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+        0f to indigo, .29f to indigo.copy(alpha = .94f), .44f to indigo.copy(alpha = 0f),
+    )))
+}
+
+@Composable
+private fun PublicProfileHeader(state: TravelerState, profile: TravelerPublicProfile?, compact: Boolean, retry: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val height = if (compact) 146.dp else 164.dp
+    val overlap = if (compact) 27.dp else 34.dp
+    val avatar = if (compact) 84.dp else 96.dp
+    Box(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(height).testTag("public-profile-cover").background(colors.primary)) {
+            val photo = state.publicProfileCover()
+            if (photo == null) {
+                PublicProfileDoodle()
+            } else {
+                SubcomposeAsyncImage(
+                    photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                    error = { PublicProfileDoodle() },
+                    success = {
+                        SubcomposeAsyncImageContent(Modifier.testTag("public-profile-cover-image"))
+                        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = .72f), Color.Black.copy(alpha = .08f)))))
+                    },
+                )
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = height - overlap)) {
+            if (profile == null) {
+                Spacer(Modifier.height(overlap + 12.dp))
+                state.publicProfile.failure?.let { ErrorPanel(it, retry) }
+                if (state.publicProfile.loading) LoadingRows(1)
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp)) {
+                    Box(Modifier.size(avatar).testTag("public-profile-avatar").background(colors.surface, CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        TravelerAvatar(profileInitials(profile.displayName ?: profile.username), avatar - 8.dp,
+                            profile.avatarUrl, labelStyle = MaterialTheme.typography.headlineSmall)
+                    }
+                    Column(Modifier.weight(1f).padding(top = overlap + 12.dp)) {
+                        Text(profile.displayName ?: profile.username, Modifier.testTag("public-profile-name"),
+                            style = MaterialTheme.typography.headlineLarge.copy(lineHeight = 28.sp,
+                                lineHeightStyle = FloopelCatalogTypography.metadata.lineHeightStyle))
+                        Spacer(Modifier.height(3.dp))
+                        Text("@${profile.username}", style = FloopelCatalogTypography.detailMetadata,
+                            color = colors.onSurfaceVariant)
+                        state.publicProfileLevel()?.let { level ->
+                            Spacer(Modifier.height(5.dp))
+                            PublicProfileLevelChip(level)
+                            Spacer(Modifier.height(1.dp))
+                        }
+                    }
+                }
+                profile.bio?.trim()?.takeIf(String::isNotEmpty)?.let {
+                    Text(it, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.24).sp,
+                        textMotion = androidx.compose.ui.text.style.TextMotion.Animated,
+                        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
+                }
+            }
+        }
+    }
+}
+
+internal data class PublicProfileLevel(val number: Int, val name: String?)
+
+/** Progress is scoped to the requested route. A retained value during refresh is not a public identity. */
+internal fun TravelerState.publicProfileLevel(): PublicProfileLevel? {
+    if (currentPublicProfile() == null || publicProgress.loading || publicProgress.failure != null) return null
+    val progress = publicProgress.value?.takeIf { it.level in 1..10 } ?: return null
+    return PublicProfileLevel(progress.level, progress.levelName.trim().takeIf(String::isNotEmpty))
+}
+
+@Composable
+private fun PublicProfileLevelChip(level: PublicProfileLevel) {
+    val label = if (level.name == null) s(Res.string.passport_level_only, level.number)
+        else s(Res.string.level, level.number, level.name)
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.testTag("public-profile-level").background(colors.primaryContainer, FloopelShape.card)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        JournalIcon("medal", 14.dp, tint = colors.onPrimaryContainer)
+        Text(label, style = FloopelCatalogTypography.metadata.copy(fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.12).sp, textMotion = androidx.compose.ui.text.style.TextMotion.Animated),
+            color = colors.onPrimaryContainer)
+    }
+}
+
+@Composable
+private fun RowScope.ProfileTab(label: String, icon: String, count: String?, active: Boolean, compact: Boolean,
+    tag: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.weight(1f).heightIn(min = 50.dp).testTag(tag).semantics { selected = active }
+        .clickable(role = Role.Tab, indication = null,
+            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+            onClick = onClick), contentAlignment = Alignment.Center) {
+        Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp)) {
+            JournalIcon(icon, 19.dp, colors.primary)
+            Text(label, Modifier.weight(1f, fill = false), color = colors.onSurface, style = MaterialTheme.typography.titleSmall,
+                fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+            if (count != null) Box(Modifier.padding(bottom = 2.dp).sizeIn(minWidth = 23.dp, minHeight = 21.dp)
+                .background(colors.primaryContainer, RoundedCornerShape(7.dp)).padding(horizontal = 5.dp),
+                contentAlignment = Alignment.Center) {
+                Text(count, color = colors.primary, style = MaterialTheme.typography.labelLarge,
+                    fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+        HorizontalDivider(Modifier.align(Alignment.BottomCenter), if (active) 3.dp else 1.dp,
+            if (active) colors.primary else colors.outlineVariant)
+    }
+}
+
+@Composable
+private fun RestrictedProfile(back: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        FloopelTopBar(s(Res.string.public_profile), Modifier.testTag("traveler-top-bar"), contentPadding = PaddingValues(horizontal = 14.dp), navigationIcon = {
+            JournalBackButton(back)
+        }) {}
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.extraLarge)
+            .padding(horizontal = 20.dp, vertical = 38.dp).testTag("public-profile-restricted"),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            JournalIcon("profile_lock", 34.dp, MaterialTheme.colorScheme.primary)
+            Text(s(Res.string.public_profile_missing), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(s(Res.string.public_profile_restricted), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
 }
@@ -164,15 +464,17 @@ internal fun groupedProfileNumber(value: Long, separator: String = "."): String 
 @Composable
 private fun PublicBadgeGallery(state: TravelerState, model: TravelerViewModel) {
     Column(Modifier.fillMaxSize()) {
-        FloopelTopBar(s(Res.string.profile_badges_title), Modifier.testTag("traveler-top-bar"),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), spacing = 8.dp, navigationIcon = {
-                IconButton(model::back, Modifier.size(48.dp)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
-            }) {}
+        JournalToolbar(s(Res.string.profile_badges_title), model::back)
         Column(Modifier.fillMaxWidth().weight(1f).testTag("public-badge-gallery").verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            .padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             ReadContent(state.publicProfile, model::refresh) { profile ->
                 if (profile.username == state.route.id && state.publicProfile.failure == null) {
                     val name = profile.displayName ?: profile.username
+                    val badges = state.publicBadges
+                    if (!badges.loading && badges.failure == null && badges.value?.let { it.total == 0 && it.items.isEmpty() } == true) {
+                        PublicBadgeEmpty(name, model::back)
+                        return@ReadContent
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         TravelerAvatar(profileInitials(name), 52.dp, profile.avatarUrl)
@@ -186,7 +488,7 @@ private fun PublicBadgeGallery(state: TravelerState, model: TravelerViewModel) {
                         }
                     }
                     ReadContent(state.publicBadges, model::refreshPublicProfileTab) { page ->
-                        if (page.items.isEmpty()) PublicBadgeEmpty() else BadgeTiles(page.items)
+                        if (page.items.isNotEmpty()) BadgeTiles(page.items)
                         if (page.page < page.totalPages) NextPage(page.page, state.publicBadges, model::more)
                     }
                 }
@@ -196,12 +498,21 @@ private fun PublicBadgeGallery(state: TravelerState, model: TravelerViewModel) {
 }
 
 @Composable
-private fun PublicBadgeEmpty() {
-    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(FloopelIcons.EmojiEvents, null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(s(Res.string.profile_no_public_badges), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+private fun PublicBadgeEmpty(name: String, back: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 300.dp).clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    ) {
+        JournalIcon("medal", 56.dp, MaterialTheme.colorScheme.primary)
+        Text(s(Res.string.profile_no_public_badges), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(s(Res.string.public_badge_explanation, name), textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp, letterSpacing = (-0.24).sp))
     }
+    FloopelButton(s(Res.string.photo_return), back, Modifier.fillMaxWidth()
+        .testTag("public-badges-back"), secondary = true, inset = false)
 }
 
 @Composable

@@ -2,6 +2,8 @@ package com.floopel.core.designsystem.component
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
@@ -25,6 +27,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.floopel.core.designsystem.resources.Res
 import com.floopel.core.designsystem.resources.invalid_input
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -64,7 +67,9 @@ fun FloopelFormTextField(
         unfocusedLabelColor = MaterialTheme.colorScheme.primary,
     ),
     contentPadding: PaddingValues = PaddingValues(horizontal = FloopelSpace.compact, vertical = FloopelSpace.tiny),
+    insetLabel: String? = null, insetLabelStyle: TextStyle = MaterialTheme.typography.labelMedium,
 ) {
+    require(insetLabel == null || label == null)
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val textColor = when {
@@ -100,7 +105,7 @@ fun FloopelFormTextField(
     BasicTextField(value, onValueChange, enabled = enabled, readOnly = readOnly,
         modifier = modifier.minimumInteractiveComponentSize().then(if (label == null) Modifier else Modifier
             .semantics(mergeDescendants = true) {}.padding(top = labelSpace, bottom = FloopelSpace.tiny))
-            .semantics { if (isError) error(errorMessage) }
+            .semantics { if (isError) error(errorMessage); if (insetLabel != null) contentDescription = insetLabel }
             .defaultMinSize(minWidth = OutlinedTextFieldDefaults.MinWidth, minHeight = minimumInputHeight),
         textStyle = textStyle.merge(TextStyle(color = textStyle.color.takeOrElse { textColor })),
         cursorBrush = SolidColor(if (isError) colors.errorCursorColor else colors.cursorColor),
@@ -109,13 +114,22 @@ fun FloopelFormTextField(
         decorationBox = { inner ->
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides FloopelControlSize.compactInput) {
                 OutlinedTextFieldDefaults.DecorationBox(value, innerTextField = {
-                    if (centerExpandableLine) Box(Modifier.heightIn(min = minimumLineHeight),
+                    if (insetLabel != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(insetLabel, Modifier.clearAndSetSemantics {}, style = insetLabelStyle,
+                                color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                            if (placeholder == null) inner() else Box {
+                                if (value.isEmpty()) placeholder()
+                                inner()
+                            }
+                        }
+                    } else if (centerExpandableLine) Box(Modifier.heightIn(min = minimumLineHeight),
                         contentAlignment = Alignment.CenterStart) { inner() }
                     else inner()
                 }, enabled, singleLine, visualTransformation, interaction,
                     isError = isError, label = label?.let { content -> {
                         Box(Modifier.onSizeChanged { if (it.height > labelHeight) labelHeight = it.height }) { content() }
-                    } }, placeholder = placeholder?.let { content -> {
+                    } }, placeholder = if (insetLabel != null) null else placeholder?.let { content -> {
                         if (centerExpandableLine) Box(Modifier.heightIn(min = minimumLineHeight),
                             contentAlignment = Alignment.CenterStart) { content() }
                         else content()
@@ -128,6 +142,27 @@ fun FloopelFormTextField(
     }
 }
 
+/** Keeps the label above the value inside the border, including while focused or scaled. */
+@Composable
+fun FloopelInsetField(
+    value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, label: String,
+    enabled: Boolean = true, isError: Boolean = false, multiline: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None, trailingIcon: (@Composable () -> Unit)? = null,
+    minLines: Int = if (multiline) 2 else 1, readOnly: Boolean = false,
+    labelStyle: TextStyle = MaterialTheme.typography.labelMedium,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 15.dp, vertical = 13.dp),
+) {
+    FloopelFormTextField(value, onValueChange,
+        modifier.fillMaxWidth().heightIn(min = if (minLines > 1) 96.dp else 74.dp),
+        enabled = enabled, readOnly = readOnly, isError = isError, insetLabel = label, insetLabelStyle = labelStyle,
+        singleLine = !multiline, minLines = minLines,
+        keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
+        visualTransformation = visualTransformation, trailingIcon = trailingIcon,
+        shape = FloopelShape.publicationCover, contentPadding = contentPadding,
+        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant))
+}
+
 /** Outlined multiline input for a form with a separate, visible label. */
 @Composable
 fun FloopelMultilineField(
@@ -138,11 +173,12 @@ fun FloopelMultilineField(
     placeholder: String? = null,
     enabled: Boolean = true,
     isError: Boolean = false,
+    minHeight: androidx.compose.ui.unit.Dp = 112.dp,
 ) {
     FloopelFormTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().heightIn(min = 112.dp).semantics { contentDescription = label },
+        modifier = modifier.fillMaxWidth().heightIn(min = minHeight).semantics { contentDescription = label },
         enabled = enabled,
         textStyle = MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.6.sp),
         placeholder = placeholder?.let { hint -> { Text(hint) } },

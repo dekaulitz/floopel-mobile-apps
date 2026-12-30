@@ -93,6 +93,7 @@ internal class NativeApi(private val client: HttpClient, baseUrl: String, privat
             append(if (identity == null) "/api/apps/v1/gamification/quests" else "/api/apps/v1/gamification/me/quests")
             append("?locale=$locale&page=$page&per_page=20")
             if (filter.excludeTaken) append("&exclude_taken=true")
+            if (filter.checkInOnly) append("&has_gps=true")
             filter.availability?.let { append("&status=$it") }
             filter.minXP?.let { require(it >= 0); append("&min_xp=$it") }
             filter.participationMode?.let { append("&participation_mode=$it") }
@@ -105,6 +106,11 @@ internal class NativeApi(private val client: HttpClient, baseUrl: String, privat
         if (filter.excludeTaken && (data !is JsonArray || data.any {
             val taken = (it as? JsonObject)?.get("is_taken") as? JsonPrimitive
             taken == null || taken.isString || taken.booleanOrNull != false
+        })) throw ApiFailure(502, null, null)
+        // Older servers may ignore an unknown query parameter. Never present that page as filtered.
+        if (filter.checkInOnly && (data !is JsonArray || data.any {
+            val hasGps = (it as? JsonObject)?.get("has_gps") as? JsonPrimitive
+            hasGps == null || hasGps.isString || hasGps.booleanOrNull != true
         })) throw ApiFailure(502, null, null)
         val summaries = decode<List<QuestSummary>>(data)
         if (filter.excludeTaken && summaries.any { it.isTaken != false }) throw ApiFailure(502, null, null)
@@ -251,7 +257,17 @@ internal class NativeApi(private val client: HttpClient, baseUrl: String, privat
             if (status !in 200..299) {
                 val code = response.headers["Content-Type"]?.takeIf(::isAppsProblemContentType)
                     ?.let { canonicalAppsFailureCode(responseBody, status) }
-                throw ApiFailure(status, code, retry ?: when (status) { 429 -> 30; 503 -> 60; else -> null })
+                val issue = if (path == "/api/mobile/v1/auth/verify-email" && status == 422 && code == "VALIDATION") {
+                    canonicalAppsFailureIssues(responseBody, status).filter { it.field == "code" }
+                        .map { it.code }.distinct().singleOrNull()?.takeIf { it == "otp_invalid" || it == "otp_expired" }
+                } else null
+                // Only the registration endpoint defines this exact field/message pair.
+                // A generic conflict or free-form detail must not disclose account existence.
+                val usernameTaken = path == "/api/mobile/v1/auth/register" && status == 409 && code == "CONFLICT" &&
+                    (envelope?.get("details") as? JsonArray)?.singleOrNull()?.let { it as? JsonObject }?.let {
+                        it["field"] == JsonPrimitive("username") && it["message"] == JsonPrimitive("taken")
+                    } == true
+                throw ApiFailure(status, code, retry ?: when (status) { 429 -> 30; 503 -> 60; else -> null }, issue, usernameTaken)
             }
             if (envelope == null || !envelope.isAppsSuccessEnvelope()) throw ApiFailure(502, null, null)
             if (includeMeta) return envelope

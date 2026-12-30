@@ -132,6 +132,20 @@ class PassportProgressNavigationTest {
     }
 
     @Test
+    fun temporaryProgressOutageIsClearedByTheNextSuccessfulRead() = runTest {
+        Fixture().use { fixture ->
+            fixture.session.login("fixture@example.invalid", "password")
+            assertFalse(fixture.session.view.value.progressUnavailable)
+            fixture.failHeldProgress = true
+            fixture.progressResponse.complete(Unit)
+            fixture.session.refreshPassportProgress()
+            assertTrue(fixture.session.view.value.progressUnavailable)
+            fixture.session.refreshPassportProgress()
+            assertFalse(fixture.session.view.value.progressUnavailable)
+        }
+    }
+
+    @Test
     fun anUnrelatedProjectionFailureCannotClearPendingNavigation() = runTest {
         Fixture().use { fixture ->
             fixture.failHeldProgress = true

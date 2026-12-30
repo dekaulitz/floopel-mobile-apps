@@ -14,7 +14,7 @@ internal fun OpenTripQuery.toWireQuery(): String {
     require(fromDate == null || validTripDate(fromDate) && validTripDate(toDate!!) && fromDate <= toDate)
     val fields = listOf("q" to query.trim().takeIf { it.isNotEmpty() }, "location_id" to locationId, "spot_id" to spotId,
         "cursor" to cursor, "limit" to limit.toString(), "from_date" to fromDate, "to_date" to toDate,
-        "can_apply_only" to "true".takeIf { canApplyOnly })
+        "can_apply_only" to "true".takeIf { canApplyOnly }, "solo_friendly" to "true".takeIf { soloFriendly })
     return fields.filter { it.second != null }.joinToString("&", prefix = "?") { (name, value) -> "$name=${value!!.encodeURLParameter()}" }
 }
 

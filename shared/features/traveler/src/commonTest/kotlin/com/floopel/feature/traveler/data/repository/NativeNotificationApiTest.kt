@@ -12,9 +12,30 @@ import io.ktor.client.engine.mock.*
 import io.ktor.http.*
 import io.ktor.http.content.TextContent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class NativeNotificationApiTest {
+    @Test fun invitationContentComesFromTheLiveFieldsOnly() {
+        val fixture = NotificationFixture()
+        try {
+            val base = Json.parseToJsonElement(fixture.notice).jsonObject
+            fun decode(target: String?, visibility: String?) = decodeNotification(buildJsonObject {
+                base.forEach { (key, value) -> put(key, value) }
+                put("kind", "trip.invitation_received")
+                put("target_url", target)
+                put("invitation_title", "A public trip")
+                put("invitation_trip_visibility", visibility)
+            }).toDomain()
+            assertNull(decodeNotification(base).toDomain().invitationTitle)
+            assertNull(decode(null, "public").invitationTitle)
+            val url = "/trips/${fixture.id}"
+            assertNull(decode(url, "not-public").invitationTripVisibility)
+            assertEquals(TripVisibility.PRIVATE, decode(url,"private").invitationTripVisibility)
+            assertEquals(TripVisibility.PUBLIC, decode(url,"public").invitationTripVisibility)
+            assertEquals("A public trip", decode(url,"public").invitationTitle)
+        } finally { fixture.client.close() }
+    }
     @Test fun nativeInboxUsesCanonicalPagesAndSeparateReadMutation() = runTest {
         val fixture = NotificationFixture()
         try {

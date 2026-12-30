@@ -57,6 +57,9 @@ class NativeLegalApiTest {
             val legal = NativeLegalApi(api.catalogTransport(), session)
             val document = assertIs<CatalogResult.Ready<List<LegalDocument>>>(legal.pending("en")).value.single()
             assertEquals("id", document.locale)
+            assertEquals(CatalogResult.Ready(document), legal.edition("terms", "2.0", "en"))
+            assertEquals(CatalogResult.HttpError(422), legal.edition("terms", "../2.0", "id"))
+            assertEquals(CatalogResult.HttpError(422), legal.edition("other", "2.0", "id"))
             assertEquals(CatalogResult.HttpError(401), legal.accept(document, "intent", session.identityGeneration - 1))
             assertEquals(0, writes); assertTrue(session.view.value.signedIn)
             status = HttpStatusCode.ServiceUnavailable
@@ -67,6 +70,7 @@ class NativeLegalApiTest {
             assertEquals(CatalogResult.Ready(emptyList()), legal.pending("en"))
             pending = true; wrongVersion = true
             assertEquals(CatalogResult.InvalidResponse, legal.pending("en"))
+            assertEquals(CatalogResult.InvalidResponse, legal.edition("terms", "2.0", "id"))
             assertEquals(CatalogResult.HttpError(422), legal.pending("xx"))
         } finally { client.close() }
     }

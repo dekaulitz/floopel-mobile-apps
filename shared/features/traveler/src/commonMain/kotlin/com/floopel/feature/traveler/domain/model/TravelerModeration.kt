@@ -13,4 +13,6 @@ data class ReportReceipt(val id: String, val status: String)
 data class ItineraryReportPreview(val id: String, val title: String, val description: String, val stopCount: Int)
 data class TravelerAppeal(val id: String, val actionId: String, val status: AppealStatus, val submittedAt: String, val decidedAt: String?)
 data class OwnerModerationAction(val id: String, val itineraryId: String, val title: String, val action: ModerationActionKind, val reason: String,
-    val createdAt: String, val appealAvailable: Boolean, val appeal: TravelerAppeal?)
+    val createdAt: String, val appealAvailable: Boolean, val appeal: TravelerAppeal?) {
+    val canAppeal get() = id.isNotBlank() && appealAvailable && appeal == null
+}

@@ -20,7 +20,7 @@ interface TravelerItineraryRepository {
     suspend fun pendingDraft(): CatalogResult<ItineraryDraft?>
     suspend fun pendingStop(): CatalogResult<PendingItineraryStop?>
     suspend fun clone(id: String): ItineraryWriteResult<OwnedItineraryDetail>
-    suspend fun addStop(id: String, spotId: String, day: Int): ItineraryWriteResult<OwnedItineraryDetail>
+    suspend fun addStop(id: String, spotId: String, day: Int, arriveTime: String = "", note: String = ""): ItineraryWriteResult<OwnedItineraryDetail>
     /** Authorized read review; never releases or replays the saved POST. */
     suspend fun reviewPendingMutation(): CatalogResult<List<OwnedItinerary>> = mine()
     /** Explicit release requires the same actor generation and exact record reviewed successfully. */

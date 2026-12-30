@@ -5,7 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -45,6 +47,7 @@ class TravelerQuestGroupManagementDesignTest {
     @Volatile private var available=true
     @Volatile private var failGroup=false
     @Volatile private var unknownInvite=false
+    @Volatile private var sent: QuestGroupInvitation? = null
     private var limit=4
     private var selfProgress:QuestMemberProgress?=QuestMemberProgress("not_started",0,4,null)
     private var groupGate:CompletableDeferred<Unit>?=null
@@ -62,7 +65,8 @@ class TravelerQuestGroupManagementDesignTest {
         Locale.setDefault(Locale.forLanguageTag(language)); scale.floatValue=if(font<=1.3f) font else 1f
         f.readyReader=f.readyReader.copy(card=f.card.copy(mode="group")); val r=f.runtime
         val groups=object:TravelerQuestGroupRepository by r.questGroups {
-            override suspend fun groups(page:Int,locale:String,questId:String?)=CatalogResult.Ready(QuestGroupBatch(listOf(group()),1,1,1))
+            override suspend fun groups(page:Int,locale:String,questId:String?)=CatalogResult.Ready(
+                if (removed) QuestGroupBatch(emptyList(),1,0,0) else QuestGroupBatch(listOf(group()),1,1,1))
             override suspend fun group(id:String,locale:String):CatalogResult<QuestGroup> {
                 assertEquals(groupId,id); groupGate?.await()
                 return if(failGroup) CatalogResult.NetworkError else CatalogResult.Ready(group())
@@ -76,14 +80,30 @@ class TravelerQuestGroupManagementDesignTest {
             }
             override suspend fun invite(groupId:String,username:String,locale:String,key:String):CatalogResult<QuestGroupInvitation> {
                 writes.incrementAndGet()
-                return if(unknownInvite) CatalogResult.NetworkError else CatalogResult.Ready(QuestGroupInvitation("44444444-4444-4444-8444-444444444444",groupId,f.card.id,
-                    f.card.title,"guest-profile",actor,"pending",time,null,username,"fixture_manager"))
+                if (unknownInvite) return CatalogResult.NetworkError
+                val invite = QuestGroupInvitation("44444444-4444-4444-8444-444444444444",groupId,f.card.id,
+                    f.card.title,"guest-profile",actor,"pending",time,null,username,"fixture_manager")
+                sent = invite
+                return CatalogResult.Ready(invite)
+            }
+            override suspend fun invitation(id: String, locale: String): CatalogResult<QuestGroupInvitation> {
+                val existing = checkNotNull(sent)
+                assertEquals(existing.id, id)
+                return CatalogResult.Ready(existing)
+            }
+            override suspend fun cancelInvitation(groupId: String, invitationId: String, key: String): CatalogResult<Unit> {
+                val existing = checkNotNull(sent)
+                assertEquals(existing.id, invitationId)
+                assertEquals(existing.groupId, groupId)
+                sent = existing.copy(status = "cancelled", decidedAt = time)
+                writes.incrementAndGet()
+                return CatalogResult.Ready(Unit)
             }
             override suspend fun transferManager(groupId:String,profileId:String,locale:String,key:String):CatalogResult<QuestGroup> {
                 writes.incrementAndGet(); manager=profileId; return CatalogResult.Ready(group())
             }
-            override suspend fun disbandGroup(groupId:String,key:String):CatalogResult<Unit> {writes.incrementAndGet(); return CatalogResult.Ready(Unit)}
-            override suspend fun leaveGroup(groupId:String,key:String):CatalogResult<Unit> {writes.incrementAndGet(); return CatalogResult.Ready(Unit)}
+            override suspend fun disbandGroup(groupId:String,key:String):CatalogResult<Unit> {writes.incrementAndGet(); removed=true; return CatalogResult.Ready(Unit)}
+            override suspend fun leaveGroup(groupId:String,key:String):CatalogResult<Unit> {writes.incrementAndGet(); removed=true; return CatalogResult.Ready(Unit)}
         }
         val account=object:TravelerAccountRepository by r.account {
             override suspend fun profile()=CatalogResult.Ready(PersonalProfile("Rani","Simulasi","rani_simulasi","ID",profileId=actor))
@@ -107,6 +127,10 @@ class TravelerQuestGroupManagementDesignTest {
         if(ready) readyOverview()
     }
     private fun readyOverview() {
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-progress").fetchSemanticsNodes().isNotEmpty() }
+        if (ui.onAllNodesWithTag("quest-group-member-$selfId").fetchSemanticsNodes().isEmpty()) {
+            ui.onNodeWithTag("quest-group-progress").performScrollTo().performClick()
+        }
         ui.waitUntil(5_000) {ui.onAllNodesWithTag("quest-group-member-$selfId").fetchSemanticsNodes().isNotEmpty()}
         ui.waitForIdle()
     }
@@ -127,12 +151,16 @@ class TravelerQuestGroupManagementDesignTest {
     }
     @Test fun managerOverviewHasTheCanonicalCardAndASeparateManagementEntry() {
         launch()
-        ui.onNodeWithTag("quest-group-member-$selfId").assertWidthIsEqualTo(360.dp).assertHeightIsEqualTo(84.dp)
+        val member = ui.onNodeWithTag("quest-group-member-$selfId")
+        val viewport = ui.onRoot().getUnclippedBoundsInRoot()
+        member.assertWidthIsEqualTo(viewport.right - viewport.left - 40.dp).assertHeightIsEqualTo(80.dp)
         val title=ui.onNodeWithTag("quest-group-title").getUnclippedBoundsInRoot(); assertTrue(abs(title.left.value-20f)<.6f)
         ui.onNodeWithTag("quest-group-count").assertTextEquals("1 dari 4 anggota · Privat")
         ui.onNodeWithTag("quest-group-username").assertDoesNotExist();ui.onNodeWithTag("quest-group-disband").assertDoesNotExist()
         capture("manager-overview");manage()
-        ui.onNodeWithTag("quest-group-invite").assertIsNotEnabled();ui.onNodeWithTag("quest-group-sent-invitations").assertHeightIsAtLeast(48.dp)
+        ui.onNodeWithTag("quest-group-invite").assertIsNotEnabled();ui.onNodeWithTag("quest-group-sent-invitations").assertHeightIsEqualTo(40.dp)
+        val hitHeight = ui.onNodeWithTag("quest-group-sent-invitations").fetchSemanticsNode().touchBoundsInRoot.height
+        assertTrue(hitHeight >= with(ui.density) { 48.dp.toPx() } - 1f)
         ui.onNodeWithTag("quest-group-transfer").assertIsEnabled();capture("management-empty")
         backFromManagement();assertEquals(0,writes.get())
     }
@@ -152,10 +180,15 @@ class TravelerQuestGroupManagementDesignTest {
         launch();manage();ui.onNodeWithTag("quest-group-username").performTextInput("guest_b")
         ui.onNodeWithTag("quest-group-invite").assertIsEnabled();capture("management-input")
         ui.onNodeWithTag("quest-group-sent-invitations").performScrollTo().performClick()
-        ui.waitUntil(5_000) {ui.onAllNodesWithTag("quest-group-invitations-list").fetchSemanticsNodes().isNotEmpty()};back()
+        ui.waitUntil(5_000) {ui.onAllNodesWithTag("quest-group-invitations-list").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithContentDescription("Kembali").performClick()
         ui.waitUntil(5_000) {ui.onAllNodesWithTag("quest-group-username").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithTag("quest-group-username").assertTextContains("guest_b")
-        ui.onNodeWithTag("quest-group-disband").performScrollTo().performClick();ui.onNodeWithText("Batal").performClick();readyOverview()
+        ui.onNodeWithTag("quest-group-disband").performScrollTo().performClick()
+        ui.onNodeWithText("Bubarkan kelompok?").assertExists()
+        ui.onNodeWithTag("decision-submit").assertIsEnabled()
+        assertEquals(0, writes.get())
+        ui.onNodeWithText("Batal").performClick();readyOverview()
         ui.onNodeWithTag("quest-group-title").assertTextEquals(f.card.title);capture("cancelled-to-overview")
         assertEquals(listOf(groupId),invitationFilters.toList());assertEquals(0,writes.get())
     }
@@ -165,6 +198,17 @@ class TravelerQuestGroupManagementDesignTest {
         ui.waitUntil(5_000) {ui.onAllNodesWithText("Pengelolaan hanya tersedia untuk pengelola aktif.").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithTag("quest-group-username").assertDoesNotExist();ui.onNodeWithTag("quest-group-disband").assertDoesNotExist()
         capture("role-changed-readonly");back();readyOverview();ui.onNodeWithTag("quest-group-manage").assertDoesNotExist();assertEquals(0,writes.get())
+    }
+    @Test fun unavailableGroupAllowsMemberToReviewLeavingWithoutSending() {
+        manager = other
+        available = false
+        launch(ready = false)
+        ui.onNodeWithTag("quest-group-manage").assertDoesNotExist()
+        ui.onNodeWithTag("quest-group-leave").performScrollTo().performClick()
+        ui.onNodeWithText("Keluar dari kelompok?").assertExists()
+        back()
+        ui.onNodeWithTag("quest-group-leave").assertExists()
+        assertEquals(0, writes.get())
     }
     @Test fun unavailableGroupDoesNotOfferManagement() {
         available=false;launch();ui.onNodeWithTag("quest-group-manage").assertDoesNotExist();ui.onNodeWithTag("quest-group-leave").assertDoesNotExist()
@@ -178,9 +222,96 @@ class TravelerQuestGroupManagementDesignTest {
         failGroup=false;ui.onNodeWithText("Coba lagi").performScrollTo().performClick();readyOverview()
         ui.onNodeWithTag("quest-group-manage").assertIsEnabled();assertEquals(0,writes.get())
     }
+    @Volatile private var removed = false
+    @Test fun transferWithoutASecondMemberOpensInviteWithoutPosting() {
+        launch()
+        manage()
+        ui.onNodeWithTag("quest-group-transfer").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-transfer-invite").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("decision-submit").assertDoesNotExist()
+        ui.onNodeWithTag("quest-transfer-invite").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-username").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("quest-group-invite").assertIsNotEnabled()
+        ui.onNodeWithTag("quest-group-username").performTextInput("guest_b")
+        ui.onNodeWithTag("quest-group-invite").assertIsEnabled()
+        assertEquals(0, writes.get())
+    }
+    @Test fun sentReceiptAllowsReviewAndReinviteOpensADraftWithoutSendingAgain() {
+        launch()
+        manage()
+        ui.onNodeWithTag("quest-group-username").performScrollTo().performTextInput("guest_b")
+        ui.onNodeWithTag("quest-group-invite").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-invitation-revoke").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("@guest_b").assertExists()
+        ui.onNodeWithTag("quest-group-invitation-accept").assertDoesNotExist()
+        ui.onNodeWithTag("quest-invitation-revoke").performScrollTo().performClick()
+        assertEquals(1, writes.get())
+        ui.onNodeWithTag("decision-submit").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-invitation-reinvite").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("quest-invitation-revoke").assertDoesNotExist()
+        ui.onNodeWithTag("quest-invitation-reinvite").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-username").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("quest-group-username").assertTextContains("guest_b")
+        ui.onNodeWithTag("quest-group-invite").assertIsEnabled()
+        assertEquals(2, writes.get())
+    }
+    private fun confirmGroupChange() {
+        assertEquals(0, writes.get())
+        ui.onNodeWithTag("decision-submit").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-change-close").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Perubahan tersimpan").assertExists()
+        ui.onNodeWithTag("quest-group-username").assertDoesNotExist()
+        assertEquals(1, writes.get())
+    }
+    @Test fun transferOpensReadOnlyMembershipWithCurrentManager() {
+        extraMember=true
+        launch()
+        manage()
+        ui.onNodeWithTag("quest-group-transfer").performScrollTo().performClick()
+        ui.onNodeWithText("Faris simulasi").performClick()
+        confirmGroupChange()
+        ui.onNodeWithText("Faris simulasi kini menjadi pengelola.").assertExists()
+        ui.onNodeWithTag("quest-group-change-close").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-role-summary").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Faris simulasi · Pengelola").assertExists()
+        ui.onNodeWithTag("quest-group-manage").assertDoesNotExist()
+        ui.onNodeWithTag("quest-group-leave").assertIsEnabled()
+        ui.onNodeWithTag("quest-group-participations").performScrollTo().performClick()
+        ui.onNodeWithTag("quest-mode-all").assertDoesNotExist()
+        back()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-leave").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1, writes.get())
+    }
+    @Test fun backAfterDisbandShowsRefreshedMembershipsWithoutOldActions() {
+        launch()
+        manage()
+        ui.onNodeWithTag("quest-group-disband").performScrollTo().performClick()
+        confirmGroupChange()
+        ui.onNodeWithText("Kelompok Rani sudah dibubarkan.").assertExists()
+        back()
+        assertRemovedFromList()
+    }
+    @Test fun leavingReturnsToRefreshedListWithoutOldMembership() {
+        manager=other
+        launch()
+        ui.onNodeWithTag("quest-group-leave").performScrollTo().performClick()
+        confirmGroupChange()
+        ui.onNodeWithText("Kamu sudah keluar dari kelompok Faris simulasi.").assertExists()
+        ui.onNodeWithTag("quest-group-change-close").performScrollTo().performClick()
+        assertRemovedFromList()
+    }
+    private fun assertRemovedFromList() {
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Buat kelompok").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("quest-group-change-close").assertDoesNotExist()
+        ui.onNodeWithTag("quest-group-leave").assertDoesNotExist()
+        ui.onNodeWithTag("quest-group-disband").assertDoesNotExist()
+        assertEquals(1, writes.get())
+    }
     @Test fun englishAt130PercentCanCancelTransferBackToTheSameGroup() {
         extraMember=true;launch("en",1.3f);manage();ui.onNodeWithTag("quest-group-transfer").performScrollTo().performClick()
-        ui.onNodeWithText("Cancel").performClick();readyOverview();ui.onNodeWithTag("quest-group-title").assertTextEquals(f.card.title)
+        ui.onNodeWithText("Faris simulasi").performClick()
+        ui.onNodeWithText("Transfer to Faris simulasi?").assertExists()
+        ui.onNodeWithText("Cancel").performScrollTo().performClick();readyOverview();ui.onNodeWithTag("quest-group-title").assertTextEquals(f.card.title)
         capture("overview-en-font130");assertEquals(0,writes.get())
     }
     @Test fun managementAt200PercentKeepsTheInputTargetsScrollAndPinnedToolbarReachable() {
@@ -192,10 +323,31 @@ class TravelerQuestGroupManagementDesignTest {
         capture("management-en-font200");backFromManagement();assertEquals(0,writes.get())
     }
     @Test fun unknownInviteUsesTheExistingRecoveryAndBackKeepsTheDraft() {
-        launch();manage();ui.onNodeWithTag("quest-group-username").performTextInput("guest_b");unknownInvite=true
+        checkInviteRecovery { ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() } }
+    }
+    @Test fun systemBackFromInviteRecoveryWithoutKeyboardKeepsTheDraft() {
+        checkInviteRecovery(useKeyboard = false) { back() }
+    }
+    private fun checkInviteRecovery(useKeyboard: Boolean = true, goBack: () -> Unit) {
+        launch()
+        manage()
+        val username = ui.onNodeWithTag("quest-group-username")
+        // Exercise a single system Back with no preceding IME focus transition.
+        if (useKeyboard) {
+            username.performTextInput("guest_b")
+        } else {
+            username.performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("guest_b")) }
+            username.assertIsNotFocused()
+        }
+        unknownInvite = true
         ui.onNodeWithTag("quest-group-invite").performScrollTo().performClick()
-        ui.waitUntil(5_000) {ui.onAllNodesWithTag("quest-group-mutation-recovery").fetchSemanticsNodes().isNotEmpty()};capture("unknown-invite")
-        back();ui.waitUntil(5_000) {ui.onAllNodesWithTag("quest-group-username").fetchSemanticsNodes().isNotEmpty()}
-        ui.onNodeWithTag("quest-group-username").assertTextContains("guest_b");assertEquals(1,writes.get())
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-mutation-recovery").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("quest-group-recovery-review").assertIsEnabled()
+        capture("unknown-invite")
+        goBack()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("quest-group-username").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("quest-group-recovery-open").assertIsEnabled()
+        ui.onNodeWithTag("quest-group-username").assertTextContains("guest_b")
+        assertEquals(1, writes.get())
     }
 }

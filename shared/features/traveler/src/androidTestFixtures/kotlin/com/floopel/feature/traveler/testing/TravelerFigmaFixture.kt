@@ -40,6 +40,7 @@ class TravelerFigmaFixture(photoUrls: List<String>? = null) {
     @Volatile var commentResult: CatalogResult<TravelerComment> = CatalogResult.Ready(comment.copy(id = "created"))
     @Volatile var preferences = TravelerSettings(true, false, true, true)
     @Volatile var commentThrows = false
+    @Volatile var beforeInbox: suspend () -> Unit = {}
     @Volatile var beforeLookup: suspend () -> Unit = {}
     @Volatile var beforeProfile: suspend () -> Unit = {}
     @Volatile var beforePublicProfile: suspend () -> Unit = {}
@@ -48,9 +49,13 @@ class TravelerFigmaFixture(photoUrls: List<String>? = null) {
     @Volatile var beforeLocation: suspend () -> Unit = {}
     @Volatile var beforeCreateComment: suspend () -> Unit = {}
     val reads = CopyOnWriteArrayList<String>()
+    val locationReadIds = CopyOnWriteArrayList<String>()
     val deviceAreaQueries = CopyOnWriteArrayList<GeoPoint>()
     val tripQueries = CopyOnWriteArrayList<OpenTripQuery>()
     val commentCreates = AtomicInteger()
+    val commentReports = AtomicInteger()
+    @Volatile var reportComment: suspend (String, CommentReportReason, String, String) -> CatalogResult<ReportReceipt> =
+        { _, _, _, _ -> CatalogResult.InvalidResponse }
     val savedWrites = AtomicInteger()
     val profileWrites = AtomicInteger()
     val interestWrites = AtomicInteger()
@@ -59,23 +64,31 @@ class TravelerFigmaFixture(photoUrls: List<String>? = null) {
     @Volatile var saved = true
 
     private val catalog = object : TravelerCatalog by base.runtime.catalog {
+        override suspend fun countryPage(locale: String, page: Int): CatalogResult<CatalogPage> =
+            CatalogResult.Ready(CatalogPage(listOf(location.copy(id = "country", slug = "indonesia",
+                title = "Indonesia", locationLevel = "country")), 1, 1, 1))
+        override suspend fun cityPage(locale: String, page: Int, regions: List<CatalogEntry>?): CatalogResult<CatalogPage> =
+            CatalogResult.Ready(CatalogPage(listOf(location.copy(parentLocationId = "province", locationName = "Jawa Tengah")), 1, 1, 1))
         override suspend fun deviceAdministrativeArea(point: GeoPoint, locale: String): CatalogResult<DeviceAdministrativeArea?> {
             deviceAreaQueries += point
             return CatalogResult.Ready(deviceArea)
         }
         override suspend fun spots(locale: String, locationId: String?, perPage: Int) = CatalogResult.Ready(listOf(spot, secondSpot))
         override suspend fun discoverySpots(locale: String, center: GeoPoint?, locationId: String?) = CatalogResult.Ready(listOf(spot, secondSpot))
-        override suspend fun topLocations(locale: String, perPage: Int) = CatalogResult.Ready(listOf(location))
+        override suspend fun topLocations(locale: String, perPage: Int, citiesOnly: Boolean) = CatalogResult.Ready(listOf(location))
         override suspend fun detail(item: CatalogEntry, locale: String): CatalogResult<CatalogEntry> {
-            if (item.kind == CatalogKind.LOCATION) { beforeLocation(); return CatalogResult.Ready(location.copy(id = item.id)) }
+            if (item.kind == CatalogKind.LOCATION) { locationReadIds += item.id; beforeLocation(); return CatalogResult.Ready(location.copy(id = item.id)) }
             return CatalogResult.Ready((if (item.id == secondSpot.id) secondSpot else spot).copy(related = listOf(secondSpot), collections = listOf(collection),
                 locationName = "Magelang · Jawa Tengah · Indonesia"))
         }
         override suspend fun browse(kind: CatalogKind, locale: String, page: Int, storyType: StoryType?, locationId: String?, parentId: String?): CatalogResult<CatalogPage> {
             reads += "browse:$kind:$locationId:$page"
+            if (kind == CatalogKind.LOCATION && parentId == "country") return CatalogResult.Ready(CatalogPage(
+                listOf(location.copy(id = "province", title = "Jawa Tengah", locationLevel = "region", parentLocationId = parentId)),
+                1, 1, 1))
             return CatalogResult.Ready(CatalogPage(if (locationId == "empty-location") emptyList() else listOf(spot, secondSpot), page, 1, if (locationId == "empty-location") 0 else 2))
         }
-        override suspend fun searchSpotPage(query: String, locationId: String?, locale: String, page: Int): CatalogResult<CatalogPage> {
+        override suspend fun searchSpotPage(query: String, locationId: String?, locale: String, page: Int, category: String?): CatalogResult<CatalogPage> {
             reads += "search:$query:$locationId:$page"
             return CatalogResult.Ready(CatalogPage(emptyList(), page, 0, 0))
         }
@@ -85,6 +98,7 @@ class TravelerFigmaFixture(photoUrls: List<String>? = null) {
     private val notifications = object : TravelerNotificationRepository by base.notifications {
         override suspend fun notifications(page: Int, classification: NotificationClass?, locale: String): CatalogResult<NotificationPage> {
             reads += "inbox:$page:${classification?.wireValue}"
+            beforeInbox()
             val result = if (page > 1) nextNotificationResult else notificationResult
             return if (result is CatalogResult.Ready && classification != null) CatalogResult.Ready(result.value.copy(items = result.value.items.filter { it.classification == classification })) else result
         }
@@ -100,9 +114,16 @@ class TravelerFigmaFixture(photoUrls: List<String>? = null) {
         override suspend fun security() = CatalogResult.Ready(CredentialCapabilities(false, true))
     }
     private val publicContent = object : TravelerPublicRepository by base.runtime.publicContent {
-        override suspend fun profile(username: String): CatalogResult<TravelerPublicProfile> { beforePublicProfile(); return CatalogResult.Ready(TravelerPublicProfile(username, if (username == profile.username) "Traveler Simulasi" else "Arif Simulasi", null, null, 2026, 1, null, null, null)) }
+        override suspend fun profile(username: String): CatalogResult<TravelerPublicProfile> { beforePublicProfile(); return CatalogResult.Ready(TravelerPublicProfile(username, if (username == profile.username) "Traveler Simulasi" else "Arif Simulasi", null, null, 2026, 1, null, null, 1, savedSpotsVisible = true)) }
         override suspend fun progress(username: String): CatalogResult<PublicProfileProgress> { beforePublicProgress(); return CatalogResult.Ready(PublicProfileProgress(8, "Penjelajah", 1250)) }
-        override suspend fun profileItineraries(username: String): CatalogResult<List<PublicItinerarySummary>> { reads += "public-plans:$username"; return CatalogResult.Ready(listOf(base.publicPlan)) }
+        override suspend fun profileItineraries(username: String, page: Int): CatalogResult<PublicGalleryPage<PublicItinerarySummary>> {
+            reads += "public-plans:$username"
+            return CatalogResult.Ready(PublicGalleryPage(listOf(base.publicPlan.copy(ownerUsername = username)), page, 1, 1))
+        }
+        override suspend fun profileSpots(username: String, page: Int): CatalogResult<PublicGalleryPage<CatalogEntry>> {
+            reads += "public-spots:$username:$page"
+            return CatalogResult.Ready(PublicGalleryPage(listOf(spot), page, 1, 1))
+        }
         override suspend fun badges(username: String, locale: String, page: Int): CatalogResult<PublicAchievementPage<PublicProfileBadge>> {
             beforeBadge(); reads += "badges:$username:$page"
             return CatalogResult.Ready(PublicAchievementPage((1..3).map { PublicProfileBadge("badge-$it", "badge-$it", "Badge simulasi $it", CatalogPhoto("https://fixture.invalid/badge.png", "Badge")) }, 1, 3, 1))
@@ -117,11 +138,15 @@ class TravelerFigmaFixture(photoUrls: List<String>? = null) {
         override suspend fun setSaved(spotId: String, saved: Boolean): CatalogResult<Boolean> { savedWrites.incrementAndGet(); this@TravelerFigmaFixture.saved = saved; return CatalogResult.Ready(saved) }
     }
     private val comments = object : TravelerCommentRepository {
-        override suspend fun page(target: CommentTarget, id: String, cursor: String?, parentId: String?): CatalogResult<CommentPage> { reads += "comments:$id:$parentId"; return CatalogResult.Ready(CommentPage(listOf(if (parentId == null) comment else reply), null)) }
+        override suspend fun page(target: CommentTarget, id: String, cursor: String?, parentId: String?, focusId: String?): CatalogResult<CommentPage> { reads += "comments:$id:$parentId"; return CatalogResult.Ready(CommentPage(listOf(if (parentId == null) comment else reply), null)) }
         override suspend fun total(target: CommentTarget, id: String) = CatalogResult.Ready(1201L)
         override suspend fun create(target: CommentTarget, id: String, body: String, parentId: String?): CatalogResult<TravelerComment> {
             commentCreates.incrementAndGet(); beforeCreateComment(); if (commentThrows) error("Synthetic network interruption")
             return commentResult
+        }
+        override suspend fun report(id: String, reason: CommentReportReason, details: String, key: String): CatalogResult<ReportReceipt> {
+            commentReports.incrementAndGet()
+            return reportComment(id, reason, details, key)
         }
         override suspend fun like(id: String, liked: Boolean, key: String) = CatalogResult.Ready(CommentLike(id, 4, liked))
     }
@@ -130,8 +155,17 @@ class TravelerFigmaFixture(photoUrls: List<String>? = null) {
     }
     private val settings = object : TravelerSettingsRepository {
         override suspend fun load() = CatalogResult.Ready(preferences)
-        override suspend fun save(settings: TravelerSettings): CatalogResult<TravelerSettings> { preferencesWrites.incrementAndGet(); savedPreferenceInput = settings; preferences = settings; return CatalogResult.Ready(settings) }
+        override suspend fun save(settings: TravelerSettings): CatalogResult<TravelerSettings> {
+            savedPreferenceInput = settings
+            preferences = TravelerSettings(
+                settings.tripUpdates ?: preferences.tripUpdates, settings.marketing ?: preferences.marketing,
+                settings.product ?: preferences.product, settings.profileDiscoverable ?: preferences.profileDiscoverable,
+                settings.showSavedSpots ?: preferences.showSavedSpots,
+            )
+            preferencesWrites.incrementAndGet()
+            return CatalogResult.Ready(preferences)
+        }
     }
     val runtime = base.runtime.let { r -> TravelerRuntime(r.identity, catalog, itineraries, r.distribution, trips, notifications, account, r.legal,
-        r.registration, publicContent, savedSpots, r.questGroups, r.newOperationKey, r.startup, comments = comments, settings = settings) }
+        r.registration, publicContent, savedSpots, r.questGroups, r.newOperationKey, r.startup, comments = comments, settings = settings, globalCatalogSearch = true) }
 }

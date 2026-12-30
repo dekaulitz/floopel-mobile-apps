@@ -19,27 +19,29 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TravelerCatalogFontScaleTest {
+    @get:Rule val locale: org.junit.rules.TestRule = IndonesianLocaleRule()
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun doubledFontKeepsSearchTextAndPublicationActionsInsideTheirControls() {
         val fixture = TravelerFixture()
         ui.setContent {
-            val density = LocalDensity.current.density
-            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
-                TravelerApp(fixture.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+            IndonesianTestContent {
+                val density = LocalDensity.current.density
+                CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                    TravelerApp(fixture.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+                }
             }
         }
-        ui.waitUntil(5_000) { ui.onAllNodesWithText("Halo, Traveler").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("navigation-community").fetchSemanticsNodes().isNotEmpty() }
         ui.onAllNodesWithText("Community").onLast().performClick()
         val search = ui.onNodeWithTag("catalog-search").fetchSemanticsNode().boundsInRoot
-        val hint = ui.onNodeWithText("Cari itinerary publik", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val hint = ui.onNodeWithText("Cari rute atau penulis", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
         assertTrue(hint.left >= search.left && hint.right <= search.right && hint.top >= search.top && hint.bottom <= search.bottom)
         capture("community-search-font-200")
-        ui.onNodeWithTag("public-plan-copy").performScrollTo()
-        val view = ui.onNodeWithTag("public-plan-action").fetchSemanticsNode().boundsInRoot
-        val copy = ui.onNodeWithTag("public-plan-copy").fetchSemanticsNode().boundsInRoot
-        assertEquals(view.height, copy.height, 1f)
-        ui.onNodeWithText("Lihat itinerary").assertIsDisplayed()
+        ui.onNodeWithTag("public-plan-copy").assertDoesNotExist()
+        ui.onNodeWithTag("community-card-options-${fixture.publicPlan.id}").performScrollTo().performClick()
+        ui.onNodeWithTag("public-plan-copy").assertIsDisplayed()
         ui.onNodeWithText("Simpan salinan").assertIsDisplayed()
         capture("community-actions-font-200")
     }
@@ -47,7 +49,8 @@ class TravelerCatalogFontScaleTest {
     private fun capture(name: String) {
         val output = ui.activity.getExternalFilesDir("audit")!!.resolve("$name.png")
         output.parentFile?.mkdirs()
-        output.outputStream().use { ui.onRoot().captureToImage().asAndroidBitmap()
+        val subject = if (name == "community-actions-font-200") ui.onNodeWithTag("public-plan-copy") else ui.onRoot()
+        output.outputStream().use { subject.captureToImage().asAndroidBitmap()
             .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

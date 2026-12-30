@@ -43,11 +43,15 @@ class MainActivity : ComponentActivity() {
         // Android 15 can preserve a DecorView with a stale content-insets listener. Set this
         // before decor initialization; after edge-to-edge enforcement the platform call is a no-op.
         if (android.os.Build.VERSION.SDK_INT >= 35) WindowCompat.setDecorFitsSystemWindows(window, false)
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         receivePublicLink(intent)
         receivePushTap(intent)
         updateSystemBars(branded = true)
+        // Bound the native window if storage or session recovery stalls. Compose
+        // keeps the app locked and can then show progress or a retry action.
+        val splashDeadline = android.os.SystemClock.uptimeMillis() + 5_000L
+        splash.setKeepOnScreenCondition { brandedStartup && android.os.SystemClock.uptimeMillis() < splashDeadline }
         val runtimeScope = if (BuildConfig.DEBUG) intent.getStringExtra(EXTRA_RUNTIME_SCOPE)
             ?.takeIf { Regex("qa-[a-z0-9-]{8,64}").matches(it) } else null
         val startupDelay = if (runtimeScope != null) intent.getLongExtra(EXTRA_STARTUP_DELAY_MILLIS, 0).coerceIn(0, 2_000) else 0
@@ -60,13 +64,16 @@ class MainActivity : ComponentActivity() {
         val photoPicker = AndroidTravelerPhotoPicker(this)
         val mapLocation = AndroidMapLocation(this)
         setContent {
-            TravelerApp(owner.runtime, share = { text ->
+            TravelerApp(owner.runtime, copyPrivateLink = ::copyPrivateLink, share = { text ->
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text)
                 }, null))
             }, googleSignIn = if (BuildConfig.GOOGLE_SERVER_CLIENT_ID.isNotBlank()) ({ nonce ->
                 AndroidGoogleSignIn(this, BuildConfig.GOOGLE_SERVER_CLIENT_ID).token(nonce)
-            }) else null, photoPicker = photoPicker::select, startupSurface = ::updateSystemBars,
+            }) else null, photoPicker = photoPicker::select, startupSurface = { waiting ->
+                    // The launch window can only be dismissed once, including on a recoverable error.
+                    if (!waiting && brandedStartup) updateSystemBars(branded = false)
+                },
                 profilePhotoPicker = photoPicker::selectProfile, profilePhotoCropper = AndroidProfilePhotoCropper,
                 bannerCropper = AndroidTripBannerCropper,
                 publicWebOrigin = BuildConfig.PUBLIC_WEB_ORIGIN,
@@ -92,6 +99,7 @@ class MainActivity : ComponentActivity() {
                 photoWindowStyle = { dark -> PhotoWindowStyle(dark) },
                 mapRenderer = if (BuildConfig.MAPS_CONFIGURED) ({ request, modifier, events -> AndroidTravelerMap(request, modifier, events) }) else null,
                 mapLocation = mapLocation::current,
+                automaticMapLocation = mapLocation::currentIfGranted,
                 mapLocationStatus = mapLocation::status,
                 language = TravelerLanguage.current(this), selectLanguage = { TravelerLanguage.select(this, it) },
                 backHandler = { enabled, back -> BackHandler(enabled, back) })

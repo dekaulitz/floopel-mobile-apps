@@ -13,6 +13,8 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -117,49 +119,78 @@ class TravelerPhotoDesignTest {
             check(ui.onNodeWithTag("profile-photo-flow").captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, output))
         }
     }
-    @Test fun chooseAndCropUseFigmaGuttersSquareAndExplicitCancel() {
+    @Test fun chooseAndCropUseFigmaGuttersCenteredPreviewAndExplicitCancel() {
         val f = TravelerPhotoFixture(); launch(f); editProfile(); photo()
         val density = ui.activity.resources.displayMetrics.density
         val flow = ui.onNodeWithTag("profile-photo-flow").fetchSemanticsNode().boundsInRoot
         val choose = ui.onNodeWithTag("profile-photo-choose").fetchSemanticsNode().boundsInRoot
-        assertEquals(20f * density, choose.left - flow.left, 1f); assertEquals(48f * density, choose.height, 1f)
+        assertEquals(20f * density, choose.left - flow.left, 1f); assertEquals(166f * density, choose.height, 1f)
         capture("photo-current")
         select()
         val crop = ui.onNodeWithTag("profile-photo-crop-ready").fetchSemanticsNode().boundsInRoot
-        assertEquals(crop.width, crop.height, 1f); assertEquals(20f * density, crop.left - flow.left, 1f)
+        assertEquals(crop.width, crop.height, 1f); assertEquals(flow.center.x, crop.center.x, 1f)
+        assertEquals(minOf(280f * density, flow.width - 40f * density), crop.width, 2f)
         capture("photo-crop")
+        val preview = ui.onNodeWithTag("profile-photo-crop-ready")
+        ui.onNodeWithTag("profile-photo-rotate").assertDoesNotExist()
+        ui.onNodeWithText("Batal").assertDoesNotExist()
+        val before = preview.captureToImage().asAndroidBitmap()
+        preview.performTouchInput { click() }
+        ui.onNodeWithText("Foto akan diunggah", substring = true).assertIsDisplayed()
         ui.onNodeWithTag("profile-photo-rotate").performScrollTo().performClick()
-        ui.onNodeWithText("Batal").performScrollTo().performClick()
+        preview.performScrollTo()
+        assertTrue(!before.sameAs(preview.captureToImage().asAndroidBitmap()))
+        preview.performClick()
+        ui.onNodeWithTag("profile-photo-rotate").assertDoesNotExist()
+        ui.onNode(hasContentDescription("Kembali") and hasAnyAncestor(hasTestTag("profile-photo-flow"))).performClick()
         ui.onNodeWithTag("profile-photo-choose").assertExists(); assertEquals(0, f.uploadCalls.get()); assertEquals(1, picked.get())
     }
     @Test fun readyRequiresStatusAndCanonicalAvatarWhileMetadataDraftSurvives() {
         val f = TravelerPhotoFixture(); f.nextAvatar = avatar()
         launch(f); editProfile()
-        ui.onNode(hasSetTextAction() and hasText("Nama depan")).performTextReplacement("Draft tetap")
+        ui.onNodeWithContentDescription("Nama depan").performTextReplacement("Draft tetap")
         photo(); select()
         val actions = ui.onNodeWithTag("profile-photo-crop-ready").fetchSemanticsNode().config[SemanticsActions.CustomActions]
         ui.runOnIdle { assertTrue(actions.first { it.label == "Perbesar foto" }.action()) }
         done(); ui.waitUntil(8_000) { f.uploadCalls.get() == 1 }
-        ui.onNodeWithText("Foto lama tetap digunakan sampai foto baru siap.").assertExists()
-        ui.waitUntil(8_000) { ui.onAllNodesWithTag("profile-photo-artwork-ready").fetchSemanticsNodes().isNotEmpty() }
-        val art = ui.onNodeWithTag("profile-photo-artwork-ready").fetchSemanticsNode().boundsInRoot
-        val density = ui.activity.resources.displayMetrics.density
-        assertEquals(176f * density, art.width, 1f); assertEquals(117.333f * density, art.height, 2f)
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Foto diproses. Menunggu hasil…").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("profile-photo-progress").assertIsDisplayed()
+        ui.onNodeWithTag("profile-photo-return").assertDoesNotExist()
+        ui.onNodeWithTag("profile-photo-choose").assertDoesNotExist()
+        assertEquals(1, f.uploadCalls.get())
         capture("photo-processing")
         assertNotNull(f.received)
         f.statusResult = CatalogResult.Ready(ProfilePhotoUpload(f.uploadId, ProfilePhotoStatus.READY))
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("profile-photo-return").fetchSemanticsNodes().isNotEmpty() }
         capture("photo-ready")
         back()
-        ui.onNode(hasSetTextAction() and hasText("Nama depan")).assertTextContains("Draft tetap")
+        ui.onNodeWithContentDescription("Nama depan").assertTextContains("Draft tetap")
         assertEquals(1, f.uploadCalls.get()); assertEquals(0, f.metadataCalls.get())
     }
     @Test fun closingPhotoWithoutSavingMetadataPreservesTheMountedEditorDraft() {
         val f = TravelerPhotoFixture(); launch(f); editProfile()
-        ui.onNode(hasSetTextAction() and hasText("Nama depan")).performTextReplacement("Draft belum disimpan")
-        photo(); select(); ui.onNodeWithText("Batal").performScrollTo().performClick(); back()
-        ui.onNode(hasSetTextAction() and hasText("Nama depan")).assertTextContains("Draft belum disimpan")
+        ui.onNodeWithContentDescription("Nama depan").performTextReplacement("Draft belum disimpan")
+        photo(); select(); back()
+        ui.onNodeWithTag("profile-photo-choose").assertExists()
+        back()
+        ui.onNodeWithContentDescription("Nama depan").assertTextContains("Draft belum disimpan")
         assertEquals(0, f.uploadCalls.get()); assertEquals(0, f.metadataCalls.get())
+    }
+    @Test fun cancellingReselectionKeepsTheAdjustedPreviewWithoutUploading() {
+        val f = TravelerPhotoFixture()
+        launch(f, picker = { if (picked.incrementAndGet() == 1) ProfilePhotoSelection.Loaded(image()) else null })
+        editProfile(); photo(); select()
+        val preview = ui.onNodeWithTag("profile-photo-crop-ready")
+        val actions = preview.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        ui.runOnIdle { assertTrue(actions.first { it.label == "Putar 90°" }.action()) }
+        preview.performScrollTo()
+        val rotated = preview.captureToImage().asAndroidBitmap()
+        ui.onNodeWithTag("profile-photo-reselect").performScrollTo().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("profile-photo-crop-ready").fetchSemanticsNodes().isNotEmpty() }
+        preview.performScrollTo()
+        assertTrue(rotated.sameAs(preview.captureToImage().asAndroidBitmap()))
+        assertEquals(2, picked.get())
+        assertEquals(0, f.uploadCalls.get())
     }
     @Test fun canceledSystemSelectionReturnsToCurrentWithoutAnyWrite() {
         val f = TravelerPhotoFixture(); launch(f, picker = { picked.incrementAndGet(); null }); editProfile(); photo()
@@ -173,6 +204,21 @@ class TravelerPhotoDesignTest {
         ui.onNodeWithTag("profile-photo-choose-again").assertIsNotEnabled()
         ui.onNodeWithTag("profile-photo-current-avatar").assertExists(); assertEquals(1, f.uploadCalls.get())
         capture("photo-change-limited")
+    }
+    @Test fun failedProcessingKeepsOldAvatarAndRequiresAnotherExplicitSelection() {
+        val f = TravelerPhotoFixture()
+        val original = f.profile.copy(avatarUrl = avatar())
+        f.profile = original
+        f.statusResult = CatalogResult.Ready(ProfilePhotoUpload(f.uploadId, ProfilePhotoStatus.FAILED))
+        launch(f); editProfile(); photo(); select(); done()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("profile-photo-choose-again").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Pilih foto lain dan coba lagi.").assertExists()
+        ui.onNodeWithText("Foto belum tersimpan").assertExists()
+        assertEquals(original, f.profile)
+        assertEquals(0, f.metadataCalls.get())
+        ui.onNodeWithTag("profile-photo-choose-again").assertIsEnabled()
+        assertEquals(1, f.uploadCalls.get())
+        assertEquals(1, picked.get())
     }
     @Test fun failedStatusCheckCanRecoverByReadingWithoutUploadingAgain() {
         val f = TravelerPhotoFixture(); f.statusResult = CatalogResult.NetworkError
@@ -198,11 +244,15 @@ class TravelerPhotoDesignTest {
         ui.onAllNodesWithText("Profile").onLast().performClick(); ui.onNodeWithText("Edit profile").performClick(); photo(); select()
         assertEquals(2f, dialogFontScale.get(), 0f)
         val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-        ui.onNodeWithText("Done").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        ui.onNodeWithText("Use cropped photo").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
         assertEquals(2f, layout.single().layoutInput.density.fontScale, 0f)
         ui.onNodeWithTag("profile-photo-crop-done").performScrollTo().assertIsDisplayed().assertIsEnabled()
         capture("photo-crop-en-font200")
-        ui.onNodeWithText("Cancel").performScrollTo().performClick(); assertEquals(0, f.uploadCalls.get())
+        ui.onNodeWithTag("profile-photo-crop-ready").performScrollTo().performClick()
+        ui.onNodeWithTag("profile-photo-rotate").performScrollTo().assertIsDisplayed().assertIsEnabled()
+        ui.onNode(hasContentDescription("Back") and hasAnyAncestor(hasTestTag("profile-photo-flow"))).assertIsDisplayed().performClick()
+        ui.onNodeWithTag("profile-photo-choose").assertExists()
+        assertEquals(0, f.uploadCalls.get())
     }
     private fun nativePicker(registry: ActivityResultRegistry? = null): AndroidTravelerPhotoPicker {
         val result = AtomicReference<AndroidTravelerPhotoPicker>()
@@ -214,10 +264,15 @@ class TravelerPhotoDesignTest {
     }
     private fun cancelExternalPicker() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        var pkg = ""
-        ui.waitUntil(8_000) { pkg = instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString().orEmpty()
-            pkg.contains("providers.media") || pkg.contains("documentsui") }
-        assertTrue(pkg.contains("providers.media") || pkg.contains("documentsui"))
+        val contract = ActivityResultContracts.PickVisualMedia()
+        val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        val intent = contract.createIntent(ui.activity, request)
+        val expectedPicker = intent.component ?: intent.resolveActivity(ui.activity.packageManager)
+        // The AndroidX backport can live in Play services on older Android images.
+        ui.waitUntil(12_000) {
+            val pkg = instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString().orEmpty()
+            pkg.isNotBlank() && (pkg == expectedPicker?.packageName || pkg.contains("providers.media") || pkg.contains("documentsui"))
+        }
         instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         ui.waitForIdle()
     }
@@ -230,6 +285,8 @@ class TravelerPhotoDesignTest {
         val picker = nativePicker(); val f = TravelerPhotoFixture(); launch(f, bannerPicker = picker::select)
         ui.onAllNodesWithText("Profile").onLast().performClick(); ui.onNodeWithText("Trip saya").performScrollTo().performClick()
         ui.onNodeWithText("Trip simulasi").performClick()
+        ui.onNodeWithTag("trip-manage").performScrollTo().performClick()
+        ui.onNodeWithText("Banner perjalanan").performScrollTo().performClick()
         ui.onNodeWithText("Pilih banner Trip (opsional)").performScrollTo().performClick(); cancelExternalPicker()
         assertEquals(0, f.base.bannerCalls.get()); assertEquals(0, f.base.tripCreateCalls.get())
     }
@@ -237,16 +294,38 @@ class TravelerPhotoDesignTest {
         val picker = nativePicker(); val f = TravelerPhotoFixture(); launch(f, bannerPicker = picker::select)
         ui.onAllNodesWithText("Profile").onLast().performClick(); ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
         ui.onNodeWithText(f.base.plan.itinerary.title).performClick()
-        ui.onNodeWithText("Buat Trip dari itinerary").performScrollTo().performClick()
-        ui.onNodeWithText("Zona mengikuti Spot pertama · WIB (Asia/Jakarta)").performScrollTo().assertExists()
+        ui.onNodeWithTag("itinerary-create-private").performScrollTo().performClick()
+        ui.onNodeWithTag("trip-create-name").performScrollTo().assertIsEnabled()
+        ui.onNodeWithTag("trip-date-field").performScrollTo().assertIsEnabled()
         ui.onNodeWithText("Pilih banner Trip (opsional)").performScrollTo().performClick(); cancelExternalPicker()
         assertEquals(0, f.base.bannerCalls.get()); assertEquals(0, f.base.tripCreateCalls.get())
     }
+    @Test fun missingPhotoPickerOpensDocumentsAndCancelAllowsAnotherPick() {
+        val attempts = mutableListOf<String>()
+        val registry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                if (contract is androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia) {
+                    attempts.add("media")
+                    throw ActivityNotFoundException("Picker unavailable")
+                }
+                check(contract is androidx.activity.result.contract.ActivityResultContracts.OpenDocument)
+                check((input as Array<*>).all { it.toString().startsWith("image/") })
+                attempts.add("documents")
+                dispatchResult(requestCode, Activity.RESULT_CANCELED, Intent())
+            }
+        }
+        val picker = nativePicker(registry)
+        kotlinx.coroutines.runBlocking {
+            repeat(2) { assertEquals(null, picker.select()) }
+        }
+        assertEquals(listOf("media", "documents", "media", "documents"), attempts)
+    }
+
     @Test fun missingPickerActivityDoesNotPermanentlyBlockTheNextLaunch() {
         val launches = AtomicInteger()
         val registry = object : ActivityResultRegistry() {
             override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
-                if (launches.incrementAndGet() == 1) throw ActivityNotFoundException("Fixture no handler")
+                if (launches.incrementAndGet() <= 2) throw ActivityNotFoundException("Fixture no handler")
                 dispatchResult(requestCode, Activity.RESULT_CANCELED, Intent())
             }
         }
@@ -254,22 +333,25 @@ class TravelerPhotoDesignTest {
         editProfile(); photo(); ui.onNodeWithTag("profile-photo-choose").performClick()
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("profile-photo-choose-again").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("profile-photo-choose-again").performScrollTo().performClick()
-        ui.waitUntil(5_000) { launches.get() == 2 }; assertEquals(0, f.uploadCalls.get())
+        ui.waitUntil(5_000) { launches.get() == 3 }; assertEquals(0, f.uploadCalls.get())
     }
     @Test fun emptyOwnedItineraryCannotCreateATrip() {
         val f = TravelerPhotoFixture(); f.base.plan = f.base.plan.copy(stops = emptyList(), itinerary = f.base.plan.itinerary.copy(stops = 0))
         launch(f); ui.onAllNodesWithText("Profile").onLast().performClick()
         ui.onNodeWithText("Itinerary saya").performScrollTo().performClick(); ui.onNodeWithText(f.base.plan.itinerary.title).performClick()
-        ui.onNodeWithText("Buat Trip dari itinerary").performScrollTo().assertIsNotEnabled(); assertEquals(0, f.base.tripCreateCalls.get())
+        ui.onNodeWithTag("itinerary-create-private").performScrollTo().assertIsNotEnabled(); assertEquals(0, f.base.tripCreateCalls.get())
     }
     @Test fun ownedItineraryCreatesOneFixtureTripAfterExplicitFormSubmission() {
-        val f = TravelerPhotoFixture(); launch(f)
+        val f = TravelerPhotoFixture()
+        f.base.plan = f.base.plan.copy(stops = f.base.plan.stops.map { it.copy(arriveTime = "09:00") })
+        launch(f)
         ui.onAllNodesWithText("Profile").onLast().performClick(); ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
-        ui.onNodeWithText(f.base.plan.itinerary.title).performClick(); ui.onNodeWithText("Buat Trip dari itinerary").performScrollTo().performClick()
-        ui.onNode(hasSetTextAction() and hasText("Nama Trip")).performScrollTo().performTextReplacement("Trip fixture baru")
-        ui.onNode(hasClickAction() and hasText("Pilih tanggal mulai dan selesai", substring = true)).performScrollTo().performClick()
-        val firstDate = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Jakarta"))
-        val lastDate = firstDate.plusDays(1)
+        ui.onNodeWithText(f.base.plan.itinerary.title).performClick(); ui.onNodeWithTag("itinerary-create-private").performScrollTo().performClick()
+        ui.onNodeWithTag("trip-create-name").performScrollTo().performTextReplacement("Trip fixture baru")
+        ui.onNodeWithTag("trip-create-name").performImeAction()
+        ui.onNodeWithTag("trip-date-field").performScrollTo().performClick()
+        val firstDate = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Jakarta")).plusDays(14)
+        val lastDate = firstDate.plusDays((f.base.plan.itinerary.days - 1).toLong())
         ui.onNodeWithTag("trip-date-$firstDate").performClick()
         if (firstDate.month != lastDate.month) ui.onNodeWithTag("trip-calendar-months").performTouchInput { swipeLeft() }
         ui.onNodeWithTag("trip-date-$lastDate").performClick()
@@ -277,6 +359,9 @@ class TravelerPhotoDesignTest {
         ui.onNodeWithTag("trip-create-submit").performScrollTo().performClick()
         ui.onNodeWithTag("action-result-primary").performScrollTo().performClick()
         ui.waitUntil(8_000) { f.base.tripCreateCalls.get() == 1 }
+        assertEquals(firstDate.toString(), f.base.createdTripDraft?.startsOn)
+        assertEquals(lastDate.toString(), f.base.createdTripDraft?.endsOn)
+        assertEquals("Asia/Jakarta", f.base.createdTripDraft?.timezone)
         assertEquals(0, f.base.bannerCalls.get())
     }
     @Test fun ownPublishedCardKeepsItsReaderButDoesNotOfferCopy() {

@@ -149,6 +149,35 @@ class NativeItineraryRecoveryTest {
         } finally { fixture.client.close() }
     }
 
+    @Test fun addVisitReplaysTheSamePrivateNoteAndTimeAfterAnUncertainWrite() = runTest {
+        val fixture = ItineraryFixture()
+        try {
+            fixture.login()
+            val note = "Kunjungan pribadi 🗺"
+            assertIs<ItineraryWriteResult.Failed>(fixture.repository.addStop("plan", "spot", 2, "24:00", note))
+            assertEquals(0, fixture.generatedKeys)
+            fixture.networkFailure = true
+            assertIs<ItineraryWriteResult.Failed>(fixture.repository.addStop("plan", "spot", 2, "09:30", note))
+            val repository = fixture.newRepository()
+            val pending = assertIs<CatalogResult.Ready<PendingItineraryStop?>>(repository.pendingStop()).value!!
+            assertEquals(PendingItineraryStop("plan", "spot", 2, "09:30", note), pending)
+            assertFalse(pending.toString().contains(note))
+            fixture.networkFailure = false
+            repository.addStop("plan", "spot", 2, "09:30", "Perubahan")
+            assertEquals(1, fixture.writes)
+            assertIs<ItineraryWriteResult.Completed<*>>(repository.addStop(
+                pending.itineraryId, pending.spotId, pending.day, pending.arriveTime, pending.note,
+            ))
+            assertEquals(1, fixture.generatedKeys)
+            assertEquals(2, fixture.writes)
+            assertEquals(fixture.bodies.first(), fixture.bodies.last())
+            val sent = Json.parseToJsonElement(fixture.bodies.last()).jsonObject
+            assertEquals("09:30", sent.getValue("arrive_time").jsonPrimitive.content)
+            assertEquals(note, sent.getValue("override_note").jsonPrimitive.content)
+            assertEquals(CatalogResult.Ready(null), repository.pendingStop())
+        } finally { fixture.client.close() }
+    }
+
     @Test fun pendingStopRetainsItsOriginalTargetAndDayAcrossAdapterRecreation() = runTest {
         val fixture = ItineraryFixture()
         try {

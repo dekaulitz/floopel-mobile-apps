@@ -4,9 +4,12 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import android.net.Uri
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
@@ -34,7 +37,7 @@ class TravelerHomeArticleDesignTest {
     private val f = TravelerFigmaFixture()
     private val originalLocale = Locale.getDefault()
     @After fun restoreLocale() { Locale.setDefault(originalLocale) }
-    private val requests = CopyOnWriteArrayList<Int>()
+    private val requests = CopyOnWriteArrayList<Pair<StoryType?, Int>>()
     @Volatile private var result: CatalogResult<List<CatalogEntry>> = CatalogResult.Ready(emptyList())
     private var beforeRead: suspend () -> Unit = {}
     private fun entries(count: Int, long: Boolean = false) = (1..count).map { i ->
@@ -43,19 +46,16 @@ class TravelerHomeArticleDesignTest {
             category = "article", bodyHtml = "<p>Isi artikel simulasi $i.</p>", locationName = "Magelang",
             story = StoryMetadata(null, null, 5, listOf("Budaya & perjalanan")), commentCount = null)
     }
-    private fun launch(items: List<CatalogEntry> = entries(2), scale: Float = 1f, language: String = "id", preset: Boolean = false) {
+    private fun launch(items: List<CatalogEntry> = entries(2), scale: Float = 1f, language: String = "id", preset: Boolean = false, width: Int = 800) {
         Locale.setDefault(Locale.forLanguageTag(language))
         if (!preset) result = CatalogResult.Ready(items)
         val r = f.runtime
         val catalog = object : TravelerCatalog by r.catalog {
             override suspend fun stories(locale: String, type: StoryType?, perPage: Int): CatalogResult<List<CatalogEntry>> {
-                requests += perPage; beforeRead(); return result
+                requests += type to perPage; beforeRead(); return result
             }
             override suspend fun detail(item: CatalogEntry, locale: String) = CatalogResult.Ready(
                 (items.firstOrNull { it.id == item.id || it.slug == item.slug } ?: item).copy(detailLoaded = true))
-            override suspend fun browse(kind: CatalogKind, locale: String, page: Int, storyType: StoryType?, locationId: String?, parentId: String?) =
-                if (kind == CatalogKind.STORY) CatalogResult.Ready(CatalogPage(entries(12), 1, 1, 12))
-                else r.catalog.browse(kind, locale, page, storyType, locationId, parentId)
         }
         val runtime = TravelerRuntime(r.identity, catalog, r.itineraries, r.distribution, r.trips, r.notifications, r.account,
             r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup,
@@ -63,7 +63,9 @@ class TravelerHomeArticleDesignTest {
         ui.runOnUiThread { WindowCompat.enableEdgeToEdge(ui.activity.window) }
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
-                TravelerApp(runtime, {}, language = language, backHandler = { enabled, back -> BackHandler(enabled, back) })
+                Box(Modifier.widthIn(max = width.dp)) {
+                    TravelerApp(runtime, {}, language = language, backHandler = { enabled, back -> BackHandler(enabled, back) })
+                }
             }
         }
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("home-content").fetchSemanticsNodes().isNotEmpty() }
@@ -78,74 +80,85 @@ class TravelerHomeArticleDesignTest {
         directory.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
     private fun back() { ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() } }
-    @Test fun zeroKeepsEmptyStateAndSeeAllWithoutSampleCards() {
-        launch(emptyList()); ui.onNodeWithTag("home-article-slider").assertDoesNotExist()
-        ui.onNode(hasText("Lihat semua") and hasAnyAncestor(hasTestTag("home-rail-STORY"))).assertHasClickAction()
-        capture("home-articles-empty")
+    @Test fun noArticleKeepsTheSectionWithoutInventingASample() {
+        launch(emptyList())
+        ui.onNodeWithText("Belum ada bacaan.").assertExists()
+        card(1).assertDoesNotExist()
     }
-    @Test fun oneRealArticleDoesNotDuplicateOrInventComments() {
-        launch(entries(1)); card(1).assertIsDisplayed(); card(2).assertDoesNotExist()
-        ui.onNodeWithText("Magelang · 5 menit baca · — komentar").assertExists()
-        assertEquals(listOf(10), requests.toList()); capture("home-articles-one")
-    }
-    @Test fun twoCardsUse304WideFullBleed16By9Media12GapAndNextPeek() {
-        val photo = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir.resolve("home-article-synthetic.png")
-        val color = android.graphics.Color.rgb(18, 124, 88)
-        Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
-            .let { bitmap -> photo.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }; bitmap.recycle() }
-        launch(entries(2).map { it.copy(coverUrl = photo.toURI().toString()) })
-        ui.waitUntil(5_000) {
-            val bitmap = ui.onNodeWithTag("home-article-media-article-1", true).captureToImage().asAndroidBitmap()
-            bitmap.getPixel(bitmap.width / 2, bitmap.height / 2) == color
-        }
+    @Test fun compactRowUsesTheFirstArticleWithRealReadingTimeAndNoDuplicate() {
+        launch(entries(3))
+        assertEquals(listOf(StoryType.ARTICLE to 1), requests.toList())
         val density = ui.activity.resources.displayMetrics.density
-        val first = card(1).fetchSemanticsNode().boundsInRoot
-        val second = card(2).fetchSemanticsNode().boundsInRoot
-        val media = ui.onNodeWithTag("home-article-media-article-1", true).fetchSemanticsNode().boundsInRoot
-        assertEquals(304f * density, first.width, 1f)
-        assertEquals(first.left, media.left, 1f); assertEquals(first.right, media.right, 1f)
-        assertEquals(171f * density, media.height, 1f)
-        assertEquals(12f * density, second.left - first.right, 1f)
-        val slider = ui.onNodeWithTag("home-article-slider").fetchSemanticsNode().boundsInRoot
-        assertEquals(slider.width - (304f + 12f) * density, second.width, 1f)
-        capture("home-articles-two")
-        ui.onNodeWithTag("home-article-slider").performScrollToIndex(1); card(2).assertIsDisplayed()
-        ui.onNodeWithTag("home-article-slider").performScrollToIndex(0); card(1).assertIsDisplayed()
+        card(1).assert(hasText("Cerita perjalanan · 5 menit")).assertHasClickAction()
+        val photo = ui.onNodeWithTag("home-article-media-article-1", true).getUnclippedBoundsInRoot()
+        assertEquals(82f, (photo.right - photo.left).value, 1f / density)
+        assertEquals(76f, (photo.bottom - photo.top).value, 1f / density)
+        card(2).assertDoesNotExist()
+        capture("home-reading")
     }
-    @Test fun tenArticlesCanReachBothEndsInApiOrder() {
-        launch(entries(10)); ui.onNodeWithTag("home-article-slider").performScrollToIndex(9); card(10).assertIsDisplayed()
-        card(11).assertDoesNotExist(); capture("home-articles-last")
-        ui.onNodeWithTag("home-article-slider").performScrollToIndex(0); card(1).assertIsDisplayed()
+    @Test fun missingMinutesAreOmitted() {
+        launch(listOf(entries(1).single().copy(story = null)))
+        card(1).assert(hasText("Cerita perjalanan"))
     }
-    @Test fun excessAndDuplicateResponsesKeepFirstTenUniqueWithoutReordering() {
-        val all = entries(12); launch(listOf(all[0], all[0]) + all.drop(1))
-        val count = ui.onNodeWithTag("home-article-slider").fetchSemanticsNode().config[SemanticsProperties.CollectionInfo].columnCount
-        assertEquals(10, count)
-        ui.onNodeWithTag("home-article-slider").performScrollToIndex(9); card(10).assertIsDisplayed(); card(11).assertDoesNotExist()
-    }
-    @Test fun cardOpensExistingReaderAndBackReturnsToSlider() {
+    @Test fun cardOpensExistingReaderAndBackReturnsToHome() {
         launch(); card(1).performClick(); ui.onNodeWithText("Isi artikel simulasi 1.").assertExists()
         back(); ui.onNodeWithTag("home-content").performScrollToKey("articles"); card(1).assertIsDisplayed()
     }
-    @Test fun seeAllArchiveRemainsUncappedAboveTen() {
-        launch(); ui.onNode(hasText("Lihat semua") and hasAnyAncestor(hasTestTag("home-rail-STORY"))).performClick()
-        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Artikel simulasi 12"))
-        ui.onNodeWithText("Artikel simulasi 12").assertIsDisplayed(); back()
-        ui.onNodeWithTag("home-content").performScrollToKey("articles"); card(1).assertExists()
-    }
     @Test fun loadingRetainsSectionThenResolvesOnlyRealData() {
         val gate = CompletableDeferred<Unit>(); beforeRead = { gate.await() }; launch()
-        ui.onNodeWithTag("home-article-slider").assertDoesNotExist(); capture("home-articles-loading")
-        gate.complete(Unit); ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-article-slider").fetchSemanticsNodes().isNotEmpty() }
+        card(1).assertDoesNotExist(); capture("home-articles-loading")
+        gate.complete(Unit); ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-article-article-1").fetchSemanticsNodes().isNotEmpty() }
         card(1).assertExists()
     }
     @Test fun failedReadOffersRetryAndRecoversWithoutSamples() {
         result = CatalogResult.NetworkError; launch(preset = true)
-        ui.onNodeWithTag("home-article-slider").assertDoesNotExist(); capture("home-articles-error")
+        ui.onNodeWithText("Belum ada bacaan.").assertDoesNotExist(); capture("home-articles-error")
         result = CatalogResult.Ready(entries(1))
         ui.onNode(hasText("Coba lagi") and hasAnyAncestor(hasTestTag("home-rail-STORY"))).performClick()
-        ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-article-slider").fetchSemanticsNodes().isNotEmpty() }; card(1).assertExists()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-article-article-1").fetchSemanticsNodes().isNotEmpty() }; card(1).assertExists()
     }
+    @Test fun bylineAt400() = checkByline(400)
+    @Test fun bylineAt320() = checkByline(320)
+
+    private fun checkByline(width: Int) {
+        val images = InstrumentationRegistry.getArguments().getString("profileImages") == "true"
+        val dir = ui.activity.getExternalFilesDir("profile-audit")!!
+        fun media(name: String) = if (images) Uri.fromFile(dir.resolve(name)).toString() else null
+        val article = entries(1).single().copy(title = "Pagi di jantung Jogja", coverUrl = media("spot-1.png"),
+            story = StoryMetadata("bayuaji", "2027-01-08T07:12:00Z", 2, emptyList(), authorAvatarUrl = media("avatar.svg")))
+        launch(listOf(article), width = width)
+        card(1).performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("article-author").fetchSemanticsNodes().isNotEmpty() }
+        val author = ui.onNodeWithTag("article-author").assertHasClickAction()
+        author.assert(hasText("@bayuaji")).assert(hasText("Terbit 8 Jan 2027"))
+        val row = author.getUnclippedBoundsInRoot()
+        val avatar = ui.onNodeWithTag("article-avatar", true).getUnclippedBoundsInRoot()
+        val handle = ui.onNodeWithText("@bayuaji", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(20f, row.left.value, 1f)
+        assertEquals(48f, row.bottom.value - row.top.value, 1f)
+        assertEquals(40f, avatar.right.value - avatar.left.value, 1f)
+        assertEquals(12f, handle.left.value - avatar.right.value, 1f)
+        assertEquals(14f, row.top.value - ui.onNodeWithTag("article-cover").getUnclippedBoundsInRoot().bottom.value, 1f)
+        assertTrue(row.bottom <= ui.onNodeWithTag("article-intro").getUnclippedBoundsInRoot().top)
+        capture("article-byline-$width")
+        author.performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("@bayuaji").fetchSemanticsNodes().isNotEmpty() && ui.onAllNodesWithTag("profile-tab-itineraries").fetchSemanticsNodes().isNotEmpty() }
+        back()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("article-author").fetchSemanticsNodes().isNotEmpty() }
+        author.assertIsDisplayed()
+        ui.onNodeWithTag("article-back").performClick()
+        ui.onNodeWithTag("home-content").assertExists()
+    }
+
+    @Test fun deletedAuthorCannotBeOpenedAndInvalidDateIsOmitted() {
+        launch(listOf(entries(1).single().copy(story = StoryMetadata("deleted_user", "invalid", 2, emptyList()))))
+        card(1).performClick()
+        ui.onNodeWithTag("article-author").assertHasNoClickAction()
+        ui.onNodeWithText("Penulis anonim").assertIsDisplayed()
+        ui.onNodeWithTag("article-avatar", true).assertDoesNotExist()
+        ui.onNodeWithTag("article-published").assertDoesNotExist()
+    }
+
     @Test fun articleIntroAppearsBeforeTheCommentsActionWithoutAuthorOrPublishDate() {
         launch(entries(1)); card(1).performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("article-intro").fetchSemanticsNodes().isNotEmpty() }
@@ -156,7 +169,7 @@ class TravelerHomeArticleDesignTest {
     }
     @Test fun profileFailureDoesNotBlockExistingGlobalArticlesAndEnglishMetadata() {
         f.profileResult = CatalogResult.NetworkError; launch(entries(1), language = "en")
-        card(1).assertIsDisplayed(); ui.onNodeWithText("Magelang · 5 min read · — comments").assertExists()
+        card(1).assertIsDisplayed(); ui.onNodeWithText("Travel story · 5 min").assertExists()
         capture("home-articles-en-profile-failed")
     }
     @Test fun longTextAndMissingMediaRemainUsableAt130Percent() { launch(entries(2, true), 1.3f); card(1).assertHasClickAction(); capture("home-articles-font130") }

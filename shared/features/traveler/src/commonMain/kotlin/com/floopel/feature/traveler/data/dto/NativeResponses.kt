@@ -46,6 +46,10 @@ internal data class PassportCompletion(
     @SerialName("quest_slug") val slug: String? = null,
     @SerialName("share_available") val shareAvailable: Boolean? = null,
     @SerialName("reward_status") val rewardStatus: String? = null,
+    @SerialName("completed_at") val completedAt: String? = null,
+    @SerialName("xp_awarded") val xpAwarded: Int? = null,
+    @SerialName("badge_effect") val badgeEffect: String? = null,
+    val badge: PassportBadge? = null,
 )
 
 /** Native Identity transport. No browser cookies, logging, automatic mutation retries, or execution-token fallback. */

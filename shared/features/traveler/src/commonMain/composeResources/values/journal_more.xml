@@ -1,0 +1,32 @@
+<resources>
+    <string name="journal_editor">Pilihan editor</string>
+    <string name="journal_shortest">Durasi terpendek</string>
+    <string name="journal_most">Spot terbanyak</string>
+    <string name="journal_newest">Terbaru</string>
+    <string name="journal_sort">Filter dan urutkan</string>
+    <string name="journal_sort_key">Urutkan berdasarkan</string>
+    <string name="journal_days">Durasi</string>
+    <string name="journal_author">Cari penulis</string>
+    <string name="journal_one">1 hari</string>
+    <string name="journal_two">2 hari</string>
+    <string name="journal_three">3+ hari</string>
+    <string name="journal_reset">Atur ulang</string>
+    <string name="journal_curation">%1$d kurasi</string>
+    <string name="journal_list">Lihat sebagai daftar</string>
+    <string name="journal_carousel">Lihat sebagai galeri</string>
+    <string name="journal_explore_collections">Jelajahi koleksi</string>
+    <string name="journal_invite">Lihat undangan</string>
+    <string name="journal_private_trip">Buat Trip privat</string>
+    <string name="journal_inbox">Inbox</string>
+    <string name="journal_no_news">Belum ada kabar</string>
+    <string name="journal_no_news_body">Undangan dan kabar perjalanan akan muncul di sini.</string>
+    <string name="journal_setup_push">Atur notifikasi</string>
+    <string name="journal_push_button">Pengaturan push</string>
+    <string name="journal_decision">Keputusan moderasi</string>
+    <string name="journal_qr_enlarge">Perbesar QR</string>
+    <string name="journal_qr_info">Kode ini hanya memuat nama pengguna, level, dan total XP.</string>
+    <string name="journal_no_group">Belum ada kelompok Quest</string>
+    <string name="journal_group_body">Kelompok yang kamu ikuti akan muncul di sini.</string>
+    <string name="journal_find_spots">Temukan tempat lain</string>
+    <string name="journal_inbox_filter">Filter notifikasi</string>
+</resources>

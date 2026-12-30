@@ -1,6 +1,10 @@
 package com.floopel.feature.traveler.presentation.passport
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.foundation.shape.CircleShape
+import com.floopel.feature.traveler.presentation.home.JournalIcon
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -21,6 +25,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,11 +36,14 @@ import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.presentation.catalog.groupedProfileNumber
+import com.floopel.feature.traveler.presentation.account.profileXpProgress
 import com.floopel.feature.traveler.resources.*
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
-/** Figma 274:4284–5517 and 275:4314. Every identity, progress, badge and QR value is account-owned. */
+/** Figma 04, Passport 2280:71368–71378. Only the signed-in traveler's progress can supply a result. */
 @Composable
 internal fun PassportScreen(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit) {
     val passport = state.identity.passport
@@ -48,6 +56,9 @@ internal fun PassportScreen(state: TravelerState, model: TravelerViewModel, shar
         if (username != null && passport != null) runCatching { passportSummaryJson(username, passport.level, passport.xp) }.getOrNull() else null
     }
     val focused = passport?.badges?.firstOrNull { it.id == ui.badgeId }
+    val revoked = passport?.completions?.firstOrNull {
+        it.id.isNotBlank() && it.id == state.route.id && it.rewardStatus == "revoked"
+    }
     LaunchedEffect(state.profile.failure, ui.expandedQr) {
         if (state.profile.failure != null && ui.expandedQr) model.closePassportDetail()
     }
@@ -55,15 +66,29 @@ internal fun PassportScreen(state: TravelerState, model: TravelerViewModel, shar
         if (!loading && ui.badgeId != null && focused == null) model.closePassportDetail()
     }
     Column(Modifier.fillMaxSize().testTag("passport-screen")) {
-        FloopelTopBar(s(Res.string.passport), Modifier.testTag("traveler-top-bar"), navigationIcon = {
-            IconButton(model::back, Modifier.size(48.dp)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
-        })
+        JournalToolbar(s(when {
+            ui.expandedQr -> Res.string.journal_qr
+            ui.completed && focused == null -> Res.string.passport_history_title
+            else -> Res.string.passport
+        }), model::back)
         when {
             loading -> PassportStatus(true, model::refresh)
             passport == null || state.identity.failure != null -> PassportStatus(false, model::refresh, state.identity.retryAtMillis)
-            focused != null -> PassportBadgeFocus(focused) { model.passportTab(PassportTab.BADGES) }
-            ui.expandedQr && payload != null && username != null -> PassportExpandedQr(username, passport, payload, model::closePassportDetail)
-            else -> PassportOverview(state, passport, profile, payload, model, share)
+            focused != null -> PassportBadgeFocus(focused) { model.closePassportDetail() }
+            ui.expandedQr && payload != null && username != null -> PassportExpandedQr(username, profile, passport, payload, model::closePassportDetail)
+            ui.completed -> PassportHistory(state, passport, model, share)
+            profile != null && payload == null -> MissingPassportIdentity(model)
+            revoked != null && payload != null && profile != null -> {
+                StatusSummary("${profile.firstName} ${profile.lastName}".trim().ifBlank { "@${profile.username}" },
+                    passport.identityLine(profile.username), s(Res.string.passport_revoked_history, revoked.title),
+                    modifier = Modifier.testTag("passport-completed-${revoked.id}")) {
+                    FloopelButton(s(Res.string.journal_qr_enlarge), model::expandPassportQr,
+                        Modifier.fillMaxWidth().testTag("passport-enlarge"), inset = false)
+                    FloopelButton(s(Res.string.passport_return_quest), { model.open(TravelerRoute(Destination.QUESTS)) },
+                        Modifier.fillMaxWidth(), secondary = true, inset = false)
+                }
+            }
+            else -> PassportOverview(state, passport, profile, payload, model)
         }
     }
 }
@@ -83,139 +108,208 @@ private fun ColumnScope.PassportStatus(loading: Boolean, retry: () -> Unit, retr
 }
 
 @Composable
-private fun ColumnScope.PassportOverview(state: TravelerState, passport: TravelerPassport, profile: PersonalProfile?, payload: String?, model: TravelerViewModel, share: (String) -> Unit) {
-    val ui = state.passportContent
-    val firstTrail = passport.xp == 0L && passport.badges.isEmpty() && passport.running.isEmpty() && passport.completions.isEmpty() && ui.tab == PassportTab.OVERVIEW
-    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        val viewport = maxHeight
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport)
-            .padding(start = 20.dp, end = 20.dp, top = if (firstTrail) 24.dp else 20.dp, bottom = if (firstTrail) 24.dp else 28.dp),
-            verticalArrangement = if (firstTrail) Arrangement.spacedBy(16.dp, Alignment.CenterVertically) else Arrangement.spacedBy(16.dp)) {
-            PassportCard(passport, profile, payload)
-            if (payload != null) FloopelButton(s(Res.string.passport_enlarge_qr), model::expandPassportQr, Modifier.fillMaxWidth().testTag("passport-enlarge"), secondary = true)
+private fun MissingPassportIdentity(model: TravelerViewModel) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PassportSectionHeading(s(Res.string.passport_identity_missing))
+        StatusMessage(s(Res.string.passport_identity_hidden))
+        FloopelButton(s(Res.string.passport_check_profile), { model.open(TravelerRoute(Destination.PROFILE_EDIT)) },
+            Modifier.fillMaxWidth().testTag("passport-check-profile"), inset = false)
+    }
+}
+
+@Composable
+private fun TravelerPassport.identityLine(username: String) =
+    "@$username  ·  ${s(Res.string.passport_level_only, level)}  ·  ${s(Res.string.passport_xp_total, passportNumber(xp))}"
+
+@Composable
+private fun PassportHistory(state: TravelerState, passport: TravelerPassport, model: TravelerViewModel, share: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (passport.completions.isEmpty()) StatusMessage(s(Res.string.passport_no_completed))
+        passport.completions.forEach { completion ->
+            val granted = completion.rewardStatus == "granted"
+            val badge = passport.badges.firstOrNull { granted && it.id == completion.earnedBadgeId }
+            if (badge != null) {
+                PassportBadgeRow(badge, completion, model, inHistory = true)
+            }
+            val running = state.identity.running?.takeIf { run ->
+                run.status == "completed" && state.identity.completed && granted &&
+                    state.identity.completionReward?.let { it.participationId == run.id &&
+                        it.completionId.isNotBlank() && it.completionId == completion.id && it.granted } == true
+            }
+            val progress = running?.let {
+                if (it.completed == 1) s(Res.string.passport_completed_one)
+                else s(Res.string.passport_completed_count, it.completed)
+            }
+            val points = completion.xpAwarded?.takeIf { granted }?.let { s(Res.string.passport_xp_total, passportNumber(it.toLong())) }
+            val detail = if (!granted) completion.rewardLabel() ?: s(Res.string.passport_completed_meta)
+            else listOfNotNull(if (badge == null) completion.historyDate() else null, progress, points).joinToString("  ·  ").ifBlank {
+                completion.rewardLabel() ?: s(Res.string.passport_completed_meta)
+            }
+            StatusHeading(completion.title, detail, Modifier.testTag("passport-completed-${completion.id}"))
+            if (running != null) {
+                FloopelButton(s(Res.string.passport_view_result), { model.open(TravelerRoute(Destination.QUEST_PROGRESS, running.id)) },
+                    Modifier.fillMaxWidth(), inset = false)
+            } else completion.slug?.takeIf(String::isNotBlank)?.let { slug ->
+                FloopelButton(s(Res.string.passport_open_quest), { model.open(TravelerRoute(Destination.QUEST, slug)) },
+                    Modifier.fillMaxWidth(), inset = false)
+            }
+            if (completion.shareAvailable == true) {
+                val text = s(Res.string.passport_share_text, completion.title)
+                FloopelButton(s(Res.string.passport_share), { share(text) }, Modifier.fillMaxWidth(), secondary = true, inset = false)
+            }
+        }
+        FloopelButton(s(Res.string.passport_return), model::back, Modifier.fillMaxWidth().testTag("passport-history-back"),
+            secondary = true, inset = false)
+    }
+}
+
+@Composable
+private fun ColumnScope.PassportOverview(state: TravelerState, passport: TravelerPassport, profile: PersonalProfile?, payload: String?, model: TravelerViewModel) {
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+        .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            PassportCard(passport, profile, payload, model::expandPassportQr)
+            if (payload != null) FloopelButton(s(Res.string.journal_qr_enlarge), model::expandPassportQr, Modifier.fillMaxWidth().testTag("passport-enlarge"), secondary = true, inset = false)
             else {
                 Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(s(Res.string.passport_identity_failed), style = passportLabelStyle())
                         Text(s(Res.string.passport_identity_failed_body), style = passportBodyStyle())
                     }
                 }
                 FloopelButton(s(Res.string.passport_identity_retry), model::refreshPassportIdentity, Modifier.fillMaxWidth(), secondary = true, enabled = !state.profile.loading)
             }
-            Row(Modifier.fillMaxWidth().selectableGroup().testTag("passport-tabs"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf(PassportTab.OVERVIEW to Res.string.passport_summary, PassportTab.BADGES to Res.string.badges, PassportTab.STATS to Res.string.passport_stats).forEach { (tab, label) ->
-                    FloopelButton(s(label), { model.passportTab(tab) }, Modifier.weight(1f).testTag("passport-tab-${tab.name.lowercase()}")
-                        .semantics { selected = ui.tab == tab; role = Role.Tab }, secondary = ui.tab != tab)
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                PassportSectionHeading(passport.levelText())
+                passport.xpToNextLevel?.takeIf { it >= 0 }?.let { PassportBody(s(Res.string.journal_next_level, passportNumber(it))) }
+                profileXpProgress(passport.xp, passport.xpFloor, passport.xpToNextLevel)?.let { (earned, needed) ->
+                    val fraction = (earned.toDouble() / needed).toFloat()
+                    Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(8.dp).clip(FloopelShape.pill)
+                        .progressSemantics(fraction).testTag("passport-level-progress")
+                        .background(MaterialTheme.colorScheme.primaryContainer)) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction)
+                            .background(MaterialTheme.colorScheme.primary, FloopelShape.pill))
+                    }
                 }
             }
-            when (ui.tab) {
-                PassportTab.OVERVIEW -> if (firstTrail) {
-                    PassportArtwork("passport_empty.svg", 160.dp, 106.667.dp)
-                    PassportHeading(s(Res.string.passport_empty_title)); PassportBody(s(Res.string.passport_empty_body))
-                    FloopelButton(s(Res.string.passport_discover), { model.open(TravelerRoute(Destination.QUESTS)) }, Modifier.fillMaxWidth())
-                } else {
-                    Row(Modifier.fillMaxWidth().selectableGroup().testTag("passport-status-tabs"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FloopelButton(s(Res.string.passport_running), { model.passportCompleted(false) }, Modifier.weight(1f).testTag("passport-status-running")
-                            .semantics { selected = !ui.completed; role = Role.Tab }, secondary = ui.completed)
-                        FloopelButton(s(Res.string.passport_finished), { model.passportCompleted(true) }, Modifier.weight(1f).testTag("passport-status-completed")
-                            .semantics { selected = ui.completed; role = Role.Tab }, secondary = !ui.completed)
-                    }
-                    PassportSectionHeading(s(if (ui.completed) Res.string.passport_completed_heading else Res.string.passport_continue_heading))
-                    if (ui.completed) {
-                        if (passport.completions.isEmpty()) PassportBody(s(Res.string.passport_no_completed))
-                        passport.completions.forEach { completion ->
-                            Row(Modifier.fillMaxWidth().clickable(enabled = !completion.slug.isNullOrBlank(), role = Role.Button) {
-                                completion.slug?.let { model.open(TravelerRoute(Destination.QUEST, it)) }
-                            }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(completion.title, style = passportLabelStyle())
-                                    Body(s(Res.string.passport_completed_meta))
-                                }
-                                Icon(FloopelIcons.CheckCircle, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (completion.shareAvailable == true) {
-                                val text = s(Res.string.passport_share_text, completion.title)
-                                FloopelButton(s(Res.string.passport_share), { share(text) }, Modifier.fillMaxWidth(), secondary = true)
-                            }
-                        }
-                    } else {
-                        if (passport.running.isEmpty()) PassportBody(s(Res.string.passport_no_running))
-                        passport.running.forEach { quest ->
-                            Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text(quest.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.3.sp))
-                                    PassportBody(s(Res.string.quest_progress_count, quest.completed, quest.total))
-                                }
-                            }
-                            FloopelButton(s(Res.string.passport_continue), { model.continueQuest(quest.id) }, Modifier.fillMaxWidth())
-                        }
-                    }
+            passport.badges.forEach { badge ->
+                val award = passport.completions.firstOrNull { it.earnedBadgeId == badge.id && it.rewardStatus == "granted" }
+                PassportBadgeRow(badge, award, model)
+            }
+            if (passport.completions.isNotEmpty()) {
+                JournalLink(s(Res.string.journal_completion_history), "profile_quest",
+                    passport.completions.first().title, modifier = Modifier.testTag("passport-history"), compact = true) {
+                    model.passportCompleted(true)
                 }
-                PassportTab.BADGES -> {
-                    PassportSectionHeading(s(Res.string.passport_badges_heading))
-                    if (passport.badges.isEmpty()) PassportBody(s(Res.string.passport_no_badges))
-                    passport.badges.forEach { badge ->
-                        Surface(onClick = { model.focusPassportBadge(badge.id) }, Modifier.fillMaxWidth().testTag("passport-badge-${badge.id}"), shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                PassportBadgeArt(badge, 48.dp, 56.dp)
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(badge.name, style = passportLabelStyle()); Body(s(Res.string.passport_awarded)) }
-                            }
-                        }
-                    }
+            } else if (passport.running.isEmpty() && passport.xp == 0L && !state.quests.loading && state.quests.failure == null) {
+                state.quests.value?.items?.firstOrNull {
+                    it.isTaken == false && it.availability == "active" && it.executionStatus == "available" && it.card.slug.isNotBlank()
+                }?.card?.let { card ->
+                    val open = { model.open(TravelerRoute(Destination.QUEST, card.slug)) }
+                    val detail = listOfNotNull(s(Res.string.location_activity_count, card.activityCount),
+                        card.xp?.let { s(Res.string.passport_reward_preview, it) }).joinToString("  ·  ")
+                    JournalLink(card.title, "profile_quest", detail, compact = true, open = open)
+                    FloopelButton(s(Res.string.passport_open_quest), open, Modifier.fillMaxWidth(), inset = false)
                 }
-                PassportTab.STATS -> {
-                    PassportSectionHeading(s(Res.string.passport_achievements))
-                    listOf(s(Res.string.passport_level_only, passport.level), s(Res.string.passport_badges_count, passportNumber(passport.badges.size.toLong())), s(Res.string.passport_xp_total, passportNumber(passport.xp))).forEach { value ->
-                        Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) { Text(value, Modifier.fillMaxWidth().padding(16.dp), style = passportLabelStyle()) }
-                    }
+            }
+            if (passport.running.isNotEmpty()) PassportSectionHeading(s(Res.string.passport_continue_heading))
+            passport.running.forEach { quest ->
+                JournalLink(quest.title, "profile_quest", s(Res.string.quest_progress_count, quest.completed, quest.total),
+                    modifier = Modifier.testTag("passport-running-${quest.id}")) { model.continueQuest(quest.id) }
+            }
+            TextButton({ model.open(TravelerRoute(Destination.QUESTS)) }, Modifier.fillMaxWidth()) {
+                Text(s(Res.string.journal_all_quests), style = MaterialTheme.typography.labelLarge)
+            }
+    }
+}
+
+@Composable
+private fun PassportBadgeRow(badge: TravelerPassportBadge, award: TravelerPassportCompletion?, model: TravelerViewModel,
+    inHistory: Boolean = false) {
+    Surface(onClick = { model.focusPassportBadge(badge.id) },
+        Modifier.fillMaxWidth().testTag("passport-badge-${badge.id}"), shape = FloopelShape.card,
+        color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
+        Row(Modifier.heightIn(min = 77.dp).padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (badge.imageUrl.isNullOrBlank()) {
+                Box(Modifier.size(40.dp).background(Color(0xFFFFF0D2), CircleShape), contentAlignment = Alignment.Center) {
+                    JournalIcon("profile_quest", 22.dp, Color(0xFF3730A3))
                 }
+            } else PassportBadgeArt(badge, 40.dp, 40.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(badge.name, style = passportLabelStyle())
+                val caption = if (inHistory) award?.historyDate() else award?.rewardLabel()
+                PassportBody(caption ?: s(Res.string.passport_awarded))
             }
         }
     }
 }
 
 @Composable
-private fun PassportCard(passport: TravelerPassport, profile: PersonalProfile?, payload: String?) {
-    Surface(Modifier.fillMaxWidth().testTag("passport-card"), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-        Box(Modifier.clip(RoundedCornerShape(24.dp))) {
-            Box(Modifier.matchParentSize()) { PassportWatermark(false) }
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Text(s(Res.string.passport_brand), style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, lineHeight = 17.55.sp, fontWeight = FontWeight.Bold))
+private fun TravelerPassportCompletion.historyDate(): String? {
+    val zone = TimeZone.currentSystemDefault()
+    val completion = completedAt ?: return null
+    val local = completion.toLocalDateTime(zone)
+    val timeZone = com.floopel.feature.traveler.presentation.trip.tripZoneAbbreviation(zone, completion)
+    return "${local.travelerTimestamp(travelerMonths())} $timeZone"
+}
+
+@Composable
+private fun TravelerPassportCompletion.rewardLabel(): String? {
+    val date = completedAt?.travelerDate()
+    val xp = xpAwarded?.takeIf { rewardStatus == "granted" }?.let { "+" + s(Res.string.passport_xp_total, passportNumber(it.toLong())) }
+    val revoked = if (rewardStatus == "revoked") s(Res.string.quest_revoked_heading) else null
+    return listOfNotNull(date, xp, revoked).joinToString(" · ").ifBlank { null }
+}
+
+@Composable
+private fun TravelerPassport.levelText() = if (levelName.isBlank()) s(Res.string.passport_level_only, level)
+    else s(Res.string.level, level, levelName)
+
+@Composable
+private fun PassportCard(passport: TravelerPassport, profile: PersonalProfile?, payload: String?, expand: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val enlarge = s(Res.string.journal_qr_enlarge)
+    Column(Modifier.fillMaxWidth().testTag("passport-card").clip(RoundedCornerShape(22.dp))
+        .then(if (payload != null) Modifier.clickable(role = Role.Button, onClickLabel = enlarge, onClick = expand) else Modifier)) {
+        Surface(color = colors.primary, contentColor = colors.onPrimary) {
+            Column(Modifier.fillMaxWidth().heightIn(min = 190.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Text(s(Res.string.passport_brand), style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(if (payload != null && profile != null) "${profile.firstName} ${profile.lastName}".trim() else s(Res.string.passport_identity_failed), style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 29.7.sp, fontWeight = FontWeight.Bold))
-                        if (payload != null && profile != null) Text("@${profile.username}", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.9.sp))
-                        Text(if (passport.levelName.isBlank() || passport.level == 1 && passport.xp == 0L) s(Res.string.passport_level_only, passport.level) else s(Res.string.level, passport.level, passport.levelName), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.25.sp))
+                    Column(Modifier.weight(1f).heightIn(min = 114.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
+                        Text(if (payload != null && profile != null) "${profile.firstName} ${profile.lastName}".trim()
+                            else s(Res.string.passport_identity_failed), style = passportSectionStyle())
+                        if (payload != null && profile != null) Text("@${profile.username}", style = passportBodyStyle())
+                        Text(passport.levelText(), Modifier.padding(top = 8.dp), style = passportBodyStyle())
                     }
                     if (payload != null && profile != null) PassportQr(payload, profile.username, passport, false)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(s(Res.string.passport_xp_total, passportNumber(passport.xp)), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 32.4.sp, fontWeight = FontWeight.Bold))
-                        Text(s(Res.string.profile_total_xp), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.2.sp, fontWeight = FontWeight.Normal))
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(passportNumber(passport.badges.size.toLong()), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 32.4.sp, fontWeight = FontWeight.Bold))
-                        Text(s(Res.string.passport_badges_earned), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.2.sp, fontWeight = FontWeight.Normal))
-                    }
-                }
+            }
+        }
+        Surface(color = colors.primaryContainer, contentColor = colors.onSurface) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 18.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                JournalIcon("medal", 22.dp, colors.primary)
+                Text(s(Res.string.passport_xp_total, passportNumber(passport.xp)), style = MaterialTheme.typography.labelLarge)
+                val badgeCount = s(Res.string.journal_badges, passport.badges.size)
+                val onlyBadge = passport.badges.singleOrNull()?.name?.takeIf { it.isNotBlank() }
+                Text(listOfNotNull(badgeCount, onlyBadge).joinToString("  ·  "), Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End, style = passportBodyStyle())
             }
         }
     }
-}
-
-@Composable
-private fun BoxScope.PassportWatermark(large: Boolean) {
-    val size = if (large) 250.dp else 210.dp
-    AsyncImage(Res.getUri(if (large) "files/passport_watermark_large.svg" else "files/passport_watermark.svg"), null,
-        Modifier.align(Alignment.TopEnd).size(size).offset(x = if (large) 33.777.dp else 28.376.dp, y = if (large) 33.257.dp else 29.536.dp).rotate(12f).testTag("passport-watermark"))
 }
 
 @Composable
 private fun PassportQr(payload: String, username: String, passport: TravelerPassport, large: Boolean) {
-    Surface(Modifier.size(if (large) 248.dp else 128.dp).testTag(if (large) "passport-qr-expanded" else "passport-qr-preview"), shape = RoundedCornerShape(12.dp), color = Color.White) {
+    // The encoder already reserves four modules of quiet zone on all sides.
+    Surface(Modifier.size(if (large) 287.dp else 114.dp).testTag(if (large) "passport-qr-expanded" else "passport-qr-preview"), shape = RoundedCornerShape(12.dp), color = Color.White) {
         Box(contentAlignment = Alignment.Center) {
-            FloopelQrCode(payload, s(Res.string.passport_qr_description, username, passport.level, passportNumber(passport.xp)), Modifier.size(if (large) 240.dp else 120.dp).testTag("passport-qr-code")) {
+            FloopelQrCode(payload, s(Res.string.passport_qr_description, username, passport.level, passportNumber(passport.xp)), Modifier.size(if (large) 287.dp else 108.dp).testTag("passport-qr-code")) {
                 Text(s(Res.string.passport_qr_unavailable), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -223,22 +317,18 @@ private fun PassportQr(payload: String, username: String, passport: TravelerPass
 }
 
 @Composable
-private fun ColumnScope.PassportExpandedQr(username: String, passport: TravelerPassport, payload: String, close: () -> Unit) {
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        PassportHeading(s(Res.string.passport_qr_title)); PassportBody(s(Res.string.passport_qr_body))
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-            Box(Modifier.clip(RoundedCornerShape(24.dp))) {
-                Box(Modifier.matchParentSize()) { PassportWatermark(true) }
-                Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(s(Res.string.passport_brand), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 18.9.sp, fontWeight = FontWeight.Bold))
-                    PassportQr(payload, username, passport, true)
-                    Text("@$username", style = passportLabelStyle())
-                    Text("${s(Res.string.passport_level_only, passport.level)} · ${s(Res.string.passport_xp_total, passportNumber(passport.xp))}", style = passportBodyStyle())
-                }
-            }
-        }
+private fun ColumnScope.PassportExpandedQr(username: String, profile: PersonalProfile?, passport: TravelerPassport, payload: String, close: () -> Unit) {
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PassportQr(payload, username, passport, true) }
+        StatusHeading(profile?.let { "${it.firstName} ${it.lastName}".trim() }.orEmpty().ifBlank { "@$username" },
+            passport.identityLine(username))
+        Text(s(Res.string.journal_qr_info), style = MaterialTheme.typography.bodyLarge.copy(
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)),
+            color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, lineHeight = 22.sp,
+            fontWeight = FontWeight.Normal, letterSpacing = (-0.24).sp)
+        FloopelButton(s(Res.string.journal_qr_close), close, Modifier.fillMaxWidth(), inset = false)
     }
-    PassportFooter(s(Res.string.passport_return), close)
 }
 
 @Composable
@@ -277,7 +367,11 @@ private fun PassportFooter(label: String, action: () -> Unit, retryAt: Long = 0)
 
 @Composable private fun passportNumber(value: Long): String = groupedProfileNumber(value, if (s(Res.string.catalog_decimal_separator) == ",") "." else ",")
 @Composable private fun passportLabelStyle() = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, lineHeight = 21.6.sp)
-@Composable private fun passportBodyStyle() = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.9.sp)
+@Composable private fun passportBodyStyle() = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 19.sp,
+    letterSpacing = (-0.14).sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+@Composable private fun passportSectionStyle() = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp,
+    letterSpacing = (-0.5).sp, fontWeight = FontWeight.Bold,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
 @Composable private fun PassportBody(value: String) { Text(value, style = passportBodyStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
 @Composable private fun PassportHeading(value: String) { Text(value, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium) }
-@Composable private fun PassportSectionHeading(value: String) { Text(value, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 27.sp)) }
+@Composable private fun PassportSectionHeading(value: String) { Text(value, Modifier.semantics { heading() }, style = passportSectionStyle()) }

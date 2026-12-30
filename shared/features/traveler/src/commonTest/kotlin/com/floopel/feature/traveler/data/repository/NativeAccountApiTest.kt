@@ -103,10 +103,43 @@ class NativeAccountApiTest {
             fixture.status = HttpStatusCode.TooManyRequests
             assertEquals(CatalogResult.HttpError(429), fixture.repository.changePassword("old-password", "ExamplePassword123"))
             assertTrue(fixture.session.view.value.signedIn)
+            assertFalse(fixture.session.view.value.passwordChanged)
             fixture.status = HttpStatusCode.NoContent
             assertEquals(CatalogResult.Ready(Unit), fixture.repository.changePassword("old-password", "ExamplePassword123"))
             assertFalse(fixture.session.view.value.signedIn)
             assertNull(fixture.credential)
+            assertTrue(fixture.session.view.value.passwordChanged)
+        } finally { fixture.client.close() }
+    }
+
+    @Test fun localCredentialCleanupFailureDoesNotShowThePasswordConfirmation() = runTest {
+        val fixture = AccountFixture()
+        try {
+            fixture.login()
+            fixture.status = HttpStatusCode.NoContent
+            fixture.failClear = true
+            fixture.repository.changePassword("old-password", "ExamplePassword123")
+            assertNotNull(fixture.credential)
+            assertFalse(fixture.session.view.value.signedIn)
+            assertFalse(fixture.session.view.value.passwordChanged)
+        } finally { fixture.client.close() }
+    }
+
+    @Test fun unexpectedSuccessStatusAndOrdinaryLogoutNeverConfirmAPasswordChange() = runTest {
+        val fixture = AccountFixture()
+        try {
+            fixture.login()
+            val previous = fixture.session.identityGeneration
+            assertEquals(CatalogResult.InvalidResponse, fixture.repository.changePassword("old-password", "ExamplePassword123"))
+            assertTrue(fixture.session.view.value.signedIn)
+            assertFalse(fixture.session.view.value.passwordChanged)
+            fixture.session.logout()
+            assertFalse(fixture.session.view.value.passwordChanged)
+            fixture.login()
+            fixture.session.finishPasswordChange(previous)
+            assertTrue(fixture.session.view.value.signedIn)
+            assertNotNull(fixture.credential)
+            assertFalse(fixture.session.view.value.passwordChanged)
         } finally { fixture.client.close() }
     }
 
@@ -166,6 +199,7 @@ private class AccountFixture {
     var writes = 0
     var lastPath = ""
     var lastBody: String? = null
+    var failClear = false
     var credential: String? = null
     val profileJson = """{"first_name":"Traveler","last_name":"Owner","username":"traveler","nationality_country_code":"ID"}"""
     val client = HttpClient(MockEngine { request ->
@@ -193,7 +227,10 @@ private class AccountFixture {
     val session = TravelerSession(api, object : RefreshCredentialStore {
         override fun read() = credential
         override fun write(credential: String) { this@AccountFixture.credential = credential }
-        override fun clear() { credential = null }
+        override fun clear() {
+            check(!failClear)
+            credential = null
+        }
     }, "en")
     val repository = NativeAccountApi(api.catalogTransport(), session)
     suspend fun login() { session.login("fixture@example.invalid", "fixture-password") }

@@ -2,7 +2,6 @@ package com.floopel.feature.traveler.presentation
 
 import androidx.lifecycle.ViewModelStore
 import com.floopel.feature.traveler.domain.model.*
-import com.floopel.feature.traveler.presentation.account.notificationTimestamp
 import com.floopel.feature.traveler.presentation.account.profileXpProgress
 import com.floopel.feature.traveler.testing.TravelerFigmaFixture
 import kotlinx.coroutines.*
@@ -23,6 +22,60 @@ class TravelerFigmaStateTest {
     private fun ownProfile(m: TravelerViewModel, f: TravelerFigmaFixture) = m.open(TravelerRoute(Destination.PUBLIC_PROFILE, f.profile.username))
     private fun spot(m: TravelerViewModel, f: TravelerFigmaFixture) = m.openEntry(f.spot)
 
+    @Test fun openTripDiscussionUsesThePublicTripAndKeepsDraftsOutOfOtherReaders() = runTest {
+        val f = TravelerFigmaFixture()
+        val m = model(f)
+        advanceUntilIdle()
+        m.openTrip(f.base.tripId)
+        advanceUntilIdle()
+        m.openReaderComments()
+        advanceUntilIdle()
+        val comments = m.state.value.spotContent.comments
+        assertTrue(comments.open)
+        assertEquals(CommentTarget.OPEN_TRIP, comments.scope?.target)
+        assertEquals(f.base.tripId, comments.scope?.id)
+        assertEquals(f.base.openTrip.name, comments.scope?.title)
+        assertEquals(1201L, comments.total)
+        val root = assertNotNull(comments.page.value).items.single()
+        m.spotCommentReplies(root.id)
+        advanceUntilIdle()
+        assertEquals(root.id, m.state.value.spotContent.comments.replyPages[root.id]?.value?.items?.single()?.parentId)
+        m.replyToSpotComment(root)
+        m.spotCommentDraft("Titik kumpulnya di mana?")
+        m.sendSpotComment()
+        advanceUntilIdle()
+        assertEquals(1, f.commentCreates.get())
+        assertEquals("", m.state.value.spotContent.comments.draft)
+        m.spotCommentDraft("Khusus trip")
+        m.back()
+        m.openReaderComments()
+        advanceUntilIdle()
+        assertEquals("Khusus trip", m.state.value.spotContent.comments.draft)
+        m.closeSpotComments()
+        spot(m, f)
+        advanceUntilIdle()
+        m.openReaderComments()
+        advanceUntilIdle()
+        assertEquals(CommentTarget.SPOT, m.state.value.spotContent.comments.scope?.target)
+        assertEquals("", m.state.value.spotContent.comments.draft)
+    }
+
+    @Test fun organizerDiscussionNeedsAnActivePublicTripAndMatchingPublicReader() = runTest {
+        val f = TravelerFigmaFixture()
+        val m = model(f)
+        advanceUntilIdle()
+        val capabilities = TripMemberCapabilities(TripVisibility.PUBLIC, null, null, 5, 3, true, null, false)
+        val trip = f.base.trip.copy(capabilities = capabilities)
+        val publicTrip = f.base.openTrip.copy(viewer = OpenTripViewer.ORGANIZER)
+        val state = m.state.value.copy(stack = listOf(TravelerRoute(Destination.TRIP, trip.id, tripArrival = TripArrival.ORGANIZER)),
+            trip = ReadState(trip), openTrip = ReadState(publicTrip))
+        assertEquals(publicTrip, state.discussionTrip)
+        assertNull(state.copy(openTrip = ReadState(publicTrip.copy(id = "different"))).discussionTrip)
+        assertNull(state.copy(openTrip = ReadState(publicTrip, failure = ReadFailure(404))).discussionTrip)
+        assertNull(state.copy(trip = ReadState(trip.copy(status = TripStatus.COMPLETED))).discussionTrip)
+        assertNull(state.copy(trip = ReadState(trip.copy(capabilities = capabilities.copy(visibility = TripVisibility.PRIVATE)))).discussionTrip)
+    }
+
     @Test fun filteringAndAppendingTheInboxAreReadsAndAppendFailurePreservesExistingItems() = runTest {
         val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle()
         f.notificationResult = CatalogResult.Ready(NotificationPage(listOf(f.unread), 1, 2, 3, 2)); f.nextNotificationResult = CatalogResult.NetworkError
@@ -33,6 +86,33 @@ class TravelerFigmaStateTest {
         m.notificationFilter(NotificationClass.SYSTEM); advanceUntilIdle()
         assertTrue(f.reads.contains("inbox:1:system")); assertEquals(0, f.base.ackCalls.get())
     }
+    @Test fun aGroupInvitationNeedsExplicitActionAndFreshAccessBeforeAcknowledging() = runTest {
+        val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle(); inbox(m); advanceUntilIdle()
+        val id = "34000000-1234-4000-8000-000000000001"
+        val item = f.unread.copy(targetUrl = "/quest-group-invitations/$id")
+        f.lookupResult = CatalogResult.Ready(item)
+        m.previewInboxItem(item.id); advanceUntilIdle()
+        assertEquals(Destination.NOTIFICATION_DETAIL, m.state.value.route.destination)
+        m.targetVisible(m.state.value.route); advanceUntilIdle()
+        assertEquals(0, f.base.ackCalls.get())
+        val hold = CompletableDeferred<Unit>()
+        f.beforeLookup = { hold.await() }
+        f.lookupResult = CatalogResult.Ready(item.copy(targetUrl = "/quest-group-invitations/${id.dropLast(1)}2"))
+        m.checkGroupInvitation(); m.checkGroupInvitation(); runCurrent()
+        assertTrue(m.state.value.route.checkingGroupInvitation)
+        hold.complete(Unit); advanceUntilIdle()
+        assertEquals(404, m.state.value.notification.failure?.status)
+        assertEquals(0, f.base.ackCalls.get())
+        f.lookupResult = CatalogResult.Ready(item)
+        m.back(); advanceUntilIdle()
+        assertEquals(Destination.NOTIFICATION_DETAIL, m.state.value.route.destination)
+        m.checkGroupInvitation(); advanceUntilIdle()
+        assertEquals(Destination.QUEST_GROUP_INVITATION, m.state.value.route.destination)
+        assertEquals(id, m.state.value.route.id)
+        assertEquals(item.id, m.state.value.route.inboxId)
+        assertEquals(0, f.base.ackCalls.get())
+    }
+
     @Test fun aLateInboxLookupCannotNavigateAfterBack() = runTest {
         val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle(); inbox(m); advanceUntilIdle()
         val gate = CompletableDeferred<Unit>(); f.beforeLookup = { withContext(NonCancellable) { gate.await() } }
@@ -74,37 +154,82 @@ class TravelerFigmaStateTest {
         f.lookupResult = CatalogResult.Ready(f.read); m.openNotification(f.unread.id); advanceUntilIdle()
         assertEquals(Destination.NOTIFICATION_OPEN, m.state.value.route.destination); assertEquals(502, m.state.value.notification.failure?.status); assertEquals(0, f.base.ackCalls.get())
     }
-    @Test fun ownerTabsReadPrivateWorkingPlansAndSavedSpotsOnlyForTheMatchingOwner() = runTest {
-        val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle(); ownProfile(m, f); advanceUntilIdle()
-        assertTrue(m.state.value.ownsPublicProfile); m.publicProfileTab("private"); advanceUntilIdle()
-        assertEquals(listOf(f.base.planId), m.state.value.publicPrivatePlans.value?.map { it.id }); assertTrue(f.reads.contains("private-plans"))
-        m.publicProfileTab("saved"); advanceUntilIdle(); assertEquals(1, m.state.value.savedSpots.value?.spots?.size)
-        m.removeProfileSavedSpot(f.spot.id); advanceUntilIdle(); assertEquals(1, f.savedWrites.get()); assertEquals(0, m.state.value.savedSpots.value?.spots?.size)
-        f.reads.clear(); m.open(TravelerRoute(Destination.PUBLIC_PROFILE, "arif_simulasi", "private")); advanceUntilIdle()
-        assertFalse(m.state.value.ownsPublicProfile); assertFalse(f.reads.contains("private-plans")); assertNotNull(m.state.value.publicPlans.value)
-        m.publicProfileTab("saved"); advanceUntilIdle(); assertTrue(f.reads.none { it.startsWith("saved-spots:") })
+    @Test fun savedReadsAreLimitedToTheVerifiedOwnersSpotTabAndNeverEnterThePublicGallery() = runTest {
+        val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle()
+        for (username in listOf(f.profile.username, "arif_simulasi")) {
+            val readsBefore = f.reads.count { it.startsWith("saved-spots:") }
+            m.open(TravelerRoute(Destination.PUBLIC_PROFILE, username)); advanceUntilIdle()
+            m.publicProfileTab("private"); m.publicProfileTab("saved"); advanceUntilIdle()
+            assertEquals("", m.state.value.route.extra)
+            assertEquals(username, m.state.value.profilePlans.value?.items?.single()?.ownerUsername)
+            m.publicProfileTab("spots"); advanceUntilIdle()
+            val owner = username == f.profile.username
+            if (owner) assertNull(m.state.value.profileSpots.value)
+            else assertEquals(f.spot.id, m.state.value.profileSpots.value?.items?.single()?.id)
+            assertEquals(owner, m.state.value.viewingOwnSpots)
+            assertEquals(readsBefore + (if (owner) 1 else 0), f.reads.count { it.startsWith("saved-spots:") })
+            if (owner) assertEquals(f.spot.id, m.state.value.savedSpots.value?.spots?.single()?.id)
+            assertTrue(f.reads.none { it == "private-plans" })
+            m.publicProfileTab("")
+            assertFalse(m.state.value.viewingOwnSpots)
+        }
     }
-    @Test fun switchingToBadgeDuringIdentityLoadingRestartsReadsAndCannotLeaveLoadingStuck() = runTest {
+    @Test fun myPublicationsReadsOnlyThePublicGalleryAndReturnsToTheList() = runTest {
+        val f = TravelerFigmaFixture()
+        val m = model(f)
+        advanceUntilIdle()
+        m.open(TravelerRoute(Destination.PROFILE))
+        advanceUntilIdle()
+        val countReads = f.reads.count { it.startsWith("saved-spots:") }
+        assertEquals(1, countReads) // The owner's dashboard requested its saved Spot count.
+        val username = f.profile.username
+        val list = TravelerRoute(Destination.PUBLIC_PROFILE, username, "my-publications")
+        m.open(list)
+        advanceUntilIdle()
+        assertEquals(list, m.state.value.route)
+        assertEquals(username, m.state.value.profilePlans.value?.items?.single()?.ownerUsername)
+        assertNull(m.state.value.publicProgress.value)
+        assertEquals(1, f.reads.count { it == "public-plans:$username" })
+        assertEquals(countReads, f.reads.count { it.startsWith("saved-spots:") })
+        m.open(TravelerRoute(Destination.PUBLIC_PROFILE, username))
+        advanceUntilIdle()
+        assertNotNull(m.state.value.publicProgress.value)
+        val savedReads = f.reads.count { it.startsWith("saved-spots:") }
+        assertEquals(countReads + 1, savedReads)
+        m.back()
+        advanceUntilIdle()
+        assertEquals(list, m.state.value.route)
+        assertNull(m.state.value.publicProgress.value)
+        assertEquals(savedReads, f.reads.count { it.startsWith("saved-spots:") })
+        assertTrue(f.reads.none { it == "private-plans" || it.startsWith("public-spots:") })
+    }
+
+    @Test fun switchingDuringIdentityLoadingUsesOnlyOnePublicRead() = runTest {
         val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle()
         val gate = CompletableDeferred<Unit>(); val requests = AtomicInteger()
         f.beforePublicProfile = { if (requests.incrementAndGet() == 1) withContext(NonCancellable) { gate.await() } }
         ownProfile(m, f); runCurrent(); assertTrue(m.state.value.publicProfile.loading)
-        m.publicProfileTab("badges"); runCurrent(); gate.complete(Unit); advanceUntilIdle()
-        assertEquals("badges", m.state.value.route.extra); assertFalse(m.state.value.publicProfile.loading); assertFalse(m.state.value.profile.loading)
-        assertEquals(3, m.state.value.publicBadges.value?.items?.size)
+        m.publicProfileTab("spots"); runCurrent(); gate.complete(Unit); advanceUntilIdle()
+        assertEquals("spots", m.state.value.route.extra)
+        assertEquals(1, requests.get())
+        assertFalse(m.state.value.publicProfile.loading)
+        assertNotNull(m.state.value.savedSpots.value)
+        assertNull(m.state.value.profileSpots.value)
     }
     @Test fun aProgressReadAndRapidTabChangesRemainBoundToTheLatestSelection() = runTest {
         val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle()
         val gate = CompletableDeferred<Unit>(); val calls = AtomicInteger()
         f.beforePublicProgress = { if (calls.incrementAndGet() == 1) withContext(NonCancellable) { gate.await() } }
-        ownProfile(m, f); runCurrent(); m.publicProfileTab("badges"); runCurrent(); m.publicProfileTab(""); runCurrent()
+        ownProfile(m, f); runCurrent(); m.publicProfileTab("spots"); runCurrent(); m.publicProfileTab(""); runCurrent()
         gate.complete(Unit); advanceUntilIdle()
-        assertEquals("", m.state.value.route.extra); assertFalse(m.state.value.publicProgress.loading); assertNotNull(m.state.value.publicProgress.value); assertNotNull(m.state.value.publicPlans.value)
+        assertEquals("", m.state.value.route.extra); assertFalse(m.state.value.publicProgress.loading); assertNotNull(m.state.value.publicProgress.value); assertNotNull(m.state.value.profilePlans.value); assertEquals(1, calls.get())
     }
     @Test fun anUnavailableAccountProfileDoesNotBlockPublicProfileContentOrGrantOwnerControls() = runTest {
         val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle(); f.profileResult = CatalogResult.NetworkError
-        ownProfile(m, f); advanceUntilIdle(); assertFalse(m.state.value.ownsPublicProfile); assertNotNull(m.state.value.publicPlans.value)
-        m.publicProfileTab("badges"); advanceUntilIdle(); assertEquals(3, m.state.value.publicBadges.value?.items?.size)
+        ownProfile(m, f); advanceUntilIdle()
+        assertNotNull(m.state.value.profilePlans.value)
+        m.open(m.state.value.route.copy(extra = "badge-gallery")); advanceUntilIdle()
+        assertEquals(3, m.state.value.publicBadges.value?.items?.size)
     }
     @Test fun anEmptyScopedSpotListNeverFallsBackToAnotherLocation() = runTest {
         val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle()
@@ -130,14 +255,36 @@ class TravelerFigmaStateTest {
     @Test fun closingACommentSheetPreservesItsDraftAndReplyWithoutPersistingEitherInNavigation() = runTest {
         val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle(); spot(m, f); advanceUntilIdle()
         m.openSpotComments(); advanceUntilIdle(); m.spotCommentDraft("Draft simulasi pribadi"); m.replyToSpotComment(f.comment)
+        assertEquals("", m.state.value.spotContent.comments.draft)
+        m.spotCommentDraft("Draf balasan")
+        val second = f.comment.copy(id = "another")
+        m.replyToSpotComment(second)
+        assertEquals("", m.state.value.spotContent.comments.draft)
+        m.spotCommentDraft("Untuk komentar kedua")
+        m.replyToSpotComment(f.comment)
         m.closeSpotComments(); assertFalse(m.state.value.spotContent.comments.open); m.openSpotComments(); advanceUntilIdle()
-        assertEquals("Draft simulasi pribadi", m.state.value.spotContent.comments.draft); assertEquals(f.comment.id, m.state.value.spotContent.comments.replyTo?.id)
+        assertEquals("Draf balasan", m.state.value.spotContent.comments.draft)
+        assertEquals(f.comment.id, m.state.value.spotContent.comments.replyTo?.id)
+        m.replyToSpotComment(null)
+        assertEquals("Draft simulasi pribadi", m.state.value.spotContent.comments.draft)
         assertFalse(m.savedStack().contains("Draft simulasi pribadi")); assertEquals(0, f.commentCreates.get())
+        m.replyToSpotComment(second)
+        assertEquals("Untuk komentar kedua", m.state.value.spotContent.comments.draft)
+        m.sendSpotComment(); advanceUntilIdle()
+        assertEquals("Draft simulasi pribadi", m.state.value.spotContent.comments.draft)
+        m.replyToSpotComment(second)
+        assertEquals("", m.state.value.spotContent.comments.draft)
+        m.replyToSpotComment(f.comment)
+        assertEquals("Draf balasan", m.state.value.spotContent.comments.draft)
     }
     @Test fun commentSubmissionIsNotDuplicatedAndUsesTheConfirmedServerTotal() = runTest {
         val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle(); spot(m, f); advanceUntilIdle(); m.openSpotComments(); advanceUntilIdle()
         val gate = CompletableDeferred<Unit>(); f.beforeCreateComment = { gate.await() }
         m.spotCommentDraft("Komentar simulasi"); m.sendSpotComment(); m.sendSpotComment(); runCurrent(); assertEquals(1, f.commentCreates.get())
+        m.back(); m.closeSpotComments(); m.replyToSpotComment(f.comment); m.spotCommentDraft("Jangan ubah")
+        assertTrue(m.state.value.spotContent.comments.open)
+        assertNull(m.state.value.spotContent.comments.replyTo)
+        assertEquals("Komentar simulasi", m.state.value.spotContent.comments.draft)
         gate.complete(Unit); advanceUntilIdle(); assertEquals("", m.state.value.spotContent.comments.draft); assertEquals(1201L, m.state.value.detail.value?.commentCount)
     }
     @Test fun unknownCommentOutcomesRetainTheDraftAndBlockReplayingTheSameIntent() = runTest {
@@ -154,12 +301,30 @@ class TravelerFigmaStateTest {
         val confirmed = m.state.value.spotContent.comments.replyPages[f.comment.id]?.value?.items?.single()
         assertEquals(true, confirmed?.liked); assertEquals(4, confirmed?.likeCount)
     }
+    @Test fun changingNotificationsCannotPublishSavedSpotsOrOverwriteAnExistingChoice() = runTest {
+        val f = TravelerFigmaFixture()
+        val m = model(f)
+        advanceUntilIdle()
+        f.preferences = TravelerSettings(true, false, true, true, true)
+        m.open(TravelerRoute(Destination.PROFILE_PREFERENCES))
+        advanceUntilIdle()
+        m.saveProfilePreferences(f.preferences.copy(tripUpdates = false))
+        advanceUntilIdle()
+        assertEquals(TravelerSettings(false, null, null, null), f.savedPreferenceInput)
+        assertEquals(true, m.state.value.preferences.value?.showSavedSpots)
+        m.dismissProfileResult()
+        m.saveProfilePreferences(f.preferences.copy(showSavedSpots = false))
+        advanceUntilIdle()
+        assertEquals(TravelerSettings(null, null, null, null, false), f.savedPreferenceInput)
+        assertEquals(false, m.state.value.preferences.value?.showSavedSpots)
+    }
+
     @Test fun profileWritesKeepTheConfirmedIdentityAndNeverInventMissingPreferences() = runTest {
         val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle(); m.open(TravelerRoute(Destination.PROFILE_EDIT)); advanceUntilIdle()
         m.saveProfile(f.profile.copy(username = "traveler_baru")); advanceUntilIdle()
         assertEquals(1, f.profileWrites.get()); assertEquals("traveler_baru", m.state.value.profile.value?.username)
         f.preferences = TravelerSettings(null, false, true, null); m.open(TravelerRoute(Destination.PROFILE_PREFERENCES)); advanceUntilIdle()
-        m.saveProfilePreferences(TravelerSettings(true, true, false, true)); advanceUntilIdle()
+        m.saveProfilePreferences(TravelerSettings(true, true, false, true, true)); advanceUntilIdle()
         assertEquals(TravelerSettings(null, true, false, null), f.savedPreferenceInput)
         m.open(TravelerRoute(Destination.PROFILE_INTERESTS)); advanceUntilIdle(); m.saveProfileInterests(setOf("interest-1", "interest-2")); advanceUntilIdle()
         assertEquals(0, f.interestWrites.get()); m.saveProfileInterests(setOf("interest-1", "interest-2", "unknown")); advanceUntilIdle(); assertEquals(0, f.interestWrites.get())
@@ -173,9 +338,10 @@ class TravelerFigmaStateTest {
         val previous = TimeZone.getDefault()
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("Asia/Jakarta"))
-            assertEquals("8 Nov 2026 · 01.10", notificationTimestamp(Instant.parse("2026-11-07T18:10:00Z"), "id-ID"))
+            val months = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
+            assertEquals("8 Nov 2026 · 01.10", Instant.parse("2026-11-07T18:10:00Z").travelerTimestamp(months))
             TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-            assertEquals("7 Nov 2026 · 18.10", notificationTimestamp(Instant.parse("2026-11-07T18:10:00Z"), "id-ID"))
+            assertEquals("7 Nov 2026 · 18.10", Instant.parse("2026-11-07T18:10:00Z").travelerTimestamp(months))
         } finally { TimeZone.setDefault(previous) }
     }
 }

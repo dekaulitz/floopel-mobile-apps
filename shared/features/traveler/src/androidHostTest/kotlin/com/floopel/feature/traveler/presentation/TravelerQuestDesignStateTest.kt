@@ -19,6 +19,73 @@ class TravelerQuestDesignStateTest {
     private fun detail(m: TravelerViewModel, f: TravelerQuestDesignFixture, active: Boolean = false) =
         m.open(TravelerRoute(Destination.QUEST, if (active) f.activeCard.slug else f.card.slug))
 
+    @Test fun returningToAJoinedQuestKeepsTheModeButANewCatalogEntryDoesNot() = runTest {
+        val f = TravelerQuestDesignFixture()
+        val m = model(f)
+        advanceUntilIdle()
+        catalog(m)
+        advanceUntilIdle()
+        m.questCollection(true)
+        advanceUntilIdle()
+        assertEquals(listOf(f.running), m.state.value.questBrowse.takenRows.value)
+        m.open(TravelerRoute(Destination.PASSPORT))
+        advanceUntilIdle()
+        m.back()
+        advanceUntilIdle()
+        assertTrue(m.state.value.questBrowse.taken)
+        m.back()
+        advanceUntilIdle()
+        assertFalse(m.state.value.questBrowse.taken)
+        assertEquals(Destination.QUESTS, m.state.value.route.destination)
+        m.questMode("group")
+        m.questCollection(true)
+        advanceUntilIdle()
+        m.tab(Destination.HOME)
+        advanceUntilIdle()
+        catalog(m)
+        advanceUntilIdle()
+        assertFalse(m.state.value.questBrowse.taken)
+        assertNull(f.catalogCalls.last().first.participationMode)
+        assertTrue(m.state.value.quests.value!!.items.isNotEmpty())
+    }
+
+    @Test fun groupSelectionPreservesTheCatalogWhileExplicitReturnDismissesExploration() = runTest {
+        val f = TravelerQuestDesignFixture()
+        val m = model(f)
+        advanceUntilIdle()
+        catalog(m)
+        advanceUntilIdle()
+        m.questMode("personal")
+        advanceUntilIdle()
+        val source = m.state.value.stack
+        m.showNearbyStep(NearbyStep.OPTIONS)
+        m.open(TravelerRoute(Destination.QUEST_GROUPS))
+        advanceUntilIdle()
+        m.back()
+        advanceUntilIdle()
+        assertEquals(NearbyStep.OPTIONS, m.state.value.nearbyQuests?.step)
+        m.open(TravelerRoute(Destination.QUEST_GROUPS))
+        advanceUntilIdle()
+        m.returnToQuestCatalog()
+        advanceUntilIdle()
+        assertEquals(source, m.state.value.stack)
+        assertNull(m.state.value.nearbyQuests)
+        m.open(TravelerRoute(Destination.QUEST_GROUPS))
+        advanceUntilIdle()
+        m.open(TravelerRoute(Destination.QUESTS, extra = GroupQuestPicker))
+        advanceUntilIdle()
+        assertEquals("group", f.catalogCalls.last().first.participationMode)
+        assertEquals("active", f.catalogCalls.last().first.availability)
+        m.back()
+        advanceUntilIdle()
+        assertEquals(Destination.QUEST_GROUPS, m.state.value.route.destination)
+        m.back()
+        advanceUntilIdle()
+        assertEquals(source, m.state.value.stack)
+        assertEquals("personal", f.catalogCalls.last().first.participationMode)
+        assertEquals(0, f.startCalls.get())
+    }
+
     @Test fun appliedLocationAndXpReachEveryPageAndDuplicateRowsAreNotAppended() = runTest {
         val f = TravelerQuestDesignFixture(); f.totalPages = 2; val m = model(f); advanceUntilIdle(); catalog(m); advanceUntilIdle()
         m.openQuestFilter(); m.questXpDraft("0", "250"); m.openQuestLocationPicker(); advanceUntilIdle(); m.selectQuestFilterLocation(f.location)
@@ -46,8 +113,9 @@ class TravelerQuestDesignStateTest {
     @Test fun modeAndTakenUseSeparateAuthoritativeReadsWithoutBorrowingRewardMetadata() = runTest {
         val f = TravelerQuestDesignFixture(); val m = model(f); advanceUntilIdle(); catalog(m); advanceUntilIdle()
         m.questMode("group"); advanceUntilIdle(); assertEquals("group", f.catalogCalls.last().first.participationMode); assertTrue(m.state.value.quests.value?.items?.isEmpty() == true)
-        m.questCollection(true); advanceUntilIdle(); assertEquals("group", f.takenModes.last()); assertTrue(m.state.value.questBrowse.takenRows.value?.isEmpty() == true)
-        m.questMode(null); advanceUntilIdle(); assertEquals(listOf(f.running), m.state.value.questBrowse.takenRows.value)
+        m.questCollection(true); advanceUntilIdle()
+        assertNull(f.takenModes.last())
+        assertEquals(listOf(f.running), m.state.value.questBrowse.takenRows.value)
         m.continueQuest(f.running.id); advanceUntilIdle(); assertEquals(0, f.startCalls.get()); assertTrue(f.continueCalls.get() > 0)
     }
     @Test fun oldCatalogResponseCannotReplaceNewModeOrTakenCollection() = runTest {
@@ -55,7 +123,7 @@ class TravelerQuestDesignStateTest {
         f.beforeCatalog = { _, _ -> if (first) { first = false; withContext(NonCancellable) { gate.await() } } }
         val m = model(f); advanceUntilIdle(); catalog(m); runCurrent(); m.questMode("group"); runCurrent(); m.questCollection(true); runCurrent()
         gate.complete(Unit); advanceUntilIdle(); assertTrue(m.state.value.questBrowse.taken); assertNull(m.state.value.quests.value)
-        assertEquals(emptyList(), m.state.value.questBrowse.takenRows.value)
+        assertEquals(listOf(f.running), m.state.value.questBrowse.takenRows.value)
     }
     @Test fun catalogResponseAfterAccountChangeCannotRestorePrivateProgress() = runTest {
         val f = TravelerQuestDesignFixture(); val gate = CompletableDeferred<Unit>(); f.beforeCatalog = { _, _ -> withContext(NonCancellable) { gate.await() } }

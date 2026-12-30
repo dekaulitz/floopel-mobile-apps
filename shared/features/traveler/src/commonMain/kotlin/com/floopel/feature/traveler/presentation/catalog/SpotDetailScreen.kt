@@ -1,6 +1,16 @@
 package com.floopel.feature.traveler.presentation.catalog
 
-import androidx.compose.foundation.BorderStroke
+import com.floopel.core.designsystem.component.FloopelNavigationIconButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.floopel.feature.traveler.presentation.home.JournalIcon
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.floopel.feature.traveler.presentation.home.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.floopel.core.designsystem.component.*
 import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.core.designsystem.theme.*
@@ -32,171 +41,249 @@ import com.floopel.feature.traveler.presentation.trip.tripCatalogDate
 import com.floopel.feature.traveler.resources.*
 import com.floopel.feature.traveler.links.*
 import com.floopel.feature.traveler.TravelerMapRenderer
-import kotlin.time.Instant
-import kotlin.time.Clock
-import org.jetbrains.compose.resources.stringArrayResource
 
-/** Main Spot Detail frame 36:696 from section 39:916, explicitly selected by the owner. */
+/** Jurnal Jogja Spot 2278:71360 and 2311:80628 share the same public content. */
 @Composable
 internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit, commentsSupported: Boolean,
     mapRenderer: TravelerMapRenderer? = null, publicLinks: TravelerPublicLinks, language: String) {
     if (state.spotContent.report.open) { SpotReportScreen(state, model); return }
     val entry = state.detail.value?.takeIf { it.id == state.route.id }
+    val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+    val sectionStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold,
+        lineHeight = 22.sp, letterSpacing = (-0.27).sp, lineHeightStyle = lines)
+    val noteStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Normal,
+        lineHeight = 20.sp, letterSpacing = (-0.15).sp, lineHeightStyle = lines)
     val content = state.spotContent.takeIf { it.id == state.route.id } ?: SpotContentState()
-    Column(Modifier.fillMaxSize()) {
-        var menu by remember(entry?.id) { mutableStateOf(false) }
-        val saved = state.isSpotSaved.value
-        val saveDescription = s(if (saved == true) Res.string.unsave_spot else Res.string.save_spot)
-        val sharedText = entry?.let { publicLinks.text(TravelerPublicTarget.Spot(it.slug.ifBlank { it.id }), language,
-            s(Res.string.spot_share_text, it.title, it.locationName.orEmpty())) }
-        FloopelTopBar(s(Res.string.spot_detail), Modifier.testTag("traveler-top-bar"),
-            minimumHeight = 48.dp, contentPadding = PaddingValues(start = 8.dp, end = 12.dp), spacing = 8.dp,
-            titleStyle = FloopelCatalogTypography.toolbar, navigationIcon = {
-            IconButton(model::back, Modifier.size(48.dp), enabled = !state.busy) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
-        }) {
-            IconToggleButton(saved == true, { model.setSaved() }, Modifier.size(48.dp).testTag("spot-save").semantics { contentDescription = saveDescription },
-                enabled = entry != null && saved != null && !state.isSpotSaved.loading && !state.busy) {
-                AsyncImage(Res.getUri(if (saved == true) "files/spot_saved_toolbar.svg" else "files/spot_save_toolbar.svg"), null, Modifier.size(24.dp))
+    val gutter = Modifier.fillMaxWidth().padding(horizontal = FloopelSpace.gutter)
+    var photo by remember(entry?.id) { mutableStateOf<CatalogPhoto?>(null) }
+    val photos = remember(entry) {
+        (listOfNotNull(entry?.coverPhoto) + entry?.photos.orEmpty()).filter { it.url.isNotBlank() }
+            .distinctBy { it.assetId ?: it.url }.distinctBy { it.url }
+    }
+    var menu by remember(entry?.id) { mutableStateOf(false) }
+    var collections by remember(entry?.id) { mutableStateOf(false) }
+    val saved = state.isSpotSaved.value
+    val saveDescription = s(if (saved == true) Res.string.unsave_spot else Res.string.save_spot)
+    val sharedText = entry?.let { publicLinks.text(TravelerPublicTarget.Spot(it.slug.ifBlank { it.id }), language,
+        s(Res.string.spot_share_text, it.title, it.locationName.orEmpty())) }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().testTag("spot-detail-content"), contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (entry == null) item {
+                if (state.detail.loading) LoadingBlock(Modifier.fillMaxWidth().height(345.dp)) else Spacer(Modifier.height(74.dp))
             }
-            IconButton({ sharedText?.let(share) }, Modifier.size(48.dp).testTag("spot-share"), enabled = sharedText != null && !state.busy) {
-                Icon(FloopelIcons.Share, s(Res.string.share_trip), Modifier.size(24.dp))
-            }
-            Box {
-                IconButton({ menu = true }, Modifier.size(48.dp), enabled = entry != null && !state.busy) {
-                    Icon(FloopelIcons.MoreVert, s(Res.string.spot_content_options))
-                }
-                if (menu) TravelerSheet(s(Res.string.spot_content_options), { menu = false }) {
-                    ActionRow(s(Res.string.spot_report), onClick = { menu = false; model.openSpotReport() })
-                }
-            }
-        }
-        LazyColumn(Modifier.fillMaxSize().testTag("spot-detail-content"), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            if (state.detail.loading && entry == null) item { LoadingBlock(Modifier.fillMaxWidth().height(280.dp)); LoadingRows() }
-            state.detail.failure?.let { item { ErrorPanel(it, model::refresh) } }
+            state.detail.failure?.let { item { Box(gutter) { ErrorPanel(it, model::refresh) } } }
             if (entry != null) {
-                item(key = "gallery") {
-                    var selected by remember(entry.id) { mutableStateOf<String?>(null) }
-                    val photos = (listOfNotNull(entry.coverPhoto ?: entry.coverUrl?.let { CatalogPhoto(it, "") }) + entry.photos).distinctBy { it.url }
-                    val selectedUrl = selected ?: entry.coverUrl ?: photos.firstOrNull()?.url
-                    var imageReady by remember(selectedUrl) { mutableStateOf(false) }
-                    Column(Modifier.fillMaxWidth()) {
-                        Box(Modifier.fillMaxWidth().height(240.dp).testTag("spot-gallery-hero")) {
-                        Media(selectedUrl,
-                            Modifier.fillMaxSize(),
-                            placeholderIcon = FloopelIcons.Image, placeholderLabel = s(Res.string.photo_unavailable), placeholderIconSize = 28.dp,
-                            onImageReady = { imageReady = it })
-                            if (imageReady) Spacer(Modifier.size(1.dp).testTag("spot-gallery-ready"))
+                val cover = photos.firstOrNull()
+                val gallery = photos.takeIf { it.size > 1 }.orEmpty()
+                item("cover") {
+                    SpotCover(entry, cover, content.location.value?.title ?: entry.nearestAreaName(),
+                        { photo = cover }, {
+                            entry.locationId?.let { id -> model.open(TravelerRoute(Destination.DETAIL, id, CatalogKind.LOCATION.name)) }
+                        })
+                }
+                val summary = entry.subtitle?.takeIf { it.isNotBlank() }
+                val story = entry.bodyHtml?.takeIf { it.isNotBlank() && it != summary }
+                if (summary != null || story != null) item("intro") {
+                    Column(gutter) {
+                        if (summary != null) Text(summary, style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal,
+                            letterSpacing = (-0.24).sp, lineHeightStyle = lines,
+                            textMotion = androidx.compose.ui.text.style.TextMotion.Animated))
+                        else story?.let { RichBody(it, MaterialTheme.typography.bodyLarge) }
+                    }
+                }
+                item("plan") {
+                    Button({ model.open(TravelerRoute(Destination.PICK_PLAN, extra = entry.id, slug = entry.slug)) },
+                        gutter.heightIn(min = 48.dp), enabled = !state.busy, shape = FloopelShape.action) {
+                        Text(s(Res.string.spot_add_to_plan), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                if (gallery.isNotEmpty()) item("gallery") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(gutter.padding(top = 4.dp).heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(s(Res.string.journal_gallery), Modifier.weight(1f), style = sectionStyle)
+                            Text(s(Res.string.journal_photo_count, gallery.size), style = noteStyle,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (photos.isNotEmpty()) LazyRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(photos, key = { it.url }) { photo ->
-                                val active = photo.url == (selected ?: entry.coverUrl ?: photos.firstOrNull()?.url)
-                                Surface(onClick = { selected = photo.url }, Modifier.size(96.dp).testTag("spot-gallery-thumbnail"), shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                                    border = if (active) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) {
-                                    Media(photo.url, Modifier.fillMaxSize(), photo.alt.takeIf(String::isNotBlank), FloopelIcons.Image, placeholderIconSize = 28.dp)
+                        LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = FloopelSpace.gutter),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(gallery, key = { it.assetId ?: it.url }) { image ->
+                                Surface({ photo = image }, Modifier.size(101.dp, 97.dp).testTag("spot-gallery-thumbnail"),
+                                    shape = FloopelShape.media) {
+                                    Media(image.url, Modifier.fillMaxSize(), image.alt.ifBlank { entry.title }, FloopelIcons.Image)
                                 }
                             }
                         }
                     }
                 }
-                item(key = "summary") {
-                    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        entry.category?.takeIf(String::isNotBlank)?.let { Text(it.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.2.sp), color = MaterialTheme.colorScheme.primary) }
-                        Text(entry.title, style = MaterialTheme.typography.headlineMedium)
-                        val rating = entry.aiReference?.takeUnless { it.suppressed }?.score
-                        if (rating == null || !rating.isFinite() || rating !in 0.0..5.0) {
-                            Body(s(Res.string.travel_no_rating))
+                entry.visitNotes?.takeIf(String::isNotBlank)?.let { notes ->
+                    item("notes") { Column(gutter.padding(top = 5.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(s(Res.string.journal_visit), style = sectionStyle)
+                        Text(notes, style = noteStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } }
+                }
+                if (entry.collections.isNotEmpty()) item("collections") {
+                    Box(gutter) { SpotLink(s(Res.string.journal_collections), s(Res.string.journal_collection_caption),
+                        "settings_book") {
+                        if (entry.collections.size == 1) model.openEntry(entry.collections.single()) else collections = true
+                    } }
+                }
+                item("discussion") {
+                    Column(gutter) {
+                        Box(Modifier.testTag("spot-comments-open")) {
+                            SpotLink(s(Res.string.journal_discussion), entry.commentCount?.takeIf { it >= 0 }?.let {
+                                s(Res.string.spot_view_comment_count, catalogCount(it, s(Res.string.catalog_decimal_separator)))
+                            } ?: s(Res.string.journal_replies),
+                                "settings_chat", commentsSupported, model::openSpotComments)
                         }
-                        Rating(entry, detail = true)
-                        entry.locationId?.let { locationId ->
-                            Surface(onClick = { model.open(TravelerRoute(Destination.DETAIL, locationId, CatalogKind.LOCATION.name)) },
-                                modifier = Modifier.testTag("spot-location-link"), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(FloopelIcons.NearMe, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        val location = content.location.value
-                                        val name = location?.title ?: entry.locationName ?: s(Res.string.location_detail)
-                                        Text(name, style = MaterialTheme.typography.titleSmall.copy(lineHeight = 21.6.sp))
-                                        val hierarchy = listOfNotNull(location?.ancestors?.firstOrNull { it.level == "region" }?.name,
-                                            location?.ancestors?.firstOrNull { it.level == "country" }?.name).distinct().joinToString(", ")
-                                        if (hierarchy.isNotBlank()) Text(hierarchy, style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text(s(Res.string.spot_location_named, name), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.2.sp), color = MaterialTheme.colorScheme.primary)
-                                    }
-                                    Icon(FloopelIcons.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.weight(1f))
+                            IconButton({ sharedText?.let(share) }, Modifier.testTag("spot-share"), enabled = sharedText != null && !state.busy) {
+                                Icon(FloopelIcons.Share, s(Res.string.share_trip))
+                            }
+                            IconButton({ menu = true }, enabled = !state.busy) {
+                                Icon(FloopelIcons.MoreVert, s(Res.string.spot_content_options))
                             }
                         }
-                        FloopelButton(s(Res.string.spot_add_to_plan), { model.open(TravelerRoute(Destination.PICK_PLAN, extra = entry.id, slug = entry.slug)) }, Modifier.fillMaxWidth(), enabled = !state.busy)
-                        Text(s(Res.string.about_spot), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.3.sp))
-                        entry.bodyHtml?.let { RichBody(it, MaterialTheme.typography.bodySmall.copy(fontSize = 15.sp, lineHeight = 20.25.sp)) }
-                        entry.visitNotes?.let { Body(it) }
-                        FloopelButton(entry.commentCount?.takeIf { it >= 0 }?.let { s(Res.string.spot_view_comment_count, catalogCount(it, s(Res.string.catalog_decimal_separator))) }
-                            ?: s(Res.string.spot_view_comments), model::openSpotComments, Modifier.fillMaxWidth().testTag("spot-comments-open"), secondary = true, enabled = commentsSupported)
                     }
                 }
-                item(key = "map") { CatalogMapPreview(entry, listOfNotNull(content.location.value), entry.related, mapRenderer, model::openEntry) }
-                if (entry.related.isNotEmpty()) item(key = "nearby") {
-                    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(s(Res.string.nearby), style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp))
-                            Text(s(Res.string.spot_nearby_hint), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                item("quests") {
+                    Column(gutter) {
+                        ReadContent(content.quests, model::refresh) { page ->
+                            page.items.forEach { quest ->
+                                SpotLink(quest.title, listOf(s(Res.string.quests), s(Res.string.quest_awarded_xp, quest.xp)).joinToString(" · "),
+                                    "cup") { model.open(TravelerRoute(Destination.QUEST, quest.slug)) }
+                            }
                         }
-                        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    }
+                }
+                if (entry.related.isNotEmpty()) item("nearby") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        HorizontalDivider(gutter, color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(gutter, verticalAlignment = Alignment.CenterVertically) {
+                            Text(s(Res.string.journal_surroundings), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            Body(s(Res.string.spot_total, entry.related.size))
+                        }
+                        LazyRow(contentPadding = PaddingValues(horizontal = FloopelSpace.gutter),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(entry.related, key = { it.id }) { related -> NearbySpotCard(related) { model.openEntry(related) } }
                         }
                     }
                 }
-                item(key = "related") {
-                    Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                        SpotSection(s(Res.string.spot_quests_title), s(Res.string.spot_quests_body)) {
-                            ReadContent(content.quests, model::refresh) { page ->
-                                if (page.items.isEmpty()) EmptyContent()
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(page.items, key = { it.id }) { quest ->
-                                    Surface(Modifier.width(248.dp), shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                                Icon(FloopelIcons.EmojiEvents, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-                                                Text(quest.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                            }
-                                            Body(listOfNotNull(quest.locations.joinToString(" · ") { it.name }.takeIf(String::isNotBlank),
-                                                quest.activityCount?.let { s(Res.string.location_activity_count, it) }).joinToString(" · "))
-                                            Body(s(Res.string.spot_quest_checkpoint, entry.title))
-                                            FloopelButton(s(Res.string.location_view_quest), { model.open(TravelerRoute(Destination.QUEST, quest.slug)) }, Modifier.fillMaxWidth(), secondary = true)
-                                        }
-                                    }
-                                } }
+                if (summary != null && story != null) item("story") { Column(gutter) {
+                    SpotSection(s(Res.string.about_spot)) { RichBody(story, MaterialTheme.typography.bodyLarge) }
+                } }
+                item("map") { CatalogMapPreview(entry, listOfNotNull(content.location.value), entry.related, mapRenderer, model::openEntry) }
+                item("trips") {
+                    Column(gutter) {
+                        ReadContent(content.trips, model::refresh) { page ->
+                            if (page.items.isNotEmpty()) SpotSection(s(Res.string.spot_trips_title)) {
+                                page.items.forEach { trip -> SpotOpenTrip(trip, entry.title, model) }
+                                if (page.nextCursor != null) NextPage(page.nextCursor, content.trips, model::moreSpotTrips)
+                                FloopelButton(s(Res.string.spot_trip_catalog), { model.open(TravelerRoute(Destination.OPEN_TRIPS)) },
+                                    Modifier.fillMaxWidth(), secondary = true)
                             }
-                            SpotRailHint(s(Res.string.spot_quests_scroll))
                         }
-                        SpotSection(s(Res.string.spot_trips_title), s(Res.string.spot_trips_body, entry.title)) {
-                            ReadContent(content.trips, model::refresh) { page ->
-                                if (page.items.isEmpty()) EmptyContent()
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    page.items.forEach { trip -> SpotOpenTrip(trip, entry.title, model) }
-                                }
-                    if (page.nextCursor != null) NextPage(page.nextCursor, content.trips, model::moreSpotTrips)
+                    }
+                }
+                item("articles") {
+                    Column(gutter) {
+                        ReadContent(content.articles, model::refresh) { page ->
+                            if (page.items.isNotEmpty()) SpotSection(s(Res.string.spot_articles_title)) {
+                                page.items.forEach { article -> ExplorerArticleRow(article) { model.openEntry(article) } }
                             }
-                            FloopelButton(s(Res.string.spot_trip_catalog), { model.open(TravelerRoute(Destination.OPEN_TRIPS)) }, Modifier.fillMaxWidth(), secondary = true)
-                        }
-                        if (entry.collections.isNotEmpty()) SpotSection(s(Res.string.spot_collections_title), s(Res.string.spot_collections_body)) {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(entry.collections, key = { it.id }) { collection ->
-                                RelatedSpotContentCard(collection, s(Res.string.collection_detail), s(Res.string.spot_collection_contains, entry.title)) { model.openEntry(collection) }
-                            } }
-                            SpotRailHint(s(Res.string.spot_collections_scroll))
-                        }
-                        SpotSection(s(Res.string.spot_articles_title)) {
-                            ReadContent(content.articles, model::refresh) { page ->
-                                if (page.items.isEmpty()) EmptyContent()
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(page.items, key = { it.id }) { article ->
-                                    RelatedSpotContentCard(article, s(Res.string.location_article_label), article.story?.readingMinutes?.let { s(Res.string.location_reading_minutes, it) }) { model.openEntry(article) }
-                                } }
-                            }
-                            SpotRailHint(s(Res.string.spot_articles_scroll))
                         }
                     }
                 }
             }
         }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            FloopelNavigationIconButton(model::back, Modifier.size(48.dp), enabled = !state.busy, shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.primary) {
+                Box(contentAlignment = Alignment.Center) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
+            }
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+                IconToggleButton(saved == true, { model.setSaved() }, Modifier.size(48.dp).testTag("spot-save")
+                    .semantics { contentDescription = saveDescription },
+                    enabled = entry != null && state.canToggleSpot) {
+                    Icon(if (saved == true) FloopelIcons.Bookmark else FloopelIcons.BookmarkBorder, null, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
     }
+    if (menu) TravelerSheet(s(Res.string.spot_content_options), { menu = false }) {
+        ActionRow(s(Res.string.spot_report), onClick = { menu = false; model.openSpotReport() })
+    }
+    if (collections && entry != null) TravelerSheet(s(Res.string.journal_collections), { collections = false }) {
+        entry.collections.forEach { collection ->
+            ActionRow(collection.title, onClick = { collections = false; model.openEntry(collection) },
+                leading = { Media(collection.coverUrl, Modifier.size(48.dp).clip(FloopelShape.media)) })
+        }
+    }
+    if (entry != null && photos.isNotEmpty()) photo?.let { image ->
+        val index = photos.indexOfFirst { it.url == image.url }
+        if (index >= 0) Dialog(onDismissRequest = { photo = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            key(entry.id, photos) { SpotPhotoViewer(entry.title, photos, index) { photo = null } }
+        }
+    }
+}
+
+@Composable
+private fun SpotCover(entry: CatalogEntry, cover: CatalogPhoto?, area: String?, enlarge: () -> Unit, openArea: () -> Unit) {
+    var ready by remember(cover?.url) { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().heightIn(min = 345.dp).testTag("spot-gallery-hero"), contentAlignment = Alignment.BottomStart) {
+        Media(cover?.url, Modifier.matchParentSize().clickable(enabled = cover != null, role = Role.Button, onClick = enlarge),
+            cover?.alt?.ifBlank { entry.title }, FloopelIcons.Image, placeholderLabel = s(Res.string.photo_unavailable),
+            onImageReady = { ready = it })
+        if (ready) Spacer(Modifier.size(1.dp).testTag("spot-gallery-ready"))
+        Spacer(Modifier.matchParentSize().background(Brush.verticalGradient(
+            0f to Color(0x5C171542), .46f to Color(0x85181637), 1f to Color(0xF011132F))))
+        val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 86.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            val meta = listOfNotNull(entry.category?.takeIf(String::isNotBlank),
+                entry.visitMinutes?.let { s(Res.string.home_time, it) }).joinToString("   /   ")
+            if (meta.isNotBlank()) Text(meta.uppercase(), color = Color(0xFFEEF0FF),
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp,
+                    fontWeight = FontWeight.Bold, lineHeightStyle = lines, letterSpacing = 0.72.sp,
+                    textMotion = androidx.compose.ui.text.style.TextMotion.Animated))
+            // Match Inter's optical baseline without moving the location and rating below it.
+            Text(entry.title, Modifier.semantics { heading() }.offset {
+                androidx.compose.ui.unit.IntOffset(0, 1.5.sp.roundToPx())
+            }, color = Color.White,
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 28.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = (-0.792).sp, lineHeightStyle = lines,
+                    textMotion = androidx.compose.ui.text.style.TextMotion.Animated))
+            if (area != null || entry.locationId != null) {
+                val label = area ?: s(Res.string.location_detail)
+                Text(label, Modifier.testTag("spot-location-link").clickable(enabled = entry.locationId != null,
+                    role = Role.Button, onClickLabel = s(Res.string.spot_location_named, label), onClick = openArea),
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp,
+                        fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp, lineHeightStyle = lines,
+                        textMotion = androidx.compose.ui.text.style.TextMotion.Animated), color = Color.White)
+            }
+            if (entry.aiReference?.suppressed != true && entry.aiReference?.score == null) {
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    JournalIcon("star_outline", 16.dp, Color.White)
+                    Text(s(Res.string.travel_no_rating), color = Color.White, style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, lineHeightStyle = lines,
+                        letterSpacing = (-0.14).sp, textMotion = androidx.compose.ui.text.style.TextMotion.Animated))
+                }
+            } else SpotReferenceBadge(entry, Modifier.padding(top = 6.dp), onCover = true)
+        }
+    }
+}
+
+@Composable
+private fun SpotLink(title: String, description: String, icon: String, enabled: Boolean = true, action: () -> Unit) {
+    ActionRow(title, description, action, enabled = enabled, minimumHeight = 66.dp,
+        titleStyle = FloopelCatalogTypography.toolbar, leading = {
+            Surface(Modifier.size(40.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                Box(contentAlignment = Alignment.Center) { JournalIcon(icon, 21.dp, MaterialTheme.colorScheme.primary) }
+            }
+        }, trailing = { Icon(FloopelIcons.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary) })
 }
 
 @Composable
@@ -210,34 +297,16 @@ private fun SpotSection(title: String, body: String? = null, content: @Composabl
 
 @Composable
 private fun NearbySpotCard(spot: CatalogEntry, open: () -> Unit) {
-    Surface(onClick = open, modifier = Modifier.width(280.dp), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            Media(spot.coverUrl, Modifier.size(72.dp, 80.dp).testTag("nearby-spot-image-${spot.id}"), placeholderIcon = FloopelIcons.CollectionsBookmark)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(spot.title, style = FloopelCatalogTypography.compactTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                spot.locationName?.let { Text(it, style = FloopelCatalogTypography.metadata, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Rating(spot)
-            }
-        }
-    }
-}
-
-@Composable
-private fun RelatedSpotContentCard(item: CatalogEntry, label: String, metadata: String?, open: () -> Unit) {
-    Surface(onClick = open, modifier = Modifier.width(248.dp), shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Media(item.coverUrl, Modifier.fillMaxWidth().height(120.dp).clip(FloopelShape.media), placeholderIcon = FloopelIcons.Image)
-            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-            Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            metadata?.let { Text(it, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
+    Column(Modifier.width(202.dp).clickable(role = Role.Button, onClick = open), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SpotPhoto(spot, Modifier.height(122.dp).testTag("nearby-spot-image-${spot.id}"))
+        Text(spot.title, style = FloopelCatalogTypography.compactTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        spot.nearestAreaName()?.let { RegionLine(it) }
     }
 }
 
 @Composable
 private fun SpotOpenTrip(trip: OpenTrip, spotTitle: String, model: TravelerViewModel) {
-    val months = stringArrayResource(Res.array.calendar_months_short)
+    val months = travelerMonths()
     Surface(onClick = { model.open(TravelerRoute(Destination.APPLY, trip.id)) }, shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Media(trip.banner?.url ?: trip.previewSpot?.spot?.coverUrl, Modifier.size(72.dp, 96.dp).clip(FloopelShape.media).testTag("spot-trip-image-${trip.id}"), placeholderIcon = FloopelIcons.Image)
@@ -248,114 +317,6 @@ private fun SpotOpenTrip(trip: OpenTrip, spotTitle: String, model: TravelerViewM
                 Text(s(Res.string.location_seats, trip.remainingParticipants), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.primary)
                 Text(s(Res.string.spot_trip_route, spotTitle), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-    }
-}
-
-@Composable
-private fun SpotRailHint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.2.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun ReaderCommentSheet(state: TravelerState, model: TravelerViewModel) {
-    val comments = state.spotContent.comments
-    val scope = comments.scope ?: return
-    // Leave the scrim visible on compact phones and cap the total height including the gesture inset.
-    val fraction = .8f
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    ModalBottomSheet(model::closeSpotComments, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface, dragHandle = null) {
-        Column(Modifier.fillMaxWidth().heightIn(max = (680.dp - bottomInset).coerceAtLeast(48.dp) / fraction).fillMaxHeight(fraction).testTag("spot-comments-sheet")) {
-            Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { HorizontalDivider(Modifier.width(36.dp), thickness = 4.dp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(s(Res.string.spot_comments), style = MaterialTheme.typography.titleLarge)
-                scope.count?.let { Text(catalogCount(it, s(Res.string.catalog_decimal_separator)), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall) }
-                Spacer(Modifier.weight(1f))
-                IconButton(model::closeSpotComments, Modifier.size(48.dp), enabled = !state.busy) { Icon(FloopelIcons.Close, s(Res.string.spot_comments_close)) }
-            }
-            Body(scope.title, Modifier.padding(horizontal = 20.dp))
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (comments.page.loading) item { LoadingRows(if (comments.page.value == null) 3 else 1) }
-                comments.page.failure?.let { item { ErrorPanel(it, { model.loadSpotComments() }) } }
-                val page = comments.page.value
-                if (page != null && page.items.isEmpty()) item { EmptyContent() }
-                items(page?.items.orEmpty(), key = { it.id }) { comment -> CommentThread(comment, state, model) }
-                if (page?.nextCursor != null) item { NextPage(page.nextCursor, comments.page) { model.loadSpotComments(true) } }
-            }
-            if (comments.replyTo != null) Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(s(Res.string.spot_replying_to, comments.replyTo.username), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                IconButton({ model.replyToSpotComment(null) }, enabled = !state.busy) { Icon(FloopelIcons.Close, s(Res.string.spot_reply_cancel)) }
-            }
-            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            comments.writeFailure?.let { ErrorPanel(it, { model.loadSpotComments() }) }
-            if (comments.uncertainDraft == (comments.replyTo?.let { it.parentId ?: it.id } to comments.draft.trim()))
-                Box(Modifier.testTag("spot-comment-unknown")) { InfoCard(s(Res.string.unknown_outcome)) }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val profile = state.profile.value
-                TravelerAvatar(profile?.let { profileInitials("${it.firstName} ${it.lastName}") }.orEmpty(), 32.dp, profile?.avatarUrl)
-                FloopelFormTextField(comments.draft, model::spotCommentDraft,
-                    Modifier.weight(1f).testTag("spot-comment-draft"), placeholder = { Text(s(Res.string.spot_comment_placeholder)) },
-                    enabled = !state.busy, maxLines = 4, textStyle = MaterialTheme.typography.bodySmall)
-                val parent = comments.replyTo?.let { it.parentId ?: it.id }
-                val canSend = !state.busy && visibleCharacterCount(comments.draft) in 1..100 && comments.uncertainDraft != (parent to comments.draft.trim())
-                IconButton(model::sendSpotComment, Modifier.size(48.dp), enabled = canSend) {
-                    Icon(FloopelIcons.Send, s(Res.string.spot_comment_send), tint = if (canSend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f))
-                }
-            }
-            if (visibleCharacterCount(comments.draft) > 100) Text(s(Res.string.spot_comment_limit), Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
-private fun CommentThread(comment: TravelerComment, state: TravelerState, model: TravelerViewModel) {
-    var expanded by remember(comment.id) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CommentRow(comment, state.busy, model)
-        if (comment.parentId == null && comment.replyCount > 0) {
-            TextButton({ expanded = !expanded; if (expanded) model.spotCommentReplies(comment.id) }, Modifier.padding(start = 40.dp)) {
-                Text(s(Res.string.spot_comment_replies, comment.replyCount))
-            }
-            if (expanded) Column(Modifier.padding(start = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val read = state.spotContent.comments.replyPages[comment.id]
-                if (read?.loading == true) LinearProgressIndicator(Modifier.fillMaxWidth())
-                read?.failure?.let { ErrorPanel(it, { model.spotCommentReplies(comment.id) }) }
-                read?.value?.items?.forEach { CommentRow(it, state.busy, model) }
-                if (read?.value?.nextCursor != null) NextPage(read.value.nextCursor, read) { model.spotCommentReplies(comment.id, true) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CommentRow(comment: TravelerComment, busy: Boolean, model: TravelerViewModel) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-        TravelerAvatar(profileInitials(comment.username), 36.dp, comment.avatarUrl)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(comment.username, Modifier.clickable(role = Role.Button) { model.closeSpotComments(); model.open(TravelerRoute(Destination.PUBLIC_PROFILE, comment.username)) },
-                    style = MaterialTheme.typography.labelLarge)
-                runCatching { Instant.parse(comment.createdAt) }.getOrNull()?.let { created ->
-                val seconds = (Clock.System.now() - created).inWholeSeconds.coerceAtLeast(0)
-                Text(when {
-                    seconds < 60 -> s(Res.string.spot_comment_now)
-                    seconds < 3600 -> s(Res.string.spot_comment_minutes, seconds / 60)
-                    seconds < 86400 -> s(Res.string.spot_comment_hours, seconds / 3600)
-                    else -> s(Res.string.spot_comment_days, seconds / 86400)
-                }, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Text(comment.body, style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.9.sp))
-            TextButton({ model.replyToSpotComment(comment) }, enabled = !busy) { Text(s(Res.string.spot_comment_reply), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            IconToggleButton(comment.liked, { model.likeSpotComment(comment) }, Modifier.size(48.dp), enabled = !busy) {
-                Icon(if (comment.liked) FloopelIcons.Favorite else FloopelIcons.FavoriteBorder, s(Res.string.spot_comment_like),
-                    tint = if (comment.liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(comment.likeCount.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

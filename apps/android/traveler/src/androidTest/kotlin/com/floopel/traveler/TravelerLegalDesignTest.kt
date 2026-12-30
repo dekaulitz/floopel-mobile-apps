@@ -34,17 +34,24 @@ class TravelerLegalDesignTest {
     private var beforeRead: suspend () -> Unit = {}
     private var beforeWrite: suspend () -> Unit = {}
     private val writes = AtomicInteger()
+    private val editionReads = AtomicInteger()
+    private val fixture = TravelerFigmaFixture()
     private val repository = object : TravelerLegalRepository, TravelerLegalDocumentRepository {
         override suspend fun pending(locale: String): CatalogResult<List<LegalDocument>> {
             beforeRead(); return if (readFailure) CatalogResult.NetworkError else CatalogResult.Ready(pending)
         }
         override suspend fun current(type: String, locale: String) = CatalogResult.Ready(if (type == "terms") terms else privacy)
+        override suspend fun edition(type: String, version: String, locale: String): CatalogResult<LegalDocument> {
+            editionReads.incrementAndGet()
+            return if (type == privacy.type && version == privacy.version) CatalogResult.Ready(privacy)
+                else CatalogResult.HttpError(404)
+        }
         override suspend fun accept(document: LegalDocument, key: String, identityGeneration: Long): CatalogResult<Unit> {
             writes.incrementAndGet(); beforeWrite(); pending = pending - document; return CatalogResult.Ready(Unit)
         }
     }
-    private fun launch() {
-        val r = TravelerFigmaFixture().runtime
+    private fun launch(fromInbox: Boolean = false) {
+        val r = fixture.runtime
         val runtime = TravelerRuntime(r.identity, r.catalog, r.itineraries, r.distribution, r.trips, r.notifications,
             r.account, repository, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey,
             r.startup, comments = r.comments, settings = r.settings, legalDocuments = repository)
@@ -64,10 +71,14 @@ class TravelerLegalDesignTest {
             return
         }
         ui.waitUntil(8_000) { ui.onAllNodesWithContentDescription("Notifikasi").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithTag("navigation-profile").performClick(); ui.onNodeWithText("Pengaturan").performScrollTo().performClick()
-        ui.onNodeWithText("Persetujuan dokumen").performScrollTo().performClick()
+        if (fromInbox) {
+            ui.onNodeWithContentDescription("Notifikasi").performClick()
+            return
+        }
+        ui.onNodeWithTag("navigation-profile").performClick(); ui.onNodeWithContentDescription("Pengaturan").performClick()
+        ui.onNodeWithText("Dokumen legal").performScrollTo().performClick()
     }
-    private fun awaitDocuments() { ui.waitUntil(5_000) { ui.onAllNodesWithText("Syarat & Ketentuan").fetchSemanticsNodes().isNotEmpty() } }
+    private fun awaitDocuments() { ui.waitUntil(5_000) { ui.onAllNodesWithText("Syarat dan Ketentuan").fetchSemanticsNodes().isNotEmpty() } }
     private fun capture(name: String) {
         ui.waitForIdle()
         val directory = requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir("legal-audit"))
@@ -76,27 +87,113 @@ class TravelerLegalDesignTest {
             ui.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
     }
+    private fun openLegalPreview() {
+        val notice = fixture.unread.copy(id = "00000000-0000-8000-8000-000000000042",
+            kind = "legal.reconsent_required", classification = NotificationClass.SYSTEM,
+            title = "Kebijakan Privasi", body = "Tinjau versi 2.0.", targetUrl = "/legal/privacy/2.0")
+        fixture.notificationResult = CatalogResult.Ready(NotificationPage(listOf(notice), 1, 20, 1, 1))
+        fixture.lookupResult = CatalogResult.Ready(notice)
+        launch(fromInbox = true)
+        val tag = "notification-card-" + notice.id
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag(tag).performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("notice-read-document").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(0, editionReads.get())
+        assertEquals(0, fixture.base.ackCalls.get())
+    }
+
+    @Test fun inboxReadsExactEditionWithoutConsenting() {
+        openLegalPreview()
+        ui.onNodeWithTag("notice-read-document").performClick()
+        ui.waitUntil(5_000) { fixture.base.ackCalls.get() == 1 }
+        ui.onNodeWithText("Isi privasi dari server simulasi.").assertIsDisplayed()
+        assertEquals(1, editionReads.get())
+        assertEquals("00000000-0000-8000-8000-000000000042", fixture.base.lastAcknowledged)
+        assertEquals(0, writes.get())
+    }
+
+    @Test fun replacedLegalNoticeReturnsToRefreshedInboxWithoutAcknowledgingIt() {
+        openLegalPreview()
+        fixture.lookupResult = CatalogResult.HttpError(404)
+        fixture.notificationResult = CatalogResult.Ready(NotificationPage(emptyList(), 1, 20, 0, 0))
+        ui.onNodeWithTag("notice-read-document").performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Tujuan sudah tidak tersedia.").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Kembali ke inbox", ignoreCase = true).performClick()
+        ui.waitUntil(5_000) { fixture.reads.count { it.startsWith("inbox:") } >= 2 }
+        ui.onNodeWithTag("notice-document-edition").assertDoesNotExist()
+        assertEquals(0, editionReads.get())
+        assertEquals(0, fixture.base.ackCalls.get())
+        assertEquals(0, writes.get())
+    }
+
     @Test fun settingsKeepsBothCurrentDocumentsReadableWithoutRequestingConsentAgain() {
         launch(); awaitDocuments()
-        ui.onNodeWithText("Dokumen akun").assertExists(); ui.onNodeWithText("Kebijakan Privasi").assertExists()
+        ui.onNodeWithText("Dokumen").assertExists(); ui.onNodeWithText("Kebijakan Privasi").assertExists()
         ui.onNodeWithTag("legal-accept").assertDoesNotExist(); ui.onNodeWithTag("legal-acknowledgement-terms").assertDoesNotExist(); ui.onNodeWithTag("legal-acknowledgement-privacy").assertDoesNotExist()
-        val density = ui.activity.resources.displayMetrics.density
-        val shield = ui.onNodeWithTag("legal-shield").fetchSemanticsNode().boundsInRoot
-        assertEquals(20 * density, shield.left, 1f); assertEquals(32 * density, shield.width, 1f)
+        ui.onNodeWithTag("legal-shield").assertDoesNotExist()
         capture("legal-current-read-only")
-        ui.onNodeWithText("Syarat & Ketentuan").performClick()
-        ui.onNodeWithText("Syarat dan Ketentuan simulasi").assertExists(); ui.onNodeWithText("Versi 2.0 · ID").assertExists()
+        ui.onNodeWithText("Syarat dan Ketentuan").performClick()
+        ui.onNodeWithText("Syarat dan Ketentuan simulasi").assertExists(); ui.onNodeWithText("Versi 2.0 · Bahasa Indonesia").assertExists()
+        ui.onNodeWithTag("legal-reader-agree").assertDoesNotExist()
         val titleLayouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         ui.onNodeWithText("Syarat dan Ketentuan simulasi").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(titleLayouts) }
-        assertEquals(26f, titleLayouts.single().layoutInput.style.fontSize.value, .01f)
+        assertEquals(20f, titleLayouts.single().layoutInput.style.fontSize.value, .01f)
+        assertEquals(24f, titleLayouts.single().layoutInput.style.lineHeight.value, .01f)
         ui.onNodeWithText("Isi dokumen dari server simulasi.").assertExists(); capture("legal-terms-reader")
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText("Kebijakan Privasi").performClick(); ui.onNodeWithText("Isi privasi dari server simulasi.").assertExists()
         capture("legal-privacy-reader"); assertEquals(0, writes.get())
     }
+    @Test fun readingAndCheckingOneDocumentNeverSubmitsOrAcceptsTheOtherOne() {
+        pending = listOf(terms, privacy)
+        launch()
+        awaitDocuments()
+        ui.onNodeWithText("Syarat dan Ketentuan").performScrollTo().performClick()
+        ui.onNodeWithText("Isi dokumen dari server simulasi.").assertExists()
+        ui.onNodeWithText("Paragraf untuk pemeriksaan tampilan.").assertExists()
+        ui.onNodeWithTag("legal-reader-agree").performScrollTo().assertIsEnabled()
+        capture("revised-terms")
+        ui.onNodeWithTag("legal-reader-agree").performClick()
+        ui.onNodeWithTag("legal-count").assertTextEquals("1 dari 2 disetujui")
+        ui.onNodeWithTag("legal-accept").assertIsNotEnabled()
+        ui.onNodeWithText("Syarat dan Ketentuan").performScrollTo().performClick()
+        ui.onNodeWithTag("legal-reader-agree").assertDoesNotExist()
+        ui.onNodeWithTag("legal-reader-back").performScrollTo().performClick()
+        ui.onNodeWithText("Kebijakan Privasi").performScrollTo().performClick()
+        ui.onNodeWithTag("legal-reader-agree").assertIsEnabled()
+        capture("revised-privacy")
+        ui.onNodeWithTag("legal-reader-back").performScrollTo().performClick()
+        ui.onNodeWithTag("legal-count").assertTextEquals("1 dari 2 disetujui")
+        ui.onNodeWithTag("legal-accept").assertIsNotEnabled()
+        assertEquals(0, writes.get())
+    }
+
+    @Test fun termsOnlyRequiresJustOneExplicitAgreement() = singleRequiredDocument(terms, privacy)
+
+    @Test fun privacyOnlyRequiresJustOneExplicitAgreement() = singleRequiredDocument(privacy, terms)
+
+    private fun singleRequiredDocument(document: LegalDocument, other: LegalDocument) {
+        pending = listOf(document)
+        launch()
+        val tag = "legal-acknowledgement-" + document.type
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("legal-acknowledgement-" + other.type).assertDoesNotExist()
+        ui.onNodeWithTag("legal-count").assertTextEquals("0 dari 1 disetujui")
+        ui.onNodeWithTag("legal-accept").assertIsNotEnabled()
+        capture("legal-only-" + document.type)
+        ui.onNodeWithTag(tag).performScrollTo().performClick()
+        ui.onNodeWithTag("legal-count").assertTextEquals("1 dari 1 disetujui")
+        ui.onNodeWithTag("legal-accept").assertIsEnabled()
+        assertEquals(0, writes.get())
+    }
+
     @Test fun pendingDocumentsUseTheFigmaListAndRequireExplicitConsentBeforeSaving() {
         pending = listOf(terms, privacy); launch(); awaitDocuments()
         ui.onNodeWithText("Tinjau pembaruan dokumen").assertExists()
+        ui.onNodeWithText("Isi dokumen dari server simulasi.").assertExists()
+        ui.onNodeWithText("Isi privasi dari server simulasi.").assertExists()
+        ui.onNodeWithText("Paragraf untuk pemeriksaan tampilan.").assertDoesNotExist()
+        assertEquals(0, writes.get())
         ui.onNodeWithTag("legal-accept").assertIsNotEnabled(); capture("legal-pending-unchecked")
         ui.onNodeWithTag("legal-acknowledgement-terms").performScrollTo().performClick()
         ui.onNodeWithTag("legal-accept").assertIsNotEnabled()
@@ -105,7 +202,7 @@ class TravelerLegalDesignTest {
         val gate = CompletableDeferred<Unit>(); beforeWrite = { gate.await() }
         ui.onNodeWithTag("legal-accept").performScrollTo().performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Menyimpan persetujuan…").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithTag("legal-accept").assertIsNotEnabled(); capture("legal-saving"); assertEquals(1, writes.get())
+        ui.onNodeWithTag("legal-accept").assertDoesNotExist(); capture("legal-saving"); assertEquals(1, writes.get())
         gate.complete(Unit)
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("legal-review").fetchSemanticsNodes().isEmpty() }
         assertEquals(2, writes.get()); ui.onNodeWithTag("navigation-home").assertIsSelected()
@@ -118,6 +215,6 @@ class TravelerLegalDesignTest {
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Dokumen belum termuat. Periksa koneksi dan coba lagi.").fetchSemanticsNodes().isNotEmpty() }
         capture("legal-read-failed"); assertEquals(0, writes.get())
         readFailure = false; beforeRead = {}; ui.onNodeWithText("Coba lagi").performClick(); awaitDocuments()
-        ui.onNodeWithText("Dokumen akun").assertExists(); assertEquals(0, writes.get())
+        ui.onNodeWithText("Dokumen").assertExists(); assertEquals(0, writes.get())
     }
 }

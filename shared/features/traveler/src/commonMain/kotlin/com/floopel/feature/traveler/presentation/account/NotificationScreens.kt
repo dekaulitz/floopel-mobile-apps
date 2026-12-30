@@ -1,33 +1,43 @@
 package com.floopel.feature.traveler.presentation.account
 
+import com.floopel.feature.traveler.presentation.friends.*
+
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.Role
+import com.floopel.feature.traveler.presentation.home.JournalIcon
+import com.floopel.feature.traveler.presentation.quest.InvitationPreviewCard
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.floopel.feature.traveler.domain.repository.TravelerDeviceNotifications
 import com.floopel.feature.traveler.domain.repository.DeviceNotificationState
 import com.floopel.feature.traveler.domain.repository.DeviceNotificationStatus
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import com.floopel.core.designsystem.component.FloopelNavigationIconButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.floopel.core.designsystem.component.FloopelButton
-import com.floopel.core.designsystem.component.FloopelTopBar
+import com.floopel.core.designsystem.component.FloopelSwitchRow
 import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.feature.traveler.domain.model.*
@@ -38,66 +48,98 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 /** Inbox reads and OS/provider delivery are separate capabilities; delivery never acknowledges an item. */
 @Composable
 internal fun NotificationScreen(state: TravelerState, model: TravelerViewModel, device: TravelerDeviceNotifications? = null) {
+    if (state.route.destination == Destination.NOTIFICATION_DETAIL && state.route.extra == LegalNoticeOrigin) {
+        LegalNoticePreview(state, model)
+        return
+    }
+    if (state.route.checkingGroupInvitation && state.notification.failure == null) {
+        JournalProgress(s(Res.string.profile_invitation_hub), s(Res.string.notification_check_invitation),
+            model::back, tag = "notification-invitation-wait")
+        return
+    }
     val deviceState = device?.state?.collectAsStateWithLifecycle()?.value ?: DeviceNotificationState()
+    val asking = state.route.destination == Destination.NOTIFICATION_DEVICE && state.route.extra == "permission"
+    // Declining the explanation is local. It does not change Android's permission state.
+    var declined by rememberSaveable(asking, state.identity.generation) { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         val opening = state.route.destination == Destination.NOTIFICATION_OPEN
         val unavailable = opening && state.notification.failure?.status in setOf(403, 404)
         val title = when (state.route.destination) {
-            Destination.NOTIFICATION_DEVICE -> if (deviceState.status == DeviceNotificationStatus.PERMISSION_REQUIRED) Res.string.notification_activate else Res.string.notification_device
+            Destination.NOTIFICATION_DEVICE -> when {
+                !asking -> Res.string.notification_device
+                declined -> Res.string.journal_push_off
+                else -> Res.string.journal_permission
+            }
             Destination.NOTIFICATION_DETAIL -> Res.string.notification_detail
-            Destination.NOTIFICATION_OPEN -> if (unavailable) Res.string.notification_unavailable_title else Res.string.notification_opening
-            else -> Res.string.notifications
+            Destination.NOTIFICATION_OPEN -> when {
+                state.notification.failure == null -> Res.string.notification_detail
+                !unavailable -> Res.string.notification_opening
+                state.notification.failure?.status == 403 -> Res.string.journal_notice_access
+                state.notification.failure?.code == "TARGET_UNAVAILABLE" -> Res.string.notification_unavailable_title
+                else -> Res.string.journal_notice_missing
+            }
+            else -> if (state.notifications.value?.items?.isEmpty() == true && state.notificationClass == null && state.notifications.failure == null) Res.string.journal_inbox else Res.string.notifications
         }
-        FloopelTopBar(
-            title = s(title),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-            navigationIcon = {
-                IconButton(model::back, Modifier.size(48.dp)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back), Modifier.size(24.dp)) }
-            },
+        JournalToolbar(s(title), model::back,
+            showBackSurface = state.route.destination != Destination.NOTIFICATION_DETAIL ||
+                state.notification.value?.targetUrl != null,
             actions = {
-                if (state.route.destination == Destination.NOTIFICATIONS) {
-                    IconButton({ model.open(TravelerRoute(Destination.NOTIFICATION_DEVICE)) }, Modifier.size(48.dp)) {
-                        Icon(FloopelIcons.Settings, s(Res.string.notification_device_settings), tint = MaterialTheme.colorScheme.primary)
+                if (state.route.destination == Destination.NOTIFICATIONS &&
+                    (state.notificationClass != null || !state.notifications.value?.items.isNullOrEmpty())) {
+                    var menu by remember { mutableStateOf(false) }
+                    FloopelNavigationIconButton({ menu = true }) {
+                        Icon(FloopelIcons.MoreVert, s(Res.string.journal_inbox_filter))
                     }
+                    if (menu) TravelerChoiceSheet(
+                        title = s(Res.string.journal_inbox_filter),
+                        options = listOf(null, NotificationClass.ACTIVITY, NotificationClass.SYSTEM),
+                        selected = state.notificationClass,
+                        label = { kind ->
+                            s(when (kind) {
+                                NotificationClass.ACTIVITY -> Res.string.filter_activity
+                                NotificationClass.SYSTEM -> Res.string.filter_system
+                                null -> Res.string.all
+                            })
+                        },
+                        optionTag = { "notification-filter-${it?.wireValue ?: "all"}" },
+                        dismiss = { menu = false },
+                        select = model::notificationFilter,
+                    )
                 }
             },
         )
         when (state.route.destination) {
-            Destination.NOTIFICATIONS -> NotificationInbox(state, model, deviceState, device != null)
-            Destination.NOTIFICATION_DEVICE -> {
-                val status = deviceState.status
-                FullNotificationStatus(s(when (status) {
-                    DeviceNotificationStatus.PERMISSION_REQUIRED -> Res.string.notification_permission_heading
-                    DeviceNotificationStatus.DENIED -> Res.string.notification_permission_denied
-                    DeviceNotificationStatus.ENABLED -> Res.string.notification_enabled
-                    DeviceNotificationStatus.REGISTERING -> Res.string.notification_registering
-                    else -> Res.string.notification_device_unavailable
-                }), s(when (status) {
-                    DeviceNotificationStatus.PERMISSION_REQUIRED -> Res.string.notification_permission_body
-                    DeviceNotificationStatus.DENIED -> Res.string.notification_permission_denied_body
-                    DeviceNotificationStatus.ENABLED -> Res.string.notification_enabled_body
-                    else -> Res.string.notification_device_unavailable_body
-                }), s(when (status) {
-                    DeviceNotificationStatus.PERMISSION_REQUIRED -> Res.string.notification_activate
-                    DeviceNotificationStatus.DENIED, DeviceNotificationStatus.ENABLED -> Res.string.notification_open_settings
-                    DeviceNotificationStatus.REGISTRATION_FAILED -> Res.string.retry
-                    else -> Res.string.notification_view
-                }), { when (status) {
-                    DeviceNotificationStatus.PERMISSION_REQUIRED, DeviceNotificationStatus.REGISTRATION_FAILED -> device?.activate()
-                    DeviceNotificationStatus.DENIED, DeviceNotificationStatus.ENABLED -> device?.openSettings()
-                    else -> model.returnToNotifications()
-                } }, s(Res.string.notification_return), model::returnToNotifications)
+            Destination.NOTIFICATIONS -> NotificationInbox(state, model)
+            Destination.NOTIFICATION_DEVICE -> when {
+                !asking -> DevicePreferences(deviceState.status, device, model, state)
+                declined -> StatusSummary(s(Res.string.journal_device_push_off), s(Res.string.journal_inbox_available)) {
+                    FloopelButton(s(Res.string.retry), { declined = false }, Modifier.fillMaxWidth(), inset = false)
+                    FloopelButton(s(Res.string.profile_settings), {
+                        model.open(TravelerRoute(Destination.PROFILE_SETTINGS))
+                    }, Modifier.fillMaxWidth(), secondary = true, inset = false)
+                }
+                else -> StatusSummary(s(Res.string.journal_push_ask), s(Res.string.journal_push_explain)) {
+                    FloopelButton(s(Res.string.journal_allow), {
+                        model.back()
+                        device?.activate()
+                    }, Modifier.fillMaxWidth(), inset = false)
+                    FloopelButton(s(Res.string.journal_deny), { declined = true },
+                        Modifier.fillMaxWidth(), secondary = true, inset = false)
+                }
             }
             Destination.NOTIFICATION_DETAIL -> NotificationDetail(state, model)
             else -> {
                 when {
-                    unavailable -> FullNotificationStatus(null, s(Res.string.notification_unavailable_body),
-                        s(Res.string.notification_return), model::returnToNotifications)
+                    unavailable -> {
+                        val original = state.notifications.value?.items?.firstOrNull { it.id == state.route.id }
+                            ?: state.notification.value?.takeIf { it.id == state.route.id }
+                        UnavailableNotice(original, state.notification.failure?.status == 403, model::returnToNotifications)
+                    }
                     state.notification.failure != null -> FullNotificationStatus(
                         s(Res.string.notification_load_error), s(Res.string.notification_load_error_body),
                         s(Res.string.retry), model::refresh)
-                    else -> FullNotificationStatus(s(Res.string.notification_checking), s(Res.string.notification_checking_body))
+                    else -> NotificationDetailSkeleton()
                 }
             }
         }
@@ -105,8 +147,51 @@ internal fun NotificationScreen(state: TravelerState, model: TravelerViewModel, 
 }
 
 @Composable
-private fun NotificationInbox(state: TravelerState, model: TravelerViewModel, device: DeviceNotificationState, available: Boolean) {
+private fun DevicePreferences(status: DeviceNotificationStatus, device: TravelerDeviceNotifications?,
+    model: TravelerViewModel, state: TravelerState) {
+    val enabled = status == DeviceNotificationStatus.ENABLED
+    var wanted by remember(status) { mutableStateOf(enabled) }
+    val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(s(Res.string.journal_push_title), style = MaterialTheme.typography.titleLarge.copy(
+            lineHeightStyle = lines, fontSize = 20.sp, lineHeight = 24.sp,
+            letterSpacing = (-0.5).sp, fontWeight = FontWeight.Bold))
+        val ready = device != null && status != DeviceNotificationStatus.UNAVAILABLE && status != DeviceNotificationStatus.REGISTERING
+        FloopelSwitchRow(s(Res.string.journal_push), wanted, ready) { wanted = it }
+        Text(s(Res.string.journal_push_body), style = MaterialTheme.typography.bodyLarge.copy(
+            lineHeightStyle = lines, fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.24).sp))
+        when (status) {
+            DeviceNotificationStatus.UNAVAILABLE -> Body(s(Res.string.notification_device_unavailable_body))
+            DeviceNotificationStatus.REGISTERING -> Body(s(Res.string.notification_registering))
+            DeviceNotificationStatus.DENIED -> Body(s(Res.string.notification_permission_denied_body))
+            DeviceNotificationStatus.REGISTRATION_FAILED -> Body(s(Res.string.notification_device_unavailable))
+            else -> Unit
+        }
+        val system = enabled || status == DeviceNotificationStatus.DENIED
+        FloopelButton(s(if (system && wanted != enabled) Res.string.notification_open_settings
+            else Res.string.journal_save_choice), {
+            when {
+                system -> device?.openSettings()
+                status == DeviceNotificationStatus.PERMISSION_REQUIRED ->
+                    model.open(TravelerRoute(Destination.NOTIFICATION_DEVICE, extra = "permission"))
+                else -> device?.activate()
+            }
+            wanted = enabled
+        }, Modifier.fillMaxWidth(), inset = false, enabled = ready && wanted != enabled,
+            colors = ButtonDefaults.buttonColors(
+                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = .38f),
+                disabledContentColor = MaterialTheme.colorScheme.onPrimary,
+            ))
+        FriendPreferences(state, model)
+    }
+}
+
+@Composable
+private fun NotificationInbox(state: TravelerState, model: TravelerViewModel) {
     val page = state.notifications.value
+    val socialInbox = model.friends?.notificationsAvailable == true &&
+        page?.items?.let { it.isNotEmpty() && it.all { item -> item.friend != null } } == true
     val scroll = rememberLazyListState()
     LaunchedEffect(state.notificationClass) { scroll.scrollToItem(0) }
     LaunchedEffect(page?.page, state.notifications.loading, state.notifications.failure, state.notificationClass) {
@@ -116,48 +201,49 @@ private fun NotificationInbox(state: TravelerState, model: TravelerViewModel, de
         }
     }
     Box(Modifier.fillMaxSize()) {
-        val statusHeight = 647.dp
         LazyColumn(Modifier.fillMaxSize().testTag("notification-inbox"), state = scroll,
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (page != null && page.items.isNotEmpty() && state.unread.failure == null) state.unread.value?.let { count -> item(key = "unread") {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(count.toString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
-                    Text(s(Res.string.notification_unread_summary), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                }
-            } }
-            if (available && device.status != DeviceNotificationStatus.ENABLED) item(key = "push-permission") {
-                Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(FloopelIcons.NotificationsNone, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-                            Text(s(Res.string.notification_device_card), style = MaterialTheme.typography.titleSmall)
-                        }
-                        Text(s(Res.string.notification_device_card_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        FloopelButton(s(Res.string.notification_activate), { model.open(TravelerRoute(Destination.NOTIFICATION_DEVICE)) },
-                            Modifier.fillMaxWidth().testTag("notification-enable"), secondary = true)
-                    }
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (page != null && page.items.isNotEmpty() && state.unread.failure == null) state.unread.value?.let { count ->
+                item("unread") {
+                    Text(if (count == 0) s(Res.string.notification_read).uppercase()
+                        else "$count ${s(Res.string.notification_unread_summary).uppercase()}", color = MaterialTheme.colorScheme.primary,
+                        modifier = if (socialInbox) Modifier.padding(top = 10.dp, bottom = 12.dp)
+                            else Modifier.padding(bottom = 5.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.72.sp, lineHeight = 16.sp, style = MaterialTheme.typography.labelMedium.copy(
+                            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
                 }
             }
-            item(key = "filters") {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(Triple(null, Res.string.all, 80.dp), Triple(NotificationClass.ACTIVITY, Res.string.filter_activity, 104.dp),
-                        Triple(NotificationClass.SYSTEM, Res.string.filter_system, 94.dp)).forEach { (kind, label, width) ->
-                        FloopelButton(s(label), { model.notificationFilter(kind) },
-                            Modifier.widthIn(min = width).semantics { selected = state.notificationClass == kind }.testTag("notification-filter-${kind?.wireValue ?: "all"}"),
-                            secondary = state.notificationClass != kind)
-                    }
-                }
-            }
-            if (page == null || page.items.isEmpty() && (state.notifications.loading || state.notifications.failure != null)) item(key = "status") {
-                NotificationStatus(statusHeight, s(if (state.notifications.failure != null) Res.string.notification_load_error else Res.string.notification_loading),
-                    s(if (state.notifications.failure != null) Res.string.notification_load_error_body else Res.string.notification_loading_body),
-                    if (state.notifications.failure != null) s(Res.string.retry) else null, model::refresh)
+            if (page == null || page.items.isEmpty() && (state.notifications.loading || state.notifications.failure != null)) {
+                if (state.notifications.failure != null) item("error") {
+                    NotificationStatus(647.dp, s(Res.string.notification_load_error),
+                        s(Res.string.notification_load_error_body), s(Res.string.retry), model::refresh)
+                } else item("loading") { NotificationInboxSkeleton() }
             } else if (page.items.isEmpty()) item(key = "status") {
-                NotificationStatus(statusHeight, s(Res.string.notification_empty), s(Res.string.notification_empty_body),
-                    s(Res.string.notification_home), { model.tab(Destination.HOME) })
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(s(Res.string.journal_no_news), style = MaterialTheme.typography.titleLarge.copy(lineHeightStyle = lines),
+                            fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+                        Text(s(Res.string.journal_no_news_body), style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = lines),
+                            fontSize = 14.sp, lineHeight = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    FloopelButton(s(Res.string.journal_setup_push), { model.open(TravelerRoute(Destination.NOTIFICATION_DEVICE)) },
+                        Modifier.fillMaxWidth().testTag("notification-enable"), inset = false)
+                    FloopelButton(s(Res.string.home), { model.tab(Destination.HOME) }, Modifier.fillMaxWidth(), secondary = true, inset = false)
+                }
             } else {
+                if (state.invitationLink.failure != null)
+                    item("notification-target") { InvitationReadStatus(state, model) }
                 items(page.items, key = { "notification-${it.id}" }) { NotificationCard(it, model) }
+                item("push") {
+                    FloopelButton(s(Res.string.journal_push_button), { model.open(TravelerRoute(Destination.NOTIFICATION_DEVICE)) },
+                        Modifier.padding(top = if (socialInbox) 0.dp else 7.dp).fillMaxWidth().testTag("notification-enable"),
+                        secondary = true, inset = false, colors = if (socialInbox) ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                        ) else null)
+                }
                 if (state.notifications.loading) item(key = "append-loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 state.notifications.failure?.let { failure -> item(key = "append-error") {
                     Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -171,53 +257,192 @@ private fun NotificationInbox(state: TravelerState, model: TravelerViewModel, de
                 } }
             }
         }
+        if (state.invitationLink.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
     }
 }
 
+/** Match the count, circular icons and two-line rows in the inbox without exposing fake actions. */
 @Composable
-private fun NotificationCard(notification: TravelerNotification, model: TravelerViewModel) {
-    Surface(onClick = { model.openNotification(notification.id) }, Modifier.fillMaxWidth().testTag("notification-card-${notification.id}"),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                    Icon(when {
-                        notification.classification == NotificationClass.SYSTEM -> FloopelIcons.Shield
-                        notification.kind.contains("invitation") || notification.kind.contains("invite") -> FloopelIcons.Route
-                        else -> FloopelIcons.Groups
-                    }, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+private fun NotificationInboxSkeleton() {
+    LoadingLayout { phase ->
+        LoadingBlock(Modifier.padding(vertical = 2.dp).width(112.dp).height(12.dp), phase)
+        Spacer(Modifier.height(7.dp))
+        repeat(4) { index ->
+            if (index > 0) Spacer(Modifier.height(2.dp))
+            Row(Modifier.fillMaxWidth().height(80.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LoadingBlock(Modifier.size(40.dp).clip(CircleShape), phase)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    LoadingBlock(Modifier.fillMaxWidth(if (index % 2 == 0) .81f else .65f).height(16.dp), phase)
+                    LoadingBlock(Modifier.fillMaxWidth(.55f).height(12.dp), phase)
                 }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(s(if (notification.classification == NotificationClass.SYSTEM) Res.string.filter_system else Res.string.filter_activity),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(notification.title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, lineHeight = 21.6.sp,
-                    fontWeight = if (notification.readAt == null) FontWeight.Medium else FontWeight.Normal))
-                Text(notification.body, Modifier.heightIn(min = 38.dp), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(notificationTimestamp(notification.occurredAt, s(Res.string.notification_locale)),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (notification.readAt == null) AsyncImage(Res.getUri("files/notification_unread.svg"), null, Modifier.size(6.dp))
-                    Text(s(if (notification.readAt == null) Res.string.notification_unread else Res.string.notification_read),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.primary)
-                }
+                Spacer(Modifier.width(20.dp))
             }
         }
     }
 }
 
 @Composable
+private fun NotificationDetailSkeleton() {
+    LoadingLayout(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) { phase ->
+        LoadingBlock(Modifier.fillMaxWidth(.65f).height(20.dp), phase)
+        Spacer(Modifier.height(20.dp))
+        LoadingBlock(Modifier.fillMaxWidth().height(14.dp), phase)
+        Spacer(Modifier.height(8.dp))
+        LoadingBlock(Modifier.fillMaxWidth(.8f).height(14.dp), phase)
+    }
+}
+
+/** The list can explain an unread invitation, but cannot restore or authorize its target. */
+@Composable
+internal fun UnavailableNotice(original: TravelerNotification?, denied: Boolean, back: () -> Unit) {
+    val invitation = original?.kind == "trip.invitation_received"
+    StatusSummary(
+        s(when {
+            original?.friend != null -> Res.string.friend_activity_gone
+            invitation -> Res.string.journal_notice_invitation
+            else -> Res.string.journal_notice_cannot_open
+        }),
+        s(if (denied) Res.string.journal_notice_denied else Res.string.journal_notice_gone),
+        if (original != null && original.readAt == null) s(Res.string.journal_notice_still_unread) else null,
+    ) {
+        FloopelButton(s(Res.string.journal_back_to_inbox), back, Modifier.fillMaxWidth(), inset = false)
+    }
+}
+
+@Composable
+private fun TravelerNotification.invitationHeading() = s(when {
+    kind == "quest.group_invitation_received" -> Res.string.invitation_notice_group
+    invitationTripVisibility == TripVisibility.PUBLIC -> Res.string.invitation_notice_public
+    invitationTripVisibility == TripVisibility.PRIVATE -> Res.string.invitation_notice_private
+    else -> Res.string.invitation_notice_trip
+})
+
+@Composable
+private fun InvitationReadStatus(state: TravelerState, model: TravelerViewModel) {
+    when {
+        state.invitationLink.loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.invitationLink.failure != null -> ErrorPanel(state.invitationLink.failure, model::refresh)
+    }
+}
+
+@Composable
+private fun NotificationCard(notification: TravelerNotification, model: TravelerViewModel) {
+    val time = notification.occurredAt.travelerTimestamp()
+    if (model.friends?.notificationsAvailable == true && notification.friend != null) {
+        FriendNotification(notification, time, model)
+        return
+    }
+    val status = s(if (notification.readAt == null) Res.string.notification_unread else Res.string.notification_read)
+    val icon = if (notification.classification == NotificationClass.SYSTEM) "notification_settings" else "mail"
+    if (notification.isDiscussionNotice) {
+        val colors = MaterialTheme.colorScheme
+        Surface(onClick = { model.previewInboxItem(notification.id) },
+            modifier = Modifier.fillMaxWidth().testTag("notification-card-${notification.id}")) {
+            Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(40.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                    JournalIcon("settings_chat", 21.dp, colors.primary)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(notification.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(notification.body, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text("$time · $status", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                }
+                if (notification.readAt == null) Box(Modifier.padding(top = 6.dp).size(8.dp).background(colors.primary, CircleShape))
+            }
+        }
+        return
+    }
+    if (notification.invitationTarget != null && notification.invitationTitle != null) {
+        val colors = MaterialTheme.colorScheme
+        val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+        val openContent = { model.openInvitationTitle(notification.id) }
+        val trip = notification.invitationTarget?.destination == Destination.TRIP
+        Surface(onClick = { if (trip) openContent() else model.previewInboxItem(notification.id) },
+            modifier = Modifier.fillMaxWidth().testTag("notification-card-${notification.id}")) {
+            Row(Modifier.heightIn(min = 98.dp).padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                    JournalIcon(icon, 21.dp, colors.primary)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(notification.invitationHeading(), fontSize = 17.sp, lineHeight = 23.sp,
+                        style = MaterialTheme.typography.titleMedium.copy(lineHeightStyle = lines),
+                        letterSpacing = (-.255).sp, fontWeight = FontWeight.SemiBold)
+                    val label = Modifier.fillMaxWidth().testTag("notification-title-${notification.id}")
+                    Text(notification.invitationTitle, if (trip) label else label.clickable(role = Role.Button, onClick = openContent),
+                        color = colors.primary, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = lines), letterSpacing = (-.225).sp)
+                    Text("$time · $status", color = colors.onSurfaceVariant, fontSize = 14.sp, lineHeight = 19.sp,
+                        style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = lines))
+                }
+                JournalIcon("settings_arrow", 20.dp, colors.primary)
+            }
+        }
+        return
+    }
+    JournalLink(notification.title.ifBlank { s(Res.string.notification_unavailable_title) }, icon, "$time · $status",
+        modifier = Modifier.testTag("notification-card-${notification.id}")) {
+        model.previewInboxItem(notification.id)
+    }
+}
+
+@Composable
 private fun NotificationDetail(state: TravelerState, model: TravelerViewModel) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    if (state.notification.value == null && state.notification.failure == null) {
+        NotificationDetailSkeleton()
+        return
+    }
+    val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+    val invitation = state.notification.value?.takeIf { notice ->
+        notice.id == state.route.id && (notice.invitationTarget != null ||
+            notificationRoute(notice.targetUrl)?.destination == Destination.QUEST_GROUP_INVITATION)
+    }
+    if (invitation != null && !state.notification.loading && state.notification.failure == null) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val target = invitation.invitationTarget
+            Text(if (target == null) invitation.title else invitation.invitationHeading(),
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, lineHeightStyle = lines))
+            Text(invitation.body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp,
+                letterSpacing = (-0.24).sp, lineHeightStyle = lines))
+            if (target != null && invitation.invitationTitle != null) {
+                InvitationPreviewCard(invitation.invitationTitle, !state.busy && !state.invitationLink.loading,
+                    true, { model.openInvitationTitle(invitation.id) }, trip = target.destination == Destination.TRIP,
+                    tag = "notification-content-link")
+            }
+            InvitationReadStatus(state, model)
+            if (target == null || target.destination == Destination.QUEST_GROUP_INVITATION) {
+                FloopelButton(s(Res.string.notification_open_invitation), model::checkGroupInvitation,
+                    Modifier.fillMaxWidth().testTag("notification-open-invitation"),
+                    enabled = !state.busy && !state.invitationLink.loading, inset = false)
+            }
+        }
+        return
+    }
+    val metadata = MaterialTheme.typography.bodySmall.copy(
+        fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Normal,
+        letterSpacing = (-0.21).sp, lineHeightStyle = lines)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
         ReadContent(state.notification, model::refresh) { notice ->
             Text(s(if (notice.classification == NotificationClass.SYSTEM) Res.string.filter_system else Res.string.filter_activity),
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.primary)
-            Text(notice.title, style = MaterialTheme.typography.headlineMedium)
-            Text(notificationTimestamp(notice.occurredAt, s(Res.string.notification_locale)), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(notice.body, style = MaterialTheme.typography.bodyMedium)
-            FloopelButton(s(Res.string.notification_return), model::returnToNotifications, Modifier.fillMaxWidth(), secondary = true)
+                Modifier.heightIn(min = 20.dp).wrapContentHeight(), style = metadata, color = MaterialTheme.colorScheme.primary)
+            Text(notice.title.ifBlank { s(Res.string.notification_unavailable_title) }, Modifier.heightIn(min = 34.dp).wrapContentHeight(),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.36).sp, lineHeightStyle = lines))
+            Text(notice.occurredAt.travelerTimestamp(),
+                Modifier.heightIn(min = 21.dp).wrapContentHeight(), style = metadata, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // The compact button contributes another 4 dp above its touch target.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(notice.body.ifBlank { s(Res.string.notification_unavailable_body) }, Modifier.heightIn(min = 48.dp).wrapContentHeight(),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 16.sp, lineHeight = 21.sp, letterSpacing = (-0.24).sp, lineHeightStyle = lines))
+                FloopelButton(s(Res.string.notification_return), model::returnToNotifications, Modifier.fillMaxWidth(), secondary = true,
+                    outlineColor = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
     }
 }

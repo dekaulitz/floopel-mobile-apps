@@ -1,0 +1,5 @@
+<resources>
+    <string name="home_search_with_travelers">Cari tempat, cerita, atau @Traveler</string>
+    <string name="home_search_travelers">Traveler</string>
+    <string name="home_search_travelers_failed">Pencarian Traveler gagal. Coba lagi.</string>
+</resources>

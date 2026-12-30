@@ -1,5 +1,6 @@
 package com.floopel.feature.traveler.presentation.account
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -9,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
@@ -26,32 +28,88 @@ import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.resources.*
 
-/** Figma 319:5536, 132:2209/2297/2561 and 319:5965. No normal Traveler content is shown here. */
+/** Restricted screens never restore the regular navigation tree. */
 @Composable
 internal fun AccountErasureScreen(model: ErasureViewModel, signedIn: Boolean, verifiedRecovery: Boolean,
-    close: () -> Unit, forgot: () -> Unit, backHandler: @Composable (Boolean, () -> Unit) -> Unit) {
+    close: () -> Unit, forgot: () -> Unit, backHandler: @Composable (Boolean, () -> Unit) -> Unit,
+    trips: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
+    val explanation = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.24).sp,
+        fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     val focus = LocalFocusManager.current
     val message = erasureMessage(state)
     LaunchedEffect(model) { model.open(verifiedRecovery) }
     SideEffect { model.signedIn(signedIn) }
     backHandler(true) { if (!state.busy) close() }
+    val notice = state.notice(signedIn && !verifiedRecovery)
     Column(Modifier.fillMaxSize().testTag("account-erasure")) {
-        FloopelTopBar(s(message?.title ?: when (state.phase) {
+        if (state.busy && state.operation in setOf(ErasureOperation.READ, ErasureOperation.CANCEL)) {
+            JournalProgress(s(Res.string.profile_erasure), s(if (state.operation == ErasureOperation.READ)
+                Res.string.erasure_pending_read else Res.string.erasure_pending_cancel), tag = "erasure-progress")
+            return@Column
+        }
+        val failure = state.failure
+        if (signedIn && !verifiedRecovery && !state.cancelVerification && !state.busy &&
+            state.operation == ErasureOperation.VERIFY && failure?.status == 401 &&
+            failure.retryAtMillis <= kotlin.time.Clock.System.now().toEpochMilliseconds()) {
+            JournalToolbar(s(Res.string.erasure_identity_heading), close)
+            StatusSummary(s(Res.string.erasure_password_failed), s(Res.string.erasure_password_check)) {
+                FloopelButton(s(Res.string.retry), { model.verifyAgain() },
+                    Modifier.fillMaxWidth().testTag("erasure-feedback-action"), inset = false)
+                FloopelButton(s(Res.string.profile_back_settings), close, Modifier.fillMaxWidth(),
+                    secondary = true, inset = false)
+            }
+            return@Column
+        }
+        // Show the confirmed deadline only while the server still permits cancellation.
+        // Uncertain results keep their own read/retry flow.
+        val pending = state.status
+        if (state.phase == ErasurePhase.PENDING && pending?.canCancel == true && pending.deadline != null &&
+            notice == null && message == null && failure == null && !state.unknownOutcome && !state.cancellationRetry && !state.busy) {
+            val deadline = kotlin.time.Instant.parse(pending.deadline)
+            val timestamp = deadline.travelerTimestamp()
+            val zone = erasureZone(deadline, kotlinx.datetime.TimeZone.currentSystemDefault())
+            FloopelTopBar(s(Res.string.profile_erasure), Modifier.testTag("traveler-top-bar"),
+                contentPadding = PaddingValues(horizontal = 14.dp))
+            StatusSummary(s(Res.string.erase_received), s(Res.string.erase_limited),
+                s(Res.string.erase_cancellable_until, timestamp, zone), modifier = Modifier.testTag("erasure-pending-summary")) {
+                var confirming by remember(pending) { mutableStateOf(state.cancelVerification) }
+                if (confirming) {
+                    FloopelCheckboxRow(state.acknowledged, s(Res.string.erasure_cancel_acknowledgement), model::acknowledge,
+                        Modifier.testTag("erasure-cancel-acknowledgement"), enabled = true)
+                    FloopelButton(s(Res.string.erasure_confirm_cancel), model::cancel,
+                        Modifier.fillMaxWidth().testTag("erasure-cancel"), enabled = state.acknowledged, inset = false)
+                } else {
+                    FloopelButton(s(Res.string.erasure_cancel), {
+                        model.acknowledge(false)
+                        confirming = true
+                    }, Modifier.fillMaxWidth().testTag("erasure-review-cancellation"), inset = false)
+                }
+                Text(s(Res.string.erasure_pending_timing), style = explanation.copy(letterSpacing = (-0.54).sp))
+                FloopelButton(s(Res.string.sign_out), close, Modifier.fillMaxWidth(), secondary = true, inset = false)
+            }
+            return@Column
+        }
+        FloopelTopBar(s(notice?.toolbar ?: message?.title ?: when (state.phase) {
             ErasurePhase.VERIFY -> if (state.cancelVerification) Res.string.erasure_cancel_verify_title else Res.string.erasure_verify_title
             ErasurePhase.PENDING -> if (state.status?.deadline == null) Res.string.erasure_pending_title else Res.string.profile_erasure
             ErasurePhase.CANCELLED -> Res.string.erasure_active_heading
             else -> Res.string.profile_erasure
-        }), Modifier.testTag("traveler-top-bar"), navigationIcon = {
-            IconButton(close, Modifier.size(48.dp), enabled = !state.busy) {
-                Icon(FloopelIcons.ArrowBack, s(Res.string.back), tint = MaterialTheme.colorScheme.onSurface)
-            }
-        })
+        }), Modifier.testTag("traveler-top-bar"), contentPadding = PaddingValues(horizontal = 14.dp),
+            navigationIcon = if (notice == ErasureNotice.RESTRICTED || notice == ErasureNotice.RUNNING) null
+                else ({ JournalBackButton(close, enabled = !state.busy) }))
+        if (notice != null) {
+            ErasureNoticeContent(notice, state, close, trips, model::checkStatus)
+            return@Column
+        }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val viewport = maxHeight
+            val review = state.phase == ErasurePhase.REVIEW && message == null
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport)
-                .padding(horizontal = 20.dp, vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+                .padding(horizontal = 20.dp, vertical = if (review) 12.dp else 24.dp),
+                verticalArrangement = if (review) Arrangement.spacedBy(14.dp) else Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
                 if (message != null) ErasureMessageContent(message, state, model)
                 else when (state.phase) {
                     ErasurePhase.VERIFY -> {
@@ -73,28 +131,26 @@ internal fun AccountErasureScreen(model: ErasureViewModel, signedIn: Boolean, ve
                         if (!state.cancelVerification) FloopelButton(s(Res.string.forgot_password), forgot, Modifier.fillMaxWidth(), secondary = true, enabled = !state.busy)
                     }
                     ErasurePhase.REVIEW -> {
-                        Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                ErasureArtwork("erasure_request.svg", 190f, 140f)
-                                Text(s(Res.string.erasure_request_title), style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 29.7.sp, fontWeight = FontWeight.Bold))
-                                Text(s(Res.string.erasure_impact_body), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        Body(s(Res.string.erasure_timing))
+                        // Authentication happened on the previous screen. Never retain or redisplay the password.
+                        StatusMessage(s(Res.string.erasure_review_verified))
                         FloopelCheckboxRow(state.acknowledged, s(Res.string.erasure_acknowledgement), model::acknowledge,
-                            Modifier.testTag("erasure-acknowledgement"), enabled = !state.busy && !state.unknownOutcome)
-                        FloopelButton(s(Res.string.erasure_submit), model::request, Modifier.fillMaxWidth().testTag("erasure-request"),
+                            Modifier.heightIn(min = 60.dp).testTag("erasure-acknowledgement"),
+                            enabled = !state.busy && !state.unknownOutcome, rounded = true, labelStyle = explanation,
+                            uncheckedBorder = BorderStroke(1.25.dp, MaterialTheme.colorScheme.onSurface))
+                        Text(s(Res.string.erasure_review_question), style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = (-0.5).sp, fontWeight = FontWeight.Bold))
+                        Text(s(Res.string.erasure_review_timing), style = explanation)
+                        FloopelButton(s(Res.string.erasure_submit), model::request, Modifier.fillMaxWidth().testTag("erasure-request"), inset = false,
                             enabled = state.acknowledged && state.status?.canRequest == true && !state.busy && !state.unknownOutcome,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error,
                                 contentColor = MaterialTheme.colorScheme.onError, disabledContainerColor = MaterialTheme.colorScheme.error.copy(alpha = .4f),
                                 disabledContentColor = MaterialTheme.colorScheme.onError))
-                        if (!state.acknowledged) Body(s(Res.string.erasure_acknowledgement_hint))
+                        FloopelButton(s(Res.string.cancel), close, Modifier.fillMaxWidth().testTag("erasure-review-close"),
+                            secondary = true, enabled = !state.busy, inset = false)
+                        if (!state.acknowledged) Text(s(Res.string.erasure_acknowledgement_hint), style = explanation)
                     }
                     ErasurePhase.BLOCKED -> {
-                        val otherProfile = state.status?.blockingReason == "ACCOUNT_HAS_OTHER_ACTIVE_PROFILES"
-                        ErasureImpactCard("erasure_blocked.svg", s(if (otherProfile) Res.string.erasure_other_profile_heading else Res.string.erasure_blocked_heading),
-                            s(if (otherProfile) Res.string.erasure_profile_block else Res.string.erasure_trip_block), error = true)
-                        Text(s(Res.string.erasure_account_active), style = MaterialTheme.typography.titleLarge)
+                        Text(s(Res.string.erasure_blocked_heading), style = erasureHeading())
                         Body(s(Res.string.erasure_not_scheduled))
                     }
                     ErasurePhase.PENDING -> {
@@ -108,7 +164,7 @@ internal fun AccountErasureScreen(model: ErasureViewModel, signedIn: Boolean, ve
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(s(Res.string.erasure_deadline), style = if (deadline == null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge,
                                     color = if (deadline == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary)
-                                if (deadline != null) Text(notificationTimestamp(kotlin.time.Instant.parse(deadline), s(Res.string.notification_locale)), style = MaterialTheme.typography.titleLarge)
+                                if (deadline != null) Text(kotlin.time.Instant.parse(deadline).travelerTimestamp(), style = MaterialTheme.typography.titleLarge)
                             }
                         }
                         if (deadline == null) FloopelButton(s(Res.string.erasure_check_status), model::checkStatus, Modifier.fillMaxWidth(), secondary = true, enabled = !state.busy)
@@ -122,19 +178,7 @@ internal fun AccountErasureScreen(model: ErasureViewModel, signedIn: Boolean, ve
                             enabled = !state.busy && (deadline == null || state.acknowledged) && (!state.unknownOutcome || state.cancellationRetry))
                         if (deadline == null) FloopelButton(s(Res.string.sign_out), close, Modifier.fillMaxWidth(), secondary = true, enabled = !state.busy)
                     }
-                    ErasurePhase.ERASING -> Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.errorContainer) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ErasureArtwork("erasure_running.svg", 190f, 140f)
-                            Text(s(Res.string.erasure_running_heading), style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 29.7.sp, fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onErrorContainer)
-                            Text(s(Res.string.erasure_running_body), style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 18.9.sp), color = MaterialTheme.colorScheme.onErrorContainer)
-                        }
-                    }
-                    ErasurePhase.CANCELLED -> {
-                        ErasureArtwork("erasure_success.svg", 160f, 106.667f)
-                        Text(s(Res.string.erasure_active_heading), style = erasureHeading())
-                        Body(s(Res.string.erasure_sign_in_again))
-                        FloopelButton(s(Res.string.erasure_sign_in), close, Modifier.fillMaxWidth(), enabled = !state.busy)
-                    }
+                    ErasurePhase.ERASING, ErasurePhase.CANCELLED -> Unit // Handled by the status panel above.
                 }
 
             }

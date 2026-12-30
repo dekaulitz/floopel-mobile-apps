@@ -45,8 +45,8 @@ internal fun ProfilePhotoFlow(runtime: TravelerRuntime, model: ProfilePhotoViewM
         }
     }
     Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-        windowStyle(state.stage == ProfilePhotoStage.CROP)
-        Surface(Modifier.fillMaxSize(), color = if (state.stage == ProfilePhotoStage.CROP) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surface) {
+        windowStyle(false)
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (state.stage == ProfilePhotoStage.LEGAL) {
                 LegalReviewScreen(runtime, language, false, model::returnFromLegal, logout, backHandler)

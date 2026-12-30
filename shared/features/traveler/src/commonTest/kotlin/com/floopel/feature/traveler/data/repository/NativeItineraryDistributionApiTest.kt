@@ -20,6 +20,36 @@ import kotlin.test.*
 import com.floopel.feature.traveler.testing.problemFixture
 
 class NativeItineraryDistributionApiTest {
+    @Test fun publicationLabelRequiresAPairOfOwnerFieldsAndAnActivePublicRoute() = runTest {
+        val f = DistributionFixture()
+        try {
+            f.login()
+            val data = Json.parseToJsonElement(f.owner).jsonObject.toMutableMap()
+            suspend fun read(): ItineraryDistribution {
+                f.response = JsonObject(data).toString()
+                return assertIs<CatalogResult.Ready<ItineraryDistribution>>(f.repository.read("plan")).value
+            }
+            assertNull(read().activeVersion)
+            data["visibility"] = JsonPrimitive("public")
+            data["public_slug"] = JsonPrimitive("city")
+            data["publication_version"] = JsonPrimitive(2)
+            assertNull(read().activeVersion)
+            data["current_publication_id"] = JsonPrimitive("00000000-0000-4000-8000-000000000099")
+            val publication = read()
+            assertEquals(2, publication.activeVersion)
+            assertNull(publication.copy(visibility = "private").activeVersion)
+            assertNull(publication.copy(distributionStatus = "moderation_hidden").activeVersion)
+            assertNull(publication.copy(publicSlug = null).activeVersion)
+            assertNull(publication.copy(publicationVersion = 0).activeVersion)
+            data["is_owner"] = JsonPrimitive(false)
+            assertNull(read().activeVersion)
+            data["is_owner"] = JsonPrimitive(true)
+            data["publication_version"] = JsonNull
+            data["current_publication_id"] = JsonNull
+            assertNull(read().activeVersion)
+        } finally { f.client.close() }
+    }
+
     @Test fun missingMutationCountsAreUnknownWhileAnExplicitZeroIsPreserved() = runTest {
         val f = DistributionFixture()
         try {

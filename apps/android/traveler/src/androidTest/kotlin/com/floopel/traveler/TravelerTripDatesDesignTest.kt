@@ -20,7 +20,6 @@ import org.junit.runner.RunWith
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -33,7 +32,8 @@ class TravelerTripDatesDesignTest {
         // The editor starts two weeks from now, which may be in the next month.
         ui.waitForIdle()
         if (ui.onAllNodesWithTag("trip-date-$date").fetchSemanticsNodes().isEmpty()) {
-            ui.onNodeWithContentDescription("Bulan sebelumnya").performClick()
+            ui.onNodeWithTag("trip-calendar-month").performClick()
+            ui.onNodeWithText("Bulan sebelumnya").performClick()
             ui.waitForIdle()
         }
         ui.onNodeWithTag("trip-date-$date").assertExists()
@@ -56,6 +56,24 @@ class TravelerTripDatesDesignTest {
         ui.onNodeWithTag("trip-create-name").performImeAction()
         ui.onNodeWithTag("trip-create-name").assertIsNotFocused()
     }
+    @Test fun earlierEndPreservesDepartureAndOffersOneDayWithoutSubmitting() {
+        val f = TravelerFixture()
+        openForm(f.runtime, f)
+        ui.onNodeWithTag("trip-date-field").performScrollTo().performClick()
+        val proposed = LocalDate.now(ZoneId.of("Asia/Jakarta")).plusDays(14)
+        val start = if (proposed.dayOfMonth == 1) proposed.plusDays(1) else proposed
+        revealDate(start)
+        ui.onNodeWithTag("trip-date-$start").performClick()
+        ui.onNodeWithTag("trip-date-" + start.minusDays(1)).performClick()
+        ui.onNodeWithText("Tanggal selesai terlalu awal").assertIsDisplayed()
+        ui.onNodeWithTag("trip-dates-confirm").assertDoesNotExist()
+        ui.onNodeWithTag("trip-use-departure").performScrollTo().performClick()
+        ui.onNodeWithTag("trip-calendar-months").assertDoesNotExist()
+        ui.onNodeWithTag("trip-date-field").performScrollTo().assertTextContains("1 hari", substring = true)
+        assertEquals(0, f.tripCreateCalls.get())
+        assertEquals(0, f.bannerCalls.get())
+    }
+
     @Test fun expiredEndDateExplainsTheProblemAndCorrectedDatesReachBannerUploadOnlyAfterCreation() {
         val f = TravelerFixture()
         f.plan = f.plan.copy(itinerary = f.plan.itinerary.copy(days = 3),
@@ -117,7 +135,8 @@ class TravelerTripDatesDesignTest {
 
     @Test fun publicCreationRequiresRegistrationAndReapprovalOfAChangedSourceDescription() {
         val f = TravelerFixture()
-        f.plan = f.plan.copy(itinerary = f.plan.itinerary.copy(description = ""))
+        val originalDescription = "Deskripsi yang disetujui sebelumnya"
+        f.plan = f.plan.copy(itinerary = f.plan.itinerary.copy(description = originalDescription))
         val updatedDescription = "Deskripsi yang diperbarui setelah ditinjau"
         val submitted = CopyOnWriteArrayList<TripDraft>()
         val trips = object : TravelerTripRepository by f.trips {
@@ -135,13 +154,13 @@ class TravelerTripDatesDesignTest {
         openForm(TravelerRuntime(r.identity, r.catalog, r.itineraries, r.distribution, trips, r.notifications, r.account,
             r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup), f)
 
-        val kind = ui.onNodeWithTag("trip-kind-value")
-        val chooseKind = ui.onNodeWithTag("trip-kind-open")
-        kind.assertTextEquals("Privat · Hanya melalui undangan")
-        chooseKind.performScrollTo().performClick()
-        ui.onNodeWithText("Pilih cara bergabung").assertIsDisplayed()
+        val privateOption = ui.onNodeWithTag("trip-kind-private")
+        val publicOption = ui.onNodeWithTag("trip-kind-public")
+        privateOption.performScrollTo().assertIsSelected()
+        publicOption.assertIsNotSelected().performClick()
+        publicOption.assertIsSelected()
         capture("trip-kind-picker")
-        ui.onNodeWithContentDescription("Kembali").performClick()
+        privateOption.performClick().assertIsSelected()
         ui.onNodeWithTag("trip-create-name").assertTextContains("Trip tanggal simulasi")
 
         val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
@@ -149,43 +168,52 @@ class TravelerTripDatesDesignTest {
         revealDate(today)
         repeat(2) { ui.onNodeWithTag("trip-date-$today").performClick() }
         ui.onNodeWithTag("trip-dates-confirm").assertIsDisplayed().performClick()
-        chooseKind.performScrollTo().performClick()
-        ui.onNodeWithTag("trip-kind-private").performClick()
-        kind.assertTextEquals("Privat · Hanya melalui undangan")
-        chooseKind.performScrollTo().performClick()
-        ui.onNodeWithTag("trip-kind-public").performScrollTo().performClick()
-
-        val save = ui.onNodeWithTag("trip-registration-save")
-        save.assertIsNotEnabled()
-        selectRegistrationTime("Mulai pendaftaran", today, "09")
+        privateOption.performScrollTo().assertIsSelected()
+        publicOption.performScrollTo().performClick()
+        ui.onNodeWithTag("trip-registration-change").performScrollTo().performClick()
+        selectRegistrationTime("Buka pendaftaran", today, "09")
         selectRegistrationTime("Tutup pendaftaran", today, "09")
-        save.assertIsNotEnabled()
+        ui.onNodeWithTag("registration-save").performScrollTo().performClick()
+        ui.onNodeWithText("Waktu tutup harus setelah waktu mulai pendaftaran.").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithTag("trip-create-submit").assertDoesNotExist()
+        ui.onNodeWithTag("trip-public-review").assertDoesNotExist()
+        assertEquals(0, submitted.size)
+        ui.onNodeWithTag("registration-repair").performScrollTo().performClick()
+        ui.onNodeWithTag("registration-open").assert(hasContentDescription("09.00", substring = true))
         selectRegistrationTime("Tutup pendaftaran", today, "10")
         capture("trip-public-registration")
-        save.performScrollTo().assertIsEnabled().performClick()
-        ui.onNodeWithTag("trip-create-form").assertIsDisplayed()
+        ui.onNodeWithTag("registration-save").performScrollTo().performClick()
         ui.onNodeWithTag("trip-create-submit").performScrollTo().assertIsEnabled().performClick()
         val confirm = ui.onNodeWithTag("trip-public-confirm")
         val approve = ui.onNodeWithTag("trip-public-approve")
         val description = ui.onNodeWithTag("trip-public-description")
-        description.assertTextEquals("Deskripsi itinerary belum tersedia.")
-        confirm.performScrollTo().assertIsNotEnabled()
-        ui.onNodeWithTag("trip-registration-change").performScrollTo().performClick()
-        save.performScrollTo().assertIsEnabled().performClick()
+        description.performScrollTo().assertTextEquals(originalDescription)
+        ui.onNodeWithTag("trip-review-visit-" + f.plan.stops.single().id).performScrollTo().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("spot-detail-content").fetchSemanticsNodes().isNotEmpty() }
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("trip-public-review").fetchSemanticsNodes().isNotEmpty() }
+        description.performScrollTo().assertTextEquals(originalDescription)
+        assertEquals(0, submitted.size)
+        // Public sharing is opt-in. Returning to the form keeps the window but drops consent.
+        approve.performScrollTo().assertIsOff().performClick()
+        ui.onNodeWithText("Ubah trip").performClick()
+        ui.onNodeWithTag("trip-kind-public").performScrollTo().assertIsSelected()
+        ui.onNodeWithTag("trip-create-submit").performScrollTo().performClick()
         ui.onNodeWithTag("trip-public-review").assertIsDisplayed()
         approve.performScrollTo().assertIsOff().performClick()
         assertEquals(0, submitted.size)
-        confirm.performScrollTo().assertIsEnabled().performClick()
+        confirm.assertIsDisplayed().assertIsEnabled().performClick()
 
         ui.waitUntil(8_000) { ui.onAllNodesWithText(updatedDescription).fetchSemanticsNodes().isNotEmpty() }
-        description.assertTextEquals(updatedDescription)
-        assertEquals("", submitted.single().approvedDescription)
-        ui.onNodeWithText("Deskripsi sudah berubah. Periksa versi terbaru dan setujui kembali.").performScrollTo().assertIsDisplayed()
-        confirm.performScrollTo().assertIsNotEnabled()
-        ui.onNodeWithTag("trip-public-review").performTouchInput { swipeDown() }
+        assertEquals(originalDescription, submitted.single().approvedDescription)
+        ui.onNodeWithText("Deskripsi sumber diperbarui.").assertIsDisplayed()
+        confirm.assertDoesNotExist()
+        ui.onNodeWithTag("trip-use-latest").performClick()
+        description.performScrollTo().assertTextEquals(updatedDescription)
+        assertEquals(1, submitted.size)
         capture("trip-public-review")
         approve.performScrollTo().assertIsOff().performClick()
-        confirm.performScrollTo().assertIsEnabled().performClick()
+        confirm.assertIsDisplayed().assertIsEnabled().performClick()
         ui.waitUntil(8_000) { f.tripCreateCalls.get() == 1 }
         val accepted = submitted.last()
         val zone = ZoneId.of("Asia/Jakarta")
@@ -236,17 +264,17 @@ class TravelerTripDatesDesignTest {
         revealDate(today)
         repeat(2) { ui.onNodeWithTag("trip-date-$today").performClick() }
         ui.onNodeWithTag("trip-dates-confirm").assertIsDisplayed().performClick()
-        ui.onNodeWithTag("trip-kind-open").performScrollTo().performClick()
         ui.onNodeWithTag("trip-kind-public").performScrollTo().performClick()
-        selectRegistrationTime("Mulai pendaftaran", today, "09")
+        ui.onNodeWithTag("trip-registration-change").performScrollTo().performClick()
+        selectRegistrationTime("Buka pendaftaran", today, "09")
         selectRegistrationTime("Tutup pendaftaran", today, "10")
-        ui.onNodeWithTag("trip-registration-save").performScrollTo().performClick()
+        ui.onNodeWithTag("registration-save").performScrollTo().performClick()
         ui.onNodeWithTag("trip-create-submit").performScrollTo().performClick()
         val approve = ui.onNodeWithTag("trip-public-approve")
         val submit = ui.onNodeWithTag("trip-public-confirm")
         approve.performScrollTo().performClick()
-        submit.performScrollTo().performClick()
-        ui.waitUntil(8_000) { ui.onAllNodesWithText("Profil publik diperlukan").fetchSemanticsNodes().isNotEmpty() }
+        submit.assertIsDisplayed().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Profil masih dibatasi").fetchSemanticsNodes().isNotEmpty() }
         capture("trip-public-profile-required")
         assertEquals(1, drafts.size)
         assertEquals(0, profileUpdates.size)
@@ -277,10 +305,9 @@ class TravelerTripDatesDesignTest {
         assertEquals(1, profileUpdates.size)
         assertEquals(0, f.tripCreateCalls.get())
         primary.performScrollTo().performClick()
-        approve.performScrollTo().assertIsOff()
-        submit.performScrollTo().assertIsNotEnabled()
-        approve.performScrollTo().performClick()
-        submit.performScrollTo().performClick()
+        approve.performScrollTo().assertIsOff().performClick()
+        submit.assertIsDisplayed().assertIsEnabled()
+        submit.assertIsDisplayed().performClick()
         ui.waitUntil(8_000) { f.tripCreateCalls.get() == 1 }
         assertEquals(2, drafts.size)
         assertEquals(drafts.first(), drafts.last())
@@ -288,13 +315,13 @@ class TravelerTripDatesDesignTest {
 
     private fun selectRegistrationTime(label: String, date: LocalDate, hour: String) {
         ui.onNodeWithContentDescription(label, substring = true).performScrollTo().performClick()
-        val locale = ui.activity.resources.configuration.locales[0]
-        val datePattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "yMMMMEEEEd")
-        val dateLabel = date.format(DateTimeFormatter.ofPattern(datePattern, locale))
-        ui.onNode(hasClickAction() and hasText(dateLabel, substring = true)).performScrollTo().performClick()
-        ui.onNodeWithText("Lanjut").performScrollTo().performClick()
-        ui.onAllNodes(hasSetTextAction()).assertCountEquals(2).onFirst().performTextReplacement(hour)
-        ui.onNodeWithText("Gunakan tanggal").performScrollTo().performClick()
+        revealDate(date)
+        ui.onNodeWithTag("trip-date-$date").performClick()
+        ui.onNodeWithTag("trip-dates-confirm").assertIsEnabled().performClick()
+        val time = ui.onAllNodes(hasSetTextAction()).assertCountEquals(2)
+        time[0].performTextReplacement(hour)
+        time[1].performTextReplacement("00")
+        ui.onNodeWithText("Gunakan tanggal").assertIsDisplayed().performClick()
     }
 
     private fun capture(name: String) {

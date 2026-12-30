@@ -75,6 +75,44 @@ class NativePublicTravelerApiTest {
         } finally { fixture.client.close() }
     }
     @Test
+    fun communityUsesServerTotalOnTheFinalPageAndRejectsWrongPageMetadata() = runTest {
+        val fixture = PublicFixture()
+        try {
+            fixture.login()
+            fixture.galleryMeta = """{"code":"PUBLIC_ITINERARIES","pagination":{"page":2,"per_page":20,"total":21,"total_pages":2}}"""
+            val result = assertIs<CatalogResult.Ready<PublicFeedPage>>(fixture.repository.searchItineraries("", null, 2))
+            assertEquals(21, result.value.total)
+            assertEquals(1, result.value.items.size)
+            assertEquals(CatalogResult.InvalidResponse, fixture.repository.searchItineraries("", null, 1))
+        } finally { fixture.client.close() }
+    }
+
+    @Test
+    fun communitySearchKeepsAuthorThreePlusAndSortAcrossPagesWithoutDoubleEncoding() = runTest {
+        val fixture = PublicFixture()
+        try {
+            fixture.login()
+            val filter = FeedFilter(FeedOrder.STOPS, 3, "public_author")
+            for (page in 1..2) {
+                assertIs<CatalogResult.Ready<PublicFeedPage>>(fixture.repository.searchItineraries("park", null, page, filter))
+                val url = fixture.publicationQueries.last()
+                assertEquals("3+", url.parameters["day_count"])
+                assertEquals("public_author", url.parameters["author"])
+                assertEquals("most_spots", url.parameters["sort"])
+                assertEquals(page.toString(), url.parameters["page"])
+                assertEquals("park", url.parameters["q"])
+            }
+            assertIs<CatalogResult.Ready<PublicFeedPage>>(fixture.repository.searchItineraries("", null, 1, FeedFilter(FeedOrder.SHORTEST, 1)))
+            assertEquals("shortest", fixture.publicationQueries.last().parameters["sort"])
+            assertEquals("1", fixture.publicationQueries.last().parameters["day_count"])
+            for (bad in listOf(filter.copy(author = "a&b"), filter.copy(duration = 4), filter.copy(order = FeedOrder.TITLE))) {
+                assertEquals(CatalogResult.HttpError(422), fixture.repository.searchItineraries("", null, 1, bad))
+            }
+            assertEquals(3, fixture.publicationQueries.size)
+        } finally { fixture.client.close() }
+    }
+
+    @Test
     fun communitySearchPreservesLiteralQueryAndRegionOnEveryPage() = runTest {
         val fixture = PublicFixture()
         try {
@@ -82,9 +120,9 @@ class NativePublicTravelerApiTest {
             val region = "00000000-0000-4000-8000-000000000123"
             val query = "Museum & culture + 100%_ #東京"
             for (page in 1..2) {
-                val entries = assertIs<CatalogResult.Ready<List<PublicItinerarySummary>>>(
+                val entries = assertIs<CatalogResult.Ready<PublicFeedPage>>(
                     fixture.repository.searchItineraries(" $query ", region, page)
-                ).value
+                ).value.items
                 assertEquals("Public Author", entries.single().ownerDisplayName)
                 assertEquals(1, entries.single().dayCount)
                 assertEquals(true, entries.single().allowClone)
@@ -268,7 +306,7 @@ class NativePublicTravelerApiTest {
                 assertIs<CatalogResult.Ready<TravelerPublicProfile>>(f.repository.profile("author"))
                     .value
             assertEquals("<b>Public bio</b>", profile.bio)
-            assertNull(profile.savedSpots)
+            assertEquals(5, profile.spots)
             assertFalse(profile.toString().contains("private-secret"))
             assertEquals(2, profile.itineraries)
             assertEquals(
@@ -282,10 +320,10 @@ class NativePublicTravelerApiTest {
             )
             assertEquals(
                 "culture-day",
-                assertIs<CatalogResult.Ready<List<PublicItinerarySummary>>>(
+                assertIs<CatalogResult.Ready<PublicGalleryPage<PublicItinerarySummary>>>(
                         f.repository.profileItineraries("author")
                     )
-                    .value
+                    .value.items
                     .single()
                     .slug,
             )
@@ -295,6 +333,7 @@ class NativePublicTravelerApiTest {
                     )
                     .value
             assertEquals("publication", snapshot.publicationId)
+            assertEquals(kotlin.time.Instant.parse("2026-12-08T12:00:00Z"), snapshot.publishedAt)
             assertEquals(coverageLocations, snapshot.locations)
             assertEquals("Museum", snapshot.stops.single().spot.title)
             assertEquals(GeoPoint(-6.9, 107.6), snapshot.stops.single().spot.geo)
@@ -302,6 +341,56 @@ class NativePublicTravelerApiTest {
             assertFalse(snapshot.toString().contains("private-secret"))
             assertEquals(CatalogResult.HttpError(422), f.repository.itinerary("../private"))
             assertEquals(CatalogResult.HttpError(422), f.repository.itineraries(0))
+        } finally {
+            f.client.close()
+        }
+    }
+
+    @Test
+    fun galleryAllowsZeroVisibleStopsButNeverAWorkingDraftOrAnotherAuthor() = runTest {
+        val f = PublicFixture()
+        try {
+            f.login()
+            f.response = "[" + f.summary.replace("\"stop_count\":1", "\"stop_count\":0") + "]"
+            val page = assertIs<CatalogResult.Ready<PublicGalleryPage<PublicItinerarySummary>>>(f.repository.profileItineraries("author")).value
+            assertEquals(0, page.items.single().stopCount)
+            for (invalid in listOf(f.summary.replace("\"public\"", "\"private\""), f.summary.replace("\"author\"", "\"other\""))) {
+                f.response = "[$invalid]"
+                assertEquals(CatalogResult.InvalidResponse, f.repository.profileItineraries("author"))
+            }
+        } finally {
+            f.client.close()
+        }
+    }
+
+    @Test
+    fun publicSpotPagesUseOnlyPublicMediaAndRejectInconsistentPagination() = runTest {
+        val f = PublicFixture()
+        try {
+            f.login()
+            fun meta(page: Int) = """{"code":"PUBLIC_PROFILE_SPOTS","pagination":{"page":$page,"per_page":20,"total":21,"total_pages":2}}"""
+            fun spot(i: Int, area: String = "null") =
+                """{"id":"spot-$i","slug":"slug-$i","name":"Spot $i","cover_image":null,"location":$area}"""
+            f.galleryMeta = meta(1)
+            f.response = (1..20).joinToString(",", "[", "]") { spot(it) }
+            val first = assertIs<CatalogResult.Ready<PublicGalleryPage<CatalogEntry>>>(f.repository.profileSpots("author")).value
+            assertEquals(20, first.items.size)
+            assertTrue(first.items.all { it.locations.isEmpty() && it.coverUrl == null })
+            val area = """{"id":"11111111-1111-4111-8111-111111111111","slug":"jogja","name":"Yogyakarta","level":"city"}"""
+            f.galleryMeta = meta(2)
+            f.response = "[${spot(21, area)}]"
+            val last = assertIs<CatalogResult.Ready<PublicGalleryPage<CatalogEntry>>>(f.repository.profileSpots("author", 2)).value
+            assertEquals("Yogyakarta", last.items.single().locations.single().name)
+            assertEquals(21, last.total)
+            assertEquals(listOf("1", "2"), f.galleryQueries.map { it.parameters["page"] })
+            assertTrue(f.galleryQueries.all { it.parameters["per_page"] == "20" })
+            f.galleryMeta = meta(1)
+            assertEquals(CatalogResult.InvalidResponse, f.repository.profileSpots("author", 2))
+            f.galleryMeta = meta(2)
+            f.response = "[]"
+            assertEquals(CatalogResult.InvalidResponse, f.repository.profileSpots("author", 2))
+            f.galleryMeta = """{"code":"PUBLIC_PROFILE_SPOTS","pagination":{"page":1,"per_page":20,"total":0,"total_pages":0}}"""
+            assertTrue(assertIs<CatalogResult.Ready<PublicGalleryPage<CatalogEntry>>>(f.repository.profileSpots("author")).value.items.isEmpty())
         } finally {
             f.client.close()
         }
@@ -324,7 +413,23 @@ class NativePublicTravelerApiTest {
             assertEquals(CatalogResult.InvalidResponse, f.repository.itinerary("culture-day"))
             f.response = f.snapshot.replace("\"spot_id\":\"museum\"", "\"spot_id\":\"other\"")
             assertEquals(CatalogResult.InvalidResponse, f.repository.itinerary("culture-day"))
-            f.response = """{"username":"author","counts":{"saved_spots":-1}}"""
+            for (access in listOf("", "\"saved_spots_visible\":false,")) {
+                f.response = """{"username":"author",${access}"counts":{"spots":4}}"""
+                val hidden = assertIs<CatalogResult.Ready<TravelerPublicProfile>>(f.repository.profile("author")).value
+                assertNull(hidden.spots)
+                assertNull(hidden.followers)
+                assertFalse(hidden.savedSpotsVisible == true)
+            }
+            f.response = """{"username":"author","saved_spots_visible":true,"counts":{"spots":0,"followers":0}}"""
+            val empty = assertIs<CatalogResult.Ready<TravelerPublicProfile>>(f.repository.profile("author")).value
+            assertEquals(0, empty.spots)
+            assertEquals(0, empty.followers)
+            f.response = """{"username":"author","counts":{"followers":128}}"""
+            assertEquals(128, assertIs<CatalogResult.Ready<TravelerPublicProfile>>(f.repository.profile("author")).value.followers)
+            f.response = """{"username":"author","counts":{"followers":-1}}"""
+            assertEquals(CatalogResult.InvalidResponse, f.repository.profile("author"))
+            assertTrue(empty.savedSpotsVisible == true)
+            f.response = """{"username":"author","counts":{"spots":-1}}"""
             assertEquals(CatalogResult.InvalidResponse, f.repository.profile("author"))
             f.response = "{}"
             assertEquals(CatalogResult.InvalidResponse, f.repository.itineraries(1))
@@ -338,6 +443,8 @@ class NativePublicTravelerApiTest {
 
 private class PublicFixture {
     val paths = mutableListOf<String>()
+    val galleryQueries = mutableListOf<Url>()
+    var galleryMeta: String? = null
     val publicationQueries = mutableListOf<Url>()
     var allowGuestActivity = false
     val activityQueries = mutableListOf<Url>()
@@ -356,15 +463,16 @@ private class PublicFixture {
     var status = HttpStatusCode.OK
     var response: String? = null
     var networkFailure = false
-    private val summary =
+    val summary =
         """{"id":"plan","slug":"culture-day","locations":$coverage,"title":"Culture day","description":"Public description","visibility":"public","allow_clone":true,"publication_id":"publication","publication_version":1,"stop_count":1,"owner_username":"author","owner_display_name":"Public Author","day_count":1,"published_at":"2026-11-01T10:00:00Z"}"""
     val snapshot =
-        """{"id":"plan","slug":"culture-day","locations":$coverage,"title":"Culture day","description":"Public description","visibility":"public","distribution_status":"active","allow_clone":true,"publication_id":"publication","publication_version":1,"owner_public_profile":{"username":"author","display_name":"Author"},"stops":[{"id":"stop","spot_id":"museum","spot":{"id":"museum","slug":"museum","name":"Museum","geo":{"lat":-6.9,"lng":107.6}},"day":1,"position":0,"public_note":"Public note","override_note":"private-secret"}]}"""
+        """{"id":"plan","slug":"culture-day","locations":$coverage,"title":"Culture day","description":"Public description","visibility":"public","distribution_status":"active","allow_clone":true,"publication_id":"publication","publication_version":1,"published_at":"2026-12-08T12:00:00Z","owner_public_profile":{"username":"author","display_name":"Author"},"stops":[{"id":"stop","spot_id":"museum","spot":{"id":"museum","slug":"museum","name":"Museum","geo":{"lat":-6.9,"lng":107.6}},"day":1,"position":0,"public_note":"Public note","override_note":"private-secret"}]}"""
     val client =
         HttpClient(
             MockEngine { request ->
                 val path = request.url.encodedPath
                 paths += path
+                if (path.endsWith("/author/spots") || path.endsWith("/author/itineraries")) galleryQueries += request.url
                 if (path.endsWith("/public-itineraries")) publicationQueries += request.url
                 val data =
                     when {
@@ -413,12 +521,15 @@ private class PublicFixture {
                                 response
                                     ?: when {
                                         path.endsWith("/author") ->
-                                            """{"username":"author","first_name":"Author","bio":"<b>Public bio</b>","email":"private-secret","joined_year":2026,"counts":{"itineraries":2,"regions":3,"published_stories":4,"saved_spots":null}}"""
+                                            """{"username":"author","first_name":"Author","bio":"<b>Public bio</b>","email":"private-secret","joined_year":2026,"saved_spots_visible":true,"counts":{"itineraries":2,"regions":3,"published_stories":4,"spots":5,"saved_spots":98}}"""
                                         path.endsWith("/culture-day") -> snapshot
                                         else -> "[$summary]"
                                     }
+                            val meta = galleryMeta ?: if (path.endsWith("/author/itineraries"))
+                                """{"code":"PUBLIC_ITINERARIES","pagination":{"page":1,"per_page":20,"total":1,"total_pages":1}}"""
+                            else """{"code":"OK"}"""
                             return@MockEngine respond(
-                                """{"meta":{"code":"OK"},"data":$data}""",
+                                """{"meta":$meta,"data":$data}""",
                                 status,
                                 headersOf(HttpHeaders.ContentType, "application/json"),
                             )

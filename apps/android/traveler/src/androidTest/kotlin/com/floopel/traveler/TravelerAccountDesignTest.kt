@@ -15,6 +15,7 @@ import com.floopel.feature.traveler.TravelerApp
 import com.floopel.feature.traveler.TravelerRuntime
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.TravelerAccountRepository
+import com.floopel.feature.traveler.domain.repository.TravelerSavedSpotRepository
 import com.floopel.feature.traveler.domain.repository.TravelerErasureRepository
 import com.floopel.feature.traveler.testing.TravelerFigmaFixture
 import java.util.concurrent.atomic.AtomicInteger
@@ -49,14 +50,21 @@ class TravelerAccountDesignTest {
         override fun clear() = Unit
     }
     private var selected = "id"
-    private fun launch(scale: Float = 1f, f: TravelerFigmaFixture = TravelerFigmaFixture(), recovery: String? = null, deadline: String? = null) {
+    private var saved: TravelerSavedSpotRepository? = null
+    private fun launch(
+        scale: Float = 1f,
+        f: TravelerFigmaFixture = TravelerFigmaFixture(),
+        recovery: String? = null,
+        deadline: String? = null,
+        account: TravelerAccountRepository = f.runtime.account,
+    ) {
         if (recovery != null) {
             status = AccountErasureState(recovery, deadline, recovery == "pending", false, null)
             f.base.identityState.value = f.base.identityState.value.copy(signedIn = false, accountRecoveryRequired = true)
         }
         val r = f.runtime
-        val runtime = TravelerRuntime(r.identity, r.catalog, r.itineraries, r.distribution, r.trips, r.notifications, r.account,
-            r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup,
+        val runtime = TravelerRuntime(r.identity, r.catalog, r.itineraries, r.distribution, r.trips, r.notifications, account,
+            r.legal, r.registration, r.publicContent, saved ?: r.savedSpots, r.questGroups, r.newOperationKey, r.startup,
             comments = r.comments, settings = r.settings, erasure = erasure)
         ui.runOnUiThread {
             WindowCompat.enableEdgeToEdge(ui.activity.window)
@@ -67,17 +75,70 @@ class TravelerAccountDesignTest {
         ui.setContent {
             var language by remember { mutableStateOf("id") }
             val density = LocalDensity.current.density
-            CompositionLocalProvider(LocalDensity provides Density(density, scale)) {
+            IndonesianTestContent { CompositionLocalProvider(LocalDensity provides Density(density, scale)) {
                 TravelerApp(runtime, {}, language = language, selectLanguage = { selected = it; language = it }, backHandler = { enabled, back -> BackHandler(enabled, back) })
-            }
+            } }
         }
-        try { ui.waitUntil(8_000) { if (recovery == null) ui.onAllNodesWithContentDescription("Notifikasi").fetchSemanticsNodes().isNotEmpty()
+        try { ui.waitUntil(8_000) { if (recovery == null) ui.onAllNodesWithTag("home-shortcuts").fetchSemanticsNodes().isNotEmpty()
             else ui.onAllNodesWithTag("account-erasure").fetchSemanticsNodes().isNotEmpty() } }
         catch (error: AssertionError) { capture("launch-failure"); ui.onRoot().printToLog("AccountDesign"); throw error }
     }
     private fun profile() { ui.onNodeWithTag("navigation-profile").performClick() }
+    @Test fun privateSavedCountLoadsOnFirstProfileAndRefreshesAfterChanges() {
+        val f = TravelerFigmaFixture()
+        var page = SavedSpotPage(emptyList(), 1, 0, 0)
+        saved = object : TravelerSavedSpotRepository by f.runtime.savedSpots {
+            override suspend fun savedSpotSummary() = CatalogResult.Ready(page)
+        }
+        launch(f = f)
+        fun assertCount(count: Int) {
+            profile()
+            ui.waitUntil(5_000) { ui.onAllNodesWithText("$count Spot").fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText("$count Spot").assertIsDisplayed()
+            ui.onNodeWithTag("navigation-home").performClick()
+        }
+        assertCount(0)
+        page = SavedSpotPage(listOf(f.spot), 1, 3, 42)
+        assertCount(42)
+        page = SavedSpotPage(emptyList(), 1, 0, 0)
+        assertCount(0)
+    }
+
     private fun settings() { profile(); ui.onNodeWithContentDescription("Pengaturan").performClick() }
     private fun back() { ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() } }
+
+    @Test fun confirmedPasswordChangeCannotReturnToTheOldAccount() {
+        val f = TravelerFigmaFixture()
+        val requests = AtomicInteger()
+        val account = object : TravelerAccountRepository by f.runtime.account {
+            override suspend fun security() = CatalogResult.Ready(CredentialCapabilities(true, false))
+            override suspend fun changePassword(current: String, replacement: String): CatalogResult<Unit> {
+                requests.incrementAndGet()
+                val session = f.base.identityState
+                session.value = TravelerIdentityView(generation = session.value.generation + 1, passwordChanged = true)
+                return CatalogResult.Ready(Unit)
+            }
+        }
+        launch(f = f, account = account)
+        settings()
+        ui.onNodeWithText("Keamanan dan Google").performScrollTo().performClick()
+        val change = hasText("Ubah kata sandi") and hasClickAction()
+        ui.onNode(change).performScrollTo().performClick()
+        val fields = ui.onAllNodes(hasSetTextAction())
+        fields[0].performTextReplacement("fixture-password")
+        fields[1].performTextReplacement("ExamplePassword123")
+        fields[2].performTextReplacement("ExamplePassword123")
+        ui.onNode(change).performScrollTo().assertIsEnabled().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("password-change-success").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("navigation-profile").assertDoesNotExist()
+        ui.onNodeWithTag("login-email").assertDoesNotExist()
+        back()
+        ui.onNodeWithTag("password-change-success").assertDoesNotExist()
+        ui.onNodeWithTag("login-email").assertIsDisplayed()
+        ui.onNodeWithTag("login-submit").assertIsNotEnabled()
+        ui.onNodeWithTag("navigation-profile").assertDoesNotExist()
+        assertEquals(1, requests.get())
+    }
 
     @Test fun googleLinkRequiresPasswordConfirmationInAccountSecurity() {
         val r = TravelerFigmaFixture().runtime
@@ -98,23 +159,25 @@ class TravelerAccountDesignTest {
         val runtime = TravelerRuntime(r.identity, r.catalog, r.itineraries, r.distribution, r.trips, r.notifications, account,
             r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup)
         ui.setContent {
-            TravelerApp(runtime, {}, googleSignIn = { nonce ->
+            IndonesianTestContent { TravelerApp(runtime, {}, googleSignIn = { nonce ->
                 assertEquals(challenge.nonce, nonce)
                 "fixture-google-token"
-            }, backHandler = { enabled, onBack -> BackHandler(enabled, onBack) })
+            }, backHandler = { enabled, onBack -> BackHandler(enabled, onBack) }) }
         }
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("navigation-profile").fetchSemanticsNodes().isNotEmpty() }
         settings()
-        ui.onNodeWithText("Keamanan akun").performScrollTo().performClick()
-        ui.waitUntil(8_000) { ui.onAllNodesWithText("Tautkan Google").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Tautkan Google").performScrollTo().performClick()
-        ui.onNodeWithText("Lanjutkan ke Google").assertIsNotEnabled()
+        ui.onNodeWithText("Keamanan dan Google").performScrollTo().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Kelola Google").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Kelola Google").performScrollTo().performClick()
+        ui.onNodeWithText("Pilih akun Google").assertIsNotEnabled()
         assertEquals(0, submissions.get())
-        ui.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("fixture-password")
-        ui.onNodeWithText("Lanjutkan ke Google").assertIsEnabled().performClick()
-        ui.waitUntil(8_000) { ui.onAllNodesWithText("Akun terhubung Google").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasSetTextAction()).performTextInput("fixture-password")
+        ui.onNodeWithText("Pilih akun Google").performScrollTo().assertIsEnabled().performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Google sudah tertaut").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1, submissions.get())
-        ui.onNodeWithText("Tautkan Google").assertDoesNotExist()
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+        ui.onNodeWithText("Pengaturan").performClick()
+        ui.onNodeWithText("Keamanan dan Google").assertExists()
     }
 
     private fun authenticate() {
@@ -138,7 +201,11 @@ class TravelerAccountDesignTest {
         }
         val directory = requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir("account-audit"))
         directory.mkdirs()
-        val node = if (name == "language-id") ui.onNodeWithTag("language-dialog") else ui.onRoot()
+        val node = when (name) {
+            "language-id" -> ui.onNodeWithTag("language-screen")
+            "spot-gallery-error" -> ui.onNodeWithTag("spot-photo-viewer")
+            else -> ui.onRoot()
+        }
         val bitmap = node.captureToImage().asAndroidBitmap()
         directory.resolve("$name.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -154,28 +221,29 @@ class TravelerAccountDesignTest {
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("erasure-cancel").fetchSemanticsNodes().isNotEmpty() }
         val cancelGate = CompletableDeferred<Unit>(); beforeMutation = { cancelGate.await() }
         ui.onNodeWithTag("erasure-cancel").performScrollTo().performClick()
-        ui.waitUntil(5_000) { ui.onAllNodesWithText("Membatalkan…").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Memeriksa pembatalan…").fetchSemanticsNodes().isNotEmpty() }
         capture("erasure-cancelling"); cancelGate.complete(Unit)
-        ui.waitUntil(5_000) { ui.onAllNodesWithText("Masuk kembali").fetchSemanticsNodes().isNotEmpty() }
-        ui.waitUntil(5_000) { ui.onAllNodesWithTag("erasure-artwork-ready").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("erasure-return-login").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("erasure-notice").assertIsDisplayed()
+        ui.onNodeWithText("Penghapusan dibatalkan").assertIsDisplayed()
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist(); capture("erasure-cancelled")
-        assertEquals(1, writes.get()); ui.onNodeWithText("Masuk kembali").performClick()
+        assertEquals(1, writes.get()); ui.onNodeWithTag("erasure-return-login").assertTextEquals("Masuk").performClick()
         ui.onNodeWithTag("account-erasure").assertDoesNotExist(); ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
     }
-    @Test fun restrictedErasingRecoveryUsesTheFigmaArtworkAndNeverOffersCancellation() {
+    @Test fun restrictedErasingRecoveryShowsTheProcessingNoticeAndNeverOffersCancellation() {
         launch(recovery = "erasing")
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Penghapusan sedang berjalan").fetchSemanticsNodes().isNotEmpty() }
-        ui.waitUntil(5_000) { ui.onAllNodesWithTag("erasure-artwork-ready").fetchSemanticsNodes().isNotEmpty() }
-        val density = ui.activity.resources.displayMetrics.density
-        val artwork = ui.onNodeWithTag("erasure-artwork-ready").fetchSemanticsNode().boundsInRoot
-        assertEquals(190 * density, artwork.width, 1f); assertEquals(140 * density, artwork.height, 1f)
+        ui.onNodeWithTag("erasure-notice").assertIsDisplayed()
+        ui.onNodeWithText("Penghapusan akun sedang berlangsung dan tidak dapat dibatalkan.").assertIsDisplayed()
+        ui.onNodeWithTag("erasure-request").assertDoesNotExist()
+        ui.onNodeWithTag("erasure-cancel-acknowledgement").assertDoesNotExist()
         ui.onNodeWithText("Batalkan penghapusan").assertDoesNotExist(); ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
         capture("erasure-running"); assertEquals(0, writes.get())
     }
     @Test fun profilePublicProfileAndItineraryKeepTheSamePinnedToolbarPosition() {
         launch(); profile()
         val personal = ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot
-        ui.onNodeWithText("Pengaturan").performScrollTo()
+        ui.onNodeWithTag("profile-quest-groups").performScrollTo()
         assertEquals(personal, ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot)
         ui.onNodeWithText("Profil publik").performScrollTo().performClick()
         val public = ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot
@@ -188,7 +256,7 @@ class TravelerAccountDesignTest {
     }
     @Test fun languageAndErasureMenusOpenRealFlowsWithoutSubmittingAnything() {
         launch(); settings(); ui.onNodeWithText("Bahasa").performScrollTo().performClick()
-        ui.onNodeWithTag("language-dialog").assertExists(); capture("language-id")
+        ui.onNodeWithTag("language-screen").assertExists(); capture("language-id")
         ui.onNodeWithText("English").performClick(); ui.runOnIdle { assertEquals("en", selected) }
         ui.onNode(hasText("English") and isSelected()).assertExists()
         ui.onNodeWithText("Bahasa Indonesia").performClick(); ui.onNodeWithText("Tutup").performClick()
@@ -213,7 +281,7 @@ class TravelerAccountDesignTest {
     }
     @Test fun twoHundredPercentTextKeepsVerificationAndReviewControlsReachable() {
         launch(2f); settings(); ui.onNodeWithText("Penghapusan akun").performScrollTo().performClick()
-        ui.onAllNodesWithText("Lupa password?").onLast().performScrollTo().assertIsDisplayed()
+        ui.onAllNodesWithText("Lupa sandi?").onLast().performScrollTo().assertIsDisplayed()
         verify(); ui.onNodeWithTag("erasure-acknowledgement").performScrollTo().performClick()
         ui.onNodeWithTag("erasure-request").performScrollTo().assertIsDisplayed(); capture("erasure-font-200")
         assertEquals(0, writes.get())
@@ -227,12 +295,32 @@ class TravelerAccountDesignTest {
         ui.onAllNodesWithText("Spot simulasi").onFirst().performClick()
         val density = ui.activity.resources.displayMetrics.density
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("spot-gallery-ready").fetchSemanticsNodes().isNotEmpty() }
-        assertEquals(240 * density, ui.onNodeWithTag("spot-gallery-hero").fetchSemanticsNode().boundsInRoot.height, 1f)
+        assertEquals(345 * density, ui.onNodeWithTag("spot-gallery-hero").fetchSemanticsNode().boundsInRoot.height, 1f)
         capture("spot-gallery-loaded")
-        ui.onAllNodesWithTag("spot-gallery-thumbnail").onLast().performClick()
-        ui.waitUntil(8_000) { ui.onAllNodesWithTag("spot-gallery-ready").fetchSemanticsNodes().isEmpty() }
-        assertEquals(240 * density, ui.onNodeWithTag("spot-gallery-hero").fetchSemanticsNode().boundsInRoot.height, 1f)
+        ui.onAllNodesWithTag("spot-gallery-thumbnail").assertCountEquals(2)
+        ui.onAllNodesWithTag("spot-gallery-thumbnail").onLast().performScrollTo().performClick()
+        ui.onNodeWithTag("spot-photo-viewer").assertExists()
         ui.onNodeWithText("Foto belum tersedia").assertExists(); capture("spot-gallery-error")
+        fun waitForSelection(index: Int) {
+            ui.waitUntil(5_000) {
+                ui.onAllNodes(hasTestTag("gallery-thumb-$index") and isSelected()).fetchSemanticsNodes().size == 1
+            }
+            ui.waitForIdle()
+        }
+        waitForSelection(1)
+        ui.onNodeWithTag("gallery-next").assertIsNotEnabled()
+        ui.onNodeWithTag("gallery-previous").assertIsEnabled().performClick()
+        waitForSelection(0)
+        ui.onNodeWithTag("gallery-previous").assertIsNotEnabled()
+        ui.onNodeWithTag("gallery-pages").performTouchInput { swipeLeft() }
+        waitForSelection(1)
+        ui.onNodeWithTag("gallery-thumb-0").performClick()
+        waitForSelection(0)
+        ui.onNodeWithTag("gallery-next").performClick()
+        waitForSelection(1)
+        ui.onNodeWithTag("gallery-close").performClick()
+        ui.onNodeWithTag("spot-photo-viewer").assertDoesNotExist()
+        ui.onNodeWithTag("spot-detail-content").assertExists()
     }
     @Test fun anAbsentPhotoShowsTheHeroEmptyStateWithoutGallerySlots() {
         launch(f = TravelerFigmaFixture(emptyList())); ui.onAllNodesWithText("Spot simulasi").onFirst().performClick()
@@ -240,30 +328,35 @@ class TravelerAccountDesignTest {
         ui.onAllNodesWithTag("spot-gallery-placeholder").assertCountEquals(0)
         ui.onNodeWithText("Foto belum tersedia").assertExists(); capture("spot-gallery-absent")
     }
-    @Test fun aSinglePhotoShowsOneThumbnailWithoutAdditionalSlotsOrADuplicateCover() {
+    @Test fun aSingleCoverDoesNotRepeatInTheGallery() {
         launch(f = TravelerFigmaFixture(listOf("file:///floopel-synthetic-fixture/cover.jpg")))
         ui.onAllNodesWithText("Spot simulasi").onFirst().performClick()
-        ui.onAllNodesWithTag("spot-gallery-thumbnail").assertCountEquals(1)
+        ui.onAllNodesWithTag("spot-gallery-thumbnail").assertCountEquals(0)
         ui.onAllNodesWithTag("spot-gallery-placeholder").assertCountEquals(0)
         capture("spot-gallery-single-photo")
     }
-    @Test fun theMainSpotFrameUsesToolbarActionsAndOpeningReportDoesNotSubmit() {
+    @Test fun theMainSpotFrameUsesFloatingActionsAndOpeningReportDoesNotSubmit() {
         val f = TravelerFigmaFixture(); launch(f = f); ui.onAllNodesWithText("Spot simulasi").onFirst().performClick()
         val density = ui.activity.resources.displayMetrics.density
         val hero = ui.onNodeWithTag("spot-gallery-hero").fetchSemanticsNode().boundsInRoot
         val viewport = ui.onNodeWithTag("traveler-viewport").fetchSemanticsNode().boundsInRoot
-        assertEquals(240 * density, hero.height, 1f); assertEquals(viewport.left, hero.left, 1f)
+        assertEquals(345 * density, hero.height, 1f); assertEquals(viewport.left, hero.left, 1f)
         assertEquals(viewport.right, hero.right, 1f)
-        assertEquals(96 * density, ui.onAllNodesWithTag("spot-gallery-thumbnail").onFirst().fetchSemanticsNode().boundsInRoot.width, 1f)
-        ui.onNodeWithTag("spot-save").assertIsDisplayed().assertIsOn(); ui.onNodeWithTag("spot-share").assertIsDisplayed()
+        ui.onNodeWithText("Tambah ke itinerary").assertExists()
+        ui.onNodeWithTag("spot-save").assertIsDisplayed().assertIsOn()
         assertEquals(48 * density, ui.onNodeWithTag("spot-save").fetchSemanticsNode().boundsInRoot.width, 1f)
         capture("spot-saved-actions")
         ui.onNodeWithTag("spot-save").performClick()
         ui.waitUntil(5_000) { f.savedWrites.get() == 1 }
         ui.onNodeWithTag("spot-save").assertIsOff()
         capture("spot-new-gallery-actions")
+        ui.onNodeWithTag("spot-detail-content").performScrollToNode(hasTestTag("spot-share"))
+        ui.onNodeWithTag("spot-share").assertIsDisplayed()
         ui.onNodeWithContentDescription("Opsi konten").performClick(); ui.onNodeWithText("Laporkan Spot").performClick()
-        ui.onNodeWithTag("spot-report").assertExists(); ui.onNodeWithText("Informasi tidak tepat").performClick()
+        ui.onNodeWithTag("spot-report").assertExists()
+        ui.onNodeWithTag("report-reason").performScrollTo().performClick()
+        ui.onNodeWithText("Informasi tidak tepat").performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Informasi tidak tepat").fetchSemanticsNodes().size == 1 }
         ui.onNodeWithText("Kirim laporan").performScrollTo().assertIsNotEnabled(); back()
         ui.onNodeWithTag("spot-detail-content").assertExists()
     }
@@ -274,16 +367,25 @@ class TravelerAccountDesignTest {
         status = AccountErasureState("active", null, false, false, reason)
         launch(); settings(); ui.onNodeWithText("Penghapusan akun").performScrollTo().performClick(); authenticate()
         ui.waitUntil(5_000) { ui.onAllNodesWithText(heading).fetchSemanticsNodes().isNotEmpty() }
-        assertArtworkReady(); ui.onNodeWithTag("erasure-request").assertDoesNotExist()
+        ui.onNodeWithTag("erasure-notice").assertIsDisplayed()
+        ui.onNodeWithTag("erasure-request").assertDoesNotExist()
         ui.onNodeWithTag("erasure-acknowledgement").assertDoesNotExist(); capture(captureName)
         assertEquals(0, writes.get()); back(); ui.onNodeWithText("Pengaturan").assertExists()
     }
-    @Test fun activeTripsUseTheFigmaBlockedStateWithoutSubmission() = blocked("ACCOUNT_HAS_ACTIVE_TRIPS", "Pengajuan belum tersedia", "erasure-blocked-trip")
-    @Test fun otherActiveProfilesUseTheirOwnFigmaMessageWithoutSubmission() = blocked("ACCOUNT_HAS_OTHER_ACTIVE_PROFILES", "Profil aktif perlu ditangani", "erasure-blocked-profile")
-    @Test fun aKnownDeadlineUsesThePendingArtworkAndRequiresCancellationConsent() {
+    @Test fun activeTripsUseTheFigmaBlockedStateWithoutSubmission() = blocked("ACCOUNT_HAS_ACTIVE_TRIPS", "Masih ada Trip aktif", "erasure-blocked-trip")
+    @Test fun otherActiveProfilesUseTheirOwnFigmaMessageWithoutSubmission() = blocked("ACCOUNT_HAS_OTHER_ACTIVE_PROFILES", "Masih ada profil lain", "erasure-blocked-profile")
+    @Test fun aKnownDeadlineShowsTheRestrictedSummaryAndRequiresCancellationConsent() {
         launch(recovery = "pending", deadline = "2099-01-01T00:00:00Z")
-        ui.waitUntil(5_000) { ui.onAllNodesWithTag("erasure-cancel-acknowledgement").fetchSemanticsNodes().isNotEmpty() }
-        assertArtworkReady(); ui.onNodeWithTag("erasure-cancel").assertIsNotEnabled(); capture("erasure-pending-known-deadline")
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("erasure-review-cancellation").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("erasure-pending-summary").assertIsDisplayed()
+        ui.onNodeWithText("Pengajuan diterima").assertIsDisplayed()
+        ui.onNodeWithText("Tenggat pembatalan", substring = true).assertIsDisplayed()
+        ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
+        ui.onNodeWithTag("erasure-cancel").assertDoesNotExist()
+        capture("erasure-pending-known-deadline")
+        ui.onNodeWithTag("erasure-review-cancellation").performClick()
+        assertEquals(0, writes.get())
+        ui.onNodeWithTag("erasure-cancel").assertIsNotEnabled()
         ui.onNodeWithTag("erasure-cancel-acknowledgement").performClick(); ui.onNodeWithTag("erasure-cancel").assertIsEnabled().performClick()
         ui.onNodeWithText("Verifikasi untuk membatalkan").assertExists(); assertEquals(0, writes.get())
     }
@@ -293,7 +395,9 @@ class TravelerAccountDesignTest {
         launch(); settings(); ui.onNodeWithText("Penghapusan akun").performScrollTo().performClick(); authenticate()
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Memverifikasi…").fetchSemanticsNodes().isNotEmpty() }
         assertArtworkReady(); capture("erasure-verifying"); gate.complete(Unit)
-        ui.waitUntil(5_000) { ui.onAllNodesWithText("Identitas belum terverifikasi").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Verifikasi gagal").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Kembali ke pengaturan").assertIsEnabled()
+        ui.onNodeWithText("Periksa kata sandi sebelum mengajukan kembali.").assertExists()
         capture("erasure-verification-failed"); ui.onNodeWithTag("erasure-feedback-action").performClick()
         ui.onNodeWithTag("erasure-email").assertExists(); assertEquals(0, writes.get())
     }

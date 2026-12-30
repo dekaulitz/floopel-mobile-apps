@@ -20,6 +20,6 @@ class TripCalendarConversionTest {
     }
     @Test fun registrationDisplayConvertsUtcAcrossMidnightInsteadOfShowingTheWireValue() {
         val months = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
-        assertEquals("1 Jan 2027, 00.30", registrationDateTime(Instant.parse("2026-12-31T17:30:00Z"), "Asia/Jakarta", months))
+        assertEquals("1 Jan 2027 · 00.30", registrationDateTime(Instant.parse("2026-12-31T17:30:00Z"), "Asia/Jakarta", months))
     }
 }

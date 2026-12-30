@@ -28,6 +28,7 @@ class LegalReviewViewModelTest {
         override suspend fun activity(id: String) = Unit
         override suspend fun answer(value: String) = Unit
         override suspend fun collectGps() = Unit
+        override suspend fun checkGpsStatus(participationId: String, activityId: String) = Unit
         override suspend fun submitGps() = Unit
         override suspend fun background() = Unit
     }

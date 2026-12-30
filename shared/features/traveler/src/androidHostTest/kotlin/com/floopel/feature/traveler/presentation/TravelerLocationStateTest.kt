@@ -20,6 +20,63 @@ class TravelerLocationStateTest {
         assertEquals(0, f.base.createCalls.get()); assertEquals(0, f.base.tripCreateCalls.get()); assertEquals(0, f.base.publicationCalls.get())
     }
 
+    @Test fun directoryUsesEveryPageAndKeepsTheRegionOnReturnWithoutMixingCountries() = runTest {
+        val f = TravelerLocationFixture(directory = true)
+        val m = model(f)
+        advanceUntilIdle()
+        browser(m)
+        advanceUntilIdle()
+        val directory = assertNotNull(m.state.value.locationBrowser.value)
+        assertEquals(3, directory.total)
+        assertEquals(listOf("cities:1", "cities:2"), f.reads.filter { it.startsWith("cities:") })
+        assertFalse(directory.entries.any { it.parentLocationId == f.selangor.id })
+        m.chooseDirectoryRegion()
+        assertTrue(m.state.value.regionPickerOpen)
+        m.selectDirectoryRegion(f.selangor.id)
+        assertTrue(m.state.value.regionPickerOpen)
+        m.selectDirectoryRegion(f.yogyakarta.id)
+        assertEquals(f.yogyakarta.id, m.state.value.route.directoryRegionId)
+        assertFalse(m.state.value.regionPickerOpen)
+        assertTrue(m.savedStack().contains(f.yogyakarta.id))
+        m.openEntry(directory.entries.single { it.id == "yogya" })
+        advanceUntilIdle()
+        m.back()
+        advanceUntilIdle()
+        assertEquals(f.yogyakarta.id, m.state.value.locationBrowser.value?.region?.id)
+        m.chooseDirectoryRegion()
+        m.back()
+        assertFalse(m.state.value.regionPickerOpen)
+        assertEquals(f.yogyakarta.id, m.state.value.route.directoryRegionId)
+        m.chooseDirectoryRegion()
+        m.selectDirectoryRegion(null)
+        assertNull(m.state.value.locationBrowser.value?.region)
+        m.chooseLocationCountry()
+        advanceUntilIdle()
+        m.selectLocationCountry(f.malaysia)
+        advanceUntilIdle()
+        assertEquals(listOf("klang"), m.state.value.locationBrowser.value?.entries?.map { it.id })
+        assertEquals("", m.state.value.route.directoryRegionId)
+        m.back()
+        advanceUntilIdle()
+        assertEquals(Destination.HOME, m.state.value.route.destination)
+        noWrites(f)
+    }
+
+    @Test fun incompleteCityPagesDoNotExposePartialRegionCounts() = runTest {
+        val f = TravelerLocationFixture(directory = true).apply { failCityPage = 2 }
+        val m = model(f)
+        advanceUntilIdle()
+        browser(m)
+        advanceUntilIdle()
+        assertNull(m.state.value.locationBrowser.value)
+        assertNotNull(m.state.value.locationBrowser.failure)
+        f.failCityPage = null
+        m.refresh()
+        advanceUntilIdle()
+        assertEquals(3, m.state.value.locationBrowser.value?.entries?.size)
+        noWrites(f)
+    }
+
     @Test fun countrySelectionReadsAllCountryPagesAndReplacesThePickerWithoutDuplicateNavigation() = runTest {
         val f = TravelerLocationFixture(); val m = model(f); advanceUntilIdle(); browser(m); advanceUntilIdle()
         assertEquals(f.indonesia.id, m.state.value.locationBrowser.value?.country?.id)
@@ -117,6 +174,12 @@ class TravelerLocationStateTest {
     }
     @Test fun openTripSearchAndCursorKeepTheSelectedLocation() = runTest {
         val f = TravelerLocationFixture(); f.tripNextCursor = "page-two"; val m = model(f); advanceUntilIdle()
+        val preview = f.tripQueries.single()
+        assertNull(preview.locationId)
+        assertNotNull(preview.fromDate)
+        assertNotNull(preview.toDate)
+        assertEquals(3, preview.limit)
+        f.tripQueries.clear()
         m.open(TravelerRoute(Destination.OPEN_TRIPS, f.magelang.id)); advanceUntilIdle(); m.query("Jelajah"); advanceUntilIdle(); m.more(); advanceUntilIdle()
         assertTrue(f.tripQueries.all { it.locationId == f.magelang.id }); assertEquals("page-two", f.tripQueries.last().cursor)
         assertEquals("Jelajah", f.tripQueries.last().query); noWrites(f)

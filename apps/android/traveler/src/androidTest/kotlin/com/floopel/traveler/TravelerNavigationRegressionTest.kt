@@ -36,7 +36,8 @@ class TravelerNavigationRegressionTest {
     private val scale = mutableFloatStateOf(1f)
     private var language = "id"
     @After fun after() { Locale.setDefault(originalLocale) }
-    private fun launch(locale: String = "id") {
+    private fun launch(locale: String = "id", globalSearch: Boolean = false) {
+        val runtime = if (globalSearch) f.createRuntime(globalSearch = true) else f.runtime
         language = locale; Locale.setDefault(Locale.forLanguageTag(locale))
         ui.runOnUiThread {
             WindowCompat.enableEdgeToEdge(ui.activity.window)
@@ -45,7 +46,7 @@ class TravelerNavigationRegressionTest {
             }
         }
         ui.setContent { CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale.floatValue)) {
-            TravelerApp(f.runtime, {}, language = locale, backHandler = { enabled, back -> BackHandler(enabled, back) })
+            TravelerApp(runtime, {}, language = locale, backHandler = { enabled, back -> BackHandler(enabled, back) })
         } }
         ui.waitUntil(8_000) { ui.onAllNodesWithText("Quest").fetchSemanticsNodes().isNotEmpty() || ui.onAllNodesWithText("Quests").fetchSemanticsNodes().isNotEmpty() }
     }
@@ -65,7 +66,10 @@ class TravelerNavigationRegressionTest {
         if (ui.onAllNodesWithTag("catalog-search").fetchSemanticsNodes().isEmpty()) back()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("catalog-search").fetchSemanticsNodes().isNotEmpty() }
     }
-    private fun globalArchive() { ui.onAllNodesWithText("Lihat semua").onFirst().performScrollTo().performClick(); ui.onNodeWithTag("all-spots").assertExists() }
+    private fun globalArchive() {
+        ui.onNode(hasText("Spot") and hasAnyAncestor(hasTestTag("home-shortcuts"))).performScrollTo().performClick()
+        ui.onNodeWithTag("all-spots").assertExists()
+    }
     private fun openNotification() {
         ui.onNodeWithContentDescription(if (language == "id") "Notifikasi" else "Notifications").performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("notification-card-${f.base.inboxId}").fetchSemanticsNodes().isNotEmpty() }
@@ -81,9 +85,34 @@ class TravelerNavigationRegressionTest {
         val bitmap = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
         directory.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+    private fun openExplorerSearch() {
+        ui.onNodeWithTag("navigation-explorer").performClick()
+        ui.onNodeWithTag("explorer-search").performClick()
+        ui.onNodeWithTag("home-search-type-LOCATION").assertIsSelected()
+        ui.onNodeWithTag("home-search-type-SPOT").performClick()
+    }
+    private fun assertGlobalQuery(text: String) {
+        ui.onNodeWithTag("home-search-input").performScrollTo().assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text)))
+    }
+    private fun globalResultAndBack(text: String) {
+        val input = ui.onNodeWithTag("home-search-input")
+        input.performScrollTo().performTextReplacement(text)
+        input.performImeAction()
+        val result = "home-search-result-${f.spot.id}"
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag(result).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag(result).performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-search-screen").fetchSemanticsNodes().isEmpty() }
+        back()
+        if (ui.onAllNodesWithTag("home-search-screen").fetchSemanticsNodes().isEmpty()) back()
+        assertGlobalQuery(text)
+        ui.onNodeWithTag("home-search-type-SPOT").assertIsSelected()
+    }
     @Test fun explorerResultBackKeepsTheBoundQuery() {
-        launch(); ui.onAllNodesWithText("Explorer").onLast().performClick(); query("museum"); detailAndBack()
-        assertQuery("museum"); capture("explorer-back")
+        launch(globalSearch = true)
+        openExplorerSearch()
+        globalResultAndBack("museum")
+        capture("explorer-back")
         assertEquals("explorer:museum", f.reads.last { it.startsWith("explorer:") })
     }
     @Test fun globalArchiveResultBackKeepsQueryAndExplicitClearRemainsCleared() {
@@ -97,8 +126,8 @@ class TravelerNavigationRegressionTest {
         ui.onNodeWithTag("home-location-${f.location.id}").performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("location-detail").fetchSemanticsNodes().isNotEmpty() }
         capture("scoped-location-entry")
-        ui.onAllNodes(hasText("Lihat semua") and hasAnyAncestor(hasTestTag("location-detail")), useUnmergedTree = true)
-            .onFirst().performScrollTo().performClick()
+        ui.onNodeWithTag("location-detail").performScrollToNode(hasTestTag("location-spots-heading"))
+        ui.onNodeWithTag("location-spots-heading").performClick()
         ui.waitUntil(5_000) { f.reads.contains("browse:SPOT:${f.location.id}:1") }
         ui.onNodeWithTag("all-spots").assertExists(); query("museum"); detailAndBack()
         assertQuery("museum")
@@ -108,11 +137,19 @@ class TravelerNavigationRegressionTest {
         capture("scoped-back")
     }
     @Test fun explorerAndArchiveOriginsKeepSeparateQueries() {
-        launch(); ui.onAllNodesWithText("Explorer").onLast().performClick(); query("museum"); detailAndBack()
-        ui.onAllNodesWithText("Home").onLast().performClick(); globalArchive()
-        assertQuery(""); query("garden"); detailAndBack()
-        assertQuery("garden"); back()
-        ui.onAllNodesWithText("Explorer").onLast().performClick(); assertQuery("museum")
+        launch(globalSearch = true)
+        openExplorerSearch()
+        globalResultAndBack("museum")
+        back()
+        ui.onNodeWithTag("navigation-home").performClick()
+        globalArchive()
+        ui.onNodeWithTag("catalog-search").performClick()
+        assertGlobalQuery("")
+        globalResultAndBack("garden")
+        back()
+        back()
+        openExplorerSearch()
+        assertGlobalQuery("")
     }
     @Test fun searchBackFailureAndRetryKeepTheSameBoundQuery() {
         launch(); globalArchive(); query("museum"); f.searchFails = true; detailAndBack()
@@ -127,13 +164,59 @@ class TravelerNavigationRegressionTest {
         ui.onNodeWithText("Publikasi disembunyikan").assertExists()
         val bounds = ui.onNodeWithTag("owner-moderation-status-${f.actionId}").getUnclippedBoundsInRoot()
         assertTrue(abs(bounds.left.value - 20f) < .6f)
-        ui.onNodeWithTag("owner-moderation-status-${f.actionId}").assertWidthIsEqualTo(360.dp)
-        ui.onNodeWithTag("owner-moderation-open-${f.actionId}").assertHeightIsAtLeast(48.dp); capture("moderation-status")
-        ui.onNodeWithTag("owner-moderation-open-${f.actionId}").performClick()
+        val viewport = ui.onNodeWithTag("owner-moderation").getUnclippedBoundsInRoot()
+        assertTrue(abs((viewport.right - bounds.right).value - 20f) < .6f)
+        ui.onNodeWithTag("owner-moderation-status-${f.actionId}").assertWidthIsEqualTo(viewport.right - viewport.left - 40.dp)
+        val openPlan = ui.onNodeWithTag("owner-moderation-open-${f.actionId}")
+        openPlan.assertHeightIsEqualTo(40.dp).assertTouchHeightIsEqualTo(48.dp)
+        capture("moderation-status")
+        // Exercise the padded touch target above the visible outline.
+        openPlan.performTouchInput { click(androidx.compose.ui.geometry.Offset(center.x, -2.dp.toPx())) }
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("itinerary-title").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("publication-submit").assertDoesNotExist()
         ui.onNodeWithTag("itinerary-title").assertExists(); back(); readyOwner()
         assertEquals(f.base.inboxId, f.base.lastAcknowledged); assertEquals(1, f.base.ackCalls.get()); assertEquals(0, f.unexpectedWrites.get())
         back(); ui.onNodeWithTag("notification-inbox").assertExists()
     }
+    @Test fun currentHideRequiresExplicitDraftChoiceAndBackRetainsTheDecision() {
+        f.hiddenPublication = true
+        launch()
+        openNotification()
+        readyOwner()
+        ui.onNodeWithTag("owner-moderation-open-${f.actionId}").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("publication-decision").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("publication-submit").assertDoesNotExist()
+        ui.onNodeWithTag("itinerary-title").assertDoesNotExist()
+        ui.onNodeWithTag("publication-draft").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("itinerary-title").fetchSemanticsNodes().isNotEmpty() }
+        back()
+        readyOwner()
+        assertEquals(1, f.base.ackCalls.get())
+        assertEquals(0, f.base.publicationCalls.get())
+        assertEquals(0, f.unexpectedWrites.get())
+    }
+    @Test fun appealReceiptMatchesConfirmedDecisionAndCannotSendTwice() {
+        f.actionsResult = CatalogResult.Ready(listOf(f.action.copy(appealAvailable = true)))
+        val writes = java.util.concurrent.atomic.AtomicInteger()
+        f.appealResponse = { id ->
+            assertEquals(f.actionId, id)
+            writes.incrementAndGet()
+            CatalogResult.Ready(TravelerAppeal("accepted", id, AppealStatus.SUBMITTED, "2026-11-08T00:00:00Z", null))
+        }
+        launch(); openNotification(); readyOwner()
+        ui.onNodeWithTag("appeal-start-${f.actionId}").performScrollTo().performClick()
+        ui.onNodeWithTag("appeal-reason").performTextInput("Mohon periksa kembali keputusan ini.")
+        ui.onNodeWithTag("appeal-send").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("appeal-settings").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Banding diajukan").assertIsDisplayed()
+        ui.onNodeWithText("Banding sedang ditinjau").assertDoesNotExist()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        readyOwner()
+        ui.onNodeWithTag("appeal-start-${f.actionId}").assertDoesNotExist()
+        ui.onNodeWithTag("appeal-settings").assertDoesNotExist()
+        assertEquals(1, writes.get())
+    }
+
     @Test fun appealInboxDisplaysItsAuthoritativeStateAndCheckIsReadOnly() {
         f.notification = f.notice.copy(kind = "itinerary.appeal_decided")
         f.actionsResult = CatalogResult.Ready(listOf(f.action.copy(appeal = TravelerAppeal("appeal", f.actionId, AppealStatus.UNDER_REVIEW, "2026-11-08T00:00:00Z", null))))
@@ -170,7 +253,7 @@ class TravelerNavigationRegressionTest {
         val gate = CompletableDeferred<Unit>(); f.beforeActions = { gate.await() }; launch(); openNotification()
         ui.waitUntil(5_000) { f.reads.contains("owner-actions") }
         ui.runOnIdle { f.base.identityState.value = TravelerIdentityView(generation = 2) }; gate.complete(Unit)
-        ui.waitUntil(5_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("owner-moderation").assertDoesNotExist(); assertEquals(0, f.base.ackCalls.get())
     }
     @Test fun englishStatusAt130And200PercentKeepsThePinnedToolbarAndReadTargets() {

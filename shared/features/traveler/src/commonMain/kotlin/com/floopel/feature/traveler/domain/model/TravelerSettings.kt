@@ -6,4 +6,5 @@ data class TravelerSettings(
     val marketing: Boolean?,
     val product: Boolean?,
     val profileDiscoverable: Boolean?,
+    val showSavedSpots: Boolean? = null,
 )

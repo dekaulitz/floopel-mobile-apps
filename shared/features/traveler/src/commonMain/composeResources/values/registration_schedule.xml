@@ -1,0 +1,11 @@
+<resources>
+    <string name="trip_window_title">Pendaftaran Open Trip</string>
+    <string name="trip_window_dates">Trip pada %1$s</string>
+    <string name="trip_window_open">Buka pendaftaran (%1$s)</string>
+    <string name="trip_window_close">Tutup pendaftaran (%1$s)</string>
+    <string name="trip_window_help">Jadwal otomatis membuka pendaftaran sekarang dan memilih waktu tutup berdasarkan tanggal Trip. Periksa jadwal sebelum menyimpan.</string>
+    <string name="trip_window_save">Simpan jadwal</string>
+    <string name="trip_window_invalid">Pendaftaran tidak valid</string>
+    <string name="trip_window_repair">Perbaiki periode</string>
+    <string name="trip_window_limit">Tutup setelah pembukaan dan paling lambat %1$s %2$s.</string>
+</resources>

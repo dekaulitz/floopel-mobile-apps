@@ -27,10 +27,8 @@ internal fun SpotReportScreen(state: TravelerState, model: TravelerViewModel) {
     val reasons = listOf(Res.string.report_information, Res.string.report_location, Res.string.report_closed,
         Res.string.report_photo, Res.string.report_duplicate, Res.string.report_other)
     Column(Modifier.fillMaxSize().testTag("spot-report")) {
-        FloopelTopBar(s(if (report.result.value != null || report.uncertain) Res.string.report_safety else if (report.reason != null) Res.string.report_review else Res.string.report_title),
-            Modifier.testTag("traveler-top-bar"), navigationIcon = {
-                IconButton(model::closeSpotReport, Modifier.size(48.dp), enabled = !report.result.loading) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
-            })
+        JournalToolbar(s(if (report.result.value != null || report.uncertain) Res.string.report_safety else Res.string.report_title),
+            model::closeSpotReport, !report.result.loading)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(state.detail.value?.title.orEmpty(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
@@ -46,25 +44,17 @@ internal fun SpotReportScreen(state: TravelerState, model: TravelerViewModel) {
                     InfoCard(s(Res.string.unknown_outcome))
                     FloopelButton(s(Res.string.report_return), model::closeSpotReport, Modifier.fillMaxWidth(), secondary = true)
                 }
-                report.reason == null -> {
-                    Body(s(Res.string.report_intro))
-                    Column(Modifier.selectableGroup()) { CatalogReportReason.entries.forEachIndexed { i, reason ->
-                        FloopelRadioRow(false, { model.spotReportReason(reason) }) { Text(s(reasons[i])) }
-                    } }
-                    Body(s(Res.string.report_required))
-                    FloopelButton(s(Res.string.cancel), model::closeSpotReport, Modifier.fillMaxWidth(), secondary = true)
-                }
                 else -> {
-                    Text(s(Res.string.report_reason, s(reasons[report.reason.ordinal])), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    val label = s(Res.string.report_details)
-                    Text(label, style = MaterialTheme.typography.labelLarge)
-                    FloopelMultilineField(report.details, model::spotReportDetails, label, Modifier.testTag("spot-report-details"),
-                        placeholder = s(Res.string.report_placeholder), enabled = !report.result.loading)
+                    ReportReasonField(CatalogReportReason.entries, report.reason, !report.result.loading,
+                        { s(reasons[it.ordinal]) }, showChevron = true, select = model::spotReportReason)
+                    FloopelInsetField(report.details, model::spotReportDetails, Modifier.testTag("spot-report-details"),
+                        label = s(Res.string.report_details), multiline = true, enabled = !report.result.loading,
+                        isError = visibleCharacterCount(report.details.trim()) > 1000)
                     Body(s(Res.string.report_privacy))
                     if (report.result.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                     report.result.failure?.let { ErrorPanel(it, model::submitSpotReport) }
                     FloopelButton(s(Res.string.report_submit), model::submitSpotReport, Modifier.fillMaxWidth(),
-                        enabled = !report.result.loading && visibleCharacterCount(report.details.trim()) in 3..1000)
+                        enabled = !report.result.loading && report.reason != null && visibleCharacterCount(report.details.trim()) in 3..1000)
                     FloopelButton(s(Res.string.cancel), model::closeSpotReport, Modifier.fillMaxWidth(), secondary = true, enabled = !report.result.loading)
                     Body(s(Res.string.report_required))
                 }

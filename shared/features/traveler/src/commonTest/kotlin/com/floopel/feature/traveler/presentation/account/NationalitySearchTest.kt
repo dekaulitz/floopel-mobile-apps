@@ -17,6 +17,16 @@ class NationalitySearchTest {
         NationalityOption("IN", "India"),
     ))
 
+    @Test fun phoneQueriesOnlyReturnAllowedRegionsAndKeepSharedPrefixesDistinct() {
+        fun regions(query: String) = search.matches(query, "", phoneRegion = true)
+        assertEquals("Indonesia (+62)", regions("+62").single().phoneLabel)
+        assertEquals("ID", regions("62").single().code)
+        assertEquals(setOf("AS", "US"), regions("+1").map { it.code }.toSet())
+        assertTrue(regions("+60").isEmpty())
+        assertTrue(codes("+62").isEmpty())
+        assertEquals("Other", NationalityOption("ZZ", "Other").phoneLabel)
+    }
+
     private fun codes(query: String) = search.matches(query, selected = "ID").map { it.code }
 
     @Test fun selectionIsPinnedOnlyForAnEmptySearchAndExactCodesBeatAliases() {

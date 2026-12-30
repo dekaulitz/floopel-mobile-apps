@@ -20,11 +20,11 @@ import com.floopel.core.designsystem.theme.*
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.resources.*
-import org.jetbrains.compose.resources.stringArrayResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.sp
+import com.floopel.feature.traveler.presentation.home.JournalIcon
+import com.floopel.feature.traveler.presentation.itinerary.visitClockLabel
 import kotlinx.coroutines.delay
 
 @Composable
@@ -38,34 +38,40 @@ internal fun TravelSheet(title: String, close: () -> Unit, footer: (@Composable 
 }
 
 @Composable
-internal fun VisitClock(time: String, name: String, enabled: Boolean, choose: () -> Unit) {
+internal fun VisitClock(time: String, name: String, enabled: Boolean, alignToPhoto: Boolean = false, choose: () -> Unit) {
     val label = s(Res.string.travel_clock_label, name)
-    Surface(onClick = choose, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = label },
-        color = MaterialTheme.colorScheme.surfaceContainerLow, shape = FloopelShape.media,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        val tint = MaterialTheme.colorScheme.onSurface
-        Row(Modifier.padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(time.ifEmpty { s(Res.string.travel_not_timed) }, style = MaterialTheme.typography.labelLarge)
-            Canvas(Modifier.size(14.dp)) {
-                drawCircle(tint, radius = size.minDimension / 2 - 1.dp.toPx(), style = Stroke(1.25.dp.toPx()))
-                drawLine(tint, center, center - Offset(0f, 3.dp.toPx()), 1.25.dp.toPx())
-                drawLine(tint, center, center + Offset(2.dp.toPx(), 1.dp.toPx()), 1.25.dp.toPx())
-            }
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.heightIn(min = 48.dp).semantics { contentDescription = label }
+        .clickable(enabled = enabled, role = Role.Button, onClick = choose),
+        contentAlignment = if (alignToPhoto) Alignment.TopCenter else Alignment.Center) {
+        Row(Modifier.widthIn(min = 112.dp).heightIn(min = 42.dp)
+            .background(colors.surfaceContainerLow, FloopelShape.publicationCover)
+            .border(1.dp, colors.outlineVariant, FloopelShape.publicationCover).padding(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(visitClockLabel(time).ifEmpty { s(Res.string.travel_not_timed) },
+                style = MaterialTheme.typography.titleMedium, fontSize = 18.sp, lineHeight = 24.sp,
+                fontWeight = FontWeight.Bold)
+            JournalIcon("visit_time", 18.dp, colors.primary)
         }
     }
 }
 
+@Composable
+internal fun VisitTimeSheet(visit: OwnedStop, close: () -> Unit, choose: (String) -> Unit) =
+    VisitTimeSheet(visit.label, visit.arriveTime, close, choose = choose)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun VisitTimeSheet(visit: OwnedStop, close: () -> Unit, choose: (String) -> Unit) {
-    val initial = timeMinutes(visit.arriveTime) ?: 540
+internal fun VisitTimeSheet(label: String, arrival: String, close: () -> Unit, showClear: Boolean = false, choose: (String) -> Unit) {
+    val initial = timeMinutes(arrival) ?: 540
     val time = rememberTimePickerState(initialHour = initial / 60, initialMinute = initial % 60, is24Hour = true)
     TravelSheet(s(Res.string.travel_clock), close) {
-        PlanHeading(visit.label)
+        PlanHeading(label)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimeInput(time) }
         FloopelButton(s(Res.string.save), { choose(visitTime(time.hour * 60 + time.minute)) },
             Modifier.fillMaxWidth().testTag("travel-time-save"))
+        if (showClear && arrival.isNotBlank()) FloopelButton(s(Res.string.travel_clear_time), { choose("") },
+            Modifier.fillMaxWidth().testTag("travel-time-clear"), secondary = true)
     }
 }
 
@@ -100,7 +106,7 @@ internal fun RemoveDaySheet(schedule: TripSchedule, day: Int, start: String, car
         if (day < schedule.days.lastIndex) Body(s(Res.string.travel_day_shift))
         val count = schedule.days.lastIndex
         val caption = if (start.isBlank()) schedule.source?.itinerary?.title.orEmpty() else
-            tripCatalogDate(start, travelDay(start, count - 1), stringArrayResource(Res.array.calendar_months_short))
+            tripCatalogDate(start, travelDay(start, count - 1), travelerMonths())
         InfoCard("$caption · " + dayTotal(count))
         transfer.forEachIndexed { i, visit ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,59 +138,63 @@ internal fun RemoveDaySheet(schedule: TripSchedule, day: Int, start: String, car
     } }
 }
 
+internal class TripSpotOptions(initial: String = "") {
+    var query by mutableStateOf(initial)
+        private set
+    var rows by mutableStateOf(emptyList<CatalogEntry>())
+        private set
+    var more by mutableStateOf(false)
+        private set
+    var failure by mutableStateOf<ReadFailure?>(null)
+        private set
+    var loading by mutableStateOf(true)
+        private set
+    var page by mutableIntStateOf(1)
+        private set
+    var attempt by mutableIntStateOf(0)
+        private set
+
+    fun search(value: String) {
+        if (query == value) return
+        query = value
+        page = 1
+        rows = emptyList()
+        more = false
+        failure = null
+        loading = true
+    }
+
+    fun next() {
+        if (!loading && more && failure == null) {
+            loading = true
+            page++
+        }
+    }
+
+    fun retry() { loading = true; attempt++ }
+
+    suspend fun load(planner: TripPlanner, language: String) {
+        failure = null
+        val requested = query
+        val number = page
+        if (number == 1 && requested.isNotBlank()) delay(250)
+        val result = planner.spots(requested, language, number)
+        if (requested != query || number != page) return
+        result.value?.let { items ->
+            rows = (rows + items.items.filter { it.kind == CatalogKind.SPOT }).distinctBy { it.id }
+            more = items.page < items.totalPages
+        }
+        failure = result.failure
+        loading = false
+    }
+}
+
 @Composable
-internal fun ChooseRoute(planner: TripPlanner, editor: RouteEditor, close: () -> Unit) {
-    var reload by remember { mutableIntStateOf(0) }
-    var selected by remember { mutableStateOf<String?>(null) }
-    var confirm by remember { mutableStateOf<OwnedItineraryDetail?>(null) }
-    val plans by produceState<ReadState<List<OwnedItinerary>>>(ReadState(loading = true), reload) {
-        value = ReadState(loading = true)
-        value = planner.itineraries()
-    }
-    var failed by remember { mutableStateOf<ReadFailure?>(null) }
-    LaunchedEffect(selected) {
-        val id = selected ?: return@LaunchedEffect
-        failed = null
-        val response = planner.source(id)
-        selected = null
-        val detail = response.value
-        if (detail == null) failed = response.failure
-        else if (!editor.fresh && detail.itinerary.id != editor.schedule.source?.itinerary?.id &&
-            editor.schedule.source?.schedule()?.days != editor.schedule.days) confirm = detail
-        else { editor.choose(detail); close() }
-    }
-    TravelSheet(s(Res.string.travel_mine), close) {
-        if (selected != null) LoadingRows(1)
-        failed?.let { ErrorPanel(it, null) }
-        ReadContent(plans, { reload++ }) { all ->
-            val useful = all.filter { it.isOwner && it.stops > 0 }
-            var search by remember { mutableStateOf("") }
-            if (useful.size >= 7) com.floopel.core.designsystem.component.FloopelSearchField(
-                search, { search = it }, s(Res.string.search_route), Modifier.fillMaxWidth().testTag("source-search"))
-            val matches = useful.filter { it.title.contains(search.trim(), ignoreCase = true) }
-            if (useful.isEmpty()) InfoCard(s(Res.string.travel_no_route))
-            else if (matches.isEmpty()) EmptyContent()
-            matches.forEach { item ->
-                ActionRow(item.title, s(Res.string.itinerary_summary, item.days, item.stops),
-                    onClick = { selected = item.id }, enabled = selected == null, leading = {
-                        Media(item.coverUrl ?: item.previewUrls.firstOrNull(), Modifier.size(68.dp).clip(FloopelShape.publicationCover))
-                    })
-            }
-        }
-        editor.previous?.let { old ->
-            FloopelButton(s(Res.string.travel_resume), { editor.choose(old); close() },
-                Modifier.fillMaxWidth(), secondary = true, enabled = selected == null)
-        }
-        FloopelButton(s(Res.string.travel_scratch), { editor.choose(null); close() }, Modifier.fillMaxWidth(),
-            secondary = true, enabled = selected == null)
-    }
-    confirm?.let { next ->
-        TravelSheet(s(Res.string.travel_switch), { confirm = null }) {
-            Body(s(Res.string.travel_switch_warning))
-            FloopelButton(s(Res.string.travel_change), { editor.choose(next); close() }, Modifier.fillMaxWidth())
-            FloopelButton(s(Res.string.cancel), { confirm = null }, Modifier.fillMaxWidth(), secondary = true)
-        }
-    }
+internal fun rememberTripSpots(planner: TripPlanner, language: String): TripSpotOptions {
+    val options = rememberSaveable(planner, language, saver = androidx.compose.runtime.saveable.Saver(
+        save = { state: TripSpotOptions -> state.query }, restore = { TripSpotOptions(it) })) { TripSpotOptions() }
+    LaunchedEffect(options, options.query, options.page, options.attempt) { options.load(planner, language) }
+    return options
 }
 
 @Composable
@@ -193,25 +203,7 @@ internal fun ChooseVisits(planner: TripPlanner, editor: RouteEditor, index: Int,
     val visits = editor.schedule.days[day].visits
     val replace = visits.getOrNull(index)
     var picks by remember { mutableStateOf(listOf<CatalogEntry>()) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var page by remember(query) { mutableIntStateOf(1) }
-    var retry by remember { mutableIntStateOf(0) }
-    var more by remember(query) { mutableStateOf(false) }
-    var rows by remember(query) { mutableStateOf(emptyList<CatalogEntry>()) }
-    var loading by remember(query) { mutableStateOf(true) }
-    var failure by remember(query) { mutableStateOf<ReadFailure?>(null) }
-    LaunchedEffect(query, page, retry) {
-        loading = true
-        failure = null
-        if (page == 1 && query.isNotBlank()) delay(250)
-        val result = planner.spots(query, language, page)
-        result.value?.let { items ->
-            rows = (rows + items.items.filter { it.kind == CatalogKind.SPOT }).distinctBy { it.id }
-            more = items.page < items.totalPages
-        }
-        failure = result.failure
-        loading = false
-    }
+    val options = rememberTripSpots(planner, language)
     val title = s(if (replace != null) Res.string.travel_swap_visit else Res.string.add_spot)
     TravelSheet(title, close, footer = {
         FloopelButton(if (picks.isEmpty() || replace != null) title else s(Res.string.travel_add_count, picks.size, day + 1), {
@@ -229,9 +221,9 @@ internal fun ChooseVisits(planner: TripPlanner, editor: RouteEditor, index: Int,
         Body(s(Res.string.day, day + 1) + " · " + if (replace == null) s(Res.string.travel_choose_spots) else replace.label)
         if (replace != null && (replace.note.isNotEmpty() || replace.tips.isNotEmpty() ||
                 replace.travelNote.isNotEmpty() || replace.durationMinutes != null)) Body(s(Res.string.travel_replace_warning))
-        FloopelSearchField(query, { query = it }, s(Res.string.spot_search), Modifier.fillMaxWidth().testTag("travel-spot-search"))
+        FloopelSearchField(options.query, options::search, s(Res.string.spot_search), Modifier.fillMaxWidth().testTag("travel-spot-search"))
         LazyColumn(Modifier.heightIn(max = 380.dp).fillMaxWidth()) {
-            items(rows, key = { it.id }) { item ->
+            items(options.rows, key = { it.id }) { item ->
                 val exists = visits.any { it.spotId == item.id }
                 val position = picks.indexOfFirst { it.id == item.id }
                 Row(Modifier.fillMaxWidth().clickable(enabled = !exists, role = Role.Checkbox) {
@@ -258,10 +250,10 @@ internal fun ChooseVisits(planner: TripPlanner, editor: RouteEditor, index: Int,
                     }
                 }
             }
-            if (!loading && failure == null && more) item("next-page") { LaunchedEffect(page) { page++ } }
+            if (!options.loading && options.failure == null && options.more) item("next-page") { LaunchedEffect(options.page) { options.next() } }
         }
-        if (loading) LoadingRows(1)
-        if (!loading && failure == null && rows.isEmpty()) EmptyContent()
-        failure?.let { ErrorPanel(it, { retry++ }) }
+        if (options.loading) LoadingRows(1)
+        if (!options.loading && options.failure == null && options.rows.isEmpty()) EmptyContent()
+        options.failure?.let { ErrorPanel(it, options::retry) }
     }
 }

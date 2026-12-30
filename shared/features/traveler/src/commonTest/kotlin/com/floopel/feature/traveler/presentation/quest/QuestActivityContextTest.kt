@@ -10,6 +10,18 @@ class QuestActivityContextTest {
     private fun state() = TravelerState(stack = listOf(TravelerRoute(Destination.QUEST_ACTIVITY, "second", "participation")),
         identity = TravelerIdentityView(signedIn = true, running = running,
             question = QuestQuestion("second", "Current step", QuestActivityKind.GPS, "", emptyList(), null, "participation", "spot")))
+    @Test fun resumeOnlyTheSingleAvailableStepOfTheCurrentRevision() {
+        assertEquals("second", running.resumeStep())
+        assertEquals("only", running.copy(completed = 0, total = 1, steps = mapOf("only" to "available")).resumeStep())
+        assertNull(running.copy(executionStatus = "suspended").resumeStep())
+        assertNull(running.copy(status = "expired").resumeStep())
+        assertNull(running.copy(status = "completed").resumeStep())
+        assertNull(running.copy(steps = mapOf("first" to "completed", "second" to "locked")).resumeStep())
+        assertNull(running.copy(completed = 0, steps = mapOf("a" to "available", "b" to "available")).resumeStep())
+        assertNull(running.copy(steps = mapOf("a" to "available")).resumeStep())
+        assertNull(running.copy(steps = mapOf("first" to "completed", " " to "available")).resumeStep())
+    }
+
     @Test fun progressAndSpotAreBoundToTheCurrentStepAndParticipation() {
         val context = assertNotNull(state().activityContext())
         assertEquals(2, context.ordinal); assertEquals("spot", context.question.spotId)

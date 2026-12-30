@@ -4,7 +4,14 @@ package com.floopel.feature.traveler.domain.model
 data class ItineraryDistribution(val id: String, val title: String, val description: String, val visibility: String,
     val allowClone: Boolean, val distributionStatus: String, val unpublishedChanges: Boolean, val publicSlug: String?,
     val updatedAt: String?, val coverUrls: List<String>, val stopCount: Int?, val coverPhotos: List<CatalogPhoto> = emptyList(),
-    val locations: List<LocationReference> = emptyList())
+    val locations: List<LocationReference> = emptyList(),
+    val currentPublicationId: String? = null, val publicationVersion: Int? = null) {
+    /** A private share link's generation and a draft revision do not identify the current public version. */
+    val activeVersion: Int? get() = publicationVersion?.takeIf {
+        it > 0 && visibility == "public" && distributionStatus == "active" &&
+            !currentPublicationId.isNullOrBlank() && !publicSlug.isNullOrBlank()
+    }
+}
 
 data class ItineraryPublicationReview(val expectedUpdatedAt: String, val allowClone: Boolean, val notesReviewed: Boolean, val piiAcknowledged: Boolean)
 

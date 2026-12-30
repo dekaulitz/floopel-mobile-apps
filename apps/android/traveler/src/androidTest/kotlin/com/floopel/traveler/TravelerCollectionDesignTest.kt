@@ -48,6 +48,9 @@ class TravelerCollectionDesignTest {
                 else r.catalog.browse(kind, locale, page, storyType, locationId, parentId)
             override suspend fun detail(item: CatalogEntry, locale: String): CatalogResult<CatalogEntry> {
                 if (item.kind == CatalogKind.COLLECTION) { beforeRead(); return result }
+                if (item.kind == CatalogKind.STORY && item.id == f.article.id && item.slug == f.article.slug) {
+                    return CatalogResult.Ready(f.article.copy(detailLoaded = true))
+                }
                 return r.catalog.detail(item, locale)
             }
         }
@@ -72,28 +75,58 @@ class TravelerCollectionDesignTest {
         val image = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
         out.resolve("$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    private fun ready() = ui.waitUntil(5_000) { ui.onAllNodesWithTag("collection-title").fetchSemanticsNodes().isNotEmpty() }
+    private fun ready() = ui.waitUntil(5_000) { ui.onAllNodesWithTag("collection-cover").fetchSemanticsNodes().isNotEmpty() }
+    @Test fun articleButtonReturnsToTheCollectionItWasOpenedFrom() {
+        result = CatalogResult.Ready(collection.copy(related = listOf(f.article)))
+        launch()
+        ready()
+        ui.onNodeWithTag("collection-content").performScrollToNode(hasText(f.article.title))
+        ui.onNodeWithText(f.article.title).performClick()
+        ui.onNodeWithTag("article-content").performScrollToNode(hasTestTag("article-collection"))
+        ui.onNodeWithTag("article-collection").performClick()
+        ready()
+        ui.onNodeWithText(collection.title).assertExists()
+        ui.onNodeWithTag("article-content").assertDoesNotExist()
+        ui.onNodeWithTag("collection-content").performScrollToNode(hasText(f.article.title))
+        ui.onNodeWithText(f.article.title).assertIsDisplayed()
+    }
+
+    @Test fun publishedHeadingPrecedesSummaryAndDoesNotSelectAnUnchosenSpot() {
+        result = CatalogResult.Ready(collection.copy(bodyHtml = "<h2>Langkah awal</h2><p>Jelajahi kedua tempat.</p>",
+            spotCount = 2))
+        launch(); ready()
+        val heading = ui.onNodeWithText("Langkah awal").fetchSemanticsNode().boundsInRoot
+        val summary = ui.onNodeWithText("2 Spot", substring = true).fetchSemanticsNode().boundsInRoot
+        val intro = ui.onNodeWithText("Jelajahi kedua tempat.").fetchSemanticsNode().boundsInRoot
+        assertTrue(heading.bottom <= summary.top && summary.bottom <= intro.top)
+        ui.onNodeWithTag("collection-content").performScrollToNode(hasText("Semua koleksi"))
+        ui.onNodeWithTag("collection-plan").assertDoesNotExist()
+    }
     @Test fun readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro() {
         launch(); ready(); val density = ui.activity.resources.displayMetrics.density
         val cover = ui.onNodeWithTag("collection-cover", true).fetchSemanticsNode().boundsInRoot
         val viewport = ui.onNodeWithTag("collection-content").fetchSemanticsNode().boundsInRoot
         assertEquals(20f*density, cover.left, 1f); assertEquals(viewport.width - 40f*density, cover.width, 1f); assertEquals(184f*density, cover.height, 1f)
         val member = ui.onNodeWithTag("collection-member-${f.spot.id}").fetchSemanticsNode().boundsInRoot
-        val media = ui.onNodeWithTag("collection-member-media-${f.spot.id}", true).fetchSemanticsNode().boundsInRoot
-        assertEquals(32f*density, media.left, 1f); assertEquals(72f*density, media.width, 1f); assertEquals(80f*density, media.height, 1f)
-        assertEquals(12f*density, media.top-member.top, 1f)
+        val media = ui.onNodeWithTag("all-spot-image-${f.spot.id}", true).fetchSemanticsNode().boundsInRoot
+        assertEquals(member.left, media.left, 1f)
+        assertEquals(88f*density, media.width, 1f)
+        assertEquals(82f*density, media.height, 1f)
+        // A visible reference rating can make the metadata column taller than the photo.
+        assertTrue(media.top - member.top >= 14f * density - 1f)
+        assertEquals(member.center.y, media.center.y, 1f)
         val title = ui.onNodeWithText(f.spot.title, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertEquals(media.top, title.top, 1f); assertEquals(12f*density, title.left - media.right, 1f)
-        ui.onNodeWithText("Kumpulan Spot untuk menemukan hubungan tempat dan cerita dalam satu penjelajahan.").assertExists()
+        assertEquals(14f*density, title.left - media.right, 1f)
+        ui.onAllNodesWithText(collection.title, useUnmergedTree = true).assertCountEquals(1)
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist(); capture("collection-filled")
         val toolbar = ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot
-        ui.onNodeWithTag("collection-content").performScrollToIndex(6)
+        ui.onNodeWithTag("collection-content").performScrollToNode(hasTestTag("collection-member-${f.secondSpot.id}"))
         assertEquals(toolbar, ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot)
     }
-    @Test fun unknownMetricsShowDashesAndMemberOpensSpot() {
+    @Test fun unknownMetricsAreOmittedAndMemberOpensSpot() {
         launch(); ready()
         ui.onNodeWithTag("collection-content").performScrollToNode(hasTestTag("collection-member-${f.secondSpot.id}"))
-        ui.onNodeWithText("— · — komentar", useUnmergedTree = true).assertExists()
+        ui.onNodeWithText("— · — komentar", useUnmergedTree = true).assertDoesNotExist()
         capture("collection-unknown-metrics")
         ui.onNodeWithTag("collection-member-${f.secondSpot.id}").performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("spot-detail-content").fetchSemanticsNodes().isNotEmpty() }
@@ -101,7 +134,7 @@ class TravelerCollectionDesignTest {
     @Test fun distinctCollectionIdentityAndMultiLocationCoverageArePreserved() {
         result = CatalogResult.Ready(collection.copy(title = "Penjelajahan Nusantara", locations = listOf(
             LocationReference("jawa", "Jawa Tengah", "jawa-tengah", "region"), LocationReference("bali", "Bali", "bali", "region"))))
-        launch(); ready(); ui.onNodeWithText("Penjelajahan Nusantara").assertExists(); ui.onNodeWithText("Jawa Tengah · Bali").assertExists()
+        launch(); ready(); ui.onNodeWithText("Penjelajahan Nusantara").assertExists(); ui.onNodeWithText("Jawa Tengah · Bali", substring = true).assertExists()
         capture("collection-multiple-locations")
     }
     @Test fun validCollectionWithoutMembersKeepsItsOwnMetadata() {
@@ -111,7 +144,10 @@ class TravelerCollectionDesignTest {
     }
     @Test fun deferredLoadingDoesNotDisplayCachedOrExampleMembers() {
         val gate = CompletableDeferred<Unit>(); beforeRead = { gate.await() }; launch()
-        ui.onNodeWithTag("collection-title").assertDoesNotExist(); ui.onNodeWithText("Memuat…").assertExists(); capture("collection-loading")
+        ui.onNodeWithTag("collection-cover").assertDoesNotExist()
+        ui.onNodeWithTag("collection-member-${f.spot.id}").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Memuat…").assertIsDisplayed()
+        capture("collection-loading")
         gate.complete(Unit); ready()
     }
     @Test fun networkFailureRetriesAndUsesTheExactFigmaSearchArtwork() {
@@ -123,7 +159,7 @@ class TravelerCollectionDesignTest {
     @Test fun notFoundDoesNotRenderFakeCollectionOrOfferNetworkRetry() {
         result = CatalogResult.HttpError(404); launch()
         ui.onNodeWithText("Collection belum bisa dibuka").assertExists(); ui.onNodeWithText("Coba lagi").assertDoesNotExist()
-        ui.onNodeWithTag("collection-title").assertDoesNotExist(); capture("collection-not-found")
+        ui.onNodeWithTag("collection-cover").assertDoesNotExist(); capture("collection-not-found")
         ui.onNodeWithText("Kembali ke Community").performClick(); ui.onNodeWithTag("navigation-community").assertIsSelected()
     }
     @Test fun emptyArchiveHasPinnedExploreActionAndRealEmptyIllustration() {

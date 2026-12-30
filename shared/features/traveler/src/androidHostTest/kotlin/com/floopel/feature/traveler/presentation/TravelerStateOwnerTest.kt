@@ -61,6 +61,46 @@ class TravelerStateOwnerTest {
         assertEquals(0, f.featureReads.get())
     }
 
+    @Test fun signedOutLoginIsTheRootAfterBackAndAfterReturningFromVerification() = runTest {
+        val f = TravelerFixture()
+        f.identityState.value = TravelerIdentityView(generation = 1)
+        val m = model(f); advanceUntilIdle()
+        fun assertLoginRoot() {
+            assertEquals(listOf(TravelerRoute(Destination.LOGIN)), m.state.value.stack)
+            assertFalse(m.state.value.canGoBack)
+            assertFalse(m.state.value.identity.signedIn)
+        }
+        assertLoginRoot()
+        m.back(); advanceUntilIdle()
+        assertLoginRoot()
+        for (child in listOf(Destination.REGISTER, Destination.FORGOT)) {
+            m.open(TravelerRoute(child)); advanceUntilIdle()
+            assertTrue(m.state.value.canGoBack)
+            m.back(); advanceUntilIdle()
+            assertLoginRoot()
+        }
+        m.open(TravelerRoute(Destination.REGISTER))
+        m.open(TravelerRoute(Destination.VERIFY))
+        m.open(TravelerRoute(Destination.LOGIN)); advanceUntilIdle()
+        assertLoginRoot()
+        assertEquals(0, f.featureReads.get())
+    }
+
+    @Test fun oldSignedOutStacksRestoreToTheLoginFormWithoutAnExtraBackStep() = runTest {
+        val f = TravelerFixture()
+        f.identityState.value = TravelerIdentityView(generation = 1)
+        for (stack in listOf(
+            """[{"destination":"LOGIN","welcome":true}]""",
+            """[{"destination":"LOGIN"},{"destination":"VERIFY"},{"destination":"LOGIN"}]""",
+        )) {
+            val m = model(f, restoredStack = stack); advanceUntilIdle()
+            assertEquals(listOf(TravelerRoute(Destination.LOGIN)), m.state.value.stack)
+            assertFalse(m.state.value.canGoBack)
+            owners.last().clear()
+        }
+        assertEquals(0, f.featureReads.get())
+    }
+
     @Test fun failedIntroSaveKeepsTheStepAndRequiresAnExplicitRetry() = runTest {
         val f = TravelerFixture(); f.identityState.value = TravelerIdentityView(generation = 1); f.introProgress = TravelerIntroProgress()
         val model = model(f); advanceUntilIdle(); f.startupSaveFails = true
@@ -167,6 +207,8 @@ class TravelerStateOwnerTest {
         assertNull(model.state.value.itinerary.value); assertNull(model.state.value.profile.value)
         model.back(); model.tab(Destination.EXPLORER); model.refresh(); advanceUntilIdle()
         assertEquals(Destination.LOGIN, model.state.value.route.destination)
+        assertFalse(model.state.value.canGoBack)
+        assertNull(model.state.value.itinerary.value)
         model.login("fixture@example.test", "synthetic-password"); advanceUntilIdle()
         assertTrue(model.state.value.identity.signedIn)
         assertEquals(listOf(TravelerRoute(Destination.HOME)), model.state.value.stack)
@@ -201,6 +243,17 @@ class TravelerStateOwnerTest {
         model.clonePublicPlan(f.publicPlan); model.clonePublicPlan(f.publicPlan); advanceUntilIdle()
         assertEquals(1, f.cloneCalls.get()); assertEquals(f.publicPlan.id, f.lastCloneId)
         assertEquals(Destination.ITINERARY, model.state.value.route.destination)
+        assertEquals("copy-ready", model.state.value.route.extra)
+        model.reviewCreatedCopy()
+        advanceUntilIdle()
+        assertEquals("copy-summary", model.state.value.route.extra)
+        model.openCreatedCopy()
+        advanceUntilIdle()
+        assertEquals(TravelerRoute(Destination.ITINERARY, f.planId, extra = "copy-private",
+            copiedFrom = CopyOrigin(f.publicPlan.id, f.publicPlan.slug, curated = false)), model.state.value.route)
+        model.back(); advanceUntilIdle()
+        assertEquals("copy-summary", model.state.value.route.extra)
+        assertEquals(1, f.cloneCalls.get())
         model.cloneCuratedPlan(f.curatedPlan.copy(allowClone = null)); model.cloneCuratedPlan(f.spot.copy(allowClone = true))
         advanceUntilIdle(); assertEquals(1, f.cloneCalls.get())
         model.cloneCuratedPlan(f.curatedPlan); advanceUntilIdle()

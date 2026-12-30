@@ -16,6 +16,9 @@ data class TravelerNotification(
     val occurredAt: Instant,
     val createdAt: Instant,
     val readAt: Instant?,
+    val invitationTitle: String? = null,
+    val invitationTripVisibility: TripVisibility? = null,
+    val friend: FriendNotice? = null,
 )
 
 /** API pages are transport batches for automatic append, never UI page controls. */

@@ -17,6 +17,48 @@ private const val publicMembershipId = "55555555-5555-4555-8555-555555555555"
 
 /** Native boundary tests use literal wire fields from the public/owned API projections. */
 class OpenTripNativeApiTest {
+    @Test fun publicInfoAndSoloFilterUseOnlyTheOrganizerDeclaration() = runTest {
+        withFixture { f ->
+            val photo = "https://fixture.invalid/media/organizer.webp"
+            val item = publicTripData().replace(""""username":"organizer",""", """"username":"organizer","photo_url":"$photo",""")
+                .dropLast(1) + ""","meeting_area":"Taman Sari","activity_label":"Jalan santai","solo_friendly":true}"""
+            f.overrideBody = envelope("OPEN_TRIP", item)
+            val detail = assertIs<CatalogResult.Ready<OpenTrip>>(f.repository.openTrip(publicTripId)).value
+            assertEquals(photo, detail.organizer.photoUrl)
+            assertEquals(TripPublicInfo("Taman Sari", "Jalan santai", true), detail.publicInfo)
+            fun page(row: String) = envelope("OPEN_TRIPS", """{"items":[$row],"next_cursor":null}""")
+            val solo = OpenTripQuery(soloFriendly = true, cursor = "page-two")
+            f.overrideBody = page(item)
+            val list = assertIs<CatalogResult.Ready<OpenTripPage>>(f.repository.openTrips(solo)).value
+            assertEquals(detail.publicInfo, list.items.single().publicInfo)
+            assertEquals("true", f.queryValues.last()["solo_friendly"])
+            assertEquals("page-two", f.queryValues.last()["cursor"])
+            assertNull(f.queryValues.last()["can_apply_only"])
+            for (other in listOf(publicTripData(), item.replace("true}", "false}"), item.replace("true}", """"true"}"""))) {
+                f.overrideBody = page(other)
+                assertEquals(CatalogResult.InvalidResponse, f.repository.openTrips(solo))
+            }
+            f.overrideBody = page(publicTripData())
+            val legacy = assertIs<CatalogResult.Ready<OpenTripPage>>(f.repository.openTrips(OpenTripQuery())).value
+            assertNull(legacy.items.single().publicInfo.soloFriendly)
+            assertNull(f.queryValues.last()["solo_friendly"])
+        }
+    }
+
+    @Test fun publicOrganizerRequiresAnExplicitHandleEvenWhenThereIsADisplayName() = runTest {
+        withFixture { f ->
+            val handle = """"username":"organizer","""
+            val valid = publicTripData()
+            f.overrideBody = envelope("OPEN_TRIP", valid)
+            val trip = assertIs<CatalogResult.Ready<OpenTrip>>(f.repository.openTrip(publicTripId)).value
+            assertEquals("organizer", trip.organizer.username)
+            for (field in listOf("", """"username":null,""", """"username":" ",""")) {
+                f.overrideBody = envelope("OPEN_TRIP", valid.replace(handle, field))
+                assertEquals(CatalogResult.InvalidResponse, f.repository.openTrip(publicTripId))
+            }
+        }
+    }
+
     @Test fun publicDetailUsesOnlyThePublishedParticipantProjection() = runTest {
         withFixture { f ->
             fun detail(rows: String) = envelope("OPEN_TRIP", publicTripData().dropLast(1) + ""","participants":[$rows]}""")
@@ -170,12 +212,41 @@ class OpenTripNativeApiTest {
             assertEquals(calls, f.paths.size)
         }
     }
+    @Test fun catalogRoutePreviewPreservesRepeatVisitsAndOnlyAnExplicitApprovedTime() = runTest {
+        withFixture { f ->
+            suspend fun page(preview: String): CatalogResult<OpenTripPage> {
+                val trip = publicTripData().dropLast(1) + ""","route_preview":$preview}"""
+                f.overrideBody = envelope("OPEN_TRIPS", """{"items":[$trip],"next_cursor":null}""")
+                return f.repository.openTrips(OpenTripQuery())
+            }
+            for (time in listOf("00:00", "23:59")) {
+                val result = page("""{"spot_names":["Taman","Taman"],"first_arrive_time":"$time"}""")
+                val item = assertIs<CatalogResult.Ready<OpenTripPage>>(result).value.items.single()
+                assertEquals(listOf("Taman", "Taman"), item.routePreview?.spotNames)
+                assertEquals(time, item.routePreview?.firstArriveTime)
+            }
+            val single = page("""{"spot_names":["Museum"]}""")
+            val preview = assertIs<CatalogResult.Ready<OpenTripPage>>(single).value.items.single().routePreview
+            assertEquals(listOf("Museum"), preview?.spotNames)
+            assertEquals(null, preview?.firstArriveTime)
+            listOf("null", "{}", """{"spot_names":[]}""", """{"spot_names":[1]}""",
+                """{"spot_names":["a","b","c"]}""", """{"spot_names":[""]}""",
+                """{"spot_names":["a"],"first_arrive_time":"24:00"}""",
+                """{"spot_names":["a"],"first_arrive_time":"08:00:00"}""",
+                """{"spot_names":["a"],"first_arrive_time":"07:60"}""").forEach {
+                assertEquals(CatalogResult.InvalidResponse, page(it))
+            }
+            assertTrue(f.paths.all { it == "/api/apps/v1/open-trips" })
+        }
+    }
+
     @Test fun publicFiltersRoundTripPunctuationAndUnicodeWithoutPrivateReads() = runTest {
         withFixture { f ->
             val query = "Bali & + % # 🌋"
             f.overrideBody = envelope("OPEN_TRIPS", """{"items":[${publicTripData()}],"next_cursor":null}""")
             val page = assertIs<CatalogResult.Ready<OpenTripPage>>(f.repository.openTrips(
                 OpenTripQuery(query, publicLocationId, publicSpotId, limit = 1))).value
+            assertEquals(null, page.items.single().routePreview)
             assertEquals(publicTripId, page.items.single().id)
             assertEquals(4, page.items.single().remainingParticipants)
             assertEquals(OpenTripViewer.VISITOR, page.items.single().viewer)

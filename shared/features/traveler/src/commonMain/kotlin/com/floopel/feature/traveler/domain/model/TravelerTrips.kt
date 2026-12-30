@@ -13,7 +13,7 @@ enum class InvitationReportReason(val wire: String) {
 data class TravelerTrip(val id: String, val workingItineraryId: String, val name: String, val startsOn: String, val endsOn: String,
     val timezone: String, val status: TripStatus, val role: TripCallerRole, val participantCount: Int,
     val bannerPhoto: CatalogPhoto? = null, val invitationId: String? = null, val locations: List<LocationReference> = emptyList(),
-    val capabilities: TripMemberCapabilities? = null)
+    val capabilities: TripMemberCapabilities? = null, val publicInfo: TripPublicInfo = TripPublicInfo())
 /** Traveler identity level is optional authoritative metadata; absent never implies level one. */
 data class TripMember(val profileId: String, val username: String, val displayName: String, val role: TripRole, val active: Boolean, val level: Int? = null,
     val avatarUrl: String? = null)
@@ -27,7 +27,7 @@ data class TripInvitation(val id: String, val tripId: String, val targetLabel: S
 data class TripInvitationPage(val items: List<TripInvitation>, val nextCursor: String?)
 /** Authorized live plan with geography from its current working stops. */
 data class TripWorkingPlan(val title: String, val stops: List<OwnedStop>, val coverPhoto: CatalogPhoto? = null,
-    val locations: List<LocationReference> = emptyList())
+    val locations: List<LocationReference> = emptyList(), val itineraryId: String = "")
 
 /** Trip-owned image readiness, independent from the working itinerary cover. */
 data class TripBannerStatus(val mediaId: String, val processing: CoverProcessing, val retryable: Boolean)

@@ -49,6 +49,58 @@ class TravelerModerationNotificationTest {
     private suspend fun refresh(m: TravelerViewModel) { act { m.refresh() }; ready(m) }
     private suspend fun visible(m: TravelerViewModel) { act { m.targetVisible(m.state.value.route) }; withContext(ui) { yield() } }
     private suspend fun ack(f: ModerationNavigationFixture) = withTimeout(10_000) { while (f.writes.isEmpty()) delay(5) }
+    @Test fun appealRequiresAnEligibleCurrentDecisionAndCountsCodePoints() = runBlocking {
+        val f = ModerationNavigationFixture()
+        try {
+            f.login()
+            val m = model(f)
+            open(m, f)
+            val id = m.state.value.ownerModeration.value!!.single().id
+            act { m.openAppeal(id) }
+            assertNull(m.state.value.appealDraft)
+            f.data = f.data.replace("\"appeal_available\":false,\"appeal\":null", "\"appeal_available\":true")
+            refresh(m)
+            act { m.openAppeal(f.base.planId) }
+            assertNull(m.state.value.appealDraft)
+            act { m.openAppeal(id) }
+            for (invalid in listOf("  12345678🗺  ", "x".repeat(2001))) {
+                act { m.changeAppealReason(invalid); m.submitAppeal() }
+                assertFalse(m.state.value.appealDraft!!.valid)
+                assertTrue(f.writes.isEmpty())
+            }
+            act { m.changeAppealReason("  123456789🗺  "); m.submitAppeal(); m.submitAppeal() }
+            val result = m.awaitState { !it.busy && it.appealDraft == null }
+            val action = result.ownerModeration.value!!.single()
+            assertEquals(AppealStatus.SUBMITTED, action.appeal?.status)
+            assertFalse(action.canAppeal)
+            assertEquals(listOf("POST:/api/apps/v1/me/itinerary-moderation-actions/$id/appeal"), f.writes)
+            act { m.openAppeal(id) }
+            assertNull(m.state.value.appealDraft)
+        } finally { f.client.close() }
+    }
+
+    @Test fun backAndRevocationDiscardPrivateAppealDraftWithoutSubmitting() = runBlocking {
+        val f = ModerationNavigationFixture()
+        try {
+            f.login()
+            val original = f.data
+            f.data = original.replace("\"appeal_available\":false", "\"appeal_available\":true")
+            val m = model(f)
+            open(m, f)
+            val id = m.state.value.ownerModeration.value!!.single().id
+            act { m.openAppeal(id); m.changeAppealReason("Private draft"); m.back() }
+            assertNull(m.state.value.appealDraft)
+            assertEquals(Destination.OWNER_MODERATION, m.state.value.route.destination)
+            act { m.openAppeal(id); m.changeAppealReason("Private draft") }
+            assertFalse(m.savedStack().contains("Private draft"))
+            f.data = original
+            refresh(m)
+            act { m.submitAppeal() }
+            assertNull(m.state.value.appealDraft)
+            assertTrue(f.writes.isEmpty())
+        } finally { f.client.close() }
+    }
+
     @Test fun foregroundPushRefreshesUnreadWithoutNavigatingOrAcknowledgingTheMessage() = runBlocking {
         val f = ModerationNavigationFixture()
         try {
@@ -195,6 +247,12 @@ private class ModerationNavigationFixture {
             else -> {
                 assertEquals("Bearer fixture", request.headers[HttpHeaders.Authorization]); assertNull(request.headers[HttpHeaders.Cookie])
                 when {
+                    path.endsWith("/appeal") -> {
+                        assertFalse(request.headers["Idempotency-Key"].isNullOrBlank())
+                        writes += "${request.method.value}:$path"
+                        responseStatus = HttpStatusCode.Created
+                        """{"id":"receipt","moderation_action_id":"${path.substringBeforeLast('/').substringAfterLast('/')}","status":"submitted","submitted_at":"2026-11-09T00:00:00Z"}"""
+                    }
                     path.endsWith("/itinerary-moderation-actions") -> { actionReads++; actionStarted.complete(Unit); beforeActions(); if (offline) error("fixture offline"); responseStatus = status; data }
                     path.endsWith("/unread-count") -> """{"count":1}"""
                     path.endsWith("/notifications") -> { pagination = ",\"pagination\":{\"page\":1,\"per_page\":20,\"total\":1,\"total_pages\":1}"; "[${notice()}]" }
@@ -204,7 +262,7 @@ private class ModerationNavigationFixture {
                 }
             }
         }
-        val ok = responseStatus == HttpStatusCode.OK
+        val ok = responseStatus == HttpStatusCode.OK || responseStatus == HttpStatusCode.Created
         respond(if (ok) """{"meta":{"code":"OK","request_id":"11111111-1111-4111-8111-111111111111","timestamp":1792922400000$pagination},"data":$response}""" else problemFixture(responseStatus.value, "FORBIDDEN"),
             responseStatus, Headers.build {
                 append(HttpHeaders.ContentType, if (ok) "application/json" else "application/problem+json")

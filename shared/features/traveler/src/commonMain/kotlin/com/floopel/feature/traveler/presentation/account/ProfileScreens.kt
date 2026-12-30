@@ -1,7 +1,13 @@
 package com.floopel.feature.traveler.presentation.account
 
+import com.floopel.feature.traveler.presentation.friends.*
+
+import com.floopel.core.designsystem.component.FloopelNavigationIconButton
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import com.floopel.core.designsystem.component.FloopelCompactAction
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,14 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.floopel.core.designsystem.component.*
 import com.floopel.core.designsystem.icons.FloopelIcons
@@ -31,7 +39,9 @@ import com.floopel.core.designsystem.theme.FloopelSpace
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.presentation.catalog.groupedProfileNumber
+import com.floopel.feature.traveler.presentation.home.JournalIcon
 import com.floopel.feature.traveler.resources.*
+import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
 
 /** Returns per-level progress only when authoritative bounds are supplied. */
@@ -46,17 +56,27 @@ internal fun profileXpProgress(xp: Long, floor: Long?, remaining: Long?): Pair<L
 internal fun ProfileOverview(state: TravelerState, model: TravelerViewModel) {
     fun open(destination: Destination) = model.open(TravelerRoute(destination))
     val profile = state.profile.value
+    val scroll = rememberScrollState()
+    // Profile counters and the feed are revalidated on return. The first, shorter
+    // layout can clamp the saved offset before the cards have arrived.
+    val savedOffset = remember(scroll) { scroll.value }
+    LaunchedEffect(scroll) {
+        if (savedOffset == 0) return@LaunchedEffect
+        val (_, interrupted) = snapshotFlow { scroll.maxValue to scroll.isScrollInProgress }
+            .first { (max, moving) -> moving || max != Int.MAX_VALUE && max >= savedOffset }
+        if (!interrupted && scroll.value < savedOffset) scroll.scrollTo(savedOffset)
+    }
     Column(Modifier.fillMaxSize()) {
         FloopelTopBar(Modifier.testTag("traveler-top-bar").background(FloopelBrand.travelerStartup),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp)) {
             Text(s(Res.string.account_profile_title), Modifier.weight(1f).testTag("profile-heading"), color = Color.White,
-                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-            IconButton({ open(Destination.PROFILE_SETTINGS) }, Modifier.size(48.dp)
-                .background(Color.Black.copy(alpha = .14f), CircleShape)) {
-                Icon(FloopelIcons.Settings, s(Res.string.profile_settings), tint = Color.White)
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = .6.sp), fontWeight = FontWeight.Bold)
+            FloopelNavigationIconButton({ open(Destination.PROFILE_SETTINGS) }, Modifier.size(48.dp)
+                .background(Color.Black.copy(alpha = .12f), CircleShape)) {
+                JournalIcon("gear", 22.dp, Color.White, s(Res.string.profile_settings))
             }
         }
-        Column(Modifier.weight(1f).fillMaxWidth().testTag("personal-profile-content").verticalScroll(rememberScrollState())) {
+        Column(Modifier.weight(1f).fillMaxWidth().testTag("personal-profile-content").verticalScroll(scroll)) {
             Box(Modifier.fillMaxWidth().clipToBounds().background(FloopelBrand.travelerStartup)) {
                 BoxWithConstraints(Modifier.matchParentSize()) {
                     AsyncImage(Res.getUri("files/home_relief.svg"), null, Modifier.align(Alignment.TopEnd)
@@ -64,30 +84,62 @@ internal fun ProfileOverview(state: TravelerState, model: TravelerViewModel) {
                         contentScale = ContentScale.Fit)
                 }
                 Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(28.dp)) {
+                    verticalArrangement = Arrangement.spacedBy(36.dp)) {
                     if (profile != null) ProfileIdentity(profile, state.deviceLocation.label)
+                    else if (state.profile.loading) ProfileIdentityPlaceholder(state.deviceLocation.label != null)
                     ProfilePassport(state.identity.passport) { open(Destination.PASSPORT) }
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = FloopelSpace.gutter, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                ReadContent(state.profile, model::refresh) { owner ->
+                state.profile.failure?.let { ErrorPanel(it, model::refresh) }
+                if (profile != null) OwnerFollowStats(state, model)
+                if (profile != null || state.profile.loading) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FloopelButton(s(Res.string.profile_edit), { open(Destination.PROFILE_EDIT) },
-                            Modifier.weight(1f).fillMaxHeight(), secondary = true)
-                        FloopelButton(s(Res.string.public_profile), {
-                            model.open(TravelerRoute(Destination.PUBLIC_PROFILE, owner.username))
-                        }, Modifier.weight(1f).fillMaxHeight(), secondary = true)
+                        FloopelCompactAction(s(Res.string.profile_edit), Modifier.testTag("profile-edit-action"), profile != null, outlined = true) { open(Destination.PROFILE_EDIT) }
+                        FloopelCompactAction(s(Res.string.public_profile), Modifier.testTag("profile-public-action"), profile != null, outlined = true) {
+                            profile?.let { model.open(TravelerRoute(Destination.PUBLIC_PROFILE, it.username)) }
+                        }
                     }
                 }
+                if (profile != null) FollowingPreview(state, model)
                 Text(s(Res.string.account_profile_journeys), style = MaterialTheme.typography.titleLarge)
-                ProfileShortcuts(state, model)
-                Column {
-                    ProfileLink(s(Res.string.profile_trip_invites), FloopelIcons.MailOutline) { open(Destination.INVITATIONS) }
-                    ProfileLink(s(Res.string.quest_groups), FloopelIcons.EmojiEvents) { open(Destination.QUEST_GROUPS) }
-                    ProfileLink(s(Res.string.profile_settings), FloopelIcons.Settings) { open(Destination.PROFILE_SETTINGS) }
-                    ProfileLink(s(Res.string.profile_security_short), FloopelIcons.Shield) { open(Destination.PROFILE_SECURITY) }
-                    ProfileLink(s(Res.string.profile_interests_short), FloopelIcons.FavoriteBorder) { open(Destination.PROFILE_INTERESTS) }
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    ProfileShortcuts(state, model)
+                    Column {
+                        JournalLink(s(Res.string.profile_invitation_hub), "settings_mail",
+                            state.profileTotals.value?.invitations?.let { s(Res.string.pending_invite_total, it) }
+                                ?: s(Res.string.profile_invitation_kinds),
+                            modifier = Modifier.testTag("profile-invitations")) { open(Destination.INVITATIONS) }
+                        JournalLink(s(Res.string.profile_quest_groups), "profile_quest",
+                            modifier = Modifier.testTag("profile-quest-groups")) { open(Destination.QUEST_GROUPS) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val ProfileAvatarSize = 70.dp
+
+@Composable
+private fun ProfileIdentityPlaceholder(hasLocation: Boolean) {
+    val typography = MaterialTheme.typography
+    val density = LocalDensity.current
+    val nameLine = with(density) { typography.headlineMedium.lineHeight.toDp() }
+    val detailLine = with(density) { typography.bodySmall.lineHeight.toDp() }
+    LoadingLayout { phase ->
+        Row(Modifier.fillMaxWidth().testTag("profile-identity-loading"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            LoadingBlock(Modifier.size(ProfileAvatarSize).clip(CircleShape), phase)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.height(nameLine), contentAlignment = Alignment.CenterStart) {
+                    LoadingBlock(Modifier.fillMaxWidth(.76f).height(nameLine * .65f), phase)
+                }
+                repeat(if (hasLocation) 2 else 1) { line ->
+                    Box(Modifier.height(detailLine), contentAlignment = Alignment.CenterStart) {
+                        LoadingBlock(Modifier.fillMaxWidth(if (line == 0) .56f else .4f).height(detailLine * .65f), phase)
+                    }
                 }
             }
         }
@@ -95,13 +147,13 @@ internal fun ProfileOverview(state: TravelerState, model: TravelerViewModel) {
 }
 
 @Composable
-private fun ProfileIdentity(profile: PersonalProfile, location: String?) {
+private fun ProfileIdentity(profile: PersonalProfile, location: String?, compact: Boolean = false) {
     val name = "${profile.firstName} ${profile.lastName}".trim()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        TravelerAvatar(profileInitials(name), 72.dp, profile.avatarUrl, Modifier.testTag("profile-avatar"),
+        TravelerAvatar(profileInitials(name), if (compact) 62.dp else ProfileAvatarSize, profile.avatarUrl, Modifier.testTag("profile-avatar"),
             labelStyle = MaterialTheme.typography.titleLarge)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(name, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            Text(name, style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium, color = Color.White)
             Text("@${profile.username}", style = MaterialTheme.typography.bodySmall, color = Color.White)
             if (location != null) Text(location, Modifier.testTag("profile-device-location"),
                 style = MaterialTheme.typography.bodySmall, color = Color.White)
@@ -112,25 +164,26 @@ private fun ProfileIdentity(profile: PersonalProfile, location: String?) {
 @Composable
 private fun ProfilePassport(passport: TravelerPassport?, open: () -> Unit) {
     Surface(onClick = open, modifier = Modifier.fillMaxWidth().testTag("profile-passport"),
-        shape = FloopelShape.card, color = MaterialTheme.colorScheme.primaryContainer,
+        shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onSurface) {
-        Row(Modifier.heightIn(min = 84.dp).padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Icon(FloopelIcons.Passport, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(s(Res.string.passport), style = MaterialTheme.typography.titleMedium)
-                Text(if (passport == null) s(Res.string.account_profile_passport_hint)
-                    else s(Res.string.account_profile_passport, s(Res.string.level, passport.level, passport.levelName),
-                        groupedProfileNumber(passport.xp)), style = MaterialTheme.typography.bodySmall)
-                if (passport != null) profileXpProgress(passport.xp, passport.xpFloor, passport.xpToNextLevel)?.let { (earned, needed) ->
-                    Text(s(Res.string.profile_xp_progress, groupedProfileNumber(earned), groupedProfileNumber(needed)),
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    LinearProgressIndicator(progress = { (earned.toDouble() / needed).toFloat() },
-                        Modifier.fillMaxWidth().height(4.dp), color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surface, gapSize = 0.dp, drawStopIndicator = {})
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val narrow = maxWidth <= 325.dp
+            val type = MaterialTheme.typography
+            Row(Modifier.fillMaxWidth().heightIn(min = 84.dp)
+                .padding(horizontal = if (narrow) 13.dp else 18.dp, vertical = if (narrow) 13.dp else 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (narrow) 10.dp else 14.dp)) {
+                JournalIcon("passport", 31.dp, MaterialTheme.colorScheme.primary)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(s(Res.string.passport), style = type.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold))
+                    Text(if (passport == null) s(Res.string.account_profile_passport_hint)
+                        else s(Res.string.account_profile_passport, s(Res.string.level, passport.level, passport.levelName),
+                            groupedProfileNumber(passport.xp)),
+                        style = if (narrow) type.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp) else type.bodySmall,
+                        color = MaterialTheme.colorScheme.primary)
                 }
+                JournalIcon("go", 24.dp, MaterialTheme.colorScheme.primary)
             }
-            Icon(FloopelIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -138,26 +191,40 @@ private fun ProfilePassport(passport: TravelerPassport?, open: () -> Unit) {
 @Composable
 private fun ProfileShortcuts(state: TravelerState, model: TravelerViewModel) {
     // Counts are useful only when this account has complete data. Never infer totals from a partial page.
-    val plans = state.itineraries.value?.takeIf { list -> list.all { it.visibility == "private" || it.visibility == "public" } }
-    val saved = state.savedSpots.value?.takeIf { it.page >= it.totalPages }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val totals = state.profileTotals.value
+    val plans = totals?.savedPlans ?: state.itineraries.value?.takeIf { list ->
+        !state.itineraries.loading && state.itineraries.failure == null && list.all { it.visibility == "private" || it.visibility == "public" }
+    }?.let { list -> list.count { it.visibility == "private" } to list.count { it.visibility == "public" } }
+    val savedCount = state.savedSpots.value?.takeIf {
+        !state.savedSpotsChanged && state.savedSpots.failure == null && !state.savedSpots.loading
+    }?.let { page ->
+        page.total?.takeIf { it >= page.spots.size }
+            ?: page.spots.size.takeIf { page.page == 1 && page.totalPages <= 1 }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProfileShortcut(s(Res.string.itinerary_yours), FloopelIcons.Route,
-                if (plans == null) s(Res.string.account_profile_plans) else s(Res.string.account_profile_plans_summary,
-                    plans.count { it.visibility == "private" }, plans.count { it.visibility == "public" }), true) {
+            ProfileShortcut(s(Res.string.itinerary_yours), "profile_route",
+                if (plans == null) s(Res.string.account_profile_plans) else if (plans.first + plans.second == 0) s(Res.string.profile_no_places)
+                else s(Res.string.account_profile_plans_summary, plans.first, plans.second), true) {
                 model.open(TravelerRoute(Destination.ITINERARIES))
             }
-            ProfileShortcut(s(Res.string.account_profile_saved), FloopelIcons.BookmarkBorder,
-                if (saved == null) s(Res.string.account_profile_saved_hint) else s(Res.string.account_profile_saved_count, saved.spots.size)) {
+            ProfileShortcut(s(Res.string.account_profile_saved), "save",
+                savedCount?.let { s(Res.string.account_profile_saved_count, it) }) {
                 model.open(TravelerRoute(Destination.SAVED_SPOTS))
             }
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProfileShortcut(s(Res.string.trip_yours), FloopelIcons.Route, s(Res.string.account_profile_trips)) {
+            ProfileShortcut(s(Res.string.trip_yours), "profile_route",
+                totals?.incoming?.let { s(Res.string.trip_incoming_total, it) }) {
                 model.open(TravelerRoute(Destination.TRIPS))
             }
-            ProfileShortcut(s(Res.string.account_profile_requests), FloopelIcons.MailOutline,
-                s(Res.string.account_profile_requests_hint), true) { model.open(TravelerRoute(Destination.APPLICATIONS)) }
+            ProfileShortcut(s(Res.string.account_profile_requests), "mail",
+                totals?.requests?.let { if (it == 0) s(Res.string.journal_no_applications) else s(Res.string.application_history_total, it) }
+                    ?: if (!state.applicationsForOrganizer && !state.applications.loading && state.applications.failure == null &&
+                    state.applications.value?.items?.isEmpty() == true && state.applications.value.nextCursor == null)
+                    s(Res.string.journal_no_applications) else s(Res.string.account_profile_requests_hint), true) {
+                model.open(TravelerRoute(Destination.APPLICATIONS))
+            }
         }
     }
 }
@@ -165,36 +232,25 @@ private fun ProfileShortcuts(state: TravelerState, model: TravelerViewModel) {
 @Composable
 private fun RowScope.ProfileShortcut(
     title: String,
-    icon: ImageVector,
-    subtitle: String,
+    icon: String,
+    subtitle: String?,
     accent: Boolean = false,
     onClick: () -> Unit,
 ) {
     Surface(onClick = onClick, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 106.dp),
         shape = FloopelShape.card, contentColor = MaterialTheme.colorScheme.onSurface,
         color = if (accent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, null, Modifier.size(23.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            JournalIcon(icon, 22.dp, MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            subtitle?.let { Text(it, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
 
 @Composable
-private fun ProfileLink(title: String, icon: ImageVector, subtitle: String? = null, enabled: Boolean = true,
-    destructive: Boolean = false, open: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    ActionRow(title, subtitle, onClick = open, enabled = enabled, leading = {
-        val background = if (destructive) colors.errorContainer else colors.primaryContainer
-        Icon(icon, null, Modifier.size(48.dp).background(background, CircleShape)
-            .padding(13.dp), tint = if (destructive) colors.error else colors.primary)
-    })
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-}
-
-@Composable
-internal fun ProfileAccountScreen(state: TravelerState, model: TravelerViewModel, language: String = "id",
+internal fun ProfileAccountScreen(state: TravelerState, model: TravelerViewModel, signOut: () -> Unit, language: String = "id",
     selectLanguage: ((String) -> Unit)? = null, erasure: (() -> Unit)? = null, photo: (() -> Unit)? = null,
     googleSignIn: (suspend (String) -> String?)? = null) {
     val hasResult = state.route.destination in setOf(Destination.PROFILE_EDIT, Destination.PROFILE_INTERESTS,
@@ -205,44 +261,56 @@ internal fun ProfileAccountScreen(state: TravelerState, model: TravelerViewModel
     val title = when (state.route.destination) {
         Destination.PROFILE_EDIT -> Res.string.profile_edit
         Destination.PROFILE_INTERESTS -> Res.string.profile_interests
-        Destination.PROFILE_SECURITY -> when {
-            state.security.value?.hasPassword == true -> Res.string.profile_password_change
-            state.security.value?.googleConnected == true -> Res.string.profile_security_google
-            else -> Res.string.profile_security
+        Destination.PROFILE_SECURITY -> when (state.route.extra) {
+            "password" -> if (state.security.value?.hasPassword == true) Res.string.profile_password_change else Res.string.profile_password_setup
+            "google" -> when {
+                state.security.value?.googleConnected == true -> Res.string.journal_security_title
+                state.googleAccountConflict -> Res.string.gl_title
+                else -> Res.string.gl_password
+            }
+            else -> Res.string.journal_security_title
         }
         Destination.PROFILE_EMERGENCY -> Res.string.profile_emergency
-        Destination.PROFILE_PREFERENCES -> Res.string.profile_preferences
+        Destination.PROFILE_PREFERENCES -> Res.string.journal_privacy_title
+        Destination.PROFILE_SETTINGS -> if (state.route.extra == "language") Res.string.journal_language else Res.string.profile_settings
         else -> Res.string.profile_settings
     }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().then(if (hasResult) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier)) {
-        FloopelTopBar(s(title), Modifier.testTag("traveler-top-bar"), navigationIcon = {
-            IconButton(model::back, Modifier.size(48.dp), enabled = !state.busy) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
-        })
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        JournalToolbar(s(title), model::back, enabled = !state.busy,
+            showBackSurface = state.route.destination != Destination.PROFILE_EDIT)
+        key(state.route) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp,
+            top = if (state.route.destination == Destination.PROFILE_SETTINGS && state.route.extra != "language") 5.dp else 12.dp,
+            bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when (state.route.destination) {
                 Destination.PROFILE_EDIT -> ProfileEditor(state, model, photo)
                 Destination.PROFILE_INTERESTS -> ProfileInterests(state, model)
                 Destination.PROFILE_SECURITY -> ProfileSecurity(state, model, googleSignIn)
                 Destination.PROFILE_EMERGENCY -> ProfileEmergency(state, model)
                 Destination.PROFILE_PREFERENCES -> ProfilePreferences(state, model)
-                else -> ProfileSettings(state, model, language, selectLanguage, erasure)
+                else -> if (state.route.extra == "language" && selectLanguage != null) LanguageScreen(language, selectLanguage)
+                    else ProfileSettings(state, model, language, selectLanguage, erasure, signOut)
+            }
             }
             if (state.unknownOutcome) FloopelButton(s(Res.string.refresh), model::checkProfileSaveOutcome,
                 Modifier.fillMaxWidth(), secondary = true, enabled = !state.busy)
         }
     }
     if (hasResult) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        if (state.route.destination == Destination.PROFILE_PREFERENCES && !state.unknownOutcome) {
+            PrivacySaveResult(state, model)
+            return@Surface
+        }
         val heading = if (!state.saved) (if (state.unknownOutcome) Res.string.profile_save_unknown else Res.string.profile_save_failed) else when (state.route.destination) {
             Destination.PROFILE_INTERESTS -> Res.string.profile_interests_saved
             Destination.PROFILE_EMERGENCY -> Res.string.profile_emergency_saved
-            Destination.PROFILE_PREFERENCES -> Res.string.profile_preferences_saved
             else -> Res.string.profile_saved
         }
         Column(Modifier.fillMaxSize()) {
             FloopelTopBar(s(heading), navigationIcon = {
-                IconButton(if (state.saved) model::back else model::dismissProfileResult) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
+                JournalBackButton(if (state.saved) model::back else model::dismissProfileResult)
             })
             ActionResultContent(s(heading), s(if (state.saved) Res.string.profile_saved_body else if (state.unknownOutcome) Res.string.unknown_outcome else Res.string.profile_save_failed_body),
                 if (state.saved) "action_success.svg" else "action_progress.svg",
@@ -253,6 +321,43 @@ internal fun ProfileAccountScreen(state: TravelerState, model: TravelerViewModel
                 enabled = !state.busy)
         }
     }
+    }
+}
+
+@Composable
+private fun PrivacySaveResult(state: TravelerState, model: TravelerViewModel) {
+    val saved = state.saved
+    val ready = !state.busy
+    val title = s(if (saved) Res.string.journal_privacy_saved else Res.string.privacy_unsaved)
+    val contact = state.emergency.value?.takeIf {
+        saved && state.identity.signedIn && !state.emergency.loading && state.emergency.failure == null
+    }
+    val digits = contact?.nationalNumber?.filter(Char::isDigit)
+    val masked = if (contact != null && !contact.name.isBlank() && digits != null && digits.length > 4)
+        s(Res.string.privacy_contact_summary, contact.name.trim(), digits.takeLast(4)) else null
+    Column(Modifier.fillMaxSize()) {
+        JournalToolbar(title, if (saved) model::back else model::dismissProfileResult, enabled = ready)
+        if (saved) {
+            val privacy = s(Res.string.privacy_saved_choices)
+            StatusSummary(if (masked == null) title else s(Res.string.privacy_contact_saved),
+                if (masked == null) privacy else s(Res.string.privacy_owner_only),
+                masked?.let { "$it\n$privacy" }) {
+                FloopelButton(s(Res.string.trip_action_continue), model::back,
+                    Modifier.fillMaxWidth(), enabled = ready, inset = false)
+                FloopelButton(s(Res.string.publication_privacy_check), model::dismissProfileResult,
+                    Modifier.fillMaxWidth().testTag("privacy-review"), enabled = ready, secondary = true, inset = false)
+            }
+        } else {
+            // Return to the retained form for review. Never replay a contact or privacy write here.
+            StatusSummary(s(Res.string.privacy_connection_issue), s(Res.string.privacy_check_contact)) {
+                FloopelButton(s(Res.string.retry), model::dismissProfileResult,
+                    Modifier.fillMaxWidth().testTag("privacy-review"), enabled = ready, inset = false)
+                FloopelButton(s(Res.string.report_cancel), {
+                    model.dismissProfileResult()
+                    model.back()
+                }, Modifier.fillMaxWidth().testTag("privacy-cancel"), enabled = ready, secondary = true, inset = false)
+            }
+        }
     }
 }
 
@@ -271,28 +376,41 @@ private fun ProfileEditor(state: TravelerState, model: TravelerViewModel, photo:
             restoredOwner = currentOwner
         }
         Surface(Modifier.fillMaxWidth(), color = FloopelBrand.travelerStartup, shape = FloopelShape.hero) {
-            Box(Modifier.padding(16.dp)) { ProfileIdentity(profile, null) }
+            Box(Modifier.padding(16.dp)) { ProfileIdentity(profile, null, compact = true) }
         }
-        FloopelButton(s(Res.string.profile_photo_change), { photo?.invoke() },
-            Modifier.fillMaxWidth().testTag("profile-edit-photo"), secondary = true, enabled = photo != null && !state.busy)
-        FloopelFormTextField(first, { first = it }, Modifier.fillMaxWidth(), enabled = !state.busy,
-            label = { Text(s(Res.string.first_name)) }, singleLine = true)
-        FloopelFormTextField(last, { last = it }, Modifier.fillMaxWidth(), enabled = !state.busy,
-            label = { Text(s(Res.string.last_name)) }, singleLine = true)
+        FloopelButton(s(Res.string.journal_choose_photo), { photo?.invoke() },
+            Modifier.fillMaxWidth().testTag("profile-edit-photo"), secondary = true, inset = false, enabled = photo != null && !state.busy)
+        val labelStyle = MaterialTheme.typography.labelMedium.copy(
+            fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+        FloopelInsetField(first, { first = it }, Modifier.fillMaxWidth(), enabled = !state.busy,
+            label = s(Res.string.first_name), labelStyle = labelStyle)
+        FloopelInsetField(last, { last = it }, Modifier.fillMaxWidth(), enabled = !state.busy,
+            label = s(Res.string.last_name), labelStyle = labelStyle)
         val normalized = if (username == profile.username) username else normalizedUsername(username)
         val validUsername = normalized == profile.username || accountUsernamePattern.matches(normalized)
-        FloopelFormTextField(username, { username = it }, Modifier.fillMaxWidth().testTag("profile-edit-username"),
-            enabled = !state.busy, label = { Text(s(Res.string.account_username)) }, singleLine = true,
+        FloopelInsetField(username, { username = it }, Modifier.fillMaxWidth().testTag("profile-edit-username"),
+            enabled = !state.busy, label = s(Res.string.account_username), labelStyle = labelStyle,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false), isError = !validUsername)
         if (!validUsername) AccountHint(s(Res.string.account_username_hint), error = true)
         ReadContent(state.nationalities, model::refresh) { options ->
-            NationalityField(nationality, options, !state.busy, { nationality = it })
+            NationalityField(nationality, options, !state.busy, { nationality = it }, plainIcon = true)
         }
-        AccountHint(s(Res.string.profile_nationality_hint))
+        Box(Modifier.heightIn(min = 25.dp), contentAlignment = Alignment.CenterStart) {
+            Text(s(Res.string.profile_nationality_hint), style = MaterialTheme.typography.bodySmall,
+                fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = (-0.21).sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         val draft = profile.copy(firstName = first.trim(), lastName = last.trim(), username = normalized,
             nationalityCode = nationality)
+        val labels = state.interests.value?.let { interests ->
+            interests.options.filter { it.id in interests.selected }.joinToString(" · ") { it.label }.ifBlank { null }
+        }
+        JournalLink(s(Res.string.profile_interests), "settings_book", labels, enabled = !state.busy, compact = true) {
+            model.open(TravelerRoute(Destination.PROFILE_INTERESTS))
+        }
         FloopelButton(s(Res.string.profile_save), { model.saveProfile(draft) },
-            Modifier.fillMaxWidth(), enabled = !state.busy && !state.unknownOutcome && first.isNotBlank() &&
+            Modifier.fillMaxWidth(), inset = false, enabled = !state.busy && !state.unknownOutcome && first.isNotBlank() &&
                 last.isNotBlank() && validUsername && state.nationalities.value?.any { it.code == nationality } == true &&
                 draft != profile)
     }
@@ -302,14 +420,14 @@ private fun ProfileEditor(state: TravelerState, model: TravelerViewModel, photo:
 private fun ProfileInterests(state: TravelerState, model: TravelerViewModel) {
     ReadContent(state.interests, model::refresh) { interests ->
         var selected by remember(interests) { mutableStateOf(interests.selected) }
-        Text(s(Res.string.profile_interests_heading), style = MaterialTheme.typography.headlineMedium)
-        Body(s(Res.string.profile_interests_body))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            interests.options.forEach { option -> FloopelFilterChip(option.id in selected,
-                { selected = if (option.id in selected) selected - option.id else selected + option.id }, { Text(option.label) }, enabled = !state.busy) }
+        interests.options.forEach { option ->
+            FloopelSwitchRow(option.label, option.id in selected, !state.busy) { on ->
+                selected = if (on) selected + option.id else selected - option.id
+            }
         }
-        Body(s(Res.string.profile_interests_count, selected.size))
-        FloopelButton(s(Res.string.profile_interests_save), { model.saveProfileInterests(selected) }, Modifier.fillMaxWidth(), enabled = !state.busy && !state.unknownOutcome && selected.size >= 3 && selected != interests.selected)
+        if (selected.size < 3) Body(s(Res.string.profile_interests_body))
+        FloopelButton(s(Res.string.profile_interests_save), { model.saveProfileInterests(selected) }, Modifier.fillMaxWidth().testTag("interests-save"), inset = false,
+            enabled = !state.busy && !state.unknownOutcome && selected.size >= 3 && selected != interests.selected)
         if (state.saved) Body(s(Res.string.profile_saved))
     }
 }
@@ -325,17 +443,25 @@ private fun ProfileEmergency(state: TravelerState, model: TravelerViewModel) {
         var relationship by remember(previous) { mutableStateOf(previous?.relationship.orEmpty()) }
         var number by remember(previous) { mutableStateOf(previous?.nationalNumber.orEmpty()) }
         var region by remember(previous) { mutableStateOf(previous?.region.orEmpty()) }
-        InfoCard(s(Res.string.profile_emergency_private))
-        Body(s(Res.string.profile_emergency_private_body))
-        FloopelFormTextField(name, { name = it }, Modifier.fillMaxWidth(), enabled = !state.busy, label = { Text(s(Res.string.profile_contact_name)) })
-        FloopelFormTextField(relationship, { relationship = it }, Modifier.fillMaxWidth(), enabled = !state.busy, label = { Text(s(Res.string.profile_contact_relationship)) })
+        val fieldLabel = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 18.sp)
+        StatusMessage(s(Res.string.journal_privacy_note))
+        FloopelInsetField(name, { name = it }, Modifier.fillMaxWidth(), enabled = !state.busy, labelStyle = fieldLabel, label = s(Res.string.profile_contact_name))
+        FloopelInsetField(relationship, { relationship = it }, Modifier.fillMaxWidth(), enabled = !state.busy, labelStyle = fieldLabel, label = s(Res.string.profile_contact_relationship))
         ReadContent(state.nationalities, model::refresh) { options ->
-            NationalityField(region, options, !state.busy, { region = it }, phoneRegion = true)
+            NationalityField(region, options, !state.busy, { region = it }, phoneRegion = true,
+                preferredRegion = state.profile.value?.nationalityCode.orEmpty())
         }
-        FloopelFormTextField(number, { number = it }, Modifier.fillMaxWidth(), enabled = !state.busy, label = { Text(s(Res.string.profile_contact_phone)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-        Body(s(Res.string.profile_contact_phone_hint))
-        FloopelButton(s(Res.string.profile_emergency_save), { model.saveEmergency(EmergencyContact(name.trim(), relationship.trim(), region, number.trim())) }, Modifier.fillMaxWidth(),
-            enabled = !state.busy && !state.unknownOutcome && name.isNotBlank() && number.isNotBlank() && state.nationalities.value?.any { it.code == region } == true)
+        FloopelInsetField(number, { number = it }, Modifier.fillMaxWidth(), enabled = !state.busy, labelStyle = fieldLabel, label = s(Res.string.profile_contact_phone), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(s(Res.string.profile_contact_phone_hint), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 23.sp,
+                    letterSpacing = (-0.21).sp, fontWeight = FontWeight.Normal,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
+            FloopelButton(s(Res.string.profile_emergency_save), { model.saveEmergency(EmergencyContact(name.trim(), relationship.trim(), region, number.trim())) }, Modifier.fillMaxWidth(),
+                enabled = !state.busy && !state.unknownOutcome && name.isNotBlank() && number.isNotBlank() &&
+                    state.nationalities.value?.any { it.code == region } == true &&
+                    previous != EmergencyContact(name.trim(), relationship.trim(), region, number.trim()))
+        }
         if (state.saved) Body(s(Res.string.profile_saved))
     }
 }
@@ -343,17 +469,37 @@ private fun ProfileEmergency(state: TravelerState, model: TravelerViewModel) {
 @Composable
 private fun ProfileSecurity(state: TravelerState, model: TravelerViewModel, googleSignIn: (suspend (String) -> String?)?) {
     ReadContent(state.security, model::refresh) { security ->
-        if (security.hasPassword) {
+        if (state.route.extra == "google" && googleSignIn != null) {
+            ProfileGoogleLink(state, model, security.googleConnected, googleSignIn)
+        } else if (state.route.extra != "password") {
+            Text(s(Res.string.journal_method), style = MaterialTheme.typography.titleLarge)
+            val methods = listOfNotNull(s(Res.string.email).takeIf { security.hasPassword },
+                s(Res.string.profile_google_connected).takeIf { security.googleConnected })
+            if (methods.isNotEmpty()) StatusMessage(methods.joinToString(" · "))
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                FloopelButton(s(if (security.hasPassword) Res.string.profile_password_change else Res.string.profile_password_setup),
+                    { model.open(TravelerRoute(Destination.PROFILE_SECURITY, extra = "password")) },
+                    Modifier.fillMaxWidth(), enabled = !state.busy, secondary = true, inset = false)
+                if (googleSignIn != null && (security.hasPassword || security.googleConnected)) {
+                    FloopelButton(s(Res.string.journal_google), { model.open(TravelerRoute(Destination.PROFILE_SECURITY, extra = "google")) },
+                        Modifier.fillMaxWidth(), enabled = !state.busy, inset = false)
+                }
+            }
+        } else if (security.hasPassword) {
             val passwordEnabled = !state.busy && !state.googleLink.inProgress
             var current by remember { mutableStateOf("") }; var replacement by remember { mutableStateOf("") }; var confirmation by remember { mutableStateOf("") }
-            Text(s(Res.string.profile_password_heading), style = MaterialTheme.typography.headlineMedium)
+            StatusTitle(s(Res.string.profile_password_heading))
             PasswordInput(current, { current = it }, passwordEnabled, s(Res.string.profile_password_current))
             PasswordInput(replacement, { replacement = it }, passwordEnabled, s(Res.string.profile_password_new))
             PasswordInput(confirmation, { confirmation = it }, passwordEnabled, s(Res.string.profile_password_confirm))
-            Body(s(Res.string.profile_password_hint)); Body(s(Res.string.profile_password_different)); InfoCard(s(Res.string.profile_password_relogin))
+            val hintStyle = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.24).sp, fontWeight = FontWeight.Normal,
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+            Text(s(Res.string.profile_password_hint), style = hintStyle)
+            Text(s(Res.string.profile_password_different), style = hintStyle)
+            StatusMessage(s(Res.string.profile_password_relogin))
             FloopelButton(s(Res.string.profile_password_save), { model.changeProfilePassword(current, replacement) }, Modifier.fillMaxWidth(),
-                enabled = passwordEnabled && current.isNotBlank() && validTravelerPassword(replacement) && replacement == confirmation && current != replacement)
-            if (googleSignIn != null) ProfileGoogleLink(state, model, security.googleConnected, googleSignIn)
+                inset = false, enabled = passwordEnabled && current.isNotBlank() && validTravelerPassword(replacement) && replacement == confirmation && current != replacement)
         } else {
             if (security.googleConnected) InfoCard(s(Res.string.profile_google_connected))
             Body(s(Res.string.profile_password_missing))
@@ -369,53 +515,88 @@ private fun ProfileSecurity(state: TravelerState, model: TravelerViewModel, goog
 
 @Composable
 private fun ProfilePreferences(state: TravelerState, model: TravelerViewModel) {
-    ActionRow(s(Res.string.notification_device), s(Res.string.profile_device_body), { model.open(TravelerRoute(Destination.NOTIFICATION_DEVICE)) })
     ReadContent(state.preferences, model::refresh) { previous ->
         var changed by remember(previous) { mutableStateOf(previous) }
-        Text(s(Res.string.notifications), style = MaterialTheme.typography.titleLarge); Body(s(Res.string.profile_preferences_notifications_body))
+        var reviewRestriction by remember(previous, state.identity.generation) { mutableStateOf(false) }
+        changed.profileDiscoverable?.let {
+            FloopelSwitchRow(s(Res.string.journal_limit_profile), !it, !state.busy) { restricted ->
+                changed = changed.copy(profileDiscoverable = !restricted)
+            }
+        }
+        changed.showSavedSpots?.let { visible ->
+            FloopelSwitchRow(s(Res.string.profile_show_saved_spots), visible, !state.busy) {
+                changed = changed.copy(showSavedSpots = it)
+            }
+        }
+        // Contact details and preferences use independent writes with separate readback on retry.
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { ProfileEmergency(state, model) }
+            Text(s(Res.string.notifications), Modifier.heightIn(min = 29.dp).wrapContentHeight(),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 20.sp, lineHeight = 27.sp, letterSpacing = (-0.3).sp, fontWeight = FontWeight.Bold,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
+        }
+        Text(s(Res.string.profile_preferences_notifications_body), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal, fontSize = 14.sp,
+                lineHeight = 21.sp, letterSpacing = (-0.21).sp,
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
         changed.tripUpdates?.let { FloopelSwitchRow(s(Res.string.profile_trip_updates), it, !state.busy) { changed = changed.copy(tripUpdates = it) } }
         changed.marketing?.let { FloopelSwitchRow(s(Res.string.profile_marketing), it, !state.busy) { changed = changed.copy(marketing = it) } }
         changed.product?.let { FloopelSwitchRow(s(Res.string.profile_product_updates), it, !state.busy) { changed = changed.copy(product = it) } }
-        Text(s(Res.string.profile_privacy), style = MaterialTheme.typography.titleLarge); Body(s(Res.string.profile_preferences_body))
-        changed.profileDiscoverable?.let { FloopelSwitchRow(s(Res.string.profile_discoverable), it, !state.busy) { changed = changed.copy(profileDiscoverable = it) } }
-        FloopelButton(s(Res.string.profile_preferences_save), { model.saveProfilePreferences(changed) }, Modifier.fillMaxWidth(), enabled = !state.busy && !state.unknownOutcome && changed != previous)
+        val restricting = model.friends != null && previous.profileDiscoverable == true && changed.profileDiscoverable == false
+        val canSave = !state.busy && !state.unknownOutcome && changed != previous
+        FloopelButton(s(Res.string.journal_privacy_save), {
+            if (restricting) reviewRestriction = true else model.saveProfilePreferences(changed)
+        }, Modifier.fillMaxWidth().testTag("profile-settings-save"), enabled = canSave)
+        if (reviewRestriction && restricting) AlertDialog(
+            onDismissRequest = { reviewRestriction = false },
+            title = { Text(s(Res.string.friend_restrict_title)) },
+            text = { Text(s(Res.string.friend_restrict_impact)) },
+            confirmButton = {
+                TextButton({
+                    reviewRestriction = false
+                    model.saveProfilePreferences(changed)
+                }, Modifier.testTag("profile-restrict-confirm"), enabled = canSave) { Text(s(Res.string.friend_restrict_save)) }
+            },
+            dismissButton = {
+                TextButton({ reviewRestriction = false }, Modifier.testTag("profile-restrict-cancel")) {
+                    Text(s(Res.string.friend_cancel_dialog))
+                }
+            },
+        )
         if (state.saved) Body(s(Res.string.profile_saved))
     }
 }
 
 @Composable
 private fun ProfileSettings(state: TravelerState, model: TravelerViewModel, language: String,
-    selectLanguage: ((String) -> Unit)?, erasure: (() -> Unit)?) {
-    var languageOpen by rememberSaveable { mutableStateOf(false) }
+    selectLanguage: ((String) -> Unit)?, erasure: (() -> Unit)?, signOut: () -> Unit) {
     fun open(destination: Destination) = model.open(TravelerRoute(destination))
-    ReadContent(state.profile, model::refresh) { profile ->
-        Surface(Modifier.fillMaxWidth(), color = FloopelBrand.travelerStartup, shape = FloopelShape.hero) {
-            Box(Modifier.padding(16.dp)) { ProfileIdentity(profile, null) }
-        }
-    }
     Column {
-        ProfileLink(s(Res.string.profile_private_identity), FloopelIcons.PersonOutline,
-            s(Res.string.profile_private_identity_body)) { open(Destination.PROFILE_EDIT) }
-        ProfileLink(s(Res.string.notification_device), FloopelIcons.NotificationsNone) {
+        JournalLink(s(Res.string.notification_device), "settings_mail") {
             open(Destination.NOTIFICATION_DEVICE)
         }
-        ProfileLink(s(Res.string.profile_interests), FloopelIcons.Explore) { open(Destination.PROFILE_INTERESTS) }
-        ProfileLink(s(Res.string.profile_language), FloopelIcons.Language,
+        JournalLink(s(Res.string.profile_interests), "settings_book") { open(Destination.PROFILE_INTERESTS) }
+        JournalLink(s(Res.string.journal_language), "settings_book",
             s(if (language == "en") Res.string.language_english else Res.string.profile_language_id),
-            enabled = selectLanguage != null && !state.busy) { languageOpen = true }
-        ProfileLink(s(Res.string.profile_preferences), FloopelIcons.Lock) { open(Destination.PROFILE_PREFERENCES) }
-        ProfileLink(s(Res.string.profile_emergency), FloopelIcons.ContactPhone,
-            s(Res.string.profile_emergency_subtitle)) { open(Destination.PROFILE_EMERGENCY) }
-        ProfileLink(s(Res.string.profile_security), FloopelIcons.Shield) { open(Destination.PROFILE_SECURITY) }
-        if (model.itineraryReportsAvailable) ProfileLink(s(Res.string.moderation_title), FloopelIcons.ChatBubbleOutline) {
+            enabled = selectLanguage != null && !state.busy) {
+            model.open(TravelerRoute(Destination.PROFILE_SETTINGS, extra = "language"))
+        }
+        JournalLink(s(Res.string.journal_privacy_contact), "settings_lock") { open(Destination.PROFILE_PREFERENCES) }
+        JournalLink(s(Res.string.journal_security), "settings_lock") { open(Destination.PROFILE_SECURITY) }
+        if (model.friends != null) {
+            JournalLink(s(Res.string.friend_blocked), "settings_lock") { model.friendList(FriendList.BLOCKED) }
+            JournalLink(s(Res.string.friend_suspended), "settings_lock") { model.friendList(FriendList.SUSPENDED) }
+        }
+        if (model.itineraryReportsAvailable) JournalLink(s(Res.string.journal_reports), "settings_chat") {
             open(Destination.OWNER_MODERATION)
         }
-        ProfileLink(s(Res.string.profile_documents), FloopelIcons.CollectionsBookmark) {
+        JournalLink(s(Res.string.journal_legal), "settings_book") {
             model.open(TravelerRoute(Destination.LEGAL, extra = "settings"))
         }
-        ProfileLink(s(Res.string.profile_erasure), FloopelIcons.DeleteOutline, s(Res.string.profile_erasure_body),
-            enabled = erasure != null && !state.busy, destructive = true) { erasure?.invoke() }
+        JournalLink(s(Res.string.profile_erasure), "settings_lock", enabled = erasure != null && !state.busy) { erasure?.invoke() }
+        Spacer(Modifier.height(7.dp))
+        FloopelButton(s(Res.string.journal_logout), signOut, Modifier.fillMaxWidth().testTag("profile-sign-out"),
+            secondary = true, enabled = !state.busy, inset = false)
     }
-    FloopelButton(s(Res.string.sign_out), model::logout, Modifier.fillMaxWidth(), secondary = true, enabled = !state.busy)
-    if (languageOpen && selectLanguage != null) LanguageDialog(language, selectLanguage) { languageOpen = false }
 }

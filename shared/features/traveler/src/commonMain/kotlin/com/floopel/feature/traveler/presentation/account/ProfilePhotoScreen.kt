@@ -10,7 +10,18 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import com.floopel.feature.traveler.presentation.home.JournalIcon
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -37,21 +48,20 @@ import kotlinx.coroutines.withContext
 import kotlin.math.*
 import kotlin.time.Clock
 
-/** Figma 134:2141-2669 / 320:5608; native windows own the status and gesture bars. */
+/** Figma 04 Â· Foto profil 2280:71574 and 2280:71576. */
 @Composable
 internal fun ProfilePhotoScreen(state: ProfilePhotoState, model: ProfilePhotoViewModel, choose: () -> Unit,
     close: () -> Unit, profile: () -> Unit) {
     val cropping = state.stage == ProfilePhotoStage.CROP
-    val background = if (cropping) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surface
-    val foreground = if (cropping) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
+    val background = MaterialTheme.colorScheme.surface
+    val foreground = MaterialTheme.colorScheme.onSurface
+    val picking = state.stage == ProfilePhotoStage.CURRENT || state.stage == ProfilePhotoStage.SELECTING
     val title = s(when (state.stage) {
         ProfilePhotoStage.CROP -> Res.string.photo_crop_title
-        ProfilePhotoStage.UPLOADING -> Res.string.photo_upload_title
-        ProfilePhotoStage.PROCESSING -> Res.string.photo_processing_title
+        ProfilePhotoStage.CURRENT, ProfilePhotoStage.SELECTING -> Res.string.photo_select_title
         ProfilePhotoStage.CHECKING -> Res.string.photo_check_title
         ProfilePhotoStage.REVIEW, ProfilePhotoStage.UNCERTAIN -> Res.string.photo_review_title
         ProfilePhotoStage.FAILED -> Res.string.photo_failed_title
-        ProfilePhotoStage.READY -> Res.string.photo_ready_title
         else -> Res.string.photo_title
     })
     val retryAt = state.failure?.retryAtMillis ?: 0
@@ -62,73 +72,119 @@ internal fun ProfilePhotoScreen(state: ProfilePhotoState, model: ProfilePhotoVie
         retryAllowed = true
     }
     CompositionLocalProvider(LocalContentColor provides foreground) {
-    Column(Modifier.fillMaxSize().background(background).testTag("profile-photo-flow")) {
-        FloopelTopBar(title, navigationIcon = {
-            IconButton(close, Modifier.size(48.dp), enabled = !state.busy) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) }
-        }, titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 27.sp))
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
-            if (cropping) {
-                PhotoCrop(state, model, retryAllowed)
-            } else {
-                when (state.stage) {
-                    ProfilePhotoStage.PROCESSING -> PhotoArtwork("profile_photo_progress.svg", 176f, 117.333f)
-                    ProfilePhotoStage.CHECKING -> PhotoArtwork("profile_photo_check.svg", 148f, 98.6667f)
-                    ProfilePhotoStage.REVIEW, ProfilePhotoStage.UNCERTAIN, ProfilePhotoStage.FAILED -> PhotoArtwork("profile_photo_auth.svg", 176f, 117.333f)
-                    ProfilePhotoStage.READY -> Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                        Icon(FloopelIcons.CheckCircle, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
-                    }
-                    else -> Unit
+        Column(Modifier.fillMaxSize().background(background).testTag("profile-photo-flow")) {
+            if (state.stage == ProfilePhotoStage.PROCESSING || state.stage == ProfilePhotoStage.UPLOADING) {
+                JournalProgress(s(Res.string.photo_title), s(if (state.stage == ProfilePhotoStage.UPLOADING)
+                    Res.string.photo_upload_heading else Res.string.photo_processing_heading), onBack = close.takeUnless { state.busy },
+                    tag = "profile-photo-progress")
+                return@Column
+            }
+            val processed = state.stage == ProfilePhotoStage.READY
+            val rejected = state.stage == ProfilePhotoStage.FAILED && state.failure?.code == "PHOTO_PROCESSING_FAILED"
+            if (processed || rejected) {
+                JournalToolbar(s(Res.string.photo_title), close, enabled = !state.busy)
+                ActionFeedback(
+                    s(if (processed) Res.string.photo_ready_title else Res.string.photo_failed_heading),
+                    s(if (processed) Res.string.photo_ready_body else Res.string.photo_processing_retry),
+                    caution = rejected,
+                ) {
+                    if (processed) FloopelButton(s(Res.string.photo_open_profile), profile,
+                        Modifier.fillMaxWidth().testTag("profile-photo-return"), enabled = !state.busy, inset = false)
+                    else FloopelButton(s(Res.string.retry), choose,
+                        Modifier.fillMaxWidth().testTag("profile-photo-choose-again"), enabled = !state.busy && retryAllowed, inset = false)
                 }
-                if (state.stage !in setOf(ProfilePhotoStage.CHECKING, ProfilePhotoStage.READY)) {
-                    val owner = state.profile.value
-                    TravelerAvatar(profileInitials(owner?.let { "${it.firstName} ${it.lastName}" }.orEmpty()), 64.dp, owner?.avatarUrl,
-                        Modifier.testTag("profile-photo-current-avatar"))
-                    Text(s(Res.string.photo_current), style = if (state.stage in setOf(ProfilePhotoStage.CURRENT, ProfilePhotoStage.SELECTING))
-                        MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 27.sp) else MaterialTheme.typography.bodySmall,
-                        color = if (state.stage in setOf(ProfilePhotoStage.CURRENT, ProfilePhotoStage.SELECTING)) foreground else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                when (state.stage) {
-                    ProfilePhotoStage.CURRENT, ProfilePhotoStage.SELECTING -> {
-                        PhotoBody(s(Res.string.photo_limits, ProfilePhotoPolicy.MaxBytes / (1024 * 1024)))
-                        FloopelButton(s(Res.string.photo_choose), choose, Modifier.fillMaxWidth().testTag("profile-photo-choose"),
-                            enabled = !state.busy && state.profile.value != null && retryAllowed)
+                return@Column
+            }
+            JournalToolbar(title, close, enabled = !state.busy)
+            if (cropping || picking) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (cropping) PhotoCrop(state, model, retryAllowed, choose)
+                    else {
+                        PhotoPickerCard(choose, state.stage == ProfilePhotoStage.CURRENT && state.profile.value != null && retryAllowed)
                         PhotoBody(s(Res.string.photo_choose_hint))
+                        state.profile.value?.let { owner ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                TravelerAvatar(profileInitials("${owner.firstName} ${owner.lastName}"), 64.dp, owner.avatarUrl,
+                                    Modifier.testTag("profile-photo-current-avatar"))
+                                Text(s(Res.string.photo_current), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        state.failure?.let { ErrorPanel(it, model::check) }
+                        state.profile.failure?.let { ErrorPanel(it, model::check) }
+                        TextButton(close, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.busy) {
+                            Text(s(Res.string.photo_return))
+                        }
                     }
-                    ProfilePhotoStage.UPLOADING, ProfilePhotoStage.PROCESSING -> {
-                        LinearProgressIndicator(Modifier.fillMaxWidth().height(4.dp))
-                        PhotoHeading(s(if (state.stage == ProfilePhotoStage.UPLOADING) Res.string.photo_upload_heading else Res.string.photo_processing_heading))
-                        PhotoBody(s(Res.string.photo_old_kept))
-                        if (state.stage == ProfilePhotoStage.UPLOADING) FloopelButton(s(Res.string.photo_upload_pending), {}, Modifier.fillMaxWidth(), secondary = true, enabled = false)
-                        else PhotoBody(s(Res.string.photo_processing_wait))
-                    }
-                    ProfilePhotoStage.CHECKING -> { PhotoHeading(s(Res.string.photo_check_title)); PhotoBody(s(Res.string.photo_check_body)) }
-                    ProfilePhotoStage.REVIEW, ProfilePhotoStage.UNCERTAIN -> {
-                        PhotoHeading(s(Res.string.photo_not_ready)); PhotoBody(s(Res.string.photo_old_kept))
-                        PhotoBody(s(if (state.stage == ProfilePhotoStage.UNCERTAIN) Res.string.unknown_outcome else Res.string.photo_review_body))
-                        FloopelButton(s(Res.string.photo_check), model::check, Modifier.fillMaxWidth().testTag("profile-photo-check"), secondary = true, enabled = retryAllowed)
-                        if (state.stage == ProfilePhotoStage.UNCERTAIN) FloopelButton(s(Res.string.photo_choose_again), choose,
-                            Modifier.fillMaxWidth(), secondary = true, enabled = retryAllowed)
-                    }
-                    ProfilePhotoStage.FAILED -> {
-                        PhotoHeading(s(Res.string.photo_failed_heading)); PhotoBody(s(Res.string.photo_old_kept))
-                        Text(photoError(state.failure), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                        FloopelButton(s(Res.string.photo_choose_again), choose, Modifier.fillMaxWidth().testTag("profile-photo-choose-again"), secondary = true, enabled = retryAllowed)
-                    }
-                    ProfilePhotoStage.READY -> {
-                        PhotoHeading(s(Res.string.photo_ready_title)); PhotoBody(s(Res.string.photo_ready_body))
-                        FloopelButton(s(Res.string.photo_return), profile, Modifier.fillMaxWidth().testTag("profile-photo-return"))
-                    }
-                    else -> Unit
                 }
-                if (state.stage != ProfilePhotoStage.FAILED) state.failure?.let { ErrorPanel(it, model::check) }
-                state.profile.failure?.let { ErrorPanel(it, model::check) }
+                return@Column
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+                    when (state.stage) {
+                        ProfilePhotoStage.CHECKING -> PhotoArtwork("profile_photo_check.svg", 148f, 98.6667f)
+                        ProfilePhotoStage.REVIEW, ProfilePhotoStage.UNCERTAIN, ProfilePhotoStage.FAILED -> PhotoArtwork("profile_photo_auth.svg", 176f, 117.333f)
+                        else -> Unit
+                    }
+                    if (state.stage != ProfilePhotoStage.CHECKING) {
+                        val owner = state.profile.value
+                        TravelerAvatar(profileInitials(owner?.let { "${it.firstName} ${it.lastName}" }.orEmpty()), 64.dp, owner?.avatarUrl,
+                            Modifier.testTag("profile-photo-current-avatar"))
+                        Text(s(Res.string.photo_current), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    when (state.stage) {
+                        ProfilePhotoStage.CHECKING -> { PhotoHeading(s(Res.string.photo_check_title)); PhotoBody(s(Res.string.photo_check_body)) }
+                        ProfilePhotoStage.REVIEW, ProfilePhotoStage.UNCERTAIN -> {
+                            PhotoHeading(s(Res.string.photo_not_ready)); PhotoBody(s(Res.string.photo_old_kept))
+                            PhotoBody(s(if (state.stage == ProfilePhotoStage.UNCERTAIN) Res.string.unknown_outcome else Res.string.photo_review_body))
+                            FloopelButton(s(Res.string.photo_check), model::check, Modifier.fillMaxWidth().testTag("profile-photo-check"), secondary = true, enabled = retryAllowed)
+                            if (state.stage == ProfilePhotoStage.UNCERTAIN) FloopelButton(s(Res.string.photo_choose_again), choose,
+                                Modifier.fillMaxWidth(), secondary = true, enabled = retryAllowed)
+                        }
+                        ProfilePhotoStage.FAILED -> {
+                            PhotoHeading(s(Res.string.photo_failed_heading)); PhotoBody(s(Res.string.photo_old_kept))
+                            Text(photoError(state.failure), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                            FloopelButton(s(Res.string.photo_choose_again), choose, Modifier.fillMaxWidth().testTag("profile-photo-choose-again"),
+                                enabled = retryAllowed, inset = false)
+                        }
+                        else -> Unit
+                    }
+                    if (state.stage != ProfilePhotoStage.FAILED) state.failure?.let { ErrorPanel(it, model::check) }
+                    state.profile.failure?.let { ErrorPanel(it, model::check) }
+                }
             }
         }
-        }
     }
+}
+
+@Composable
+private fun PhotoPickerCard(choose: () -> Unit, enabled: Boolean) {
+    val shape = RoundedCornerShape(18.dp)
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().heightIn(min = 166.dp).clip(shape).background(colors.primaryContainer)
+        .drawBehind {
+            drawRoundRect(colors.primary, cornerRadius = CornerRadius(18.dp.toPx()),
+                style = Stroke(width = 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
+        }
+        .testTag("profile-photo-choose").clickable(enabled = enabled, role = Role.Button, onClick = choose)
+        .padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(Modifier.size(52.dp).background(colors.surface, CircleShape), contentAlignment = Alignment.Center) {
+            JournalIcon("photo_attach", 28.dp, colors.primary)
+            Box(Modifier.align(Alignment.BottomEnd).size(22.dp).background(colors.primary, CircleShape)
+                .border(2.dp, colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                JournalIcon("photo_plus", 14.dp, colors.onPrimary)
+            }
+        }
+        Spacer(Modifier.height(13.dp))
+        Text(s(Res.string.photo_choose), color = colors.primary, fontSize = 17.sp, lineHeight = 23.sp,
+            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Text(s(Res.string.photo_limits, ProfilePhotoPolicy.MaxBytes / (1024 * 1024)),
+            fontSize = 14.sp, lineHeight = 19.sp, color = colors.onSurfaceVariant,
+            fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     }
 }
 
@@ -151,6 +207,7 @@ internal fun ProfilePhotoScreen(state: ProfilePhotoState, model: ProfilePhotoVie
     failure?.code == "PHOTO_SELECTION_UNAVAILABLE" -> Res.string.image_unavailable
     failure?.code == ProfilePhotoCodes.ChangeLimited -> Res.string.photo_change_limited
     failure?.status == 413 -> Res.string.photo_too_large
+    failure?.status == 422 -> Res.string.photo_processing_failed
     failure?.status == 429 -> Res.string.photo_throttled
     failure?.status == 401 -> Res.string.error_session
     failure?.status == 403 || failure?.status == 404 -> Res.string.error_unavailable
@@ -160,16 +217,16 @@ internal fun ProfilePhotoScreen(state: ProfilePhotoState, model: ProfilePhotoVie
 }
 
 @Composable
-private fun PhotoCrop(state: ProfilePhotoState, model: ProfilePhotoViewModel, retryAllowed: Boolean) {
+private fun ColumnScope.PhotoCrop(state: ProfilePhotoState, model: ProfilePhotoViewModel, retryAllowed: Boolean, choose: () -> Unit) {
     val source = state.source ?: return
-    val white = MaterialTheme.colorScheme.surface
+    val frame = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).clip(CircleShape)
     val bytes by produceState<ByteArray?>(null, source) {
         try { value = withContext(Dispatchers.Default) { source.bytes } }
         catch (_: OutOfMemoryError) { model.previewUnavailable(true) }
     }
     val content = bytes
     if (content == null) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).testTag("profile-photo-crop-loading"), contentAlignment = Alignment.Center) {
+        Box(frame.testTag("profile-photo-crop-loading"), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
         return
@@ -195,12 +252,22 @@ private fun PhotoCrop(state: ProfilePhotoState, model: ProfilePhotoViewModel, re
     val panLeft = s(Res.string.photo_pan_left); val panRight = s(Res.string.photo_pan_right)
     val panUp = s(Res.string.photo_pan_up); val panDown = s(Res.string.photo_pan_down)
     val cropDescription = s(Res.string.photo_preview)
-    Text(s(Res.string.photo_crop_hint), style = MaterialTheme.typography.bodyLarge, color = white)
-    Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds().background(MaterialTheme.colorScheme.onSurfaceVariant)
+    val rotateLabel = s(Res.string.photo_rotate)
+    val uploadHint = s(Res.string.photo_crop_upload_hint)
+    var toolsVisible by remember(source) { mutableStateOf(false) }
+    fun rotatePhoto() {
+        model.transform(ProfilePhotoCrop(quarterTurns = (model.state.value.crop.quarterTurns + 3) % 4))
+    }
+    Canvas(frame.background(MaterialTheme.colorScheme.onSurfaceVariant)
         .testTag(if (loaded) "profile-photo-crop-ready" else "profile-photo-crop-loading")
+        .clickable(enabled = loaded, role = Role.Button, onClickLabel = s(
+            if (toolsVisible) Res.string.photo_tools_hide else Res.string.photo_tools_show
+        )) { toolsVisible = !toolsVisible }
         .semantics {
             contentDescription = cropDescription
-            customActions = listOf(CustomAccessibilityAction(zoomIn) { if (loaded) model.transform(transform(state.crop, state.crop.zoom * 1.2f, state.crop.panX, state.crop.panY)); loaded },
+            customActions = listOf(
+                CustomAccessibilityAction(rotateLabel) { if (loaded) rotatePhoto(); loaded },
+                CustomAccessibilityAction(zoomIn) { if (loaded) model.transform(transform(state.crop, state.crop.zoom * 1.2f, state.crop.panX, state.crop.panY)); loaded },
                 CustomAccessibilityAction(zoomOut) { if (loaded) model.transform(transform(state.crop, state.crop.zoom / 1.2f, state.crop.panX, state.crop.panY)); loaded },
                 CustomAccessibilityAction(panLeft) { if (loaded) model.transform(transform(state.crop, state.crop.zoom, state.crop.panX - .1f, state.crop.panY)); loaded },
                 CustomAccessibilityAction(panRight) { if (loaded) model.transform(transform(state.crop, state.crop.zoom, state.crop.panX + .1f, state.crop.panY)); loaded },
@@ -223,21 +290,26 @@ private fun PhotoCrop(state: ProfilePhotoState, model: ProfilePhotoViewModel, re
                 translate(-intrinsic.width / 2, -intrinsic.height / 2)
             }) { with(painter) { draw(Size(intrinsic.width, intrinsic.height)) } }
         }
-        for (part in 1..2) {
-            drawLine(white.copy(alpha = .5f), Offset(size.width * part / 3, 0f), Offset(size.width * part / 3, size.height), 1.dp.toPx())
-            drawLine(white.copy(alpha = .5f), Offset(0f, size.height * part / 3), Offset(size.width, size.height * part / 3), 1.dp.toPx())
+    }
+    Text(s(Res.string.photo_crop_hint), style = MaterialTheme.typography.bodyLarge.copy(
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)),
+        fontSize = 16.sp, lineHeight = 22.sp,
+        letterSpacing = (-0.24).sp)
+    if (toolsVisible) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(::rotatePhoto, Modifier.size(48.dp).testTag("profile-photo-rotate"), enabled = loaded) {
+                Icon(FloopelIcons.RotateLeft, rotateLabel)
+            }
+            Text(uploadHint, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    Text(s(Res.string.photo_preview), style = MaterialTheme.typography.bodySmall, color = white)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        FloopelButton(s(Res.string.cancel), model::cancelCrop, Modifier.weight(1f), secondary = true)
-        IconButton({ model.transform(ProfilePhotoCrop(quarterTurns = (state.crop.quarterTurns + 3) % 4)) }, Modifier.size(48.dp).testTag("profile-photo-rotate"), enabled = loaded) {
-            Icon(FloopelIcons.RotateLeft, s(Res.string.photo_rotate), tint = white)
-        }
-        FloopelButton(s(Res.string.photo_crop_done), model::finishCrop, Modifier.weight(1f).testTag("profile-photo-crop-done"), enabled = loaded && retryAllowed)
-    }
-    Text(s(Res.string.photo_crop_upload_hint), style = MaterialTheme.typography.bodySmall, color = white)
+    FloopelButton(s(Res.string.photo_crop_done), model::finishCrop, Modifier.fillMaxWidth().testTag("profile-photo-crop-done")
+        .semantics { onClick(label = uploadHint, action = null) },
+        enabled = loaded && retryAllowed, inset = false)
+    FloopelButton(s(Res.string.photo_reselect), choose, Modifier.fillMaxWidth().testTag("profile-photo-reselect"),
+        secondary = true, enabled = retryAllowed, inset = false)
     state.failure?.let {
-        MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(error = MaterialTheme.colorScheme.errorContainer)) { ErrorPanel(it, model::finishCrop) }
+        ErrorPanel(it, model::finishCrop)
     }
 }

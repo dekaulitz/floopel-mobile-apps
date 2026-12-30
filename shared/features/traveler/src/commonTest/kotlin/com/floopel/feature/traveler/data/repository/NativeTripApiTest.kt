@@ -22,6 +22,28 @@ private const val noticeTripId = "22222222-2222-4222-8222-222222222222"
 private const val noticeMemberId = "33333333-3333-4333-8333-333333333333"
 
 class NativeTripApiTest {
+    @Test fun organizerReceiptUsesServerTimeAndNeverInfersRegistrationFromUpcomingAlone() = runTest {
+        val fixture = TripFixture()
+        try {
+            fixture.login()
+            val public = fixture.trip.replace("\"visibility\":\"private\"", "\"visibility\":\"public\",\"schedule_state\":\"upcoming\"")
+                .replace("\"registration_opens_at\":null", "\"registration_opens_at\":\"2026-10-19T00:00:00Z\"")
+                .replace("\"registration_closes_at\":null", "\"registration_closes_at\":\"2026-10-21T00:00:00Z\"")
+            suspend fun openAt(timestamp: String?): Boolean {
+                val time = timestamp?.let { kotlin.time.Instant.parse(it).toEpochMilliseconds() }
+                fixture.overrideBody = if (time == null) noticeEnvelope(public) else
+                    """{"meta":{"code":"TRIP","timestamp":$time},"data":$public}"""
+                val result = assertIs<CatalogResult.Ready<TravelerTrip>>(fixture.repository.detail("trip")).value
+                return assertNotNull(result.capabilities).registrationOpenAtRead
+            }
+            assertFalse(openAt(null))
+            assertFalse(openAt("2026-10-18T23:59:59Z"))
+            assertTrue(openAt("2026-10-19T00:00:00Z"))
+            assertFalse(openAt("2026-10-21T00:00:00Z"))
+            assertEquals(0, fixture.writes)
+        } finally { fixture.client.close() }
+    }
+
     @Test fun memberAffordancesUseServerFlagsWithoutRecomputingFromTheDeviceCalendar() = runTest {
         val fixture = TripFixture()
         try {
@@ -216,6 +238,44 @@ class NativeTripApiTest {
     private val firstKey = "00000000-0000-4000-8000-000000000001"
     private val nextKey = "00000000-0000-4000-8000-000000000002"
 
+    @Test fun publicInfoPatchKeepsNullOmissionAndFalseAcrossRecovery() = runTest {
+        val fixture = TripFixture()
+        try {
+            fixture.login()
+            val changes = TripPublicInfo(null, "Berjalan", false).changesFrom(TripPublicInfo("Malioboro", "Berjalan", true))
+            val intent = draft.copy(visibility = TripVisibility.PUBLIC, publicChanges = changes)
+            fixture.networkFailure = true
+            assertEquals(CatalogResult.NetworkError, fixture.repository.update("trip", intent, firstKey))
+            val body = requireNotNull(fixture.lastBody)
+            val fields = Json.parseToJsonElement(body).jsonObject
+            assertEquals(kotlinx.serialization.json.JsonNull, fields["meeting_area"])
+            assertFalse("activity_label" in fields)
+            assertEquals(kotlinx.serialization.json.JsonPrimitive(false), fields["solo_friendly"])
+            val recovered = assertIs<CatalogResult.Ready<TripDraft?>>(fixture.repository.pendingDraft("trip", false)).value
+            assertEquals(intent, recovered)
+            fixture.networkFailure = false
+            assertIs<CatalogResult.Ready<TravelerTrip>>(fixture.repository.update("trip", requireNotNull(recovered), nextKey))
+            assertEquals(body, fixture.lastBody)
+        } finally { fixture.client.close() }
+    }
+
+    @Test fun publicInfoNeverLeaksIntoPrivateTripAndRejectsInvalidFields() = runTest {
+        val fixture = TripFixture()
+        try {
+            fixture.login()
+            val info = TripPublicInfo("Lapangan", "Jalan", true)
+            val private = draft.copy(publicChanges = info.changesFrom())
+            assertEquals(CatalogResult.HttpError(422), fixture.repository.create("plan", private, firstKey))
+            assertEquals(CatalogResult.HttpError(422), fixture.repository.update("trip", private, firstKey))
+            for (bad in listOf(info.copy(activityLabel = "a".repeat(65)), info.copy(meetingArea = "a".repeat(121)),
+                info.copy(activityLabel = "A\nB"))) {
+                assertEquals(CatalogResult.HttpError(422), fixture.repository.update("trip",
+                    draft.copy(visibility = TripVisibility.PUBLIC, publicChanges = bad.changesFrom()), firstKey))
+            }
+            assertNull(fixture.lastBody)
+        } finally { fixture.client.close() }
+    }
+
     @Test fun publicWindowPatchRestoresExactFieldsWithoutChangingVisibility() = runTest {
         val fixture = TripFixture()
         try {
@@ -268,7 +328,8 @@ class NativeTripApiTest {
             val row = ApprovedTripStop(noticeId, noticeTripId, 2, 0, "09:10", 45, "  Lantai dua  ")
             val public = draft.copy(visibility = TripVisibility.PUBLIC,
                 registrationOpensAt = "2026-10-15T01:00:00Z", registrationClosesAt = "2026-10-21T16:00:00Z",
-                approvedSchedule = listOf(row))
+                approvedSchedule = listOf(row),
+                publicChanges = TripPublicInfo("Braga", "Jalan santai", true).changesFrom())
             assertEquals(CatalogResult.HttpError(422), fixture.repository.create("plan", draft.copy(approvedSchedule = listOf(row)), firstKey))
             assertEquals(CatalogResult.HttpError(422), fixture.repository.update("trip", public, firstKey))
             listOf(listOf(row, row), listOf(row.copy(note = " ")), listOf(row.copy(stopId = "")),
@@ -280,7 +341,11 @@ class NativeTripApiTest {
             fixture.networkFailure = true
             assertEquals(CatalogResult.NetworkError, fixture.repository.create("plan", public, firstKey))
             val body = requireNotNull(fixture.lastBody)
-            val approved = Json.parseToJsonElement(body).jsonObject.getValue("approved_schedule").jsonArray.single().jsonObject
+            val request = Json.parseToJsonElement(body).jsonObject
+            assertEquals("Braga", request.getValue("meeting_area").jsonPrimitive.content)
+            assertEquals("Jalan santai", request.getValue("activity_label").jsonPrimitive.content)
+            assertEquals("true", request.getValue("solo_friendly").toString())
+            val approved = request.getValue("approved_schedule").jsonArray.single().jsonObject
             assertEquals(setOf("stop_id", "spot_id", "day", "position", "arrive_time", "override_duration_min", "override_note"), approved.keys)
             assertEquals("  Lantai dua  ", approved.getValue("override_note").jsonPrimitive.content)
             assertEquals(45, approved.getValue("override_duration_min").jsonPrimitive.int)
@@ -667,16 +732,9 @@ class NativeTripApiTest {
                     .single()
                     .profileId,
             )
-            assertEquals(
-                "Museum",
-                assertIs<CatalogResult.Ready<TripWorkingPlan>>(
-                        fixture.repository.workingPlan("trip")
-                    )
-                    .value
-                    .stops
-                    .single()
-                    .label,
-            )
+            val plan = assertIs<CatalogResult.Ready<TripWorkingPlan>>(fixture.repository.workingPlan("trip")).value
+            assertEquals("plan", plan.itineraryId)
+            assertEquals("Museum", plan.stops.single().label)
             val draft = TripDraft("Trip", "2026-10-20", "2026-10-21", "Asia/Jakarta")
             assertIs<CatalogResult.Ready<*>>(
                 fixture.repository.create("plan", draft, "00000000-0000-4000-8000-000000000001")
@@ -1008,7 +1066,7 @@ internal class TripFixture {
                                         """[{"profile_id":"member","username":"traveler","display_name":"Traveler","role":"participant","status":"active"}]"""
                                     request.method == HttpMethod.Get &&
                                         path.endsWith("/itinerary") ->
-                                        """{"locations":[],"title":"Plan","stops":[{"id":"stop","spot_id":"spot","spot_name":"Museum","day":1,"position":1}]}"""
+                                        """{"id":"plan","locations":[],"title":"Plan","stops":[{"id":"stop","spot_id":"spot","spot_name":"Museum","day":1,"position":1}]}"""
                                     request.method == HttpMethod.Get && path.endsWith("/trips") ->
                                         "[$trip]"
                                     request.method == HttpMethod.Get &&

@@ -1,0 +1,23 @@
+<resources>
+    <string name="copy_denied_title">Unable to copy</string>
+    <string name="copy_unavailable">Copying is unavailable</string>
+    <string name="copy_not_created">No copy was created.</string>
+    <string name="copy_ready">Copy ready</string>
+    <string name="copy_ready_hint">Edit times and notes on your private copy.</string>
+    <string name="copy_schedule">Edit schedule</string>
+    <string name="copy_personal">Private copy</string>
+    <string name="copy_owner_only">%1$s · Only me</string>
+    <string name="copy_open">Open copy</string>
+    <string name="copy_plans">My plans</string>
+    <string name="plan_report_title">Report itinerary</string>
+    <string name="plan_report_wait">Awaiting review</string>
+    <string name="plan_report_return">Back to source</string>
+    <string name="plan_second_place">Add a second place</string>
+    <string name="plan_suggestion_area">Suggested in %1$s</string>
+    <string name="plan_back_to_map">Back to map</string>
+    <string name="plan_open_editor">Edit itinerary</string>
+    <string name="copy_owner">Draft by %1$s</string>
+    <string name="copy_from_floopel">From Floopel</string>
+    <string name="copy_only_changes">Changes here apply only to your copy.</string>
+    <string name="copy_view_source">View source</string>
+</resources>

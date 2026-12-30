@@ -63,6 +63,19 @@ class TravelerGoogleLinkTest {
         return TravelerViewModel(runtime, worker = dispatcher).also { store.put("traveler", it) }
     }
 
+    @Test fun googleLinkChecksUtf8BeforeAnyChallengeOrAccountSelection() = runTest {
+        val model = model()
+        advanceUntilIdle()
+        model.open(TravelerRoute(Destination.PROFILE_SECURITY))
+        advanceUntilIdle()
+        val before = issued
+        model.linkProfileGoogle("é".repeat(36) + "a") { error("Overlong password opened Google") }
+        advanceUntilIdle()
+        assertEquals(before, issued)
+        assertEquals(0, submissions)
+        assertTrue(com.floopel.feature.traveler.domain.model.validGoogleLinkPassword("é".repeat(36)))
+    }
+
     @Test fun aLostCompletionReadsServerStatusBeforeAllowingAnotherAttempt() = runTest {
         val model = model()
         advanceUntilIdle()

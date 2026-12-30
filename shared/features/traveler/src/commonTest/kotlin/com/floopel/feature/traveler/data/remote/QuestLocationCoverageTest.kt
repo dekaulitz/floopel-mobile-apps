@@ -5,12 +5,34 @@ import com.floopel.feature.traveler.core.network.ApiFailure
 import com.floopel.feature.traveler.data.repository.coverage
 import com.floopel.feature.traveler.data.repository.coverageLocations
 import com.floopel.feature.traveler.data.repository.toDomain
+import com.floopel.feature.traveler.data.repository.reader
+import kotlin.time.Instant
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.*
 import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class QuestLocationCoverageTest {
+    @Test fun upcomingQuestUsesOnlyAValidServerStartAndKeepsItsAvailability() = runTest {
+        var start = "2027-01-12T09:00:00+07:00"
+        val client = HttpClient(MockEngine {
+            respond("""{"meta":{"code":"OK"},"data":{
+                "id":"quest","slug":"coffee","title":"Coffee","description":"Story","locations":[],
+                "availability":"upcoming","starts_at":"$start","execution_status":"available",
+                "proof_summary":"Answer","reward_preview":{"xp":100,"badge":null},"quota":null,"activities":[]
+            }}""")
+        })
+        try {
+            val api = NativeApi(client, "https://fixture.invalid", AppPlatform.ANDROID)
+            val detail = api.quest("coffee", "id").reader(api.catalogTransport())
+            assertEquals(Instant.parse("2027-01-12T02:00:00Z"), detail.startsAt)
+            start = "invalid"
+            val invalid = api.quest("coffee", "id").reader(api.catalogTransport())
+            assertNull(invalid.startsAt)
+            assertEquals("upcoming", invalid.availability)
+        } finally { client.close() }
+    }
+
     @Test fun currentQuestAndOwnedRevisionKeepTheirSeparateCoverageAndRejectRetiredWire() = runTest {
         var locations: String? = coverage
         val client = HttpClient(MockEngine { request ->

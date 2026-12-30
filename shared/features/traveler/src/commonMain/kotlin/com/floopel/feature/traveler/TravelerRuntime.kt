@@ -33,6 +33,9 @@ class TravelerRuntime(
     val pushRegistration: TravelerPushRegistration? = null,
     val appUpdate: TravelerAppUpdateRepository? = null,
     internal val globalCatalogSearch: Boolean = false,
+    val friends: TravelerFollowRepository? = null,
+    val directory: TravelerDirectory? = null,
+    internal val withFreshPageReads: suspend (suspend () -> Unit) -> Unit = { read -> read() },
 )
 
 /** Hosts own platform services and close the runtime once their retained owner is cleared. */
@@ -43,7 +46,8 @@ internal fun travelerRuntime(api: NativeApi, refreshStore: RefreshCredentialStor
     startup: TravelerStartupRepository, beforeLogout: suspend () -> Unit = {},
     updateTarget: com.floopel.feature.traveler.domain.model.AndroidAppUpdateTarget? = null,
     updateCache: AppUpdatePolicyCache? = null,
-    globalCatalogSearch: Boolean = false): TravelerRuntime {
+    globalCatalogSearch: Boolean = false, followEnabled: Boolean = false, feedEnabled: Boolean = false,
+    socialEnabled: Boolean = false): TravelerRuntime {
     val session = TravelerSession(api, refreshStore, "id", attestation = attestation, locationSource = location,
         onLogout = { itineraryStore.clear(); tripStore.clear(); distributionStore.clear(); questGroupStore.clear(); mediaStore.clear(); creationRouteStore.clear() }, beforeLogout = beforeLogout)
     val rest = api.catalogTransport()
@@ -63,7 +67,10 @@ internal fun travelerRuntime(api: NativeApi, refreshStore: RefreshCredentialStor
             }
         }
     }
-    val notifications = NativeNotificationApi(rest, session)
+    val follow = if (followEnabled) NativeFollowApi(rest, session) else null
+    val feed = if (follow != null && feedEnabled) NativeTravelerFeedApi(follow, rest) else null
+    val social = if (socialEnabled && follow != null && feed != null) NativeTravelerSocialApi(follow, feed, session) else null
+    val notifications = NativeNotificationApi(rest, session, socialEnabled = social != null)
     return TravelerRuntime(NativeTravelerIdentity(session, api), NativeTravelerCatalog(catalog, rest, session),
         NativeItineraryApi(rest, session, itineraryStore, newOperationKey),
         NativeItineraryDistributionApi(rest, session, distributionStore, mediaUploads = media),
@@ -75,5 +82,7 @@ internal fun travelerRuntime(api: NativeApi, refreshStore: RefreshCredentialStor
         erasure = NativeErasureApi(rest, session), moderation = NativeModerationApi(rest, session), legalDocuments = legal,
         profilePhotos = NativeProfilePhotoApi(rest, session), systemMaintenance = api, pushRegistration = notifications,
         appUpdate = updateTarget?.let { NativeAppUpdatePolicyApi(rest, it, updateCache) },
-        globalCatalogSearch = globalCatalogSearch)
+        directory = if (follow != null && social != null) TravelerDirectory(follow::searchTravelers) else null,
+        friends = social ?: feed ?: follow,
+        globalCatalogSearch = globalCatalogSearch, withFreshPageReads = session::withFreshPageReads)
 }

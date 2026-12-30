@@ -1,5 +1,6 @@
 package com.floopel.feature.traveler.presentation.account
 
+import com.floopel.core.designsystem.component.FloopelNavigationIconButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,6 +18,9 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.core.designsystem.theme.FloopelSpace
@@ -31,6 +35,9 @@ internal fun AccountChoiceField(
     tag: String,
     enabled: Boolean,
     expanded: Boolean,
+    plainIcon: Boolean = false,
+    artwork: String? = null,
+    showIcon: Boolean = true,
     onClick: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
@@ -43,14 +50,22 @@ internal fun AccountChoiceField(
         shape = FloopelShape.control,
         border = BorderStroke(1.dp, if (expanded) colors.primary else colors.outlineVariant),
     ) {
-        Row(Modifier.heightIn(min = 72.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        Row(Modifier.heightIn(min = if (plainIcon) 74.dp else 72.dp).padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(label, color = colors.primary, style = MaterialTheme.typography.labelMedium)
-                Text(value, style = MaterialTheme.typography.bodyLarge)
+                val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+                Text(label, color = colors.primary, style = if (plainIcon) MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, lineHeightStyle = lines)
+                    else MaterialTheme.typography.labelMedium)
+                Text(value, style = if (plainIcon) MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.24).sp, lineHeightStyle = lines)
+                    else MaterialTheme.typography.bodyLarge)
             }
-            Surface(shape = FloopelShape.action, color = colors.primaryContainer) {
-                Icon(icon, null, Modifier.padding(8.dp).size(20.dp), tint = colors.primary)
+            if (showIcon) Surface(shape = FloopelShape.action, color = if (plainIcon) colors.surface else colors.primaryContainer) {
+                if (artwork == null) Icon(icon, null, Modifier.padding(8.dp).size(20.dp), tint = colors.primary)
+                else Box(Modifier.padding(8.dp)) {
+                    com.floopel.feature.traveler.presentation.home.JournalIcon(artwork, 20.dp, colors.primary)
+                }
             }
         }
     }
@@ -64,23 +79,31 @@ internal fun AccountChoiceSheet(
     tag: String,
     onDismiss: () -> Unit,
     tall: Boolean = false,
+    countryPicker: Boolean = false,
     content: @Composable ColumnScope.(compact: Boolean) -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = if (countryPicker) 22.dp else 24.dp, topEnd = if (countryPicker) 22.dp else 24.dp),
         dragHandle = null,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val compact = maxHeight < 460.dp * LocalDensity.current.fontScale
-            val height = if (tall) Modifier.fillMaxHeight(if (maxHeight < 650.dp) .95f else .84f) else Modifier
+            val height = if (tall) Modifier.fillMaxHeight(when {
+                maxHeight < 650.dp -> .95f
+                countryPicker -> .815f
+                else -> .84f
+            }) else Modifier
             Column(Modifier.fillMaxWidth().then(height).testTag(tag).semantics { paneTitle = title }
                 .padding(horizontal = FloopelSpace.gutter, vertical = if (compact) 4.dp else 12.dp)) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                    IconButton(onDismiss, Modifier.testTag("$tag-close")) {
+                Row(Modifier.fillMaxWidth().padding(bottom = if (countryPicker && !compact) 12.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val titleStyle = MaterialTheme.typography.titleLarge
+                    Text(title, Modifier.weight(1f).semantics { heading() }, style = if (countryPicker)
+                        titleStyle.copy(fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = (-0.285).sp, fontWeight = FontWeight.Bold)
+                        else titleStyle)
+                    FloopelNavigationIconButton(onDismiss, Modifier.testTag("$tag-close")) {
                         Icon(FloopelIcons.Close, s(Res.string.close))
                     }
                 }

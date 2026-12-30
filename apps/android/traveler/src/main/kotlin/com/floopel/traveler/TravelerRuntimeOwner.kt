@@ -43,7 +43,10 @@ class TravelerRuntimeOwner(context: Context, runtimeScope: String? = null, start
         updateTarget = if (BuildConfig.APP_UPDATE_POLICY_ENABLED) com.floopel.feature.traveler.domain.model.AndroidAppUpdateTarget(
             BuildConfig.APPLICATION_ID, BuildConfig.APP_UPDATE_POLICY_ENVIRONMENT,
             BuildConfig.APP_UPDATE_CHANNEL, BuildConfig.VERSION_CODE.toLong(), BuildConfig.VERSION_NAME) else null,
-        updateCache = AndroidAppUpdatePolicyCache(context.applicationContext, scope))
+        updateCache = AndroidAppUpdatePolicyCache(context.applicationContext, scope),
+        followEnabled = BuildConfig.FOLLOW_ENABLED,
+        feedEnabled = BuildConfig.TRAVELER_FEED_ENABLED,
+        socialEnabled = BuildConfig.TRAVELER_SOCIAL_ENABLED)
     val deviceNotifications: AndroidDeviceNotifications by lazy { AndroidDeviceNotifications(context.applicationContext, runtime, scope,
         BuildConfig.FIREBASE_CONFIGURED && runtimeScope == null, viewModelScope) }
     init { deviceNotifications }

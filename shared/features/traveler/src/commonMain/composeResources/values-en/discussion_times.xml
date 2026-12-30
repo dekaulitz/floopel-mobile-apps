@@ -1,0 +1,8 @@
+<resources>
+    <string name="discussion_now">Just now</string>
+    <string name="discussion_minute">1 minute ago</string>
+    <string name="discussion_minutes">%1$d minutes ago</string>
+    <string name="discussion_hour">1 hour ago</string>
+    <string name="discussion_hours">%1$d hours ago</string>
+    <string name="discussion_all_comments">View all comments</string>
+</resources>

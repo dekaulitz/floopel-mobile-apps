@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** Synthetic repository boundary for Quest state/geometry tests; never packaged in a production app. */
 class TravelerQuestDesignFixture {
+    var admissionFailure: IdentityFailure? = null
     val base = TravelerFixture()
     val location = CatalogEntry("00000000-0000-4000-8000-000000000301", "magelang", "Magelang", null, CatalogKind.LOCATION, null,
         locationLevel = "city", ancestors = listOf(LocationAncestor("region", "Jawa Tengah", "region")))
@@ -34,6 +35,9 @@ class TravelerQuestDesignFixture {
     @Volatile var takenFailure: CatalogResult<Nothing>? = null
     @Volatile var totalPages = 1
     @Volatile var takenRows = listOf(running)
+    @Volatile var checkInRows = listOf(QuestCatalogItem(card, "active", "available", false, hasGps = true))
+    @Volatile var groupOptions: List<QuestCatalogItem> = emptyList()
+    @Volatile var inbox: List<QuestGroupInvitation> = emptyList()
     @Volatile var extraCards: List<QuestCatalogItem> = emptyList()
     @Volatile var pickerRows = listOf(location)
     var beforeCatalog: suspend (QuestDiscoveryFilter, Int) -> Unit = { _, _ -> }
@@ -47,13 +51,14 @@ class TravelerQuestDesignFixture {
     val startCalls = AtomicInteger()
     val continueCalls = AtomicInteger()
     val activityCalls = AtomicInteger()
+    val readActivityIds = CopyOnWriteArrayList<String>()
     private var opened: QuestReader? = null
 
     val identity = object : TravelerIdentity by base.identity {
         override suspend fun questCatalog(filter: QuestDiscoveryFilter, page: Int): CatalogResult<QuestCatalogPage> {
             catalogCalls += filter to page; beforeCatalog(filter, page)
             catalogFailure?.let { return it }
-            val rows = if (filter.participationMode == "group") emptyList() else listOf(
+            val rows = if (filter.checkInOnly) checkInRows else if (filter.participationMode == "group") groupOptions else listOf(
                 QuestCatalogItem(card, "active", "available", false), QuestCatalogItem(activeCard, "active", "available", true)) + extraCards
             return CatalogResult.Ready(QuestCatalogPage(rows, page, totalPages))
         }
@@ -69,12 +74,19 @@ class TravelerQuestDesignFixture {
             val epoch = base.identityState.value.generation
             startCalls.incrementAndGet(); beforeTake()
             if (base.identityState.value.generation != epoch) return
+            admissionFailure?.let {
+                base.identityState.value = base.identityState.value.copy(failure = it)
+                return
+            }
             val current = requireNotNull(opened)
             base.identityState.value = base.identityState.value.copy(running = running.copy(title = current.card.title, completed = 0), ownerStatus = "active")
         }
         override suspend fun continueQuest() { continueCalls.incrementAndGet(); base.identityState.value = base.identityState.value.copy(running = opened?.owner?.participation, ownerStatus = "active") }
         override suspend fun continueQuest(id: String) { continueCalls.incrementAndGet(); base.identityState.value = base.identityState.value.copy(running = takenRows.firstOrNull { it.id == id }, ownerStatus = "active") }
-        override suspend fun activity(id: String) { activityCalls.incrementAndGet() }
+        override suspend fun activity(id: String) {
+            readActivityIds.add(id)
+            activityCalls.incrementAndGet()
+        }
     }
     val catalog = object : TravelerCatalog by base.catalog {
         override suspend fun detail(item: CatalogEntry, locale: String): CatalogResult<CatalogEntry> {
@@ -83,9 +95,15 @@ class TravelerQuestDesignFixture {
             beforeSpot(); spotFailure?.let { return it }
             return CatalogResult.Ready(spot.copy(id = item.id))
         }
-        override suspend fun topLocations(locale: String, perPage: Int) = CatalogResult.Ready(pickerRows)
+        override suspend fun topLocations(locale: String, perPage: Int, citiesOnly: Boolean) = CatalogResult.Ready(pickerRows)
         override suspend fun searchLocations(query: String, locale: String) = CatalogResult.Ready(pickerRows.filter { it.title.contains(query, true) })
     }
+    private val groups = object : TravelerQuestGroupRepository by base.runtime.questGroups {
+        override suspend fun invitations(page: Int, locale: String, groupId: String?) =
+            CatalogResult.Ready(QuestGroupBatch(inbox, page, inbox.size, if (inbox.isEmpty()) 0 else 1))
+        override suspend fun groups(page: Int, locale: String, questId: String?) =
+            CatalogResult.Ready(QuestGroupBatch<QuestGroup>(emptyList(), page, 0, 0))
+    }
     val runtime = base.runtime.let { r -> TravelerRuntime(identity, catalog, r.itineraries, r.distribution, r.trips, r.notifications,
-        r.account, r.legal, r.registration, r.publicContent, r.savedSpots, r.questGroups, r.newOperationKey, r.startup) }
+        r.account, r.legal, r.registration, r.publicContent, r.savedSpots, groups, r.newOperationKey, r.startup) }
 }

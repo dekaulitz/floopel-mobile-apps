@@ -8,7 +8,11 @@ data class OwnedItinerary(val id: String, val title: String, val days: Int, val 
 data class OwnedStop(val id: String, val spotId: String, val label: String, val day: Int, val position: Int,
     val note: String = "", val durationMinutes: Int? = null, val tips: String = "", val arriveTime: String = "", val travelNote: String = "")
 data class OwnedItineraryDetail(val itinerary: OwnedItinerary, val stops: List<OwnedStop>, val dayTitles: Map<Int, String> = emptyMap(), val stopsLoaded: Boolean = true)
-data class PendingItineraryStop(val itineraryId: String, val spotId: String, val day: Int)
+data class PendingItineraryStop(
+    val itineraryId: String, val spotId: String, val day: Int, val arriveTime: String = "", val note: String = "",
+) {
+    override fun toString() = "PendingItineraryStop(day=$day)"
+}
 
 /** initialSpotId is a local create-and-add continuation, never an undeclared API field. */
 data class ItineraryDraft(val title: String, val description: String, val coverMediaId: String? = null, val initialSpotId: String? = null)

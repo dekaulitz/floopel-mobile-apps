@@ -1,0 +1,7 @@
+<resources>
+    <string name="arrival_schedule_updated">Schedule updated</string>
+    <string name="arrival_organizer">Organizer</string>
+    <string name="arrival_joined">%1$s joined %2$s, %3$s.</string>
+    <string name="arrival_member_joined">%1$s joined</string>
+    <string name="arrival_approved">Your application was approved. You are now a member.</string>
+</resources>

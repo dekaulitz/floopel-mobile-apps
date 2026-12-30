@@ -7,6 +7,8 @@ import com.floopel.feature.traveler.data.dto.OpenTripStopDto
 import com.floopel.feature.traveler.domain.model.*
 import kotlin.time.Instant
 
+private val publicArrivalTime = Regex("(?:[01][0-9]|2[0-3]):[0-5][0-9]")
+
 /** Maps only the public allowlist; admission remains the server's current capability. */
 internal fun OpenTripDto.toDomain(rest: FloopelRestClient): OpenTrip {
     require(validNotificationId(id) && name.isNotBlank())
@@ -27,9 +29,16 @@ internal fun OpenTripDto.toDomain(rest: FloopelRestClient): OpenTrip {
     return OpenTrip(id, name, startsOn, endsOn, timezone,
         OpenTripSchedule.entries.firstOrNull { it.wire == scheduleState } ?: OpenTripSchedule.UNKNOWN,
         opens, closes, participantCount, participantLimit, organizerCount, remainingParticipants,
-        OpenTripOrganizer(organizer.profileId, organizer.username, organizer.displayName), locations.map { it.toDomain() }, locationsTruncated,
+        OpenTripOrganizer(organizer.profileId, organizer.username, organizer.displayName,
+            photoUrl = rest.resolveMediaUrl(organizer.photoUrl)), locations.map { it.toDomain() }, locationsTruncated,
         catalogMediaPhoto(bannerImage, rest, name), previewSpot?.toDomain(rest), viewer, applicationId, status, canApply, applyUnavailableReason,
         description, updatedAt?.let(Instant::parse),
+        publicInfo = TripPublicInfo(meetingArea, activityLabel, soloFriendly).also { require(it.changesFrom().valid) },
+        routePreview = routePreview?.let { preview ->
+            require(preview.spotNames.size in 1..2 && preview.spotNames.all { it.isNotBlank() })
+            preview.firstArriveTime?.let { require(publicArrivalTime.matches(it)) }
+            OpenTripRoutePreview(preview.spotNames, preview.firstArriveTime)
+        },
         participants = participants?.map { person ->
             require(person.displayName.isNotBlank())
             OpenTripParticipant(person.displayName.trim(), rest.resolveMediaUrl(person.photoUrl))

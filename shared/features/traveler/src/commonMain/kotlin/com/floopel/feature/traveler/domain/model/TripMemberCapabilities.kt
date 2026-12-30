@@ -16,4 +16,6 @@ data class TripMemberCapabilities(
     val inviteUnavailableReason: String?,
     val canEditRegistration: Boolean,
     val schedule: OpenTripSchedule = OpenTripSchedule.UNKNOWN,
+    /** Receipt copy only. Never a permission to apply, accept, invite or edit. */
+    val registrationOpenAtRead: Boolean = false,
 )

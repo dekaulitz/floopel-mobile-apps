@@ -1,5 +1,6 @@
 package com.floopel.traveler.platform.media
 
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
@@ -21,12 +22,27 @@ class AndroidTravelerPhotoPicker(private val activity: ComponentActivity,
     registry: ActivityResultRegistry = activity.activityResultRegistry) {
     private var pending: CancellableContinuation<Uri?>? = null
     private var outstanding = false
+    private fun onSelected(uri: Uri?) {
+        val continuation = pending
+        pending = null
+        outstanding = false
+        if (continuation?.isActive == true) continuation.resume(uri)
+    }
     // This receiver is ComponentActivity 1.12.4, with the resolved Fragment 1.5.7.
     @android.annotation.SuppressLint("InvalidFragmentVersionForActivityResult")
-    private val launcher = activity.registerForActivityResult(ActivityResultContracts.PickVisualMedia(), registry) { uri ->
-        outstanding = false
-        pending?.let { if (it.isActive) it.resume(uri) }
-        pending = null
+    private val launcher = activity.registerForActivityResult(ActivityResultContracts.PickVisualMedia(), registry, ::onSelected)
+    @android.annotation.SuppressLint("InvalidFragmentVersionForActivityResult")
+    private val files = activity.registerForActivityResult(ActivityResultContracts.OpenDocument(), registry, ::onSelected)
+
+    private fun launchImagePicker() {
+        try {
+            launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } catch (failure: RuntimeException) {
+            // Some devices advertise a photo picker that cannot actually be launched.
+            // Falling back requires a new explicit selection, never broad storage access.
+            if (failure !is ActivityNotFoundException && failure !is SecurityException) throw failure
+            files.launch(arrayOf("image/jpeg", "image/png", "image/webp"))
+        }
     }
     init {
         activity.lifecycle.addObserver(LifecycleEventObserver { _, event ->
@@ -39,7 +55,7 @@ class AndroidTravelerPhotoPicker(private val activity: ComponentActivity,
                 pending = continuation
                 continuation.invokeOnCancellation { activity.runOnUiThread { if (pending === continuation) pending = null } }
                 outstanding = true
-                try { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                try { launchImagePicker() }
                 catch (cause: Exception) {
                     outstanding = false
                     if (pending === continuation) pending = null

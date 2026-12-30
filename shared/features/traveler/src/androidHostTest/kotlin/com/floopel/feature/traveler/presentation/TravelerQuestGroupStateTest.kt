@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import com.floopel.feature.traveler.TravelerRuntime
 import com.floopel.feature.traveler.data.repository.QuestGroupRecoveryFixture
+import com.floopel.feature.traveler.domain.model.CatalogResult
+import com.floopel.feature.traveler.domain.model.PersonalProfile
+import com.floopel.feature.traveler.domain.repository.TravelerAccountRepository
 import com.floopel.feature.traveler.testing.TravelerFixture
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -26,11 +29,15 @@ class TravelerQuestGroupStateTest {
     }
     private suspend fun act(call: () -> Unit) = withContext(ui) { call() }
     private suspend fun TravelerViewModel.awaitState(test: (TravelerState) -> Boolean) = withTimeout(10_000) { state.first(test) }
-    private suspend fun model(f: QuestGroupRecoveryFixture, base: TravelerFixture = TravelerFixture(), restored: String = ""): TravelerViewModel {
+    private suspend fun model(f: QuestGroupRecoveryFixture, base: TravelerFixture = TravelerFixture(), restored: String = "",
+        asManager: Boolean = false): TravelerViewModel {
         base.identityState.value = base.identityState.value.copy(generation = f.session.identityGeneration)
         val r = base.runtime
+        val account = if (!asManager) r.account else object : TravelerAccountRepository by r.account {
+            override suspend fun profile() = CatalogResult.Ready(PersonalProfile("Fixture","Owner","fixture_owner","ID",profileId=f.actor))
+        }
         val runtime = TravelerRuntime(r.identity,r.catalog,r.itineraries,r.distribution,r.trips,r.notifications,
-            r.account,r.legal,r.registration,r.publicContent,r.savedSpots,f.repository,r.newOperationKey,r.startup)
+            account,r.legal,r.registration,r.publicContent,r.savedSpots,f.repository,r.newOperationKey,r.startup)
         return withContext(ui) { TravelerViewModel(runtime,restored).also {
             owners += ViewModelStore().apply { put("vm",it) }; jobs += requireNotNull(it.viewModelScope.coroutineContext[Job])
         } }.also { it.awaitState { s -> s.identityRestored && s.intro?.completed == true } }
@@ -41,12 +48,89 @@ class TravelerQuestGroupStateTest {
         f.loseCreateReply = true; act { vm.createGroup() }
         vm.awaitState { it.route.destination == Destination.QUEST_GROUP_RECOVERY && it.questGroupMutationRecovery.required && !it.busy }
     }
+    private suspend fun openInviteForm(f: QuestGroupRecoveryFixture, vm: TravelerViewModel) {
+        act { vm.open(TravelerRoute(Destination.QUEST_GROUP, f.groupId)) }
+        vm.awaitState { it.managesCurrentQuestGroup }
+        val count = f.writeKeys.size
+        act { vm.inviteToGroup("guest_b") }
+        assertEquals(count, f.writeKeys.size)
+        act { vm.manageQuestGroup() }
+        vm.awaitState { it.route.isQuestGroupManagement && it.managesCurrentQuestGroup }
+        act { vm.groupInviteUsername("guest_b") }
+    }
+    @Test fun historyPaginatesIndependentlyAndLosingAccessClearsItsContents() = runBlocking {
+        val f = QuestGroupRecoveryFixture()
+        try {
+            f.login()
+            f.historyTotal = 21
+            val vm = model(f)
+            act { vm.open(TravelerRoute(Destination.QUEST_GROUPS)) }
+            val first = vm.awaitState { it.groupHistory.value?.page == 1 }
+            assertEquals(20, first.groupHistory.value?.items?.size)
+            assertTrue(first.groups.value?.items.isNullOrEmpty())
+            act { vm.openGroupArchive("unknown") }
+            assertNull(vm.state.value.groupArchive)
+            act { vm.openGroupArchive(f.invitationId(1)) }
+            assertEquals("Quest 1", vm.state.value.groupArchive?.questTitle)
+            act { vm.back() }
+            assertNull(vm.state.value.groupArchive)
+            assertEquals(Destination.QUEST_GROUPS, vm.state.value.route.destination)
+            assertEquals(0, f.groupReads)
+            act { vm.moreGroupHistory(); vm.moreGroupHistory() }
+            val all = vm.awaitState { it.groupHistory.value?.page == 2 }
+            assertEquals((1..21).map { "Quest $it" }, all.groupHistory.value?.items?.map { it.questTitle })
+            act { vm.moreGroupHistory() }
+            assertEquals(listOf(1, 2), f.historyPages)
+            act { vm.openGroupArchive(f.invitationId(21)) }
+            assertNotNull(vm.state.value.groupArchive)
+            f.historyForbidden = true
+            act { vm.refresh() }
+            val denied = vm.awaitState { it.groupHistory.failure?.status == 403 }
+            assertNull(denied.groupHistory.value)
+            assertNull(denied.groupArchiveId)
+            act { vm.openGroupArchive(f.invitationId(1)) }
+            assertNull(vm.state.value.groupArchive)
+            assertEquals(0, denied.groups.value?.total)
+            assertTrue(f.writeKeys.isEmpty())
+        } finally { f.client.close() }
+    }
+
+    @Test fun unavailableMembershipIsNotHistoryAndLateHistoryCannotSurviveSignOut() = runBlocking {
+        val f = QuestGroupRecoveryFixture()
+        val release = CompletableDeferred<Unit>()
+        try {
+            f.login()
+            f.created = true
+            f.groupAvailable = false
+            val base = TravelerFixture()
+            val vm = model(f, base)
+            act { vm.open(TravelerRoute(Destination.QUEST_GROUPS)) }
+            val empty = vm.awaitState { it.groupHistory.value != null }
+            assertEquals(false, empty.groups.value?.items?.single()?.available)
+            assertEquals(0, empty.groupHistory.value?.total)
+            f.historyTotal = 1
+            val started = CompletableDeferred<Unit>()
+            f.beforeHistory = { withContext(NonCancellable) { started.complete(Unit); release.await() } }
+            val owner = requireNotNull(vm.viewModelScope.coroutineContext[Job])
+            val before = owner.children.toSet()
+            act { vm.refresh() }
+            withTimeout(10_000) { started.await() }
+            val requests = owner.children.filterNot { it in before }.toList()
+            base.identityState.value = base.identityState.value.copy(generation = base.identityState.value.generation + 1, signedIn = false)
+            vm.awaitState { !it.identity.signedIn }
+            release.complete(Unit)
+            withTimeout(10_000) { requests.joinAll() }
+            assertNull(vm.state.value.groupHistory.value)
+            assertTrue(f.writeKeys.isEmpty())
+        } finally { release.complete(Unit); f.client.close() }
+    }
+
     @Test fun visibleCreatedGroupAndBlockedInviteRecoverWithoutAnAutomaticPost() = runBlocking {
         val f=QuestGroupRecoveryFixture()
         try {
-            f.login(); val vm=model(f); pending(f,vm); val record=f.record
+            f.login(); val vm=model(f, asManager = true); pending(f,vm); val record=f.record
             act { vm.back() }; vm.awaitState { it.groups.value?.items?.size==1 && !it.groups.loading }
-            act { vm.open(TravelerRoute(Destination.QUEST_GROUP,f.groupId)) }; vm.awaitState { it.group.value!=null && !it.group.loading }
+            openInviteForm(f,vm)
             act { vm.inviteToGroup("guest_b") }; vm.awaitState { it.route.destination==Destination.QUEST_GROUP_RECOVERY && !it.busy }
             assertEquals(1,f.writeKeys.size); assertEquals(record,f.record)
             act { vm.reviewQuestGroupMutation() }; vm.awaitState { it.questGroupMutationRecovery.review.value!=null && !it.busy }
@@ -54,7 +138,10 @@ class TravelerQuestGroupStateTest {
             assertEquals(record,f.record); assertEquals(1,f.writeKeys.size)
             act { vm.startNewQuestGroupAction() }; vm.awaitState { !it.questGroupMutationRecovery.required && !it.busy }
             assertNull(f.record); assertEquals(1,f.writeKeys.size)
-            act { vm.inviteToGroup("guest_b") }; vm.awaitState { it.saved && !it.busy }
+            vm.awaitState { it.managesCurrentQuestGroup && it.route.isQuestGroupManagement }
+            assertEquals("guest_b", vm.state.value.groupManagementDraft.username)
+            act { vm.inviteToGroup("guest_b") }
+            vm.awaitState { it.route.extra == QuestInvitationSent && it.groupInvitation.value?.status == "pending" && !it.busy }
             assertEquals(2,f.writeKeys.size); assertEquals(2,f.writeKeys.distinct().size); assertEquals(1,f.createdCount)
         } finally { f.client.close() }
     }
@@ -87,8 +174,8 @@ class TravelerQuestGroupStateTest {
     @Test fun ordinaryServerConflictDoesNotEnableArbitraryJournalRelease() = runBlocking {
         val f=QuestGroupRecoveryFixture()
         try {
-            f.login(); val vm=model(f); f.conflictWrite=true
-            act { vm.open(TravelerRoute(Destination.QUEST_GROUP,f.groupId)) }; vm.awaitState { it.group.value!=null && !it.group.loading }
+            f.login(); val vm=model(f, asManager = true); f.conflictWrite=true
+            openInviteForm(f,vm)
             act { vm.inviteToGroup("guest_b") }; vm.awaitState { it.writeFailure?.status==409 && !it.busy }
             assertFalse(vm.state.value.questGroupMutationRecovery.required)
             act { vm.startNewQuestGroupAction() }; assertNotNull(f.record); assertEquals(1,f.writeKeys.size)

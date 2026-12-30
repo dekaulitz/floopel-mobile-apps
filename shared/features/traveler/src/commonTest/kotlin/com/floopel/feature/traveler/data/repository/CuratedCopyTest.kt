@@ -14,6 +14,13 @@ class CuratedCopyTest {
         assertEquals("Ruang hijau" to "Cerita Indonesia.\n\nParagraf kedua.", localizedCuratedCopy("Ruang hijau / Green spaces", bilingual, "id"))
         assertEquals("Green spaces" to "English story.", localizedCuratedCopy("Ruang hijau / Green spaces", bilingual, "en"))
     }
+    @Test fun curatedReportKeepsTheTargetAndShowsTheSameLanguageAsTheDetail() {
+        val preview = ItineraryReportPreview("plan", "Ruang hijau / Green spaces", bilingual, 3)
+        assertEquals(preview.copy(title = "Ruang hijau", description = "Cerita Indonesia.\n\nParagraf kedua."), preview.localizedCurated("id"))
+        assertEquals("Green spaces", preview.localizedCurated("en").title)
+        val plain = preview.copy(description = "Rute ke taman")
+        assertEquals(plain, plain.localizedCurated("id"))
+    }
     @Test fun unmarkedOrAmbiguousCopyAndLegitimateSlashesArePreserved() {
         for (text in listOf("Deskripsi biasa.", "ID\n\nBelum diterjemahkan.", "ID\n\nSatu\nEN\n\nTwo\nEN\n\nThree"))
             assertEquals("Pagi / Sore" to text, localizedCuratedCopy("Pagi / Sore", text, "id"))

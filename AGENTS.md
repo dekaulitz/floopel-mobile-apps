@@ -12,6 +12,7 @@ Gunakan skill [mobile-engineering](.agents/skills/mobile-engineering/SKILL.md) u
 - Entry point native menangani lifecycle, izin, dan integrasi platform. UI/logika Traveler yang dapat dibagi berada di `commonMain`.
 - Traveler wajib login sebelum Home dan fitur aplikasi. Pulihkan sesi sebelum membuka konten; logout atau sesi tidak valid kembali ke login tanpa navigasi utama. Registrasi, verifikasi, dan pemulihan sandi tetap dapat dibuka dari login.
 - Figma [Final Mobile Layouts](https://www.figma.com/design/ifQcOxbjGTXw9aNH2JGl9g/Floopel-Mobile) adalah sumber kebenaran visual. Gunakan revisi terbaru yang relevan dan komponen yang dipetakan; ukuran, hierarki, warna, jarak, dan perilaku scroll mengikuti frame terkait. Konfirmasi konflik aturan bisnis; jangan membuat pengganti desain berdasarkan preferensi sendiri.
+- Untuk Android Traveler, gunakan [Figma Build Floopel Traveler V2 · 04 Jurnal Jogja](https://www.figma.com/design/ifQcOxbjGTXw9aNH2JGl9g/Floopel-Mobile?node-id=2275-71438) sebagai satu-satunya acuan desain. Periksa frame Android dan interaksi terbaru untuk kondisi yang sama. HTML, tangkapan layar lama, dan APK sebelumnya hanya untuk perbandingan. Hasil filter Community menggunakan halaman tersendiri untuk [Itinerary publik](https://www.figma.com/design/ifQcOxbjGTXw9aNH2JGl9g/Floopel-Mobile?node-id=2431-90558) dan [Kurasi Floopel](https://www.figma.com/design/ifQcOxbjGTXw9aNH2JGl9g/Floopel-Mobile?node-id=2431-90767).
 
 ## Aturan inti
 

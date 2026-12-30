@@ -46,13 +46,15 @@ class TravelerQuestCompletionRestoreTest {
             val owner = remember { object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() } }
             DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-                TravelerApp(fixture.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+                IndonesianTestContent {
+                    TravelerApp(fixture.runtime, {}, backHandler = { enabled, back -> BackHandler(enabled, back) })
+                }
             }
         }
-        ui.waitUntil(8_000) { ui.onAllNodesWithTag("navigation-profile").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("home-shortcuts").fetchSemanticsNodes().isNotEmpty() }
         ui.onAllNodesWithText("Quest").onFirst().performClick()
         ui.onNodeWithText("Jejak budaya simulasi").performScrollTo().performClick()
-        ui.onNodeWithTag("quest-take").performClick()
+        ui.onNodeWithTag("quest-take").performScrollTo().performClick()
         completed()
         ui.onNodeWithTag("quest-completion-summary").performScrollTo().performClick()
         ui.onNodeWithTag("passport-screen").assertIsDisplayed()
@@ -124,7 +126,7 @@ class TravelerQuestCompletionRestoreTest {
         val ownerReads = CopyOnWriteArrayList<String>()
         val businessWrites = AtomicInteger()
         private val progress = TravelerPassport(0, 1, "Explorer", emptyList(), emptyList(), completions = listOf(
-            TravelerPassportCompletion("receipt-fixture", "Completed owner fixture", "fixture", false, "awarded")))
+            TravelerPassportCompletion("receipt-fixture", "Completed owner fixture", "fixture", false, "granted")))
         private fun loadCompleted() {
             base.identityState.value = base.identityState.value.copy(
                 running = QuestRunning(c, "Completed owner fixture", "completed", 2, 2, mapOf("a" to "completed", "b" to "completed")),

@@ -29,9 +29,9 @@ class TravelerJourneyTest {
     private var sharedText: String? = null
     @Before fun launch() {
         fixture = TravelerFixture()
-        ui.setContent { TravelerApp(fixture.runtime, { sharedText = it }, publicWebOrigin = "https://traveler.example.test",
-            backHandler = { enabled, back -> BackHandler(enabled, back) }) }
-        ui.waitUntil(10_000) { ui.onAllNodesWithText("Halo, Traveler").fetchSemanticsNodes().isNotEmpty() }
+        ui.setContent { IndonesianTestContent { TravelerApp(fixture.runtime, { sharedText = it }, publicWebOrigin = "https://traveler.example.test",
+            backHandler = { enabled, back -> BackHandler(enabled, back) }) } }
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("navigation-community").fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun openPlan() {
@@ -47,29 +47,26 @@ class TravelerJourneyTest {
         val density = ui.activity.resources.displayMetrics.density
         assertEquals(48f * density, publicSearch.height, 1f)
         capture("community-public-search")
-        ui.onNodeWithText("Open Trip publik").performClick()
-        val openSearch = ui.onNodeWithTag("catalog-search").fetchSemanticsNode().boundsInRoot
-        assertEquals(publicSearch, openSearch)
-        capture("community-open-trip-search")
-        ui.onNodeWithTag("community-trip-share").performScrollTo()
-        capture("community-open-trip-actions")
-        ui.onNodeWithTag("community-trip-share").performClick()
-        assertTrue(sharedText.orEmpty().contains("Jelajah Magelang bersama"))
-        assertTrue(sharedText.orEmpty().contains("14–16 Nov 2026"))
-        assertTrue(sharedText.orEmpty().contains("https://traveler.example.test/id/open-trips/" + fixture.tripId))
-        ui.onNodeWithText("Curated Trip").performScrollTo().performClick()
+        ui.onNodeWithText("Kurasi Floopel").performClick()
         val curatedSearch = ui.onNodeWithTag("catalog-search").fetchSemanticsNode().boundsInRoot
         assertEquals(publicSearch, curatedSearch)
         capture("community-curated-search")
-        ui.onAllNodesWithText("Open Trip").onLast().performClick()
-        val rootSearch = ui.onNodeWithTag("catalog-search").fetchSemanticsNode().boundsInRoot
-        assertEquals(publicSearch.left, rootSearch.left, 1f)
-        assertEquals(publicSearch.width, rootSearch.width, 1f)
-        assertEquals(publicSearch.height, rootSearch.height, 1f)
-        ui.onNodeWithTag("trip-catalog-schedule").performScrollTo()
-            .assertTextEquals("14–16 Nov 2026 · 2 dari 5 peserta + 1 organizer")
-        ui.onNodeWithText("Bersama Arif Simulasi").assertExists()
+        ui.onNodeWithTag("navigation-open_trips").performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("trip-catalog-action").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("market-week").assertExists()
+        ui.onNodeWithTag("trip-catalog-action").performScrollTo().assert(hasText("Jelajah Magelang bersama"))
+        ui.onNodeWithTag("trip-catalog-schedule", useUnmergedTree = true).assertExists()
+        ui.onNodeWithTag("community-trip-share").assertDoesNotExist()
         capture("open-trip-card")
+        ui.onNodeWithTag("trip-catalog-action").performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("open-trip-share").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("trip-report").assertDoesNotExist()
+        val share = ui.onNodeWithTag("open-trip-share").fetchSemanticsNode().boundsInRoot
+        assertEquals(20f * density, ui.activity.resources.displayMetrics.widthPixels - share.right, 1f)
+        ui.onNodeWithTag("open-trip-share").performClick()
+        assertTrue(sharedText.orEmpty().contains("Jelajah Magelang bersama"))
+        assertTrue(sharedText.orEmpty().contains("14–16 Nov 2026"))
+        assertTrue(sharedText.orEmpty().contains("https://traveler.example.test/id/open-trips/" + fixture.tripId))
     }
 
     @Test fun curatedCardUsesItsOwnPublicationLayoutAndFullWidthActions() {
@@ -88,25 +85,15 @@ class TravelerJourneyTest {
         ui.onNodeWithTag("itinerary-title").assertExists()
     }
 
-    @Test fun publicCardActionsHaveEqualTargetsAndCopyTheSelectedPublication() {
+    @Test fun publicCardKeepsCopyInThePublicationMenu() {
         ui.onAllNodesWithText("Community").onLast().performClick()
-        val headingBefore = ui.onNodeWithTag("community-heading").fetchSemanticsNode().boundsInRoot
         val navigationBefore = ui.onNodeWithTag("traveler-navigation").fetchSemanticsNode().boundsInRoot
-        ui.onNodeWithTag("public-plan-copy").performScrollTo()
-        val view = ui.onNodeWithTag("public-plan-action").fetchSemanticsNode().boundsInRoot
-        val copy = ui.onNodeWithTag("public-plan-copy").fetchSemanticsNode().boundsInRoot
-        val density = ui.activity.resources.displayMetrics.density
-        assertEquals(48f * density, view.height, 1f)
-        assertEquals(view.height, copy.height, 1f)
-        assertEquals(view.top, copy.top, 1f)
-        assertTrue(view.right < copy.left)
-        capture("community-public-card-actions")
-        ui.onNodeWithTag("traveler-viewport").performTouchInput { swipeUp() }
-        val headingAfter = ui.onNodeWithTag("community-heading").fetchSemanticsNode().boundsInRoot
-        assertTrue("Community heading must scroll with its publication", headingAfter.top < headingBefore.top)
+        val card = ui.onNodeWithTag("public-plan-action").performScrollTo().fetchSemanticsNode().boundsInRoot
+        assertTrue(card.height >= 184f * ui.activity.resources.displayMetrics.density - 1f)
+        ui.onNodeWithTag("public-plan-copy").assertDoesNotExist()
         assertEquals(navigationBefore, ui.onNodeWithTag("traveler-navigation").fetchSemanticsNode().boundsInRoot)
-        capture("community-public-card-scrolled")
-        ui.onNodeWithTag("public-plan-copy").performClick()
+        ui.onNodeWithTag("community-card-options-${fixture.publicPlan.id}").performScrollTo().performClick()
+        ui.onNodeWithTag("public-plan-copy").assertIsDisplayed().performClick()
         ui.waitUntil(5_000) { fixture.cloneCalls.get() == 1 }
         ui.onNodeWithTag("itinerary-title").assertExists()
         assertEquals(fixture.publicPlan.id, fixture.lastCloneId)
@@ -115,13 +102,13 @@ class TravelerJourneyTest {
     @Test fun profilePublicationKeepsItsOwnCardWhenFeedCopyIsAllowed() {
         ui.onAllNodesWithText("Community").onLast().performClick()
         ui.onNodeWithText("Arif Simulasi").performClick()
-        ui.waitUntil(5_000) { ui.onAllNodesWithTag("profile-itinerary-action").fetchSemanticsNodes().size == 2 }
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("profile-itinerary-second-public-plan").fetchSemanticsNodes().size == 1 }
         ui.onNodeWithTag("public-plan-action").assertDoesNotExist()
         ui.onNodeWithTag("public-plan-copy").assertDoesNotExist()
         ui.onNodeWithText(fixture.publicPlan.description).assertDoesNotExist()
-        ui.onAllNodesWithTag("profile-itinerary-action").onFirst().performScrollTo()
+        ui.onNodeWithTag("profile-itinerary-public-plan").assertIsDisplayed()
         capture("public-profile-itinerary-card")
-        ui.onAllNodesWithTag("profile-itinerary-action").onFirst().performClick()
+        ui.onNodeWithTag("profile-itinerary-public-plan").performClick()
         ui.onNodeWithText(fixture.publicPlan.title).assertExists()
         assertEquals(0, fixture.cloneCalls.get())
     }
@@ -199,10 +186,22 @@ class TravelerJourneyTest {
         fixture.plan = fixture.plan.copy(itinerary = fixture.plan.itinerary.copy(days = 3))
         ui.onNodeWithTag("home-content").performScrollToNode(hasTestTag("home-spot-${fixture.spotId}"))
         ui.onNodeWithTag("home-spot-${fixture.spotId}").performClick()
-        ui.onNodeWithText("Tambahkan ke rencana").performScrollTo().performClick()
-        ui.onNodeWithText("Rencana budaya simulasi · 3 hari").performClick()
+        ui.onNodeWithText("Tambah ke itinerary").performScrollTo().performClick()
+        ui.onNodeWithText("Rencana budaya simulasi").performClick()
+        ui.onNodeWithTag("spot-add-day").performClick()
         ui.onNodeWithText("Hari 3").performClick()
-        ui.onNodeWithTag("spot-confirm-plan").assertIsEnabled().performClick()
+        ui.onNodeWithTag("visit-arrival").performClick()
+        ui.onNodeWithTag("travel-time-save").performClick()
+        ui.onNodeWithTag("visit-arrival").assertTextContains("09.00 WIB").performClick()
+        ui.onNodeWithTag("travel-time-clear").performClick()
+        ui.onNodeWithTag("visit-arrival").assertTextContains("--:--").performClick()
+        ui.onNodeWithTag("travel-time-save").performClick()
+        ui.onNodeWithTag("spot-add-note").performTextReplacement("Bawa air")
+        ui.onNodeWithTag("spot-add-day").performClick()
+        ui.onNodeWithContentDescription("Tutup").performClick()
+        ui.onNodeWithTag("spot-add-note").assertTextContains("Bawa air")
+        assertEquals(0, fixture.stopCalls.get())
+        ui.onNodeWithTag("spot-confirm-plan").performScrollTo().assertIsEnabled().performClick()
         ui.waitUntil(5_000) { fixture.stopCalls.get() == 1 }
         ui.onNodeWithText("Spot ditambahkan ke Rencana budaya simulasi · Hari 3").assertIsDisplayed()
         val viewport = ui.onNodeWithTag("traveler-viewport").fetchSemanticsNode().boundsInRoot
@@ -212,6 +211,8 @@ class TravelerJourneyTest {
         ui.onNodeWithText("Buka rencana").performClick()
         ui.onNodeWithTag("itinerary-title").assertTextEquals("Rencana budaya simulasi")
         assertEquals(3, fixture.plan.stops.last().day)
+        assertEquals("09:00", fixture.plan.stops.last().arriveTime)
+        assertEquals("Bawa air", fixture.plan.stops.last().note)
     }
 
     @Test fun removedMemberReadsOwnNoticeAndAcknowledgesOnlyTheInboxId() {
@@ -224,7 +225,11 @@ class TravelerJourneyTest {
         ui.waitUntil(5_000) { fixture.ackCalls.get() == 1 }
         assertEquals(fixture.inboxId, fixture.lastAcknowledged)
         assertNotEquals(fixture.noticeId, fixture.lastAcknowledged)
+        ui.onNodeWithText("Permohonan disetujui").assertDoesNotExist()
+        ui.onNodeWithText("Akses anggota tidak lagi tersedia.").assertIsDisplayed()
         capture("removed-member-notice")
+        ui.onNodeWithText("Kembali ke Open Trip").performClick()
+        ui.onNodeWithTag("market-agenda").assertIsDisplayed()
     }
 
     @Test fun forbiddenTargetRemainsUnread() {
@@ -236,16 +241,17 @@ class TravelerJourneyTest {
         capture("notice-forbidden")
     }
 
-    @Test fun uncertainGpsSubmissionOffersExplicitRetryWithoutAQuestionForm() {
+    @Test fun uncertainGpsSubmissionOffersReadOnlyCheckWithoutAQuestionForm() {
         fixture.activityKind = QuestActivityKind.GPS
         fixture.gpsSubmissionPending = true
         ui.onAllNodesWithText("Quest").onFirst().performClick()
         ui.onNodeWithText("Jejak budaya simulasi").performClick()
-        ui.onNodeWithText("Ambil Quest").performScrollTo().performClick()
-        ui.onNodeWithText("Pelajari cerita Spot").performScrollTo().performClick()
-        ui.onNodeWithText("Coba lagi").performScrollTo().assertIsEnabled()
+        ui.onNodeWithTag("quest-take").performScrollTo().performClick()
+        ui.onNodeWithText("Aktivitas 1").performScrollTo().performClick()
+        ui.onNodeWithTag("quest-gps-check").performScrollTo().assertIsEnabled()
+        ui.onNodeWithTag("quest-gps-submit").assertDoesNotExist()
         ui.onNode(hasSetTextAction()).assertDoesNotExist()
-        capture("gps-uncertain-retry")
+        capture("gps-uncertain-check")
     }
 
     private fun capture(name: String) {

@@ -18,6 +18,9 @@ data class EmergencyContact(val name: String, val relationship: String, val regi
 
 
 
+/** Existing credentials only need to fit the native Google linking endpoint. */
+internal fun validGoogleLinkPassword(value: String) = value.isNotEmpty() && value.encodeToByteArray().size <= 72
+
 /** Same UTF-8 and character policy as the existing Web/API contract. */
 fun validTravelerPassword(value: String): Boolean = value.length in 12..128 &&
     value.encodeToByteArray().size <= 72 && value.any { it in 'a'..'z' || it in 'A'..'Z' } && value.any { it in '0'..'9' }

@@ -40,7 +40,7 @@ class TravelerPrivateLinkTest {
 
     @After fun restoreLocale() { Locale.setDefault(originalLocale) }
 
-    private fun launch() {
+    private fun launch(copy: ((String) -> Boolean)? = null) {
         Locale.setDefault(Locale.forLanguageTag("id"))
         val base = fixture.runtime
         val distribution = object : TravelerItineraryDistributionRepository by base.distribution {
@@ -71,12 +71,24 @@ class TravelerPrivateLinkTest {
         val runtime = TravelerRuntime(base.identity, base.catalog, base.itineraries, distribution, base.trips,
             base.notifications, base.account, base.legal, base.registration, base.publicContent, base.savedSpots,
             base.questGroups, base.newOperationKey, base.startup)
-        ui.setContent { TravelerApp(runtime, shared::set, backHandler = { enabled, back -> BackHandler(enabled, back) }) }
+        ui.setContent { TravelerApp(runtime, shared::set, copyPrivateLink = copy, backHandler = { enabled, back -> BackHandler(enabled, back) }) }
         await("navigation-profile")
         ui.onNodeWithTag("navigation-profile").performClick()
         ui.onNodeWithText("Itinerary saya").performScrollTo().performClick()
         ui.onNodeWithText(fixture.plan.itinerary.title).performClick()
-        ui.onNodeWithText("Publikasi dan berbagi").performScrollTo().performClick()
+        ui.onNodeWithText("Tautan berbagi").performScrollTo()
+        val observed = status
+        if (observed is CatalogResult.Ready && observed.value.pending == null) {
+            val expected = if (observed.value.link?.active == true) "Tautan aktif" else "Tautan belum aktif"
+            ui.waitUntil(8_000) { ui.onAllNodesWithText(expected).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText(expected).assertIsDisplayed()
+        } else {
+            ui.onNodeWithText("Tautan aktif").assertDoesNotExist()
+            ui.onNodeWithText("Tautan belum aktif").assertDoesNotExist()
+        }
+        ui.onNodeWithText(active.hint, substring = true).assertDoesNotExist()
+        ui.onNodeWithText(url, substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Tautan berbagi").performClick()
         ui.onNodeWithText("Tautan pribadi").performScrollTo().performClick()
         await("private-link-screen")
     }
@@ -89,6 +101,53 @@ class TravelerPrivateLinkTest {
         await(tag)
         ui.onNodeWithTag(tag).performScrollTo().assertIsEnabled().performClick()
         ui.onNodeWithTag("private-link-confirm").performClick()
+    }
+
+    @Test fun copyRequiresExplicitSuccessAndIsUnavailableForMaskedLinks() {
+        val attempts = AtomicInteger()
+        launch { supplied -> check(supplied == url); attempts.incrementAndGet() == 2 }
+        confirm("private-link-create")
+        await("private-link-copy")
+        assertEquals(0, attempts.get())
+        ui.onNodeWithTag("private-link-copy").performScrollTo().performClick()
+        ui.onNodeWithTag("private-link-copied").assertDoesNotExist()
+        ui.onNodeWithTag("private-link-copy").performScrollTo().performClick()
+        await("private-link-copied")
+        ui.onNodeWithTag("private-link-url").assertDoesNotExist()
+        ui.onNodeWithTag("private-link-manage").performScrollTo().performClick()
+        ui.onNodeWithTag("private-link-revoke").assertExists()
+        assertEquals(2, attempts.get())
+        assertEquals(null, shared.get())
+        assertEquals(1, rotations.get())
+        assertEquals(0, revocations.get())
+    }
+
+    @Test fun rotatingWithAMaskedResponseCannotReuseTheEarlierAddress() {
+        val attempts = AtomicInteger()
+        launch { attempts.incrementAndGet(); true }
+        confirm("private-link-create")
+        await("private-link-url")
+        ui.onNodeWithText(url).assertExists()
+        replay = true
+        confirm("private-link-rotate")
+        await("private-link-active-masked")
+        ui.onNodeWithText(url).assertDoesNotExist()
+        ui.onNodeWithTag("private-link-url").assertDoesNotExist()
+        ui.onNodeWithTag("private-link-copy").assertDoesNotExist()
+        ui.onNodeWithTag("private-link-share").assertDoesNotExist()
+        ui.onNodeWithTag("private-link-revoke").assertIsEnabled()
+        ui.onNodeWithTag("private-link-rotate").assertIsEnabled()
+        assertEquals(2, rotations.get())
+        assertEquals(0, attempts.get())
+        assertEquals(null, shared.get())
+    }
+
+    @Test fun maskedOwnerReadNeverExposesTheCopyAction() {
+        status = CatalogResult.Ready(ItineraryShareLinkStatus(active.copy(generation = 2)))
+        launch { error("A masked link cannot be copied") }
+        await("private-link-active-masked")
+        ui.onNodeWithTag("private-link-copy").assertDoesNotExist()
+        ui.onNodeWithTag("private-link-share").assertDoesNotExist()
     }
 
     @Test fun firstLinkCanBeSharedAndLaterRevokedFromMaskedStatus() {
@@ -110,6 +169,29 @@ class TravelerPrivateLinkTest {
         await("private-link-revoked")
         ui.onNodeWithTag("private-link-create").assertIsEnabled()
         assertEquals(1, revocations.get())
+    }
+
+    @Test fun replacingTheLinkShowsTheReceiptAndReturningToThePlanDropsTheAddress() {
+        launch()
+        confirm("private-link-create")
+        await("private-link-created")
+        confirm("private-link-rotate")
+        await("private-link-replaced")
+        ui.onNodeWithTag("private-link-created").assertDoesNotExist()
+        ui.onNodeWithTag("private-link-share").assertIsEnabled()
+        ui.onNodeWithContentDescription("Kembali").performClick()
+        ui.onNodeWithText("Tautan pribadi").performScrollTo().performClick()
+        await("private-link-active-masked")
+        ui.onNodeWithTag("private-link-share").assertDoesNotExist()
+        ui.onNodeWithTag("private-link-url").assertDoesNotExist()
+        confirm("private-link-revoke")
+        await("private-link-revoked")
+        ui.onNodeWithTag("private-link-back").performScrollTo().performClick()
+        ui.onNodeWithText("Tautan berbagi").performScrollTo().assertExists()
+        ui.onNodeWithTag("private-link-screen").assertDoesNotExist()
+        assertEquals(2, rotations.get())
+        assertEquals(1, revocations.get())
+        assertEquals(null, shared.get())
     }
 
     @Test fun missingAccessBlocksWritesAndRetryReadsTheCurrentStatus() {

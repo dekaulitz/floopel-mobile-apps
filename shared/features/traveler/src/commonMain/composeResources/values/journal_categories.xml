@@ -1,0 +1,11 @@
+<resources>
+    <string name="journal_heritage">Warisan</string>
+    <string name="journal_culture">Budaya</string>
+    <string name="journal_religion">Tempat Ibadah</string>
+    <string name="journal_lake">Danau</string>
+    <string name="journal_park">Taman</string>
+    <string name="journal_nature">Alam</string>
+    <string name="journal_waterfall">Air Terjun</string>
+    <string name="journal_beach">Pantai</string>
+    <string name="journal_published">Itinerary ini telah terbit. Kelola publikasi atau bagikan tautan pribadi.</string>
+</resources>

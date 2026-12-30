@@ -44,8 +44,7 @@ internal fun ExplorerOverlayScreen(state: ExplorerState, model: ExplorerViewMode
     val requester = remember { FocusRequester() }
     Surface(Modifier.fillMaxSize().testTag("explorer-overlay"), color = MaterialTheme.colorScheme.surface) {
         Column {
-            FloopelTopBar(title, contentPadding = PaddingValues(start = 12.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
-                navigationIcon = { IconButton(close, Modifier.size(48.dp)) { Icon(FloopelIcons.ArrowBack, s(Res.string.back)) } })
+            JournalToolbar(title, close)
             if (search) Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)) {
                 FloopelFormTextField(state.query, model::query, Modifier.fillMaxWidth().focusRequester(requester).testTag("explorer-location-query"),
                     label = { Text(s(Res.string.map_location_field)) }, singleLine = true,

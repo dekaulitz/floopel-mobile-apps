@@ -37,6 +37,9 @@ fun checkedProject(value: String): Long = requireNotNull(value.toLongOrNull()?.t
 val developmentOrigin = checkedOrigin(environmentValue("floopelDevelopmentApiOrigin", "FLOOPEL_DEVELOPMENT_API_ORIGIN",
     providers.gradleProperty("floopelApiOrigin").orElse("http://10.0.2.2:8080").get()), "Development API origin")
 val productionOrigin = checkedOrigin(environmentValue("floopelProductionApiOrigin", "FLOOPEL_PRODUCTION_API_ORIGIN"), "Production API origin", httpsOnly = true)
+// Each stage includes its prerequisites. Never inherit developer switches in production.
+val productionFollowStage = environmentValue("floopelProductionFollowStage", "FLOOPEL_PRODUCTION_FOLLOW_STAGE", "0")
+    .also { require(it in setOf("0", "1", "2", "3")) { "Production Follow stage must be 0, 1, 2 or 3" } }.toInt()
 val publicWebOrigins = mapOf(
     "development" to checkedOrigin(environmentValue("floopelDevelopmentPublicWebOrigin", "FLOOPEL_DEVELOPMENT_PUBLIC_WEB_ORIGIN"), "Development public web origin", httpsOnly = true),
     "production" to checkedOrigin(environmentValue("floopelProductionPublicWebOrigin", "FLOOPEL_PRODUCTION_PUBLIC_WEB_ORIGIN"), "Production public web origin", httpsOnly = true),
@@ -83,6 +86,7 @@ android {
 
     defaultConfig {
         applicationId = "com.floopel.traveler"
+        resValue("string", "app_name", "Floopel")
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = providers.environmentVariable("FLOOPEL_TRAVELER_VERSION_CODE").orElse("1").get().toInt().also { require(it > 0) }
@@ -102,8 +106,13 @@ android {
             dimension = "environment"
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            resValue("string", "app_name", "Floopel Traveler Dev")
             buildConfigField("String", "BUILD_ENVIRONMENT", "\"development\"")
+            buildConfigField("boolean", "FOLLOW_ENABLED", environmentValue(
+                "floopelDevelopmentFollowEnabled", "FLOOPEL_DEVELOPMENT_FOLLOW_ENABLED", "false").toBooleanStrict().toString())
+            buildConfigField("boolean", "TRAVELER_FEED_ENABLED", environmentValue(
+                "floopelDevelopmentTravelerFeedEnabled", "FLOOPEL_DEVELOPMENT_TRAVELER_FEED_ENABLED", "false").toBooleanStrict().toString())
+            buildConfigField("boolean", "TRAVELER_SOCIAL_ENABLED", environmentValue(
+                "floopelDevelopmentTravelerSocialEnabled", "FLOOPEL_DEVELOPMENT_TRAVELER_SOCIAL_ENABLED", "false").toBooleanStrict().toString())
             buildConfigField("boolean", "APP_UPDATE_POLICY_ENABLED", updatePolicyEnabled.getValue("development").toString())
             buildConfigField("String", "APP_UPDATE_CHANNEL", "\"${updateChannels.getValue("development")}\"")
             buildConfigField("String", "APP_UPDATE_POLICY_ENVIRONMENT", "\"${updatePolicyEnvironments.getValue("development")}\"")
@@ -123,9 +132,11 @@ android {
         }
         create("production") {
             dimension = "environment"
-            resValue("string", "app_name", "Floopel Traveler")
             signingConfig = signingConfigs.getByName("production")
             buildConfigField("String", "BUILD_ENVIRONMENT", "\"production\"")
+            buildConfigField("boolean", "FOLLOW_ENABLED", (productionFollowStage >= 1).toString())
+            buildConfigField("boolean", "TRAVELER_FEED_ENABLED", (productionFollowStage >= 2).toString())
+            buildConfigField("boolean", "TRAVELER_SOCIAL_ENABLED", (productionFollowStage >= 3).toString())
             buildConfigField("boolean", "APP_UPDATE_POLICY_ENABLED", updatePolicyEnabled.getValue("production").toString())
             buildConfigField("String", "APP_UPDATE_CHANNEL", "\"${updateChannels.getValue("production")}\"")
             buildConfigField("String", "APP_UPDATE_POLICY_ENVIRONMENT", "\"${updatePolicyEnvironments.getValue("production")}\"")

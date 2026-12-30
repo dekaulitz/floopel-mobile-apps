@@ -13,6 +13,7 @@ interface TravelerQuestGroupRepository {
     /** Explicitly release only the unchanged actor/generation-bound record reviewed above. */
     suspend fun startNewAction(): CatalogResult<Unit> = CatalogResult.HttpError(409)
     suspend fun groups(page: Int, locale: String, questId: String? = null): CatalogResult<QuestGroupBatch<QuestGroup>>
+    suspend fun history(page: Int, locale: String): CatalogResult<QuestGroupBatch<QuestGroupHistoryItem>>
     suspend fun group(id: String, locale: String): CatalogResult<QuestGroup>
     suspend fun createGroup(questId: String, locale: String, key: String): CatalogResult<QuestGroup>
     suspend fun members(groupId: String, page: Int): CatalogResult<QuestGroupBatch<QuestGroupMember>>

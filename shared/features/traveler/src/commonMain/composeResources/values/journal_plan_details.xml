@@ -1,0 +1,22 @@
+<resources>
+    <string name="one_place">1 tempat</string>
+    <string name="one_spot">1 Spot</string>
+    <string name="journal_applicant">Pelamar</string>
+    <string name="journal_applicants">Tinjau pelamar</string>
+    <string name="journal_members">Anggota Open Trip</string>
+    <string name="journal_allow_copy">Salin ke itinerary saya</string>
+    <string name="journal_no_matches">Tidak ada hasil di halaman yang dimuat.</string>
+    <string name="journal_days_short">%1$d hari</string>
+    <string name="journal_show_itinerary">Tampilkan itinerary</string>
+    <string name="journal_review">Lihat diskusi</string>
+    <string name="journal_where">Lokasi</string>
+    <string name="journal_plan_discussion">Diskusi</string>
+    <string name="journal_no_comments">Belum ada komentar</string>
+    <string name="journal_comment_unavailable">Komentar tidak tersedia.</string>
+    <string name="journal_like_comment">Suka</string>
+    <string name="discussion_empty_prompt">Jadilah yang pertama memulai diskusi.</string>
+    <string name="journal_all_curated">Semua kurasi</string>
+    <string name="discussion_sending">Mengirim komentar…</string>
+    <string name="discussion_replying">Mengirim balasan…</string>
+    <string name="discussion_reply_parent">membalas @%1$s</string>
+</resources>

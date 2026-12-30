@@ -85,12 +85,19 @@ class QuestGpsTest {
             fixture.locationAvailable = false
             fixture.session.collectGps()
             assertTrue(identity.view.first().locationUnavailable)
+            assertFalse(identity.view.first().gpsReady)
             fixture.locationAvailable = true
             val retry = launch { fixture.session.collectGps() }
             runCurrent()
             assertFalse(identity.view.first().locationUnavailable)
             assertTrue(identity.view.first().gpsCollecting)
-            fixture.session.onBackground(); retry.join()
+            assertTrue(identity.view.first().gpsReady)
+            fixture.session.submitGps()
+            retry.join()
+            assertEquals("verified", identity.view.first().gpsOutcome)
+            assertFalse(identity.view.first().gpsReady)
+            assertFalse(identity.view.first().gpsCollecting)
+
         } finally { fixture.api.close() }
     }
 

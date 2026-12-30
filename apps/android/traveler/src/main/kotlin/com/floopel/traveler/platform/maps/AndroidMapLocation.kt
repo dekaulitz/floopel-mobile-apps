@@ -49,11 +49,15 @@ class AndroidMapLocation(private val activity: ComponentActivity) {
         enabledProviders().isEmpty() -> TravelerMapLocationStatus.SERVICES_DISABLED
         else -> TravelerMapLocationStatus.READY
     }
+    suspend fun current(): GeoPoint? = read(allowPrompt = true)
+    suspend fun currentIfGranted(): GeoPoint? = read(allowPrompt = false)
+
     @android.annotation.SuppressLint("MissingPermission")
-    suspend fun current(): GeoPoint? = withContext(Dispatchers.Main.immediate) {
+    private suspend fun read(allowPrompt: Boolean): GeoPoint? = withContext(Dispatchers.Main.immediate) {
         mutex.withLock {
             if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@withLock null
             if (!permitted()) {
+                if (!allowPrompt) return@withLock null
                 val granted = suspendCancellableCoroutine { continuation ->
                     permission = continuation
                     continuation.invokeOnCancellation { permission = null }
@@ -63,6 +67,7 @@ class AndroidMapLocation(private val activity: ComponentActivity) {
             }
             if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@withLock null
             if (enabledProviders().isEmpty()) {
+                if (!allowPrompt) return@withLock null
                 suspendCancellableCoroutine { continuation ->
                     settings = continuation
                     continuation.invokeOnCancellation { settings = null }

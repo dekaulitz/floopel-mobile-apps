@@ -1,0 +1,23 @@
+<resources>
+    <string name="copy_denied_title">Tidak dapat disalin</string>
+    <string name="copy_unavailable">Penyalinan tidak tersedia</string>
+    <string name="copy_not_created">Tidak ada salinan dibuat.</string>
+    <string name="copy_ready">Salinan siap</string>
+    <string name="copy_ready_hint">Ubah waktu dan catatan pada salinan pribadimu.</string>
+    <string name="copy_schedule">Atur jadwal</string>
+    <string name="copy_personal">Salinan pribadi</string>
+    <string name="copy_owner_only">%1$s · Hanya saya</string>
+    <string name="copy_open">Buka salinan</string>
+    <string name="copy_plans">Daftar rencana</string>
+    <string name="plan_report_title">Laporkan itinerary</string>
+    <string name="plan_report_wait">Menunggu peninjauan</string>
+    <string name="plan_report_return">Kembali ke sumber</string>
+    <string name="plan_second_place">Tambah tempat kedua</string>
+    <string name="plan_suggestion_area">Saran di %1$s</string>
+    <string name="plan_back_to_map">Kembali ke peta</string>
+    <string name="plan_open_editor">Edit itinerary</string>
+    <string name="copy_owner">Draf milik %1$s</string>
+    <string name="copy_from_floopel">Dari Floopel</string>
+    <string name="copy_only_changes">Perubahan di sini hanya berlaku untuk salinan.</string>
+    <string name="copy_view_source">Lihat sumber</string>
+</resources>

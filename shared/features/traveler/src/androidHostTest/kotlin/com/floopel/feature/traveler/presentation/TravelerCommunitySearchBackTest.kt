@@ -28,7 +28,7 @@ class TravelerCommunitySearchBackTest {
         assertEquals(origins[index], m.state.value.route); assertEquals(query, m.state.value.query)
         if (index == 2) {
             assertEquals(TravelerCommunitySearchFixture.PublicQuery(query, null, 1), f.publicQueries.last())
-            assertEquals("Rencana hasil $query", m.state.value.publicPlans.value!!.single().title)
+            assertEquals("Rencana hasil $query", m.state.value.publicPlans.value!!.items.single().title)
         } else {
             assertEquals(OpenTripQuery(query, locationId = if (index == 1) "location-a" else null), f.tripQueries.last())
             assertEquals("Trip hasil $query", m.state.value.openTrips.value!!.items.single().name)
@@ -36,6 +36,58 @@ class TravelerCommunitySearchBackTest {
         if (index >= 2) assertEquals(index - 2, m.state.value.communityTab)
         assertEquals(0, f.navigation.unexpectedWrites.get())
     }
+    @Test fun filteredFeedRetainsTheQueryAndSelectionAcrossAReaderWithoutStackingResults() = runTest {
+        val f = TravelerCommunitySearchFixture()
+        val m = model(f)
+        advanceUntilIdle()
+        enter(m, 2)
+        advanceUntilIdle()
+        m.query("rute")
+        advanceUntilIdle()
+        val filter = DiscoveryFilter("city", "Yogyakarta", feed = FeedFilter(FeedOrder.SHORTEST, duration = 2))
+        m.applyFeed(filter)
+        advanceUntilIdle()
+        assertEquals(CommunityPage.FILTER_RESULTS, m.state.value.route.communityPage)
+        assertEquals(TravelerCommunitySearchFixture.PublicQuery("rute", "city", 1), f.publicQueries.last())
+        val saved = m.savedStack()
+        assertFalse(saved.contains("rute"))
+        assertFalse(saved.contains("city"))
+        reader(m, f, 2)
+        advanceUntilIdle()
+        m.back()
+        advanceUntilIdle()
+        assertEquals("rute", m.state.value.query)
+        assertEquals(filter, m.state.value.discoveryFilter)
+        assertEquals(CommunityPage.FILTER_RESULTS, m.state.value.route.communityPage)
+        m.applyFeed(filter.copy(feed = FeedFilter(FeedOrder.STOPS)))
+        advanceUntilIdle()
+        assertEquals(2, m.state.value.stack.size)
+        m.resetCommunityResults()
+        advanceUntilIdle()
+        assertEquals(CommunityPage.FEED, m.state.value.route.communityPage)
+        assertEquals(DiscoveryFilter(), m.state.value.discoveryFilter)
+        assertEquals(1, m.state.value.stack.size)
+        assertRequest(m, f, 2, "")
+    }
+
+    @Test fun curatedListReturnsToTheGalleryWithoutRequeryingOrLeavingCommunity() = runTest {
+        val f = TravelerCommunitySearchFixture()
+        val m = model(f)
+        advanceUntilIdle()
+        enter(m, 2)
+        m.communityTab(2)
+        advanceUntilIdle()
+        val catalog = m.state.value.catalog
+        m.showCuratedList()
+        assertEquals(CommunityPage.CURATED_LIST, m.state.value.route.communityPage)
+        assertSame(catalog, m.state.value.catalog)
+        m.back()
+        assertEquals(CommunityPage.FEED, m.state.value.route.communityPage)
+        assertEquals(2, m.state.value.communityTab)
+        assertSame(catalog, m.state.value.catalog)
+        assertEquals(Destination.COMMUNITY, m.state.value.route.destination)
+    }
+
     @Test fun allFourOriginsRestoreTheFieldFilteredRequestAndContextAfterReaderBack() = runTest {
         for (index in origins.indices) {
             val f = TravelerCommunitySearchFixture(); val m = model(f); advanceUntilIdle()

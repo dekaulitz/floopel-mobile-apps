@@ -46,16 +46,20 @@ internal class ErasureViewModel(private val repository: TravelerErasureRepositor
         if (verifiedRecovery) loadStatus(recovery = true)
     }
     fun acknowledge(value: Boolean) { if (!state.value.busy) mutable.update { it.copy(acknowledged = value) } }
-    fun verifyAgain(cancel: Boolean = state.value.cancelVerification || state.value.status?.status == "pending") {
+    fun verifyAgain(cancel: Boolean = state.value.cancelVerification || state.value.status?.canCancel == true) {
         if (state.value.busy) return
         revision++; repository.clear(); authenticated = false; verifiedStatus = null
         mutable.value = ErasureUiState(cancelVerification = cancel)
     }
     fun authenticate(email: String, password: String) {
         if (email.isBlank() || password.isBlank()) return
-        operation(kind = ErasureOperation.VERIFY, call = {
+        var proofAccepted = false
+        operation(kind = ErasureOperation.VERIFY, readingAfterProof = { proofAccepted }, call = {
             when (val result = repository.authenticate(email, password)) {
-                is CatalogResult.Ready -> repository.state()
+                is CatalogResult.Ready -> {
+                    proofAccepted = true
+                    repository.state()
+                }
                 else -> result.failureOnly()
             }
         }) { authenticated = true; verifiedStatus = it.status; acceptRead(it) }
@@ -112,7 +116,8 @@ internal class ErasureViewModel(private val repository: TravelerErasureRepositor
         finally { actor = identity.generation; ownLogout = false; repository.clear(); authenticated = false; verifiedStatus = null; identitySignedIn = false }
     }
     private fun <T> operation(call: suspend () -> CatalogResult<T>, mutation: Boolean = false,
-        kind: ErasureOperation = ErasureOperation.READ, success: suspend (T) -> Unit) {
+        kind: ErasureOperation = ErasureOperation.READ, readingAfterProof: () -> Boolean = { false },
+        success: suspend (T) -> Unit) {
         val initial = state.value
         if (!opened || initial.busy || (initial.failure?.retryAtMillis ?: 0) > now()) return
         val epoch = identity.generation
@@ -127,6 +132,12 @@ internal class ErasureViewModel(private val repository: TravelerErasureRepositor
                 if (identity.generation != epoch || !opened || ticket != revision) return@launch
                 if (result is CatalogResult.Ready) success(result.value)
                 else {
+                    // The proof was accepted, but a separate read failed. Retrying may only read status.
+                    if (kind == ErasureOperation.VERIFY && readingAfterProof()) {
+                        authenticated = true
+                        verifiedStatus = null
+                        mutable.update { it.copy(operation = ErasureOperation.READ) }
+                    }
                     failure(result)
                     if (mutation) mutable.update { it.copy(unknownOutcome = result.isUncertain()) }
                     if (result is CatalogResult.HttpError && result.status == 401) {

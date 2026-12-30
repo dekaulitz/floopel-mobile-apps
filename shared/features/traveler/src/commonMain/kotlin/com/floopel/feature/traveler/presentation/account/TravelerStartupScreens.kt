@@ -15,24 +15,42 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.floopel.core.designsystem.component.FloopelButton
-import com.floopel.core.designsystem.theme.FloopelBrand
+import androidx.compose.ui.text.font.FontWeight
 import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.resources.*
 
 @Composable
 internal fun TravelerStartupSplash(failure: ReadFailure?, retry: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(FloopelBrand.travelerStartup).testTag("startup-splash"), contentAlignment = Alignment.Center) {
-        AsyncImage(Res.getUri("files/startup_mark_white.svg"), s(Res.string.app_name),
-            Modifier.size(96.dp).testTag("startup-mark"), contentScale = ContentScale.Fit)
-        if (failure != null) Surface(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
-            shape = FloopelShape.card) { ErrorPanel(failure, retry) }
+    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+        .windowInsetsPadding(WindowInsets.safeDrawing).testTag("startup-splash")) {
+        val top = maxHeight * (235f / 855f)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, top = top, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.testTag("startup-brand"), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(Res.getUri("files/floopel_mark.svg"), null, Modifier.size(48.dp).testTag("startup-mark"),
+                    contentScale = ContentScale.Fit)
+                AsyncImage(Res.getUri("files/floopel_wordmark.svg"), s(Res.string.app_name),
+                    Modifier.size(112.dp, 47.dp), contentScale = ContentScale.Fit)
+            }
+            Spacer(Modifier.height(41.dp))
+            Text(s(Res.string.journal_startup_tagline), Modifier.fillMaxWidth(), textAlign = TextAlign.Start,
+                style = MaterialTheme.typography.titleLarge.copy(textMotion = TextMotion.Animated), fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+            if (failure != null) Surface(Modifier.padding(top = 24.dp), shape = FloopelShape.card) {
+                ErrorPanel(failure, retry)
+            }
+        }
     }
 }
 
@@ -43,6 +61,7 @@ internal fun TravelerIntroScreen(state: TravelerState, model: TravelerViewModel)
     val bodies = listOf(Res.string.intro_body_1, Res.string.intro_body_2, Res.string.intro_body_3, Res.string.intro_body_4)
     val scenes = listOf("intro_meaningful.svg", "intro_stories.svg", "intro_together.svg", "intro_quests.svg")
     val progress = s(Res.string.intro_progress, step + 1, 4)
+    val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).testTag("intro-viewport")) {
         val viewportHeight = constraints.maxHeight
         // Measure natural text/asset height first. Center the introduction in spare space and
@@ -56,9 +75,11 @@ internal fun TravelerIntroScreen(state: TravelerState, model: TravelerViewModel)
                 AsyncImage(Res.getUri("files/${scenes[step]}"), null,
                     Modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(280f / 236f).testTag("intro-illustration"), contentScale = ContentScale.Fit)
                 Text(s(titles[step]), Modifier.fillMaxWidth().testTag("intro-heading"), textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.headlineLarge.copy(lineHeight = 37.8.sp))
+                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp, lineHeight = 38.sp, letterSpacing = (-0.03).em,
+                        fontWeight = FontWeight.Bold, lineHeightStyle = lines, textMotion = TextMotion.Animated))
                 Text(s(bodies[step]), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.25.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.01).em,
+                        lineHeightStyle = lines, textMotion = TextMotion.Animated), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 state.startupFailure?.let { ErrorPanel(it, model::retryStartup) }
@@ -70,9 +91,9 @@ internal fun TravelerIntroScreen(state: TravelerState, model: TravelerViewModel)
             }
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).testTag("intro-actions"), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (step > 0) FloopelButton(s(Res.string.back), model::previousIntro, Modifier.width(100.dp).fillMaxHeight(),
-                    enabled = !state.introSaving, secondary = true)
+                    enabled = !state.introSaving, secondary = true, inset = false)
                 FloopelButton(s(if (step == 3) Res.string.intro_continue_login else Res.string.intro_next), model::nextIntro,
-                    Modifier.weight(1f).fillMaxHeight(), enabled = !state.introSaving)
+                    Modifier.weight(1f).fillMaxHeight(), enabled = !state.introSaving, inset = false)
             }
         }, modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) { measurables, measureConstraints ->
             val childConstraints = Constraints(minWidth = measureConstraints.maxWidth, maxWidth = measureConstraints.maxWidth,

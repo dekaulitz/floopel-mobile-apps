@@ -51,7 +51,9 @@ internal class NativeTravelerCatalog(
                 val quests = json.decodeFromJsonElement<List<QuestSummary>>(rows)
                 // A concurrent admission may shrink the last page while this request is in flight.
                 require(quests.size <= 8 && (page <= pagination.totalPages || quests.isEmpty()))
-                CatalogResult.Ready(LocationQuestPage(quests.map { it.toUntakenLocationQuest(rest) }, page, pagination.totalPages))
+                val total = pageObject["total"]?.jsonPrimitive?.takeUnless { it.isString }?.intOrNull
+                    ?.takeIf { it >= rows.size }
+                CatalogResult.Ready(LocationQuestPage(quests.map { it.toUntakenLocationQuest(rest) }, page, pagination.totalPages, total))
             }.getOrElse { CatalogResult.InvalidResponse }
             is ApiOutcome.HttpFailure -> CatalogResult.HttpError(reply.status, reply.retryAfterSeconds,
                 reply.code ?: canonicalAppsFailureCode(reply.jsonErrorBody, reply.status))

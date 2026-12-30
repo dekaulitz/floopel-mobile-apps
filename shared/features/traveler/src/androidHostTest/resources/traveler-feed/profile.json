@@ -1,0 +1,76 @@
+{
+  "data": {
+    "items": [
+      {
+        "publication_ref": "00000000-0000-4000-8000-000000000001",
+        "author_ref": "00000000-0000-4000-8000-000000000101",
+        "author": {
+          "username": "ayu",
+          "display_name": "Ayu",
+          "avatar_url": null
+        },
+        "title": "Dari gang kota ke pesisir",
+        "summary": null,
+        "published_at": "2027-01-09T09:48:00+07:00",
+        "seen_at": null,
+        "cover_image": null,
+        "kind": "itinerary",
+        "target": {
+          "slug": "dari-gang-kota-ke-pesisir"
+        },
+        "place": "Yogyakarta",
+        "details": "3 Spot",
+        "badge": "1 hari"
+      },
+      {
+        "publication_ref": "00000000-0000-4000-8000-000000000002",
+        "author_ref": "00000000-0000-4000-8000-000000000102",
+        "author": {
+          "username": "dimas",
+          "display_name": "Dimas",
+          "avatar_url": null
+        },
+        "title": "Pagi di Candi Prambanan",
+        "summary": null,
+        "published_at": "2027-01-09T09:22:00+07:00",
+        "seen_at": null,
+        "cover_image": null,
+        "kind": "open_trip",
+        "target": {
+          "trip_id": "00000000-0000-4000-8000-000000000302"
+        },
+        "trip_date": "2027-01-20",
+        "place": "Prambanan",
+        "details": "3 kursi tersisa",
+        "badge": "Pendaftaran dibuka"
+      },
+      {
+        "publication_ref": "00000000-0000-4000-8000-000000000003",
+        "author_ref": "00000000-0000-4000-8000-000000000103",
+        "author": {
+          "username": "bayu",
+          "display_name": "Bayu",
+          "avatar_url": null
+        },
+        "title": "Menjelajah Taman Sari",
+        "summary": null,
+        "published_at": "2027-01-09T08:00:00+07:00",
+        "seen_at": null,
+        "cover_image": null,
+        "kind": "itinerary",
+        "target": {
+          "slug": "menjelajah-taman-sari"
+        },
+        "place": "Yogyakarta",
+        "details": "3 Spot",
+        "badge": "1 hari"
+      }
+    ],
+    "next_cursor": "more"
+  },
+  "meta": {
+    "code": "FOLLOW_FEED",
+    "request_id": "00000000-0000-4000-8000-000000000707",
+    "timestamp": 1799463600000
+  }
+}

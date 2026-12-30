@@ -1,0 +1,21 @@
+<resources>
+    <string name="erase_trip_bar">Penghapusan dibatasi</string>
+    <string name="erase_trip_title">Masih ada Trip aktif</string>
+    <string name="erase_trip_hint">Selesaikan, batalkan atau tinggalkan perjalanan sesuai peranmu.</string>
+    <string name="erase_profile_bar">Periksa profil</string>
+    <string name="erase_profile_title">Masih ada profil lain</string>
+    <string name="erase_profile_hint">Selesaikan profil terkait sebelum menghapus akun.</string>
+    <string name="erase_read_bar">Pemeriksaan gagal</string>
+    <string name="erase_read_title">Status belum tersedia</string>
+    <string name="erase_read_hint">Pengajuan belum dikirim.</string>
+    <string name="erase_conflict_title">Permintaan belum diterima</string>
+    <string name="erase_conflict_hint">Periksa kembali Trip dan profil aktif.</string>
+    <string name="erase_received">Pengajuan diterima</string>
+    <string name="erase_no_cancel">Pembatalan tidak tersedia</string>
+    <string name="erase_limited">Akses akun dibatasi.</string>
+    <string name="erase_running_bar">Penghapusan berjalan</string>
+    <string name="erase_cancellable_until">Tenggat pembatalan · %1$s %2$s. Pembatalan masih tersedia.</string>
+    <string name="erase_grace">Batas waktu %1$s&#160;%2$s</string>
+    <string name="erase_recheck">Periksa lagi</string>
+    <string name="erase_view_status">Lihat status pemrosesan</string>
+</resources>

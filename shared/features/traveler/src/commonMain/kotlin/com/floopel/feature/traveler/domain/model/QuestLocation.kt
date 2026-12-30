@@ -5,4 +5,4 @@ class QuestLocation(val latitude: Double, val longitude: Double, val accuracyMet
     override fun toString() = "QuestLocation([REDACTED])"
 }
 
-class QuestLocationUnavailable : Exception("Foreground location unavailable")
+class QuestLocationUnavailable(val permissionDenied: Boolean = false) : Exception("Foreground location unavailable")

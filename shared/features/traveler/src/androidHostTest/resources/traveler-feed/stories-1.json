@@ -1,0 +1,34 @@
+{
+  "data": {
+    "items": [
+      {
+        "author_ref": "00000000-0000-4000-8000-000000000101",
+        "author": {
+          "username": "ayu",
+          "display_name": "Ayu",
+          "avatar_url": null
+        },
+        "story_count": 2,
+        "latest_published_at": "2027-01-09T09:48:00+07:00",
+        "has_unseen": true
+      },
+      {
+        "author_ref": "00000000-0000-4000-8000-000000000102",
+        "author": {
+          "username": "dimas",
+          "display_name": "Dimas",
+          "avatar_url": null
+        },
+        "story_count": 1,
+        "latest_published_at": "2027-01-09T09:22:00+07:00",
+        "has_unseen": true
+      }
+    ],
+    "next_cursor": "stories1"
+  },
+  "meta": {
+    "code": "FOLLOW_STORIES",
+    "request_id": "00000000-0000-4000-8000-000000000702",
+    "timestamp": 1799463600000
+  }
+}

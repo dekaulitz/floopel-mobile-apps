@@ -2,18 +2,26 @@ package com.floopel.feature.traveler.presentation.search
 
 import com.floopel.feature.traveler.presentation.LoadingRows
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import com.floopel.feature.traveler.presentation.home.JournalIcon
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -29,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.floopel.core.designsystem.component.FloopelSearchField
+import com.floopel.feature.traveler.domain.model.CatalogSearchItem
+import com.floopel.feature.traveler.domain.model.searchKey
+import com.floopel.feature.traveler.domain.model.SpotCategory
 import com.floopel.core.designsystem.component.FloopelTopBar
 import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.core.designsystem.theme.FloopelCatalogTypography
@@ -36,8 +47,13 @@ import com.floopel.core.designsystem.theme.FloopelControlSize
 import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.core.designsystem.theme.FloopelSpace
 import com.floopel.feature.traveler.domain.model.CatalogEntry
-import com.floopel.feature.traveler.domain.model.searchKeywordLength
-import com.floopel.feature.traveler.presentation.CatalogCard
+import com.floopel.feature.traveler.presentation.*
+import com.floopel.feature.traveler.presentation.catalog.DirectoryRow
+import com.floopel.feature.traveler.presentation.catalog.displayCategory
+import com.floopel.feature.traveler.presentation.catalog.validMapPoint
+import com.floopel.feature.traveler.domain.model.CatalogKind
+import com.floopel.core.designsystem.component.FloopelButton
+import com.floopel.core.designsystem.component.FloopelCompactAction
 import com.floopel.feature.traveler.presentation.EmptyContent
 import com.floopel.feature.traveler.presentation.ErrorPanel
 import com.floopel.feature.traveler.presentation.s
@@ -48,22 +64,25 @@ import com.floopel.feature.traveler.resources.*
 internal fun HomeSearchLauncher(
     modifier: Modifier = Modifier.testTag("home-search-launcher"),
     label: String = s(Res.string.home_search_hint),
+    directory: Boolean = false,
     onClick: () -> Unit,
 ) {
     Surface(onClick, modifier.fillMaxWidth(),
-        shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.heightIn(min = FloopelControlSize.touchTarget).padding(horizontal = FloopelSpace.large,
+        shape = if (directory) androidx.compose.foundation.shape.RoundedCornerShape(15.dp) else FloopelShape.card,
+        color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.heightIn(min = FloopelControlSize.touchTarget).padding(horizontal = if (directory) 14.dp else FloopelSpace.large,
             vertical = FloopelSpace.medium),
-            horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium), verticalAlignment = Alignment.CenterVertically) {
-            Icon(FloopelIcons.Search, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            horizontalArrangement = Arrangement.spacedBy(if (directory) 10.dp else FloopelSpace.medium), verticalAlignment = Alignment.CenterVertically) {
+            if (directory) com.floopel.feature.traveler.presentation.home.JournalIcon("search_directory", 21.dp, MaterialTheme.colorScheme.primary)
+            else Icon(FloopelIcons.Search, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(label, Modifier.weight(1f), style = FloopelCatalogTypography.detailMetadata,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Icon(FloopelIcons.NearMe, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
 
-/** 1620:15246. Filters reflect only capabilities supported by this query. */
+private val resultTypes = listOf(HomeSearchType.SPOT, HomeSearchType.LOCATION, HomeSearchType.COLLECTION)
+
 @Composable
 internal fun HomeSearchScreen(
     state: HomeSearchState,
@@ -72,65 +91,255 @@ internal fun HomeSearchScreen(
     onType: (HomeSearchType) -> Unit,
     onOpenArea: () -> Unit,
     onClearArea: () -> Unit,
+    onEdit: () -> Unit,
+    onClearFilters: () -> Unit,
     onRetry: () -> Unit,
-    onEntry: (CatalogEntry) -> Unit,
+    onOpenCategories: () -> Unit,
+    onCloseCategories: () -> Unit,
+    onCategory: (SpotCategory?) -> Unit,
+    onMore: () -> Unit,
+    onBrowse: (CatalogKind) -> Unit,
+    onQuest: () -> Unit,
+    onMap: (CatalogEntry) -> Unit,
+    onMoreTravelers: () -> Unit = {},
+    onTraveler: (String) -> Unit = {},
+    onEntry: (CatalogSearchItem) -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize().testTag("home-search-screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)) {
-        item {
-            SearchInput(state.query, onQuery, onSubmit)
-            Spacer(Modifier.height(FloopelSpace.section))
-            SearchHeading(s(Res.string.home_search_types))
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                HomeSearchType.entries.forEach { type ->
-                    SearchTypeTile(type, selected = state.type == type, onClick = { onType(type) },
-                        modifier = Modifier.weight(1f))
+    if (state.groupedResults) {
+        SearchPages(state, onEntry, onMore, onRetry, onEdit, onTraveler, onMoreTravelers)
+        return
+    }
+    val peopleOnly = state.showResults && state.travelers != null &&
+        (state.results.failure != null || state.results.value?.isEmpty() == true)
+    if (peopleOnly) {
+        LazyColumn(Modifier.fillMaxSize().testTag("home-search-screen"),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
+            item { SearchInput(state.query, onQuery, onSubmit, true, showClear = false, editResults = onEdit) }
+            travelerResults(state, onTraveler, onMoreTravelers)
+            state.results.failure?.let { item { ErrorPanel(it, onRetry) } }
+        }
+        return
+    }
+    val results = state.results.value.orEmpty().filterIsInstance<CatalogEntry>()
+    val selected = state.type.takeUnless { it == HomeSearchType.ALL }
+        ?: resultTypes.firstOrNull { type -> results.any { it.kind == type.kind } } ?: HomeSearchType.SPOT
+    val focus = LocalFocusManager.current
+    val spot = state.type == HomeSearchType.SPOT
+    val activeCategory = state.spotFilter
+    val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+    val sectionStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp,
+        fontWeight = FontWeight.Bold, letterSpacing = 0.72.sp, lineHeightStyle = lines)
+    if (spot && state.categoryPickerOpen) CategoryPicker(state.categories, state.spotFilter, onCloseCategories, onOpenCategories, onCategory)
+    if (state.rateLimited) {
+        val remaining = retrySecondsRemaining(requireNotNull(state.results.failure).retryAtMillis)
+        LazyColumn(Modifier.fillMaxSize().testTag("home-search-screen"),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
+            item {
+                Text(s(Res.string.search_rate_title), Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, lineHeightStyle = lines))
+                Text(s(Res.string.search_rate_retained), Modifier.padding(top = 14.dp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp,
+                        letterSpacing = (-0.24).sp, lineHeightStyle = lines))
+                TextButton(onClick = onRetry, enabled = remaining == 0,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("search-retry"),
+                    colors = ButtonDefaults.textButtonColors(disabledContentColor = MaterialTheme.colorScheme.primary)) {
+                    Text(if (remaining > 0) s(Res.string.verification_resend_countdown, remaining) else s(Res.string.retry),
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold, letterSpacing = (-0.225).sp))
                 }
             }
-            Spacer(Modifier.height(FloopelSpace.section))
-            SearchHeading(s(Res.string.home_search_narrow))
-            Spacer(Modifier.height(FloopelSpace.small))
-            SearchAreaControl(state.area, onOpenArea, onClearArea)
         }
-        if (state.results.loading) item {
-            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = FloopelSpace.large)
-                .testTag("home-search-loading"))
+        return
+    }
+    if (state.showResults && state.spotFilter == null && !state.results.loading && state.results.failure == null &&
+        state.results.value?.isEmpty() == true) {
+        val filtered = state.area != null || state.type != HomeSearchType.ALL
+        Box(Modifier.fillMaxSize().testTag("home-search-screen")) {
+            Box(Modifier.testTag("home-search-empty")) {
+                ActionFeedback(s(Res.string.search_no_places),
+                    s(if (filtered) Res.string.search_remove_or_edit else Res.string.home_search_empty_body)) {
+                    if (filtered) FloopelButton(s(Res.string.quest_filter_remove), onClearFilters,
+                        Modifier.fillMaxWidth().testTag("search-clear-filters"), inset = false)
+                    FloopelButton(s(Res.string.map_change_search), onEdit,
+                        Modifier.fillMaxWidth().testTag("search-edit"), secondary = filtered, inset = false)
+                }
+            }
         }
-        state.results.failure?.let { item { ErrorPanel(it, onRetry) } }
-        state.results.value?.let { entries ->
-            if (entries.isEmpty()) item {
-                Box(Modifier.testTag("home-search-empty")) {
-                    EmptyContent(s(Res.string.home_search_empty), s(Res.string.home_search_empty_body))
+        return
+    }
+    if (state.showResults && state.offline && state.spotFilter == null) {
+        Column(Modifier.fillMaxSize().testTag("home-search-screen")) {
+            Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 2.dp)) {
+                SearchInput(state.query, onQuery, onSubmit, false, showClear = false)
+            }
+            ActionFeedback(s(Res.string.search_disconnected), s(Res.string.search_keep_keyword)) {
+                FloopelButton(s(Res.string.retry), onRetry, Modifier.fillMaxWidth().testTag("search-retry"), inset = false)
+            }
+        }
+        return
+    }
+    val scroll = key(state.showResults) { rememberLazyListState() }
+    LazyColumn(Modifier.fillMaxSize().testTag("home-search-screen"), state = scroll,
+        contentPadding = PaddingValues(20.dp, if (!state.showResults && state.query.isEmpty()) 16.dp else 12.dp, 20.dp, 24.dp)) {
+        item(key = "query") {
+            SearchInput(state.query, onQuery, onSubmit, state.showResults,
+                editResults = onEdit.takeIf { state.showResults }, showClear = !spot && state.results.loading,
+                hint = s(when {
+                    state.showResults && state.categoryOnly -> Res.string.home_search_show_spots
+                    state.hasDirectory && state.type == HomeSearchType.ALL -> Res.string.home_search_with_travelers
+                    else -> Res.string.home_search_hint
+                }))
+            if (state.query.isNotBlank() && state.keywordLength < 3) Text(s(Res.string.home_search_minimum),
+                Modifier.padding(top = 8.dp), style = FloopelCatalogTypography.metadata)
+            if (!state.showResults) {
+                Spacer(Modifier.height(14.dp))
+                val canSearch = state.canSubmit
+                val action = when {
+                    state.categoryOnly -> s(Res.string.home_search_show_spots)
+                    state.area != null -> s(Res.string.journal_search_area, state.area.title)
+                    else -> s(Res.string.home_search_hint)
                 }
-            } else {
-                item {
-                    Box(Modifier.padding(top = FloopelSpace.section, bottom = FloopelSpace.small).testTag("home-search-results")) {
-                        SearchHeading(s(Res.string.home_search_results))
-                    }
+                // The disabled 40 dp face is already inset in a 48 dp slot.
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides if (canSearch) 48.dp else 40.dp) {
+                    FloopelButton(action, { focus.clearFocus(); onSubmit() }, Modifier.fillMaxWidth()
+                        .testTag("home-search-submit"), enabled = canSearch, inset = !canSearch)
                 }
-                if (state.type == HomeSearchType.ALL) {
-                    for (type in HomeSearchType.entries.filter { it.kind != null }) {
-                        val group = entries.filter { it.kind == type.kind }
-                        if (group.isNotEmpty()) {
-                            item {
-                                Box(Modifier.padding(top = FloopelSpace.small, bottom = FloopelSpace.small)) {
-                                    SearchHeading(s(type.label()))
-                                }
+                var expanded by remember { mutableStateOf(false) }
+                FloopelButton(s(if (state.type == HomeSearchType.ALL) Res.string.journal_all_types else state.type.label()),
+                    { focus.clearFocus(); expanded = true }, Modifier.padding(vertical = 14.dp).fillMaxWidth()
+                        .testTag("home-search-type-${state.type.name}"), secondary = true, inset = false)
+                if (expanded) SearchChoiceSheet(s(Res.string.home_search_types), { expanded = false }) {
+                    LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).selectableGroup(),
+                        contentPadding = PaddingValues(bottom = 16.dp)) {
+                        items(listOf(HomeSearchType.ALL) + resultTypes, key = { it.name }) { type ->
+                            val label = s(if (type == HomeSearchType.ALL) Res.string.journal_all_types else type.label())
+                            SearchOption("home-search-choice-${type.name}", label, type == state.type) {
+                                expanded = false
+                                onType(type)
                             }
-                            searchResultItems(group, onEntry)
                         }
                     }
-                } else searchResultItems(entries, onEntry)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp).selectableGroup()) {
+                    resultTypes.forEach { type ->
+                        JournalTab(s(type.label()), selected == type, Modifier.testTag("home-search-type-${type.name}"), indicatorInset = 3.dp) {
+                            focus.clearFocus()
+                            onType(type)
+                        }
+                    }
+                }
+            }
+            if (!state.showResults || (state.area != null && state.type != HomeSearchType.ALL)) {
+                if (state.showResults) Spacer(Modifier.height(14.dp))
+                SearchFilterControl(s(Res.string.home_search_area), state.area?.title ?: s(Res.string.home_search_all_areas),
+                    "area", s(Res.string.home_search_clear_area), state.area != null, onOpenArea, onClearArea) {
+                    JournalIcon("area_target", 21.dp, MaterialTheme.colorScheme.primary)
+                }
+            }
+            if (spot) {
+                Spacer(Modifier.height(14.dp))
+                SearchFilterControl(s(Res.string.home_search_category), state.spotFilter?.label ?: s(Res.string.home_search_all_categories),
+                    "category", s(Res.string.home_search_clear_category), state.spotFilter != null,
+                    { focus.clearFocus(); onOpenCategories() }, { onCategory(null) }) {
+                    JournalIcon("filter", 20.dp, MaterialTheme.colorScheme.primary)
+                }
             }
         }
-        if (searchKeywordLength(state.query) in 1..2 && state.results.value == null && state.results.failure == null && !state.results.loading)
-            item {
-                Text(s(Res.string.home_search_minimum),
-                    Modifier.padding(top = FloopelSpace.large),
-                    style = FloopelCatalogTypography.metadata, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        travelerResults(state, onTraveler, onMoreTravelers)
+        if (!state.showResults) {
+            if (state.recent.isNotEmpty()) {
+                item { Text(s(Res.string.journal_recent).uppercase(), Modifier.padding(top = 16.dp, bottom = 6.dp),
+                    style = sectionStyle, color = MaterialTheme.colorScheme.primary) }
+                items(state.recent, key = { "recent-${it.searchKey}" }) { entry ->
+                    val card = entry as? CatalogEntry
+                    val subtitle = listOfNotNull(entry.familyLabel(), card?.displayCategory() ?: card?.locationName)
+                        .filter { it.isNotBlank() && it != entry.title }.distinct().joinToString("  ·  ")
+                    JournalLink(entry.title, "search_directory", subtitle.ifBlank { null }) { onEntry(entry) }
+                }
             }
+            item {
+                Text(s(Res.string.journal_explore), Modifier.padding(top = if (state.recent.isEmpty()) 14.dp else 5.dp,
+                    bottom = if (state.recent.isEmpty()) 14.dp else 15.dp),
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, lineHeightStyle = lines))
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    resultTypes.forEach { type ->
+                        FloopelCompactAction(s(type.label()), Modifier.testTag("search-browse-${type.name}")) {
+                            type.kind?.let(onBrowse)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(7.dp))
+                JournalLink(s(Res.string.journal_readings), "settings_book", s(Res.string.journal_readings_sub)) {
+                    onBrowse(CatalogKind.STORY)
+                }
+                JournalLink(s(Res.string.journal_all_quests), "profile_quest", s(Res.string.journal_quest_sub), open = onQuest)
+            }
+        } else {
+            if (state.results.loading && state.nextPage == null) item { LinearProgressIndicator(Modifier.fillMaxWidth().testTag("home-search-loading")) }
+            if (state.results.value == null) state.results.failure?.let { item { ErrorPanel(it, onRetry) } }
+            if (state.results.value != null) {
+                val group = results.filter { it.kind == selected.kind }.distinctBy { it.id }
+                if (group.isEmpty()) item {
+                    Box(Modifier.testTag("home-search-empty")) {
+                        if (state.spotFilter == null) EmptyContent(s(Res.string.home_search_empty), s(Res.string.home_search_empty_body))
+                        else Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                            Text(s(Res.string.home_search_empty), style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp, lineHeightStyle = lines))
+                            Text(s(Res.string.home_search_category_empty_body), Modifier.padding(top = 6.dp, bottom = 16.dp),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp,
+                                    lineHeightStyle = lines), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            EditSpotSearch(onEdit)
+                        }
+                    }
+                } else {
+                    item {
+                        val countLabel = "${state.totalSpots ?: group.size} ${s(selected.label())}"
+                        // A mixed search keeps its scope on the heading. Edit restores the full area picker.
+                        val area = state.area?.title?.takeIf { state.type == HomeSearchType.ALL && it.isNotBlank() }
+                        Text((if (area != null) s(Res.string.search_count_in_area, countLabel, area) else countLabel).uppercase(),
+                            Modifier.padding(vertical = 14.dp).testTag("home-search-results").semantics { heading() },
+                            style = sectionStyle, color = MaterialTheme.colorScheme.primary)
+                    }
+                    items(group, key = { "${it.kind}:${it.id}" }) { entry ->
+                        val tag = Modifier.fillMaxWidth().testTag("home-search-result-${entry.id}")
+                        if (entry.kind == CatalogKind.SPOT) {
+                            Surface({ onEntry(entry) }, tag) {
+                                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Media(entry.coverUrl, Modifier.fillMaxWidth().aspectRatio(360f / 186f).clip(RoundedCornerShape(18.dp)))
+                                    (activeCategory?.label ?: entry.displayCategory())?.let {
+                                        Text(it.uppercase(), style = sectionStyle, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    Text(entry.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold,
+                                        fontSize = 20.sp, lineHeight = 24.sp, lineHeightStyle = lines))
+                                    val meta = listOfNotNull(entry.locationName?.substringAfterLast(" · "),
+                                        entry.visitMinutes?.let { s(Res.string.journal_duration, it) }).joinToString("   ·   ")
+                                    if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontSize = 15.sp, lineHeight = 20.sp, lineHeightStyle = lines),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            if (entry.geo?.validMapPoint() == true) FloopelButton(s(Res.string.search_show_map), { onMap(entry) },
+                                Modifier.fillMaxWidth().padding(vertical = 14.dp), secondary = true, inset = false)
+                            else Spacer(Modifier.height(14.dp))
+                        } else DirectoryRow(entry, tag) { onEntry(entry) }
+                    }
+                    state.results.failure?.let { item { ErrorPanel(it, onRetry) } }
+                    state.nextPage?.let { page -> item("more") { NextPage(page, state.results, onMore) } }
+                    if (activeCategory != null && state.nextPage == null && !state.results.loading && state.results.failure == null) {
+                        item("edit") { EditSpotSearch(onEdit) }
+                    }
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun EditSpotSearch(onEdit: () -> Unit) {
+    FloopelButton(s(Res.string.map_change_search), onEdit, Modifier.fillMaxWidth().testTag("search-edit"),
+        secondary = true, inset = false)
 }
 
 @Composable
@@ -142,16 +351,12 @@ internal fun HomeSearchAreaPicker(
     onRetry: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().testTag("home-search-area-picker")) {
-        FloopelTopBar(s(Res.string.home_search_area), navigationIcon = {
-            IconButton(onClose, Modifier.size(FloopelControlSize.touchTarget)) {
-                Icon(FloopelIcons.ArrowBack, s(Res.string.back))
-            }
-        })
+        JournalToolbar(s(Res.string.home_search_area), onClose)
         FloopelSearchField(state.areaQuery, onQuery, s(Res.string.home_search_area_hint),
             Modifier.fillMaxWidth().padding(horizontal = FloopelSpace.large, vertical = FloopelSpace.medium)
                 .testTag("home-search-area-input"))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = FloopelSpace.large)) {
-            if (state.areaResults.loading) item { LoadingRows(if (state.areaResults.value == null) 3 else 1) }
+            if (state.areaResults.loading && state.areaResults.value == null) item { LoadingRows() }
             state.areaResults.failure?.let { item { ErrorPanel(it, onRetry) } }
             if (state.areaResults.value?.isEmpty() == true)
                 item { EmptyContent(s(Res.string.home_search_empty), s(Res.string.home_search_area_empty_body)) }
@@ -177,28 +382,52 @@ internal fun HomeSearchAreaPicker(
 }
 
 @Composable
-private fun SearchInput(query: String, onQuery: (String) -> Unit, onSubmit: () -> Unit) {
+internal fun SearchInput(
+    query: String, onQuery: (String) -> Unit, onSubmit: () -> Unit, results: Boolean,
+    modifier: Modifier = Modifier, hint: String = s(Res.string.home_search_hint), showClear: Boolean = true,
+    editResults: (() -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
-    val hint = s(Res.string.home_search_hint)
     val focus = LocalFocusManager.current
-    Surface(Modifier.fillMaxWidth(), shape = FloopelShape.pill, color = colors.surfaceContainerLow) {
-        BasicTextField(query, onQuery, Modifier.fillMaxWidth().testTag("home-search-input")
+    var focused by remember { mutableStateOf(false) }
+    val catalogInput = results && !showClear && editResults == null
+    val clear = (showClear || (focused && !catalogInput)) && query.isNotEmpty()
+    val inputStyle = if (results) FloopelCatalogTypography.detailMetadata else MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.24).sp)
+    val shape = when {
+        catalogInput -> FloopelShape.publicationCover
+        results -> RoundedCornerShape(18.dp)
+        else -> FloopelShape.control
+    }
+    Surface(modifier.fillMaxWidth(), shape = shape, border = BorderStroke(1.dp, colors.outlineVariant)) {
+        BasicTextField(query, onQuery, Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.testTag("home-search-input")
             .semantics { contentDescription = hint }, singleLine = true,
-            textStyle = FloopelCatalogTypography.detailMetadata.copy(color = colors.onSurface),
+            textStyle = inputStyle.copy(color = colors.onSurface),
             cursorBrush = SolidColor(colors.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); onSubmit() }),
             decorationBox = { input ->
-                Row(Modifier.heightIn(min = FloopelControlSize.touchTarget).padding(start = FloopelSpace.large,
-                    end = if (query.isEmpty()) FloopelSpace.large else 0.dp),
+                Row(Modifier.heightIn(min = if (results) 56.dp else 74.dp).padding(
+                    start = if (catalogInput) FloopelSpace.large else if (results) 18.dp else 15.dp,
+                    end = if (clear) 0.dp else if (results) 4.dp else 15.dp),
                     horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(FloopelIcons.Search, null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
-                    Box(Modifier.weight(1f).padding(vertical = FloopelSpace.medium), contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) Text(hint, style = FloopelCatalogTypography.detailMetadata,
-                            color = colors.onSurfaceVariant)
-                        input()
+                    if (results) Icon(FloopelIcons.Search, null, Modifier.size(22.dp), tint = colors.primary)
+                    Column(Modifier.weight(1f).padding(vertical = FloopelSpace.medium), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (!results) Text(s(Res.string.journal_keyword), style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold), color = colors.primary)
+                        Box {
+                            if (query.isEmpty()) Text(hint, style = inputStyle, color = colors.onSurfaceVariant)
+                            input()
+                        }
                     }
-                    if (query.isNotEmpty()) IconButton({ onQuery("") }, Modifier.testTag("home-search-clear-query")) {
+                    if (results) IconButton({ focus.clearFocus(); (editResults ?: onSubmit)() }, Modifier.testTag("home-search-result-action")) {
+                        if (showClear) Icon(FloopelIcons.NearMe, s(Res.string.home_search_title), tint = colors.primary)
+                        else Box(Modifier.size(40.dp).background(colors.primaryContainer, FloopelShape.action),
+                            contentAlignment = Alignment.Center) {
+                            JournalIcon("go", 20.dp, colors.primary, s(if (editResults != null) Res.string.map_change_search else Res.string.search))
+                        }
+                    }
+                    if (clear) IconButton({ onQuery("") }, Modifier.testTag("home-search-clear-query")) {
                         Icon(FloopelIcons.Close, s(Res.string.home_search_clear_query), tint = colors.onSurfaceVariant)
                     }
                 }
@@ -207,62 +436,33 @@ private fun SearchInput(query: String, onQuery: (String) -> Unit, onSubmit: () -
 }
 
 @Composable
-private fun SearchHeading(text: String) {
-    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium.copy(
-        fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold))
-}
-
-@Composable
-private fun SearchTypeTile(type: HomeSearchType, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val artwork = type.name.lowercase()
+internal fun SearchFilterControl(
+    title: String, value: String, tag: String, clearLabel: String, hasValue: Boolean,
+    onOpen: () -> Unit, onClear: () -> Unit, icon: @Composable () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    Surface(modifier, shape = FloopelShape.locationCard,
-        color = if (selected) colors.primaryContainer else colors.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 65.dp).testTag("home-search-type-${type.name}")
-            .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(vertical = FloopelSpace.small),
-            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            SearchArtwork(artwork, 22.dp, if (selected) colors.primary else colors.onSurfaceVariant)
-            Text(s(type.label()), color = if (selected) colors.primary else colors.onSurface,
-                style = FloopelCatalogTypography.metadata.copy(lineHeight = 17.sp, fontWeight = FontWeight.SemiBold))
-        }
-    }
-}
-
-@Composable
-private fun SearchAreaControl(area: CatalogEntry?, onOpen: () -> Unit, onClear: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = FloopelShape.locationCard, color = colors.surfaceContainerLow) {
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Surface(onOpen, Modifier.weight(1f).testTag("home-search-area"), color = Color.Transparent) {
-                Row(Modifier.heightIn(min = 56.dp).padding(horizontal = FloopelSpace.medium,
-                    vertical = FloopelSpace.small), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    SearchArtwork("area", 22.dp, colors.primary)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(s(Res.string.home_search_area), style = FloopelCatalogTypography.detailMetadata.copy(
-                            fontWeight = FontWeight.SemiBold))
-                        Text(area?.title ?: s(Res.string.home_search_all_areas),
-                            style = FloopelCatalogTypography.metadata.copy(lineHeight = 17.sp), color = colors.onSurfaceVariant)
+            Surface(onOpen, Modifier.weight(1f).testTag("home-search-$tag"), color = Color.Transparent) {
+                Row(Modifier.heightIn(min = 74.dp).padding(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                        icon()
                     }
-                    SearchArtwork("down", 16.dp, colors.onSurfaceVariant)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.24).sp))
+                        Text(value,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 19.sp),
+                            color = colors.onSurfaceVariant)
+                    }
+                    Icon(FloopelIcons.ChevronRight, null, Modifier.size(22.dp), tint = colors.primary)
                 }
             }
-            if (area != null) IconButton(onClear, Modifier.testTag("home-search-clear-area")) {
-                Icon(FloopelIcons.Close, s(Res.string.home_search_clear_area), tint = colors.onSurfaceVariant)
+            if (hasValue) IconButton(onClear, Modifier.testTag("home-search-clear-$tag")) {
+                Icon(FloopelIcons.Close, clearLabel, tint = colors.onSurfaceVariant)
             }
         }
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.searchResultItems(
-    entries: List<CatalogEntry>,
-    onEntry: (CatalogEntry) -> Unit,
-) {
-    items(entries, key = { "${it.kind}:${it.id}" }) { entry ->
-        CatalogCard(entry, { onEntry(entry) },
-            Modifier.fillMaxWidth().padding(bottom = FloopelSpace.small)
-                .testTag("home-search-result-${entry.id}"))
     }
 }
 

@@ -58,6 +58,10 @@ class TravelerQuestGroupDecisionStateTest {
         val f=QuestGroupRecoveryFixture()
         try {
             val vm=model(f); reader(f,vm); act { vm.decideGroupInvitation(false) }
+            vm.awaitState { it.route.extra == QuestInvitationDeclined && !it.busy }
+            assertRetained(vm, "declined")
+            assertEquals(1, f.writeKeys.size)
+            act { vm.back() }
             vm.awaitState { it.route.destination==Destination.QUEST_GROUP_INVITATIONS && !it.busy }
             assertRetained(vm,"declined"); assertEquals(listOf(1,2),f.invitationReads.map { it.second })
             assertEquals(listOf("{\"status\":\"declined\"}"),f.decisionBodies); assertEquals(1,f.writeKeys.size); assertEquals(0,f.groupReads)

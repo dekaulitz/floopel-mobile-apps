@@ -54,6 +54,16 @@ internal class LegalReviewViewModel(
             mutable.update { it.copy(selected = document) }
     }
     fun backToList() { if (!state.value.submitting) mutable.update { it.copy(selected = null) } }
+    /** A reader selection is local. Only accept() can submit the reviewed edition to the server. */
+    fun chooseFromReader(document: LegalDocument) {
+        mutable.update { current ->
+            if (manual || !opened || actor != identity.generation || current.selected != document ||
+                document !in current.documents || document in current.approvals || current.loading || current.readOnly ||
+                current.submitting || current.uncertain || current.failure != null) current
+            else current.copy(approvals = current.approvals + document, selected = null)
+        }
+    }
+
     fun agree(document: LegalDocument, value: Boolean) {
         mutable.update { s ->
             if (s.loading || s.submitting || s.readOnly || s.uncertain || document !in s.documents) s

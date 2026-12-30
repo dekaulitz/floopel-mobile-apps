@@ -24,7 +24,7 @@
     <string name="travel_change_period">Edit</string>
     <string name="travel_auto_period">Use automatic schedule</string>
     <string name="travel_share_description">Show itinerary description publicly</string>
-    <string name="travel_capacity">Public · Choose up to 5 participants</string>
+    <string name="travel_capacity">Up to 5 participants · You choose who joins</string>
     <string name="travel_change_trip">Edit trip</string>
     <string name="travel_days">%1$d days</string>
     <string name="travel_one_day">1 day</string>
@@ -93,16 +93,27 @@
     <string name="travel_note_clear">Clear note</string>
     <string name="travel_note_label">Spot note</string>
     <string name="travel_visit_details">Notes and duration</string>
-    <string name="travel_note_visibility">Only trip members can see this note unless you share it when reviewing an Open Trip.</string>
+    <string name="travel_note_visibility">Members only unless you share it on the Open Trip.</string>
     <string name="travel_invalid_duration">Enter a positive number of minutes or leave the duration blank.</string>
     <string name="travel_public_options">Public details</string>
-    <string name="travel_public_consent">Choose what everyone can see. These choices apply to all Spots.</string>
+    <string name="travel_public_consent">These choices apply to every Spot.</string>
     <string name="travel_share_timing">Share visit times and durations</string>
     <string name="travel_share_notes">Share Spot notes</string>
     <string name="travel_no_visit_notes">No Spot notes yet. You can add them to the daily schedule.</string>
     <string name="travel_schedule_stale">The schedule has changed. Reopen the itinerary to review the changes before sharing it.</string>
-    <string name="travel_shared_value">Public</string>
-    <string name="travel_members_value">Trip members only</string>
     <string name="travel_review_visibility">Everyone can see the Trip name, photos, organizer name and username, dates, locations, route and any details you share. The organizer profile must stay public while the Trip is active.</string>
-    <string name="travel_visible_schedule">Visit times, durations and notes appear when shared by the organizer.</string>
+    <string name="travel_registration_period">Registration %1$s</string>
+    <string name="travel_open_places">%1$d places left</string>
+    <string name="travel_taken_places">%1$d of %2$d filled</string>
+    <string name="travel_note_duration">Duration (minutes, optional)</string>
+    <string name="travel_note_hint">For example, meet at the ticket booth.</string>
+    <string-array name="travel_weekdays_long">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
 </resources>

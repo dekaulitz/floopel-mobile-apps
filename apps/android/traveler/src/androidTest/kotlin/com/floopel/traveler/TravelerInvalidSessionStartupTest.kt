@@ -37,10 +37,10 @@ class TravelerInvalidSessionStartupTest {
     } }).around(ui)
 
     @Test fun invalidRefreshReturnsToLoginAndClearsOnlyItsScopedCredential() {
-        ui.waitUntil(15_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(15_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
         ui.onNodeWithTag("intro-heading").assertDoesNotExist()
-        ui.onNodeWithContentDescription("Kembali").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Kembali").assertExists()
         assertNull(credentialStore().read())
         val output = File(ui.activity.getExternalFilesDir(null), "audit/live-invalid-restore.json"); output.parentFile?.mkdirs()
         output.writeText(org.json.JSONObject().apply {

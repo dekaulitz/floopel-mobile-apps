@@ -85,7 +85,20 @@ class TravelerQuestGroupManagementStateTest {
             val vm=model(f)
             act {vm.open(TravelerRoute(Destination.QUEST_GROUPS,f.questId))}; vm.awaitState {it.groups.value!=null && !it.groups.loading}
             val origin=vm.state.value.route; act {vm.open(overview(f))}; ready(vm); act {vm.manageQuestGroup()}; ready(vm)
-            act {vm.leaveGroup(true)}; vm.awaitState {it.route==origin && !it.busy}
+            val current = vm.state.value
+            assertNull(assertIs<QuestGroupChange.Removed>(current.copy(profile = current.profile.copy(loading = true))
+                .afterGroupRemoval(true).route.groupChange).manager)
+            act {vm.leaveGroup(true)}
+            vm.awaitState { it.route.groupChange is QuestGroupChange.Removed && !it.busy }
+            val result = assertIs<QuestGroupChange.Removed>(vm.state.value.route.groupChange)
+            assertTrue(result.disbanded)
+            assertEquals("Fixture", result.manager)
+            assertFalse(result.toString().contains("Fixture"))
+            assertEquals(origin, vm.state.value.route.copy(groupChange = null))
+            assertNull(vm.state.value.group.value)
+            assertNull(vm.state.value.groupMembers.value)
+            act { vm.back() }
+            vm.awaitState {it.route==origin && !it.busy}
             assertEquals(1,f.writeKeys.size); assertTrue(vm.state.value.stack.none {it.destination==Destination.QUEST_GROUP && it.id==f.groupId})
         } finally {f.client.close()}
     }

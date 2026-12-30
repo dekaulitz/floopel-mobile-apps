@@ -1,0 +1,13 @@
+{
+  "data": {
+    "target_ref": "00000000-0000-4000-8000-000000000020",
+    "incoming": null,
+    "outgoing": null,
+    "can_request": true
+  },
+  "meta": {
+    "request_id": "00000000-0000-4000-8000-000000000202",
+    "timestamp": 1798761602000,
+    "code": "FOLLOW_STATE"
+  }
+}

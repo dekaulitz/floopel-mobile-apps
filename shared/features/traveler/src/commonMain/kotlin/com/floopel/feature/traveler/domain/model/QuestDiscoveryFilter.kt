@@ -9,6 +9,7 @@ data class QuestDiscoveryFilter(
     val participationMode: String? = null,
     val excludeTaken: Boolean = false,
     val availability: String? = null,
+    val checkInOnly: Boolean = false,
 ) {
     init {
         require(participationMode == null || participationMode in setOf("personal", "group"))

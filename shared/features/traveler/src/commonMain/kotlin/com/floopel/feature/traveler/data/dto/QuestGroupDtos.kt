@@ -16,6 +16,14 @@ internal data class QuestGroupDto(
 )
 
 @Serializable
+internal data class QuestGroupHistoryDto(
+    @SerialName("group_id") val groupId: String,
+    @SerialName("quest_id") val questId: String,
+    @SerialName("quest_title") val questTitle: String?,
+    @SerialName("completed_at") val completedAt: String,
+)
+
+@Serializable
 internal data class QuestGroupMemberDto(
     val id: String, @SerialName("profile_id") val profileId: String,
     @SerialName("display_name") val displayName: String, val role: String,
@@ -38,6 +46,7 @@ internal data class QuestGroupInvitationDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("decided_at") val decidedAt: String?,
     val username: String?, @SerialName("inviter_username") val inviterUsername: String?,
+    @SerialName("quest_slug") val questSlug: String? = null,
 )
 
 @Serializable

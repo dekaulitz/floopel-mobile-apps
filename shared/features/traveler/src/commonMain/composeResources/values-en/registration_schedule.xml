@@ -1,0 +1,11 @@
+<resources>
+    <string name="trip_window_title">Open Trip registration</string>
+    <string name="trip_window_dates">Trip on %1$s</string>
+    <string name="trip_window_open">Registration opens (%1$s)</string>
+    <string name="trip_window_close">Registration closes (%1$s)</string>
+    <string name="trip_window_help">Automatic scheduling opens registration now and sets the closing time based on the trip dates. Check the schedule before saving.</string>
+    <string name="trip_window_save">Save schedule</string>
+    <string name="trip_window_invalid">Invalid registration period</string>
+    <string name="trip_window_repair">Adjust registration period</string>
+    <string name="trip_window_limit">Close after registration opens and no later than %1$s %2$s.</string>
+</resources>

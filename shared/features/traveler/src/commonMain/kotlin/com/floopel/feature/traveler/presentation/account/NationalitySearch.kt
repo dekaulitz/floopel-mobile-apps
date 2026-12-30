@@ -19,8 +19,14 @@ internal class NationalitySearch(options: List<NationalityOption>) {
 
     private val entries = options.distinctBy { it.code }.map(::Entry).sortedBy { it.label }
 
-    fun matches(input: String, selected: String): List<NationalityOption> {
+    fun matches(input: String, selected: String, phoneRegion: Boolean = false): List<NationalityOption> {
         if (input.isBlank()) return entries.sortedByDescending { it.option.code == selected }.map { it.option }
+        if (phoneRegion) {
+            val digits = input.trim().removePrefix("+")
+            if (digits.isNotEmpty() && digits.all { it in '0'..'9' }) {
+                return entries.map { it.option }.filter { it.callingCode?.startsWith("+$digits") == true }
+            }
+        }
         val query = input.countryKey()
         if (query.isEmpty()) return emptyList()
         val code = query.uppercase()

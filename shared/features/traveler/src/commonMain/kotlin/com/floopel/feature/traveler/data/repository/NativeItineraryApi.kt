@@ -102,7 +102,11 @@ internal class NativeItineraryApi(
                 path == null || !Regex("^/itineraries/[^/]+/stops$").matches(path)) CatalogResult.Ready(null)
             else {
                 val body = json.parseToJsonElement(saved.text("body")).jsonObject
-                CatalogResult.Ready(PendingItineraryStop(path.removePrefix("/itineraries/").removeSuffix("/stops"), body.text("spot_id"), body.number("day")!!.also { require(it >= 1) }))
+                CatalogResult.Ready(PendingItineraryStop(
+                    path.removePrefix("/itineraries/").removeSuffix("/stops"), body.text("spot_id"),
+                    body.number("day")!!.also { require(it >= 1) },
+                    body.optional("arrive_time").orEmpty(), body.optional("override_note").orEmpty(),
+                ))
             }
         } catch (_: Exception) { CatalogResult.InvalidResponse }
     }
@@ -110,9 +114,18 @@ internal class NativeItineraryApi(
     override suspend fun clone(id: String): ItineraryWriteResult<OwnedItineraryDetail> =
         if (id.isBlank()) ItineraryWriteResult.Failed(CatalogResult.HttpError(422)) else recovered(path(id) + "/clone", "{}")
 
-    override suspend fun addStop(id: String, spotId: String, day: Int): ItineraryWriteResult<OwnedItineraryDetail> {
+    override suspend fun addStop(id: String, spotId: String, day: Int, arriveTime: String, note: String): ItineraryWriteResult<OwnedItineraryDetail> {
         if (id.isBlank() || spotId.isBlank() || day < 1) return ItineraryWriteResult.Failed(CatalogResult.HttpError(422))
-        return recovered(path(id) + "/stops", buildJsonObject { put("spot_id", spotId); put("day", day); put("position", 1) }.toString())
+        if (arriveTime.isNotEmpty() && !Regex("(?:[01][0-9]|2[0-3]):[0-5][0-9]").matches(arriveTime))
+            return ItineraryWriteResult.Failed(CatalogResult.HttpError(422))
+        // The server appends to the selected day. Keep the original position field for replay.
+        return recovered(path(id) + "/stops", buildJsonObject {
+            put("spot_id", spotId)
+            put("day", day)
+            put("position", 1)
+            if (arriveTime.isNotEmpty()) put("arrive_time", arriveTime)
+            if (note.isNotBlank()) put("override_note", note)
+        }.toString())
     }
 
     override suspend fun update(id: String, draft: ItineraryDraft): CatalogResult<OwnedItineraryDetail> =

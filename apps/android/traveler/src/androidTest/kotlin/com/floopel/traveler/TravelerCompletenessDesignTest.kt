@@ -83,15 +83,18 @@ class TravelerCompletenessDesignTest {
         ui.onNodeWithTag("profile-edit-username").assertDoesNotExist()
         back(); ui.onNodeWithTag("system-maintenance").assertIsDisplayed()
         capture("maintenance-ready")
-        ui.onNodeWithTag("system-primary").performClick()
+        ui.onNodeWithTag("system-primary").performScrollTo().performClick()
         ui.waitUntil(5_000) { probes == 1 }
-        ui.onNodeWithText("Memeriksa ketersediaan layanan…").assertExists(); capture("maintenance-checking")
+        ui.onNodeWithText("Memeriksa layanan…").assertExists(); capture("maintenance-checking")
         gate.complete(Unit)
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("system-maintenance").fetchSemanticsNodes().isEmpty() }
         ui.onNodeWithTag("profile-edit-username").assertTextContains("retained_draft")
         assertEquals(0, fixture.profileWrites.get()); assertEquals(1, probes)
     }
-    @Test fun memberTransferIsConfirmedOnceAndRefreshesTheOrganizersCapabilities() {
+    @Test fun memberTransferIsConfirmedOnceAndRefreshesTheOrganizersCapabilities() = transferAndExit(false)
+    @Test fun backAfterMemberTransferOpensTheTripAsParticipant() = transferAndExit(true)
+
+    private fun transferAndExit(systemBack: Boolean) {
         val base = fixture.base
         val member = TripMember("participant", "arif_simulasi", "", TripRole.PARTICIPANT, true)
         var writes = 0
@@ -104,18 +107,79 @@ class TravelerCompletenessDesignTest {
         launch(runtime(trips)); profile()
         ui.onNodeWithText("Trip saya").performScrollTo().performClick()
         ui.onNodeWithText("Trip simulasi").performClick()
-        ui.onNodeWithText("Kelola peserta").performScrollTo().performClick()
+        ui.onNodeWithText("Kelola Trip").performScrollTo().performClick()
+        ui.onNodeWithText("Anggota dan pengalihan pengelola").performScrollTo().performClick()
         ui.onNodeWithTag("trip-transfer-participant").performScrollTo().performClick()
         waitTag("action-result-heading")
-        ui.onNodeWithTag("action-result-heading").assertTextEquals("Jadikan @arif_simulasi pengelola?")
+        ui.onNodeWithTag("action-result-heading").assertTextEquals("Alihkan ke @arif_simulasi?")
+        ui.onNodeWithTag("action-result-primary").assertTextEquals("Alihkan ke @arif_simulasi")
+        ui.onNodeWithText("Kamu akan menjadi anggota biasa.").assertIsDisplayed()
         assertEquals(0, writes); capture("transfer-confirm")
         ui.onNodeWithTag("action-result-primary").performClick()
-        ui.waitUntil(5_000) { writes == 1 && ui.onAllNodesWithText("Pengelola telah dipindahkan").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5_000) { writes == 1 && ui.onAllNodesWithText("@arif_simulasi kini menjadi organizer").fetchSemanticsNodes().isNotEmpty() }
         capture("transfer-success")
-        ui.onNodeWithTag("action-result-primary").performClick()
+        waitTag("action-result-secondary")
+        ui.onNodeWithTag("action-result-primary").assertTextEquals("Ke profil")
+        val memberView = ui.onNodeWithTag("action-result-secondary").assertTextEquals("Lihat sebagai anggota")
+        if (systemBack) back() else memberView.performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Keluar dari Trip").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Keluar dari Trip").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithTag("trip-manage").assertDoesNotExist()
         ui.onNodeWithTag("trip-transfer-participant").assertDoesNotExist()
         assertEquals(1, writes)
     }
+    @Test fun organizerInvitationCanBeCancelledAndRequiresExplicitSend() {
+        val base = fixture.base
+        val lookups = AtomicInteger()
+        fixture.beforePublicProfile = { lookups.incrementAndGet() }
+        base.trip = base.trip.copy(capabilities = TripMemberCapabilities(TripVisibility.PRIVATE, null, null,
+            5, 5, true, null, false, OpenTripSchedule.UPCOMING))
+        val requests = java.util.concurrent.CopyOnWriteArrayList<Pair<String, String>>()
+        val trips = object : TravelerTripRepository by base.trips {
+            override suspend fun invitations(id: String) = CatalogResult.Ready(emptyList<TripInvitation>())
+            override suspend fun invite(id: String, recipient: String, key: String): CatalogResult<Unit> {
+                requests.add(id to recipient)
+                return CatalogResult.Ready(Unit)
+            }
+        }
+        launch(runtime(trips)); profile()
+        ui.onNodeWithText("Trip saya").performScrollTo().performClick()
+        ui.onNodeWithText("Trip simulasi").performClick()
+        waitTag("trip-owner-invite")
+        ui.onNodeWithTag("trip-owner-invite").assertIsEnabled().performScrollTo().performClick()
+        fun openForm() {
+            waitTag("organizer-invite-open")
+            ui.onNodeWithTag("organizer-invite-open").performScrollTo().performClick()
+            ui.onNodeWithTag("trip-invite-send").assertIsNotEnabled()
+            ui.onNodeWithTag("trip-invite-recipient").performTextInput(" pelancong_uji ")
+        }
+        openForm()
+        val recipient = ui.onNodeWithTag("trip-invite-recipient")
+        recipient.performTextReplacement("synthetic@example.invalid")
+        recipient.performImeAction()
+        ui.onNodeWithTag("trip-invite-profile").assertDoesNotExist()
+        assertEquals(0, lookups.get())
+        recipient.performTextReplacement("pelancong_uji")
+        recipient.performImeAction()
+        waitTag("trip-invite-profile")
+        assertEquals(1, lookups.get())
+        ui.onNodeWithTag("trip-invite-profile").assertTextContains("@pelancong_uji").performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("trip-invite-send").fetchSemanticsNodes().isEmpty() }
+        back()
+        waitTag("trip-invite-profile")
+        recipient.assertTextContains("pelancong_uji")
+        assertTrue(requests.isEmpty())
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        waitTag("organizer-invite-open")
+        assertTrue(requests.isEmpty())
+        openForm()
+        ui.onNodeWithTag("trip-invite-send").performClick()
+        waitTag("organizer-invite-open")
+        assertEquals(listOf(base.trip.id to "pelancong_uji"), requests.toList())
+        ui.onNodeWithTag("trip-invite-recipient").assertDoesNotExist()
+        ui.onNodeWithText("Undangan sedang diproses.").assertExists()
+    }
+
     @Test fun editConfirmationBackKeepsTheDraftAndOnlySavingCommitsIt() {
         val base = fixture.base
         var updates = 0
@@ -127,18 +191,64 @@ class TravelerCompletenessDesignTest {
         launch(runtime(trips)); profile()
         ui.onNodeWithText("Trip saya").performScrollTo().performClick()
         ui.onNodeWithText("Trip simulasi").performClick()
+        ui.onNodeWithText("Kelola Trip").performScrollTo().performClick()
+        waitTag("trip-edit-open")
         ui.onNodeWithTag("trip-edit-open").performScrollTo().performClick()
         waitTag("trip-edit-name")
         ui.onNodeWithTag("trip-edit-name").performTextReplacement("Nama Trip yang diedit")
-        ui.onNodeWithTag("trip-edit-save").performScrollTo().performClick()
+        ui.onNodeWithTag("trip-edit-save").assertIsDisplayed().assertIsEnabled().performClick()
         waitTag("action-result-heading"); capture("edit-trip-confirm")
         ui.onNodeWithTag("action-result-secondary").performClick()
         ui.onNodeWithTag("trip-edit-name").assertTextContains("Nama Trip yang diedit"); assertEquals(0, updates)
-        ui.onNodeWithTag("trip-edit-save").performScrollTo().performClick()
+        ui.onNodeWithTag("trip-edit-save").assertIsDisplayed().assertIsEnabled().performClick()
         ui.onNodeWithTag("action-result-primary").performClick()
         ui.waitUntil(5_000) { updates == 1 && ui.onAllNodesWithText("Perubahan Trip tersimpan").fetchSemanticsNodes().isNotEmpty() }
         capture("edit-trip-success"); assertEquals(0, base.tripCreateCalls.get())
     }
+    @Test fun downwardPullReadsHomeOnceAndRefreshesEmptyInboxWithoutAcknowledging() {
+        val profiles = AtomicInteger()
+        val gate = CompletableDeferred<Unit>()
+        fixture.beforeProfile = { if (profiles.incrementAndGet() > 1) gate.await() }
+        launch()
+        ui.waitUntil(5_000) { profiles.get() == 1 }
+        val home = ui.onNodeWithTag("home-content")
+        try {
+            home.performTouchInput { swipeDown() }
+            ui.waitUntil(5_000) { profiles.get() == 2 }
+            home.performTouchInput { swipeDown() }
+            assertEquals(2, profiles.get())
+        } finally { gate.complete(Unit) }
+        fixture.notificationResult = CatalogResult.Ready(NotificationPage(emptyList(), 1, 20, 0, 0))
+        ui.onNodeWithContentDescription("Notifikasi").performClick()
+        waitTag("notification-enable")
+        val reads = fixture.reads.count { it.startsWith("inbox:") }
+        fixture.notificationResult = CatalogResult.Ready(NotificationPage(listOf(fixture.unread), 1, 20, 1, 1))
+        ui.onNodeWithTag("notification-inbox").performTouchInput { swipeDown() }
+        ui.waitUntil(6_000) { ui.onAllNodesWithText("Undangan perjalanan simulasi").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(reads + 1, fixture.reads.count { it.startsWith("inbox:") })
+        assertEquals(0, fixture.base.ackCalls.get())
+    }
+
+    @Test fun emptyInboxWithPushEnabledOpensPreferencesWithoutRequestingPermissionAgain() {
+        fixture.notificationResult = CatalogResult.Ready(NotificationPage(emptyList(), 1, 20, 0, 0))
+        val device = object : TravelerDeviceNotifications {
+            override val state = MutableStateFlow(DeviceNotificationState(DeviceNotificationStatus.ENABLED))
+            override fun activate() = error("Opening preferences must not request notification permission")
+            override fun openSettings() = error("System settings require an explicit change")
+            override fun refresh() = Unit
+        }
+        launch(device = device)
+        ui.onNodeWithContentDescription("Notifikasi").performClick()
+        waitTag("notification-enable")
+        ui.onNodeWithTag("notification-enable").assertTextEquals("Atur notifikasi").performClick()
+        ui.onNodeWithText("Notifikasi push").assertIsOn()
+        ui.onNodeWithText("Simpan pilihan").assertIsNotEnabled()
+        ui.onNodeWithText("Izinkan notifikasi?").assertDoesNotExist()
+        back()
+        waitTag("notification-inbox")
+        assertEquals(0, fixture.base.ackCalls.get())
+    }
+
     @Test fun devicePermissionStatesKeepTheInboxReadableAndSettingsActionWired() {
         var requests = 0; var settings = 0
         val status = MutableStateFlow(DeviceNotificationState(DeviceNotificationStatus.PERMISSION_REQUIRED))
@@ -150,12 +260,25 @@ class TravelerCompletenessDesignTest {
         }
         launch(device = device)
         ui.onNodeWithContentDescription("Notifikasi").performClick()
-        waitTag("notification-enable"); ui.onNodeWithTag("notification-enable").performClick()
-        ui.onNodeWithText("Dapatkan pembaruan perjalananmu").assertExists(); capture("push-permission-rationale")
-        ui.onAllNodesWithText("Aktifkan notifikasi").onLast().performClick()
-        ui.onNodeWithText("Izin notifikasi belum aktif").assertExists(); capture("push-permission-denied")
-        ui.onNodeWithText("Buka pengaturan perangkat").performClick(); assertEquals(1, settings)
-        ui.onNodeWithText("Kembali ke notifikasi").performClick()
+        waitTag("notification-enable"); ui.onNodeWithTag("notification-enable").performScrollTo().performClick()
+        ui.onNodeWithText("Simpan pilihan").assertIsNotEnabled()
+        ui.onNodeWithText("Notifikasi push").assertIsOff().performClick()
+        ui.onNodeWithText("Simpan pilihan").performScrollTo().assertIsEnabled().performClick()
+        ui.onNodeWithText("Izinkan notifikasi?").assertExists()
+        assertEquals(0, requests); capture("push-permission-rationale")
+        ui.onNodeWithText("Jangan izinkan").performScrollTo().performClick()
+        ui.onNodeWithText("Notifikasi perangkat mati").assertIsDisplayed()
+        ui.onNodeWithText("Pesan tetap tersedia di inbox.").assertIsDisplayed()
+        ui.onNodeWithText("Coba lagi").performScrollTo().performClick()
+        ui.onNodeWithText("Izinkan notifikasi?").assertIsDisplayed()
+        assertEquals(0, requests)
+        assertEquals(0, settings)
+        ui.onNodeWithText("Izinkan").performScrollTo().performClick()
+        ui.onNodeWithText("Izinkan notifikasi Floopel di pengaturan perangkat.", substring = true).assertExists()
+        ui.onNodeWithText("Notifikasi push").assertIsOff().performClick()
+        capture("push-permission-denied")
+        ui.onNodeWithText("Buka pengaturan perangkat").performScrollTo().performClick(); assertEquals(1, settings)
+        back()
         waitTag("notification-inbox"); assertEquals(1, requests); assertEquals(0, fixture.base.ackCalls.get())
     }
     @Test fun requiredUpdateAndStoreFailureStayBlockingUntilAnAuthoritativeSupportedVerdict() {
@@ -172,7 +295,7 @@ class TravelerCompletenessDesignTest {
         ui.onNodeWithTag("profile-edit-username").performTextReplacement("kept_during_update")
         gate.complete(Unit); waitTag("system-required-update")
         ui.onNodeWithTag("profile-edit-username").assertDoesNotExist(); capture("update-required")
-        ui.onNodeWithTag("system-primary").performClick()
+        ui.onNodeWithTag("system-primary").performScrollTo().performClick()
         ui.onNodeWithText("Google Play belum terbuka").assertExists()
         assertEquals(url, opened); capture("update-store-failed"); back()
         ui.onNodeWithTag("system-required-update").assertIsDisplayed()
@@ -307,7 +430,7 @@ class TravelerCompletenessDesignTest {
         capture("registration-consent-ready")
         ui.onNodeWithTag("registration-username").assertTextContains("nadia_simulasi")
         ui.onNodeWithTag("registration-continue").performClick()
-        ui.waitUntil(8_000) { ui.onAllNodesWithText("Selamat datang").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(8_000) { ui.onAllNodesWithText("Selamat datang kembali").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Coba lagi").assertExists()
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
         assertEquals(1, completionCalls.get())

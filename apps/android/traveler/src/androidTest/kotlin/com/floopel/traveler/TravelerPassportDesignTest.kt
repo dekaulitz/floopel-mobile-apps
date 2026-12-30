@@ -52,13 +52,12 @@ class TravelerPassportDesignTest {
     private val admissions = AtomicInteger()
     private val resumes = AtomicInteger()
     private val reads = AtomicInteger()
-    private val selectionEvidence = JSONArray()
     private val originalLocale = Locale.getDefault()
     @After fun restoreLocale() { Locale.setDefault(originalLocale) }
     private var beforePassport: suspend () -> Unit = {}
     private val progress = TravelerPassport(1250, 8, "Penjelajah", listOf(TravelerPassportBadge("earned", "Badge simulasi", null)),
         listOf(QuestRunning("participation", "Jelajah budaya simulasi", "active", 2, 4, emptyMap())), 1000, 750,
-        listOf(TravelerPassportCompletion("completed", "Jejak selesai simulasi", "quest-simulasi", true, "awarded")))
+        listOf(TravelerPassportCompletion("completed", "Jejak selesai simulasi", "quest-simulasi", true, "granted", xpAwarded = 100, earnedBadgeId = "earned")))
 
     private fun launch(scale: Float = 1f, value: TravelerPassport = progress, open: Boolean = true, language: String = "id") {
         // Compose Resources 1.11 uses Locale.current; restore the process-only override after each test.
@@ -97,33 +96,12 @@ class TravelerPassportDesignTest {
         if (open) openPassport()
     }
     private fun openPassport() {
-        ui.onNode(hasText("Total XP") and hasClickAction()).performScrollTo().performClick()
+        ui.onNodeWithTag("profile-passport").assertHasClickAction().performScrollTo().performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("passport-screen").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
     }
     private fun ready() = ui.waitUntil(5_000) { ui.onAllNodesWithTag("floopel-qr-ready", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     private fun back() { ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() } }
-    private fun selectedGroup(group: String, active: String, vararg tags: String) {
-        ui.onNodeWithTag(group).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
-        val items = JSONArray()
-        for (tag in tags) {
-            val node = ui.onNodeWithTag(tag).assertHasClickAction()
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).assertHeightIsAtLeast(48.dp)
-            if (tag == active) node.assertIsSelected() else node.assertIsNotSelected()
-            val config = node.fetchSemanticsNode().config
-            items.put(JSONObject().put("tag", tag).put("selected", config[SemanticsProperties.Selected]).put("role", config[SemanticsProperties.Role].toString()))
-        }
-        assertEquals(tags.size, ui.onAllNodes(hasAnyAncestor(hasTestTag(group)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).fetchSemanticsNodes().size)
-        assertEquals(1, ui.onAllNodes(hasAnyAncestor(hasTestTag(group)) and isSelected()).fetchSemanticsNodes().size)
-        selectionEvidence.put(JSONObject().put("group", group).put("active", active).put("items", items))
-    }
-    private fun tabs(active: String) = selectedGroup("passport-tabs", "passport-tab-$active", "passport-tab-overview", "passport-tab-badges", "passport-tab-stats")
-    private fun status(active: String) = selectedGroup("passport-status-tabs", "passport-status-$active", "passport-status-running", "passport-status-completed")
-    private fun saveSelectionAudit(name: String) {
-        val directory = requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir("passport-semantics-audit"))
-        directory.mkdirs()
-        directory.resolve("$name.json").writeText(JSONObject().put("checks", selectionEvidence).put("passport_reads", reads.get()).put("admissions", admissions.get()).toString(2))
-    }
     private fun image() = ui.onNodeWithTag("passport-qr-code", useUnmergedTree = true).captureToImage().asAndroidBitmap()
     private fun decode(bitmap: Bitmap): String {
         val pixels = IntArray(bitmap.width * bitmap.height)
@@ -163,13 +141,13 @@ class TravelerPassportDesignTest {
         directory.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun overviewUsesAccountValuesAndAScannable128DpSlotWithTheFigmaGutters() {
+    @Test fun overviewUsesAccountValuesAndAScannable114DpSlotWithTheFigmaGutters() {
         launch(); summary()
         val density = ui.activity.resources.displayMetrics.density
         val card = ui.onNodeWithTag("passport-card").fetchSemanticsNode().boundsInRoot
-        val qr = ui.onNodeWithTag("passport-qr-preview").fetchSemanticsNode().boundsInRoot
-        assertEquals(20 * density, card.left, 1f); assertEquals(128 * density, qr.width, 1f)
-        assertEquals(120 * density, image().width.toFloat(), 1f)
+        val qr = ui.onNodeWithTag("passport-qr-preview", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(20 * density, card.left, 1f); assertEquals(114 * density, qr.width, 1f)
+        assertEquals(108 * density, image().width.toFloat(), 1f)
         ui.onNodeWithText("1.250 XP").assertExists(); ui.onNodeWithText("Jelajah budaya simulasi").assertExists()
         capture("passport-overview"); assertEquals(0, admissions.get())
     }
@@ -180,43 +158,54 @@ class TravelerPassportDesignTest {
         ui.onNodeWithTag("traveler-top-bar").assertIsDisplayed()
         assertEquals(bar, ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot)
         val density = ui.activity.resources.displayMetrics.density
-        assertEquals(248 * density, ui.onNodeWithTag("passport-qr-expanded").fetchSemanticsNode().boundsInRoot.width, 1f)
-        assertEquals(240 * density, image().width.toFloat(), 1f)
-        ui.onNodeWithText("Kembali ke Passport").assertIsDisplayed(); capture("passport-qr-expanded")
-        ui.onNodeWithText("Kembali ke Passport").performClick(); ui.onNodeWithTag("passport-qr-preview").assertExists()
-        ui.onNodeWithTag("passport-enlarge").performClick(); back(); ui.onNodeWithTag("passport-qr-preview").assertExists()
+        val available = ui.activity.resources.displayMetrics.widthPixels - 40 * density
+        val side = minOf(287 * density, available)
+        assertEquals(side, ui.onNodeWithTag("passport-qr-expanded").fetchSemanticsNode().boundsInRoot.width, 1f)
+        assertEquals(side, image().width.toFloat(), 1f)
+        ui.onNodeWithText("Tutup QR").assertIsDisplayed(); capture("passport-qr-expanded")
+        ui.onNodeWithText("Tutup QR").performClick(); ui.onNodeWithTag("passport-qr-preview", useUnmergedTree = true).assertExists()
+        ui.onNodeWithTag("passport-card").performClick()
+        ui.onNodeWithTag("passport-qr-expanded").assertIsDisplayed()
+        back()
+        ui.onNodeWithTag("passport-qr-preview", useUnmergedTree = true).assertExists()
     }
     @Test fun zeroXpIsAValidPassportAndDiscoveryDoesNotAdmitAQuest() {
         launch(value = TravelerPassport(0, 1, "Penjelajah", emptyList(), emptyList())); summary(level = 1, xp = 0)
         val bar = ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot
-        ui.onNodeWithText("Mulai jejak pertamamu").performScrollTo().assertIsDisplayed(); capture("passport-empty")
+        ui.onNodeWithText("0 XP").performScrollTo().assertIsDisplayed(); capture("passport-empty")
         ui.onNodeWithTag("traveler-top-bar").assertIsDisplayed()
         assertEquals(bar, ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot)
-        ui.onNodeWithText("Temukan Quest").performScrollTo().performClick(); ui.onNodeWithTag("passport-screen").assertDoesNotExist()
+        ui.onNodeWithText("Semua Quest").performScrollTo().performClick(); ui.onNodeWithTag("passport-screen").assertDoesNotExist()
         assertEquals(0, admissions.get()); assertEquals(0, resumes.get())
     }
-    @Test fun tabsBadgeFocusAndStatisticsPreserveTheCardAndDoNotRefetchPassport() {
+    @Test fun inlineBadgeAndHistoryPreserveProgressWithoutRefetchingPassport() {
         launch(); ready(); val initialReads = reads.get()
-        ui.onNodeWithTag("passport-tab-badges").performScrollTo().performClick()
-        ui.onNodeWithTag("passport-badge-earned").performScrollTo().assertExists(); capture("passport-badges")
-        ui.onNodeWithTag("passport-badge-earned").performClick(); ui.onNodeWithText("Tercatat di Passport").assertExists(); capture("passport-badge-focus")
-        back(); ui.onNodeWithTag("passport-badge-earned").assertExists()
-        ui.onNodeWithTag("passport-tab-stats").performScrollTo().performClick(); ui.onNodeWithText("Pencapaianmu").performScrollTo().assertExists()
-        ui.onNodeWithText("1 badge diraih").assertExists(); capture("passport-stats"); assertEquals(initialReads, reads.get())
+        ui.onNodeWithTag("passport-badge-earned").performScrollTo().assertHasClickAction()
+        ui.onNodeWithText("+100 XP").assertExists()
+        capture("passport-badges")
+        ui.onNodeWithTag("passport-badge-earned").performClick()
+        ui.onNodeWithText("Tercatat di Passport").assertExists()
+        capture("passport-badge-focus")
+        back()
+        ui.onNodeWithTag("passport-history").performScrollTo().assertHasClickAction()
+        ui.onNodeWithTag("passport-tabs").assertDoesNotExist()
+        ui.onNodeWithText("1.250 XP").assertExists()
+        assertEquals(initialReads, reads.get())
     }
     @Test fun completionSharingUsesTheOwnerHistoryAndContinueDoesNotTakeAnotherQuest() {
-        launch(); ready(); ui.onNodeWithText("Selesai").performScrollTo().performClick()
-        ui.onNodeWithText("Jejak selesai simulasi").performScrollTo().assertIsDisplayed(); capture("passport-completed")
+        launch(); ready(); ui.onNodeWithTag("passport-history").performScrollTo().performClick()
+        ui.onNodeWithTag("passport-completed-completed").performScrollTo().assertIsDisplayed(); capture("passport-completed")
         ui.onNodeWithText("Bagikan pencapaian").performScrollTo().performClick()
         assertEquals(listOf("Quest selesai: Jejak selesai simulasi"), shared)
-        ui.onNodeWithText("Berjalan").performScrollTo().performClick()
-        ui.onNodeWithText("Lanjutkan Quest").performScrollTo().performClick()
+        ui.onNodeWithTag("passport-running-participation").assertDoesNotExist()
+        ui.onNodeWithTag("passport-history-back").performScrollTo().performClick()
+        ui.onNodeWithTag("passport-running-participation").performScrollTo().performClick()
         ui.waitUntil(5_000) { resumes.get() > 0 }; assertEquals(0, admissions.get())
     }
     @Test fun aCompletionWithoutSharePermissionDoesNotExposeTheShareAction() {
         launch(value = progress.copy(completions = progress.completions.map { it.copy(shareAvailable = false) }))
-        ready(); ui.onNodeWithText("Selesai").performScrollTo().performClick()
-        ui.onNodeWithText("Jejak selesai simulasi").assertExists(); ui.onNodeWithText("Bagikan pencapaian").assertDoesNotExist()
+        ready(); ui.onNodeWithTag("passport-history").performScrollTo().performClick()
+        ui.onNodeWithTag("passport-completed-completed").assertExists(); ui.onNodeWithText("Bagikan pencapaian").assertDoesNotExist()
         assertTrue(shared.isEmpty())
     }
     @Test fun loadingAndApiFailureUseTheFigmaIllustrationsAndRetryReadsOnly() {
@@ -229,6 +218,16 @@ class TravelerPassportDesignTest {
         ui.onNodeWithText("Passport belum termuat").assertExists(); ui.onNodeWithTag("passport-qr-code").assertDoesNotExist(); capture("passport-failed")
         beforePassport = { fixture.base.identityState.value = fixture.base.identityState.value.copy(failure = null) }
         ui.onNodeWithText("Coba lagi").performClick(); summary(); assertEquals(0, admissions.get())
+    }
+    @Test fun incompleteIdentityOpensProfileEditorWithoutCreatingABarcode() {
+        launch(open = false)
+        fixture.profileResult = CatalogResult.Ready(fixture.profile.copy(username = ""))
+        openPassport()
+        ui.onNodeWithTag("passport-qr-code", useUnmergedTree = true).assertDoesNotExist()
+        ui.onNodeWithTag("passport-check-profile").performScrollTo().performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("profile-edit-username").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("profile-edit-username").performScrollTo().assertIsDisplayed()
+        assertEquals(0, admissions.get())
     }
     @Test fun failedIdentityKeepsProgressButHidesTheBarcodeUntilProfileRetrySucceeds() {
         launch(open = false); fixture.profileResult = CatalogResult.NetworkError; openPassport()
@@ -243,40 +242,31 @@ class TravelerPassportDesignTest {
         ui.waitUntil(5_000) { runCatching { JSONObject(decode(image())).getLong("total_xp") == 0L }.getOrDefault(false) }
         summary(level = 1, xp = 0)
     }
-    @Test fun longNamesAndOneHundredThirtyPercentTextKeepAllTabsReachable() {
+    @Test fun longNamesAndLargeTextKeepHistoryAndBadgeReachable() {
         fixture.profileResult = CatalogResult.Ready(fixture.profile.copy(firstName = "Traveler dengan nama yang panjang", lastName = "Simulasi aksesibilitas"))
-        launch(1.3f); summary(); ui.onNodeWithTag("passport-tab-stats").performScrollTo().performClick()
-        ui.onNodeWithText("Pencapaianmu").performScrollTo().assertIsDisplayed(); tabs("stats"); capture("passport-font-130"); saveSelectionAudit("font-130")
+        launch(1.3f); summary()
+        ui.onNodeWithTag("passport-history").performScrollTo().assertIsDisplayed()
+        capture("passport-font-130")
+        ui.onNodeWithTag("passport-badge-earned").performScrollTo().assertIsDisplayed()
     }
-    @Test fun doubledTextKeepsTheExpandedFooterAndTabsReachable() {
+    @Test fun doubledTextKeepsExpandedQrAndBadgeReachable() {
         launch(2f); ready(); ui.onNodeWithTag("passport-enlarge").performScrollTo().performClick(); summary()
-        ui.onNodeWithText("Kembali ke Passport").assertIsDisplayed(); capture("passport-qr-font-200")
-        ui.onNodeWithText("Kembali ke Passport").performClick(); ui.onNodeWithTag("passport-tab-badges").performScrollTo().performClick()
-        ui.onNodeWithTag("passport-badge-earned").performScrollTo().assertIsDisplayed(); tabs("badges"); saveSelectionAudit("font-200")
+        ui.onNodeWithText("Tutup QR").performScrollTo().assertIsDisplayed()
+        capture("passport-qr-font-200")
+        ui.onNodeWithText("Tutup QR").performClick()
+        ui.onNodeWithTag("passport-badge-earned").performScrollTo().assertIsDisplayed()
     }
-    @Test fun passportSelectionSemanticsRemainExclusiveAcrossSwitchesAndBackWithoutExtraReads() {
-        launch(); ready(); val initialReads = reads.get()
-        tabs("overview"); status("running")
-        ui.onNodeWithTag("passport-status-completed").performScrollTo().performClick(); status("completed")
-        ui.onNodeWithTag("passport-tab-badges").performScrollTo().performClick(); tabs("badges")
-        ui.onNodeWithTag("passport-status-tabs").assertDoesNotExist()
-        ui.onNodeWithTag("passport-badge-earned").performScrollTo().performClick(); back(); tabs("badges")
-        ui.onNodeWithTag("passport-tab-stats").performScrollTo().performClick(); tabs("stats")
-        ui.onNodeWithTag("passport-enlarge").performScrollTo().performClick(); back(); tabs("stats")
-        ui.onNodeWithTag("passport-tab-overview").performScrollTo().performClick(); tabs("overview"); status("completed")
-        ui.onNodeWithTag("passport-status-running").performScrollTo().performClick(); status("running")
-        assertEquals(initialReads, reads.get()); assertEquals(0, admissions.get()); assertEquals(0, resumes.get())
-        saveSelectionAudit("selection-id")
-    }
-    @Test fun englishPassportExposesTheSameLocalizedExclusiveSelectionGroups() {
-        launch(language = "en"); ready(); val initialReads = reads.get()
-        ui.onNodeWithText("Overview").assertExists(); ui.onNodeWithText("In progress").assertExists()
-        tabs("overview"); status("running")
-        ui.onNodeWithTag("passport-status-completed").performScrollTo().performClick(); status("completed")
-        ui.onNodeWithTag("passport-tab-badges").performScrollTo().performClick(); tabs("badges")
-        ui.onNodeWithTag("passport-badge-earned").performScrollTo().performClick(); back(); tabs("badges")
-        ui.onNodeWithTag("passport-tab-overview").performScrollTo().performClick(); tabs("overview"); status("completed")
-        assertEquals(initialReads, reads.get()); assertEquals(0, admissions.get()); saveSelectionAudit("selection-en")
+    @Test fun englishPassportCanExpandAndCollapseLocalizedHistory() {
+        launch(language = "en"); ready()
+        val initialReads = reads.get()
+        ui.onNodeWithText("Completion history").performScrollTo().performClick()
+        ui.onNodeWithTag("passport-completed-completed").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Quest history").assertIsDisplayed()
+        ui.onNodeWithTag("passport-qr-code", useUnmergedTree = true).assertDoesNotExist()
+        back()
+        ui.onNodeWithTag("passport-history").assertExists()
+        ui.onNodeWithTag("passport-completed-completed").assertDoesNotExist()
+        assertEquals(initialReads, reads.get()); assertEquals(0, admissions.get())
     }
     @Test fun theSharedQrEncoderRoundTripsUnicodeAndPayloadChangesWithoutAPlatformProvider() {
         var payload by mutableStateOf("{\"username\":\"旅人_simulasi\",\"level\":1,\"total_xp\":0}")

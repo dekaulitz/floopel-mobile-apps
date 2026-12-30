@@ -1,0 +1,19 @@
+<resources>
+    <string name="comment_report_heading">Report</string>
+    <string name="comment_report_title">Report comment</string>
+    <string name="comment_report_sending">Sending report…</string>
+    <string name="comment_report_return">Back to discussion</string>
+    <string name="comment_report_unavailable">This comment cannot be reported.</string>
+    <string name="comment_report_by">Comment by %1$s</string>
+    <string name="comment_report_quote">“%1$s”</string>
+    <string name="comment_report_spam">Spam or misleading</string>
+    <string name="comment_report_hint">Add context…</string>
+    <string name="comment_report_limit">Details must be 1,000 characters or fewer.</string>
+    <string name="comment_report_invalid">Check the reason and report details.</string>
+    <string name="comment_report_busy">Too many reports. Try again later.</string>
+    <string name="comment_report_conflict">The report has changed. Check the details.</string>
+    <string name="comment_report_uncertain">Receipt is unconfirmed. Try sending again.</string>
+    <string name="comment_report_action">Report comment by %1$s</string>
+    <string name="reply_report_action">Report reply by %1$s</string>
+    <string name="reply_report_by">Reply by %1$s</string>
+</resources>

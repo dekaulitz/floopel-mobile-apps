@@ -25,11 +25,32 @@ internal class RouteEditor {
         private set
     var cards by mutableStateOf(emptyMap<String, CatalogEntry>())
         private set
+    // Held only by the active in-memory draft, never by a Spot route or a saveable state bundle.
+    class ReviewReturn(val banner: TravelerImage?)
+    var reviewReturn: ReviewReturn? = null
+    // A daily schedule is a separate in-memory edit. Only Save replaces this editor's source and dates.
+    fun editDays(focus: Int, append: Boolean) = RouteEditor().also { working ->
+        working.initialized = true
+        working.start = start
+        working.cards = cards
+        working.change(if (append) schedule.resize(schedule.days.size + 1) else schedule, focus)
+    }
+
+    fun adoptDays(working: RouteEditor) {
+        require(working.start == start && working.schedule.source == schedule.source)
+        require(working.schedule.invalidDay < 0)
+        rememberCards(working.cards.values.toList())
+        change(working.schedule, working.selected)
+    }
+
     private var initialized = false
     private var alternate: RouteChoice? = null
     private data class RouteChoice(val route: TripSchedule, val name: String, val selected: Int)
     val previous get() = alternate?.route?.source
     val fresh get() = schedule.source == null
+    val hasCustomVisits get() = (if (fresh) schedule else alternate?.route)?.days?.any {
+        it.visits.isNotEmpty() || it.title.isNotBlank()
+    } == true
 
     fun start(source: OwnedItineraryDetail?, public: Boolean, zone: String?) {
         if (initialized) return

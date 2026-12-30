@@ -25,7 +25,11 @@ fun tripCreationDateIssue(start: String, end: String, timezone: String, now: Ins
 }
 
 /** The backend accepts a close at the following local midnight, including DST changes. */
+internal fun tripRegistrationDeadline(endsOn: String, timezone: String): Instant? = runCatching {
+    LocalDate.parse(endsOn).plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.of(timezone))
+}.getOrNull()
+
 internal fun registrationEndsWithinTrip(closes: String, endsOn: String, timezone: String): Boolean = runCatching {
-    val end = LocalDate.parse(endsOn).plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.of(timezone))
+    val end = tripRegistrationDeadline(endsOn, timezone) ?: return false
     Instant.parse(closes) <= end
 }.getOrDefault(false)

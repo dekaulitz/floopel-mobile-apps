@@ -2,6 +2,7 @@
 <resources>
     <string name="home_search_title">Search</string>
     <string name="home_search_hint">Search Floopel</string>
+    <string name="home_cover_search">Search places, collections, or stories</string>
     <string name="home_search_types">Result type</string>
     <string name="home_search_all">All</string>
     <string name="home_search_location">Locations</string>
@@ -18,4 +19,15 @@
     <string name="home_search_empty_body">Try a different keyword or area.</string>
     <string name="home_search_area_empty_body">Try a different area name.</string>
     <string name="home_search_minimum">Enter at least 3 characters to search.</string>
+    <string name="home_search_category">Spot category</string>
+    <string name="home_search_all_categories">All categories</string>
+    <string name="home_search_category_hint">Search categories</string>
+    <string name="home_search_clear_category">Clear Spot category</string>
+    <string name="home_search_category_empty">No categories found.</string>
+    <string name="home_search_show_spots">Show Spots</string>
+    <string name="home_search_category_single">1 option</string>
+    <string name="home_search_category_count">%1$d options</string>
+    <string name="home_search_category_empty_body">Try a different keyword or filter.</string>
+    <string name="home_search_category_matches">%1$d results</string>
+    <string name="home_search_category_one_match">1 result</string>
 </resources>

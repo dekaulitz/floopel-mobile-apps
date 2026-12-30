@@ -19,6 +19,92 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class NativeCommunityApiTest {
+    @Test fun openTripDiscussionBindsBadgesToTheRequestedTripAndNeverPostsRoles() = runTest {
+        val f = CommunityFixture()
+        try {
+            f.login()
+            val target = CommentTarget.OPEN_TRIP
+            val trip = "00000000-0000-4000-8000-000000000049"
+            val path = "/api/apps/v1/comment-threads/open_trip/$trip"
+            fun entry(id: String, parent: String? = null, badge: Boolean = false, status: String = "visible") =
+                buildJsonObject {
+                    Json.parseToJsonElement(f.comment(id, parent, status)).jsonObject.forEach { (key, value) -> put(key, value) }
+                    put("target_type", "open_trip")
+                    put("target_id", trip)
+                    if (badge) put("is_organizer", true)
+                }
+            val root = entry("root", badge = true)
+            val reply = entry("answer", "root", badge = true)
+            f.response = """{"items":[$root,${entry("visitor")},${entry("removed", badge = true, status = "removed")}],"next_cursor":null}"""
+            val page = assertIs<CatalogResult.Ready<CommentPage>>(f.comments.page(target, trip)).value
+            assertEquals(path, f.lastPath)
+            assertEquals(listOf(true, false, false), page.items.map { it.isOrganizer })
+            assertEquals(CatalogResult.InvalidResponse, f.comments.page(target, "other-trip"))
+            val spot = assertIs<CatalogResult.Ready<CommentPage>>(f.comments.page(CommentTarget.SPOT, trip)).value
+            assertTrue(spot.items.none { it.isOrganizer })
+            f.response = """{"items":[$reply],"next_cursor":null}"""
+            val replies = assertIs<CatalogResult.Ready<CommentPage>>(f.comments.page(target, trip, parentId = "root"))
+            assertTrue(replies.value.items.single().isOrganizer)
+            assertTrue(f.query.contains("parent_comment_id=root"))
+            val message = "00000000-0000-4000-8000-00000000008b"
+            val focused = buildJsonObject {
+                entry("visitor").forEach { (key, value) -> put(key, value) }
+                put("replies", buildJsonArray { add(entry(message, "visitor", badge = true)) })
+            }
+            f.response = """{"items":[$focused],"next_cursor":null}"""
+            val thread = assertIs<CatalogResult.Ready<CommentPage>>(f.comments.page(target, trip, focusId = message))
+            assertTrue(thread.value.focusedMessage(message)?.isOrganizer == true)
+            assertEquals("focus_id=$message", f.query)
+            assertEquals(CatalogResult.InvalidResponse, f.comments.page(target, trip, focusId = trip))
+            assertEquals(CatalogResult.HttpError(422), f.comments.page(target, trip, cursor = "page", focusId = message))
+            assertEquals(CatalogResult.HttpError(422), f.comments.page(CommentTarget.SPOT, trip, focusId = message))
+            f.response = reply.toString()
+            val created = assertIs<CatalogResult.Ready<TravelerComment>>(f.comments.create(target, trip, "Jam delapan", "root"))
+            assertTrue(created.value.isOrganizer)
+            assertEquals(path, f.lastPath)
+            assertEquals(Json.parseToJsonElement("""{"body":"Jam delapan","parent_comment_id":"root"}"""),
+                Json.parseToJsonElement(f.body!!))
+            f.response = null
+            assertEquals(CatalogResult.Ready(2L), f.comments.total(target, trip))
+            assertEquals("$path/total", f.lastPath)
+        } finally { f.client.close() }
+    }
+
+    @Test fun commentReportsRequireAnExactReceiptAndDoNotForwardQuotedContent() = runTest {
+        val f = CommunityFixture()
+        val target = "019b85cb-7517-75e1-becc-1480883cc171"
+        val key = "019b85cb-7517-75e1-becc-1480883cc172"
+        val id = "019b85cb-7517-75e1-becc-1480883cc173"
+        val long = "\uD83D\uDE00".repeat(1000)
+        try {
+            f.login()
+            f.status = HttpStatusCode.Created
+            f.response = """{"id":"$id","status":"new"}"""
+            f.code = "REPORT_CREATED"
+            for (reason in CommentReportReason.entries) {
+                assertEquals(CatalogResult.Ready(ReportReceipt(id, "new")), f.comments.report(target, reason, "  ", key))
+                assertEquals("/api/apps/v1/comments/$target/reports", f.lastPath)
+                assertEquals(HttpMethod.Post, f.lastMethod)
+                assertEquals(key, f.lastKey)
+                assertEquals(buildJsonObject { put("reason_code", reason.wire) }, Json.parseToJsonElement(f.body!!))
+            }
+            assertIs<CatalogResult.Ready<*>>(f.comments.report(target, CommentReportReason.SPAM, long, key))
+            assertEquals(long, Json.parseToJsonElement(f.body!!).jsonObject.getValue("details").jsonPrimitive.content)
+            val sends = f.writes
+            assertEquals(CatalogResult.HttpError(422), f.comments.report(target, CommentReportReason.SPAM, long + " ", key))
+            assertEquals(CatalogResult.HttpError(422), f.comments.report("bad/id", CommentReportReason.SPAM, "", key))
+            assertEquals(sends, f.writes)
+            f.status = HttpStatusCode.OK
+            assertEquals(CatalogResult.InvalidResponse, f.comments.report(target, CommentReportReason.SPAM, "", key))
+            f.status = HttpStatusCode.Created
+            f.code = "OK"
+            assertEquals(CatalogResult.InvalidResponse, f.comments.report(target, CommentReportReason.PRIVACY, "", key))
+            f.code = "REPORT_CREATED"
+            f.response = """{"id":"$id","status":"open"}"""
+            assertEquals(CatalogResult.InvalidResponse, f.comments.report(target, CommentReportReason.PRIVACY, "", key))
+        } finally { f.client.close() }
+    }
+
     @Test fun authorPhotoNeverComesFromAnotherTravelersMatchingDisplayLabel() = runTest {
         val f = CommunityFixture()
         try {
@@ -86,6 +172,43 @@ class NativeCommunityApiTest {
             assertTrue(f.session.view.value.signedIn)
         } finally { f.client.close() }
     }
+    @Test fun appealWithNullDecisionSurvivesSubmissionAndRefreshUntilDecided() = runTest {
+        val f = CommunityFixture()
+        try {
+            f.login()
+            fun appeal(status: String, decision: String? = null, decidedAt: String? = null) = buildJsonObject {
+                put("id", "appeal")
+                put("moderation_action_id", "action")
+                put("status", status)
+                put("decision_code", JsonPrimitive(decision))
+                put("submitted_at", "2026-12-24T00:00:00Z")
+                put("decided_at", JsonPrimitive(decidedAt))
+            }.toString()
+            val pending = appeal("submitted")
+            f.status = HttpStatusCode.Created
+            f.response = pending
+            val submitted = assertIs<CatalogResult.Ready<TravelerAppeal>>(
+                f.moderation.submitAppeal("action", "Please review this decision", "key")
+            ).value
+            assertEquals(AppealStatus.SUBMITTED, submitted.status)
+            assertEquals("action", submitted.actionId)
+            assertNull(submitted.decidedAt)
+
+            f.status = HttpStatusCode.OK
+            assertEquals(CatalogResult.Ready(submitted), f.moderation.appeal("action"))
+            f.response = """[{"id":"action","itinerary_id":"plan","itinerary_title":"Plan","action":"hide","reason_code":"privacy","created_at":"2026-12-23T00:00:00Z","appeal_available":false,"appeal":$pending}]"""
+            val action = assertIs<CatalogResult.Ready<List<OwnerModerationAction>>>(f.moderation.actions()).value.single()
+            assertEquals(submitted, action.appeal)
+            assertFalse(action.canAppeal)
+            assertEquals(1, f.writes)
+
+            f.response = appeal("under_review")
+            assertEquals(CatalogResult.Ready(submitted.copy(status = AppealStatus.UNDER_REVIEW)), f.moderation.appeal("action"))
+            f.response = appeal("restored", "restore", "2026-12-24T01:00:00Z")
+            val restored = submitted.copy(status = AppealStatus.RESTORED, decidedAt = "2026-12-24T01:00:00Z")
+            assertEquals(CatalogResult.Ready(restored), f.moderation.appeal("action"))
+        } finally { f.client.close() }
+    }
     @Test fun reportsAndAppealsUseOnlyOwnerProjectionAndExactReasonFamilies() = runTest {
         val f = CommunityFixture()
         try {
@@ -131,6 +254,9 @@ class NativeCommunityApiTest {
 }
 
 private class CommunityFixture {
+    var lastPath = ""
+    var lastMethod = HttpMethod.Get
+    var code = "OK"
     var status = HttpStatusCode.OK
     var response: String? = null
     var allowed = true
@@ -152,6 +278,8 @@ private class CommunityFixture {
             else -> {
                 assertEquals("Bearer fixture", request.headers[HttpHeaders.Authorization])
                 assertNull(request.headers[HttpHeaders.Cookie])
+                lastPath = path
+                lastMethod = request.method
                 query = request.url.encodedQuery
                 body = (request.body as? TextContent)?.text
                 lastKey = request.headers["Idempotency-Key"]
@@ -166,7 +294,7 @@ private class CommunityFixture {
                     path.endsWith("/appeal") -> appeal
                     else -> """{"id":"report","status":"open","internal_notes":"internal-secret"}"""
                 }
-                return@MockEngine respond("""{"meta":{"code":"OK"},"data":$payload}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
+                return@MockEngine respond("""{"meta":{"code":"$code"},"data":$payload}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
             }
         }
         respond("""{"meta":{"code":"OK"},"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))

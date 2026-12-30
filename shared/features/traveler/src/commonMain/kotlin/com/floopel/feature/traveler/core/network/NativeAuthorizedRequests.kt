@@ -20,10 +20,11 @@ internal class NativeAuthorizedRequests(
     }
     /** Runs once through the identity owner and preserves canonical throttle/expiry metadata. */
     suspend fun execute(method: RestMethod, appsPath: String, jsonBody: String? = null, headers: Map<String, String> = emptyMap(),
-        expectedGeneration: Long? = null, operationUnauthorizedCodes: Set<String> = emptySet()): ApiOutcome = try {
+        expectedGeneration: Long? = null, operationUnauthorizedCodes: Set<String> = emptySet(),
+        rateLimit: RateLimit = RateLimit.SESSION): ApiOutcome = try {
         session.withIdentity(readOnly = method == RestMethod.GET, expectedGeneration = expectedGeneration) { token ->
-            rest.execute(method, appsPath, jsonBody, headers = headers + mapOf("Authorization" to "Bearer $token"))
-                .verifyIdentityOutcome(operationUnauthorizedCodes)
+            rest.execute(method, appsPath, jsonBody, headers = headers + mapOf("Authorization" to "Bearer $token"), rateLimit = rateLimit)
+                .verifyIdentityOutcome(operationUnauthorizedCodes, rateLimit)
         }
     } catch (failure: ApiFailure) {
         failure.toOutcome()
@@ -31,7 +32,9 @@ internal class NativeAuthorizedRequests(
 }
 
 /** Keep canonical codes through the single session owner's throttle/expiry decision. */
-private fun ApiOutcome.verifyIdentityOutcome(operationUnauthorizedCodes: Set<String> = emptySet()): ApiOutcome {
+private fun ApiOutcome.verifyIdentityOutcome(operationUnauthorizedCodes: Set<String> = emptySet(),
+    rateLimit: RateLimit = RateLimit.SESSION): ApiOutcome {
+    if (this is ApiOutcome.HttpFailure && status == 429 && rateLimit == RateLimit.OPERATION) return this
     when (this) {
         is ApiOutcome.HttpFailure -> if (status == 401 || status == 429) {
             val failureCode = code ?: canonicalAppsFailureCode(jsonErrorBody, status)

@@ -7,10 +7,12 @@ interface TravelerCatalog {
     /** Personalized discovery; implementations without an identity owner must fail closed. */
     suspend fun untakenLocationQuests(locationId: String, locale: String, page: Int): CatalogResult<LocationQuestPage> = CatalogResult.InvalidResponse
     /** Country picker reads the geographic catalog, independently of the account nationality list. */
+    suspend fun cityPage(locale: String, page: Int, regions: List<CatalogEntry>? = null): CatalogResult<CatalogPage> = CatalogResult.InvalidResponse
     suspend fun countryPage(locale: String, page: Int): CatalogResult<CatalogPage> = CatalogResult.InvalidResponse
-    /** Ranked Spot search applies the optional region before paginating. */
-    suspend fun searchSpotPage(query: String, locationId: String?, locale: String, page: Int): CatalogResult<CatalogPage> = CatalogResult.InvalidResponse
-    suspend fun curatedItineraries(query: String, locationId: String?, locale: String, page: Int): CatalogResult<CatalogPage> = CatalogResult.InvalidResponse
+    suspend fun spotCategories(locale: String): CatalogResult<List<SpotCategory>> = CatalogResult.InvalidResponse
+    /** Both facets are applied by the service before counting and paginating. */
+    suspend fun searchSpotPage(query: String, locationId: String?, locale: String, page: Int, category: String? = null): CatalogResult<CatalogPage> = CatalogResult.InvalidResponse
+    suspend fun curatedItineraries(query: String, locationId: String?, locale: String, page: Int, oneDayOnly: Boolean = false, sortByTitle: Boolean = false): CatalogResult<CatalogPage> = CatalogResult.InvalidResponse
     /** Server proximity inclusion/count precede pagination at the owner-selected Explore radius. */
     suspend fun nearbySpots(point: GeoPoint, locale: String, page: Int, radiusMeters: Int = TravelerExploreRadius.DEFAULT_METERS): CatalogResult<CatalogPage> = CatalogResult.InvalidResponse
     /** Nearest catalog centroid is a discovery context, never administrative containment. */
@@ -36,11 +38,17 @@ interface TravelerCatalog {
     suspend fun browse(kind: CatalogKind, locale: String, page: Int, storyType: StoryType? = null, locationId: String? = null, parentId: String? = null): CatalogResult<CatalogPage>
     suspend fun regions(locale: String): CatalogResult<List<CatalogEntry>>
     /** Global approved locations ranked by available AI rating before pagination. */
-    suspend fun topLocations(locale: String, perPage: Int = TravelerDiscoveryLimits.LOCATIONS): CatalogResult<List<CatalogEntry>> = CatalogResult.InvalidResponse
+    suspend fun topLocations(locale: String, perPage: Int = TravelerDiscoveryLimits.LOCATIONS, citiesOnly: Boolean = false): CatalogResult<List<CatalogEntry>> = CatalogResult.InvalidResponse
     suspend fun spots(locale: String, locationId: String? = null, perPage: Int = 20): CatalogResult<List<CatalogEntry>>
     suspend fun collections(locale: String, perPage: Int = 48): CatalogResult<List<CatalogEntry>>
     suspend fun stories(locale: String, type: StoryType? = null, perPage: Int = 12): CatalogResult<List<CatalogEntry>>
     suspend fun curatedItineraries(locale: String): CatalogResult<List<CatalogEntry>>
+    /** One page across all requested kinds. Only this read opts in to the paged search contract. */
+    suspend fun searchPage(
+        query: String, locale: String, page: Int, perPage: Int, category: String? = null,
+        locationScope: String? = null, kind: CatalogKind? = null,
+    ): CatalogResult<CatalogSearchPage> = CatalogResult.InvalidResponse
+
     /** The server applies the optional Location scope and supported kind before capping results. */
     suspend fun search(
         query: String,

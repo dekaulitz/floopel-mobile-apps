@@ -1,0 +1,6 @@
+<resources>
+    <string name="trip_days_help">Swipe to see other days. Tap a day to manage Spots and visit times.</string>
+    <string name="trip_days_empty">Choose a Spot for day %1$d.</string>
+    <string name="trip_days_choose">Choose a Spot for day %1$d</string>
+    <string name="trip_one_spot">%1$d Spot</string>
+</resources>
