@@ -1,5 +1,17 @@
 # Kontrak API Mobile Traveler
 
+Apps 5.15.0 menambahkan foto pengelola publik serta tiga informasi opsional pada Open Trip, yaitu `meeting_area`, `activity_label`, dan `solo_friendly`. Filter `solo_friendly=true` memilih Trip yang secara eksplisit mengizinkan peserta ikut sendiri sebelum paginasi. Kelayakan mengajukan permohonan tetap mengikuti `can_apply`. Saat mengedit, abaikan kolom yang tidak berubah dan kirim `null` untuk menghapus nilainya.
+
+Apps 5.14.0 menambahkan notifikasi diskusi dua arah. Baca detail notifikasi, lalu gunakan `focus_id` di utas Open Trip untuk membuka komentar atau balasan yang dituju.
+
+Apps 5.13.0 menggabungkan 14 operasi Follow Friend untuk relasi, Feed, Cerita, pengaturan aktivitas, mute dan pencarian Traveler dengan diskusi Open Trip. Skema `Notification` mencakup tujuan sosial. [Manifest](snapshot.json) mencatat sumber dan indeks 36 contoh respons untuk tiga tahap Follow.
+
+Apps 5.12.0 mendukung diskusi di `/comment-threads/open_trip/{trip_id}`. Gunakan ID Open Trip dari detail publik. Komentar dan balasan dengan `is_organizer: true` menampilkan badge Pengelola. Jika penanda tidak ada, sembunyikan badge. Baca jumlah komentar beserta balasan dari `/total` saat panel dibuka dan sesudah berhasil mengirim. Like dan laporan memakai ID komentar seperti pada Artikel dan Spot.
+
+Apps 5.9.0 menambahkan [Follow Friend tahap 1](../docs/handoff/traveler-follow-friend.md) di `/mobile/follows`. Kelima operasi memakai sesi Traveler native. Tindakan tulis memerlukan UUID `Idempotency-Key` dan pembacaan ulang status. Penghitung publik `counts.followers` bersifat opsional. Angka nol sah. Saat fitur nonaktif, layanan mengembalikan 404 netral dan menghilangkan penghitung publik. [Manifest](snapshot.json) mencatat hash sumber, snapshot parsial dan 13 contoh uji terisolasi.
+
+Apps 5.6.0 menambahkan pencarian publik berhalaman untuk Spot, Lokasi, Koleksi, Quest, Open Trip dan Artikel. Gunakan `GET /search` dengan `page` dan `per_page` tanpa `limit`. `meta.pagination` mencakup semua kelompok. Identitas hasil adalah pasangan jenis dan ID. Buka Open Trip dengan ID publik. Permintaan lama tanpa parameter halaman tetap mencakup tiga jenis tanpa total.
+
 Paket OpenAPI 3.1 untuk pengembangan Android Traveler dan iOS Traveler. Snapshot berasal dari kontrak backend pada branch lokal aktif `main` tanggal 6 November 2026, termasuk perubahan Apps dan identitas native yang belum di-commit. Paket memuat bentuk request/response, parameter, security, status/error, pagination dan schema untuk integrasi pada layer data fitur pemilik.
 
 ## File dan cakupan
@@ -7,10 +19,10 @@ Paket OpenAPI 3.1 untuk pengembangan Android Traveler dan iOS Traveler. Snapshot
 | File | Server relatif | Operasi | Pemakaian |
 | --- | --- | --- | --- |
 | [openapi-mobile.json](openapi-mobile.json) | `/` | 17 | Identitas native mencakup login, refresh, logout, challenge Google dan onboarding, registrasi, verifikasi email/OTP, username, nationality, pemulihan password, serta konteks penghapusan akun di `/api/mobile/v1/auth/...`. Status keamanan dan penautan Google memakai path `/api/apps/v1/me/...`. |
-| [openapi-apps.json](openapi-apps.json) | `/api/apps/v1` | 162 | API produk Traveler: katalog Location/Spot/Collection/Content, pencarian, profil/Passport, consent/legal, saved places, itinerary/publication/sharing, Trip/open trip/application, Quest/kelompok/attestation/execution, komentar/report, media dan notifikasi/push. |
+| [openapi-apps.json](openapi-apps.json) | `/api/apps/v1` | 180 | API produk Traveler meliputi Follow Friend, katalog Location/Spot/Collection/Content, pencarian, profil/Passport, consent/legal, saved places, itinerary/publication/sharing, Trip/open trip/application, Quest/kelompok/attestation/execution, komentar/report, media dan notifikasi/push. |
 | [snapshot.json](snapshot.json) | N/A | N/A | Branch/revision sumber, status working tree, hash sumber/hasil ekspor, jumlah path/operasi, seleksi operasi/security dan normalisasi. |
 
-Total **179 operasi pada 155 entri path** dalam dua dokumen. Operasi Trip untuk organizer, anggota dan pelamar tetap termasuk kemampuan Traveler. Endpoint Apps `/auth/nationalities` dipakai `NativeAccountApi` pada branch lokal. Endpoint `/auth/logout-all` menyediakan pengelolaan sesi Traveler dengan `nativeBearer`.
+Total **197 operasi pada 171 entri path** dalam dua dokumen. Operasi Trip untuk organizer, anggota dan pelamar tetap termasuk kemampuan Traveler. Endpoint Apps `/auth/nationalities` dipakai `NativeAccountApi` pada branch lokal. Endpoint `/auth/logout-all` menyediakan pengelolaan sesi Traveler dengan `nativeBearer`.
 
 Pembaruan aditif 14 November 2026 menyinkronkan **hanya** schema `MapMarker`/`MapMarkers` dari handoff backend: `cover_url` opsional dan nullable memuat thumbnail cover publik Spot, tanpa permintaan detail per marker. Provenance dan hash sumber pembaruan tercatat pada `snapshot.json`. Bagian snapshot lainnya tetap berasal dari ekspor sebelumnya; pembaruan marker ini tidak menyatakan seluruh dokumen sudah menjadi kontrak backend v2.
 
@@ -21,6 +33,26 @@ Pembaruan 22 November 2026 menyinkronkan challenge, login, dan penyelesaian onbo
 Mobile v3.1.0 menambahkan penautan Google dari Keamanan akun setelah login Floopel. `GET /api/apps/v1/me/security` memberi status kata sandi dan tautan. `POST /api/apps/v1/me/identities/google/challenge` menerbitkan nonce terikat sesi untuk penautan. `POST /api/apps/v1/me/identities/google` memverifikasi ulang kata sandi dan kecocokan email Google dengan akun pemilik sesi. Respons sukses mengonfirmasi `google_connected` pada sesi yang sama. Jika hasil submit belum diketahui, baca ulang status keamanan sebelum membuka percobaan baru. Semua percobaan baru meminta challenge baru. [Rincian snapshot](snapshot.json)
 
 Pembaruan pagination 23 Desember 2026 menyinkronkan `GET /api/apps/v1/me/itineraries` dari kontrak Apps 3.3.0 pada commit backend `a5daa71`. Parameter `page` dan `per_page` bersifat opsional dengan nilai default 1 dan 20, serta maksimum 100 item per halaman. Respons sukses `ITINERARIES` memuat array `data` dan `meta.pagination` wajib berisi `page`, `per_page`, `total`, dan `total_pages`. Urutan memakai `updated_at DESC, id DESC`. Daftar kosong memiliki `total: 0` dan `total_pages: 0`. Traveler membaca semua halaman sampai selesai sebelum menyimpulkan daftar itinerary atau meninjau record pemulihan. Envelope sukses dan meta kanonis dibatasi pada operasi ini, dengan security `nativeBearer` sesuai proyeksi Traveler. Provenance, hash, dan cakupan delta tercatat di [snapshot](snapshot.json).
+
+Apps 5.3.0 menambahkan `GET /mobile/gamification/quest-group-history`. Server menentukan kelompok yang selesai dan siapa yang berhak melihatnya. Aplikasi menggunakan waktu `completed_at` dan judul Quest yang diizinkan. Riwayat tidak memberi akses ke anggota atau detail kelompok aktif. Layanan versi lama tanpa endpoint ini tetap dapat membuka daftar kelompok dan undangan.
+
+Apps 5.4.0 menambahkan `description` dan `question_count` pada ringkasan Quest di `GET /gamification/quests` dan `GET /gamification/me/quests`. Kartu di area peta memakai deskripsi publik sesuai bahasa permintaan. Jumlah pertanyaan nol tetap sah. Jika jumlah tidak tersedia atau jenis aktivitas beragam, kartu menampilkan jumlah aktivitas. Klien tidak perlu mengambil detail per kartu. Sampul resmi berasal dari `cover_image` bila tersedia. Contoh publik memakai `null` dan contoh terautentikasi menghilangkan kolom ini untuk menguji respons versi lama.
+
+Apps 5.2.0 menyediakan daftar kategori Spot aktif di `GET /categories` dengan label sesuai bahasa. Saat pengguna memilih kategori tanpa kata kunci, Pencarian memakai `GET /spots` dengan `category` dan `location_id` opsional sebelum paginasi. Untuk minimal tiga karakter, `GET /search` menggabungkan `kinds=spot`, `category` dan `location_scope` opsional. Semua kategori menghilangkan parameter `category`.
+
+Pembaruan Apps 5.1.0 menambahkan `has_gps` pada ringkasan katalog Quest publik dan katalog akun. Tab Check-in meminta `has_gps=true` bersama filter aktif sebelum penghitungan total dan pembagian halaman. Semua tidak menyertakan parameter itu. Penanda ini tidak memberikan akses ke koordinat, radius, atau bukti aktivitas.
+
+Pembaruan 26 Desember 2026 mengikuti Apps 5.0.0 lokal untuk visibilitas Spot tersimpan. Pemilik memakai `GET /me/saved-spots` dan jumlah dari `meta.pagination.total`. Pengunjung memakai `counts.spots` dan `GET /profiles/{username}/spots` hanya jika `saved_spots_visible` bernilai `true`. Bila penanda tidak ada pada server lama, sembunyikan angka dan daftar dari pengunjung. Izin `privacy.show_saved_spots` bawaan nonaktif. Kirim hanya perubahan eksplisit melalui `PATCH /me/settings`. Pembatasan seluruh profil tetap berlaku.
+
+Pembaruan Apps 4.6.0 menambahkan `POST /comments/{id}/reports` ke kontrak untuk laporan komentar dan balasan.
+
+Pembaruan katalog Open Trip 25 Desember 2026 mengikuti Apps 4.5.0 lokal untuk `GET /api/apps/v1/open-trips`. `OpenTrip.route_preview` opsional memuat satu atau dua nama kunjungan publik sesuai urutan, termasuk kunjungan ulang. Tampilkan jam hanya dari `first_arrive_time` yang dikirim server. Jika ringkasan tidak ada, pakai `preview_spot` tanpa mengambil detail rute per kartu. Skema detail dan keamanan Traveler tetap sama. [Snapshot](snapshot.json) mencatat hash sumber dan hasil seleksi.
+
+Pembaruan banding 24 Desember 2026 menyelaraskan skema `Appeal` dengan Apps 4.4.1 lokal. Field `decision_code` tetap opsional. Nilai `null` hanya berlaku untuk status `submitted` atau `under_review`. Sesudah keputusan, kode yang dikirim harus berupa `uphold`, `restore`, atau `request_changes`. [Snapshot](snapshot.json) mencatat sumber dan hash pembaruan ini.
+
+Pembaruan Profil publik 24 Desember 2026 mengikuti Apps 4.0.0 lokal. Pemilik dan pengunjung menerima data publik yang sama. Profil tersembunyi, nonaktif atau hilang mengembalikan 404 untuk profil, progress, lencana dan Quest selesai. Daftar `GET /profiles/{username}/itineraries` dan `GET /profiles/{username}/spots` memakai `page` dan `per_page` dengan `meta.pagination`. Untuk profil terbatas, keduanya kosong dengan total nol. `counts.spots` menghitung Spot publik unik dari publikasi terkini. `stop_count` pada ringkasan itinerary boleh nol. Data simpanan pribadi hanya berasal dari akses privat. Proyeksi dan hash tercatat di [snapshot](snapshot.json). Penerapan server belum diverifikasi.
+
+Pembaruan Home 24 Desember 2026 mengambil tiga perubahan dari kontrak lokal Apps 3.7.0. `GET /api/apps/v1/itineraries` mendukung `day_count=1` sebelum pagination. Pada `GET /api/apps/v1/collections`, `spot_count` menghitung anggota Spot publik langsung, termasuk Spot tanpa foto. `preview_images` opsional berisi hingga tiga media Spot berbeda sesuai urutan anggota. Home memakai `cover_image` saat pratinjau kosong dan menampilkan `member_count` sebagai jumlah item bila server belum mengirim `spot_count`. [Snapshot](snapshot.json) mencatat sumber lokal dan hash perubahan ini. Ketersediaan di server development perlu diperiksa terpisah.
 
 Seleksi mengeluarkan identitas Web yang mempunyai padanan native, sitemap, liveness, webhook provider, anonymous itinerary claim Web dan static page Web. Kontrak Console Admin dan Console Partner tidak disertakan. Daftar operasi yang dikeluarkan beserta alasannya tercatat pada manifest.
 
