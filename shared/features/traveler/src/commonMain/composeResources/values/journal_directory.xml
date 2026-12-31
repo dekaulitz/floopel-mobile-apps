@@ -40,7 +40,6 @@
     <string name="journal_readings">Cerita perjalanan</string>
     <string name="journal_readings_sub">Bacaan pilihan</string>
     <string name="journal_quest_sub">Katalog dan filter</string>
-    <string name="journal_search_in">Cari di %1$s</string>
     <string name="journal_duration">%1$d menit</string>
     <string name="journal_all_collections">Semua koleksi</string>
     <string name="journal_saved">Spot tersimpan</string>

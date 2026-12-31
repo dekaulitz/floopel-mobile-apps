@@ -64,18 +64,6 @@ internal fun Body(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun ReaderStatusLabel(label: String, filled: Boolean = false) {
-    Surface(shape = FloopelShape.chip, color = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-        border = if (filled) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant)) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (filled) Icon(FloopelIcons.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimary)
-            Text(label, style = MaterialTheme.typography.labelLarge,
-                color = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
 internal fun rememberTravelerImageRequest(url: String?): ImageRequest? {
     val context = LocalPlatformContext.current
     val reduced = LocalTravelerReduceMotion.current

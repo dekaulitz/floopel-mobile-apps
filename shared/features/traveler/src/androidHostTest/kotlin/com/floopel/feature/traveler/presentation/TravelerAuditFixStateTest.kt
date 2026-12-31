@@ -62,6 +62,24 @@ class TravelerAuditFixStateTest {
             .forEach { assertNull(reader.copy(openTrip = ReadState(it)).applicationStatusTrip) }
     }
 
+    @Test fun ongoingHomeTripPrefersItsBannerAndOnlyUsesItsOwnPublicPreview() {
+        val fixture = TravelerFixture()
+        val caps = TripMemberCapabilities(TripVisibility.PUBLIC, null, null, 5, 5, false, null, false,
+            schedule = OpenTripSchedule.ONGOING)
+        val trip = TravelerTrip("trip", "plan", "Jakarta", "2026-12-31", "2026-12-31", "Asia/Jakarta",
+            TripStatus.ACTIVE, TripCallerRole.PARTICIPANT, 1, capabilities = caps)
+        val stop = OpenTripStop(fixture.spot.copy(coverUrl = "preview"), LocationReference("1", "City", "city", "city"), 1, 1)
+        val detail = fixture.openTrip.copy(id = trip.id, banner = null, previewSpot = stop)
+        val home = HomeState(ongoingDetails = ReadState(detail))
+        assertEquals(trip, listOf(trip).ongoingTrip())
+        assertEquals("preview", home.ongoingPhoto(trip))
+        assertEquals("banner", home.ongoingPhoto(trip.copy(bannerPhoto = CatalogPhoto("banner", ""))))
+        assertNull(home.ongoingPhoto(trip.copy(id = "different")))
+        assertNull(home.ongoingPhoto(trip.copy(capabilities = caps.copy(visibility = TripVisibility.PRIVATE))))
+        assertNull(home.copy(ongoingDetails = ReadState(detail.copy(previewSpot = null))).ongoingPhoto(trip))
+        assertNull(home.copy(ongoingDetails = ReadState(detail, failure = ReadFailure(403))).ongoingPhoto(trip))
+    }
+
     @Test fun theOpenTripReceiptIsBoundToANewlyCreatedActivePublicTripAndItsOrganizer() {
         val caps = TripMemberCapabilities(TripVisibility.PUBLIC, null, null, 5, 5, false, null, false)
         val trip = TravelerTrip("trip", "plan", "Jogja", "2027-01-23", "2027-01-23", "Asia/Jakarta",

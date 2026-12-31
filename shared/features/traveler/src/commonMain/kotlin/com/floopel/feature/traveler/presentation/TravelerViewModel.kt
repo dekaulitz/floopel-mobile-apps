@@ -1252,7 +1252,22 @@ internal class TravelerViewModel(
             reads.remove("homeProgress")?.cancel()
             reads["homeProgress"] = viewModelScope.launch(worker) { runtime.identity.refreshPassportProgress() }
             fetch("profile", { it.profile }, { s, r -> s.copy(profile = r) }) { runtime.account.profile() }
-            fetch("trips", { it.trips }, { s, r -> s.copy(trips = r) }) { runtime.trips.mine() }
+            reads.remove("homeTripCover")?.cancel()
+            fetch("trips", { it.trips }, { s, r ->
+                val trip = r.value?.ongoingTrip()
+                val details = s.home.ongoingDetails.takeIf {
+                    trip?.capabilities?.visibility == TripVisibility.PUBLIC && trip.id == s.trips.value?.ongoingTrip()?.id
+                } ?: ReadState()
+                s.copy(trips = r, home = s.home.copy(ongoingDetails = details))
+            }, ready = { items ->
+                // Only the single public Trip shown on Home can need a preview. Never read private plans for a thumbnail.
+                val trip = items.ongoingTrip()
+                if (trip?.capabilities?.visibility == TripVisibility.PUBLIC && state.value.home.ongoingPhoto(trip) == null) {
+                    fetch("homeTripCover", { it.home.ongoingDetails }, { s, r ->
+                        s.copy(home = s.home.copy(ongoingDetails = r))
+                    }) { runtime.trips.openTrip(trip.id) }
+                }
+            }) { runtime.trips.mine() }
             fetch("unread", { it.unread }, { s, r -> s.copy(unread = r) }) { runtime.notifications.unreadNotifications() }
         }
     }

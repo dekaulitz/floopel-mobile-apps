@@ -11,7 +11,6 @@
     <string name="registration_review_edit">Edit profile</string>
     <string name="registration_available_short">Available</string>
     <string name="account_complete_profile">Complete your profile</string>
-    <string name="account_google_signup">Signing up with Google</string>
     <string name="account_send_code">Send verification code</string>
     <string name="account_finish_signup">Complete registration</string>
     <string name="account_reset_password">Reset your password</string>
@@ -37,7 +36,6 @@
     <string name="account_country_search">Search by country name or code</string>
     <string name="account_country_clear">Clear search</string>
     <string name="account_country_list">Countries and territories</string>
-    <string name="account_country_count">Countries and territories · %1$d</string>
     <string name="account_country_results">Search results · %1$d</string>
     <string name="account_country_missing">No countries found</string>
     <string name="account_country_try_again">Try another name or a country code.</string>
@@ -61,7 +59,6 @@
     <string name="public_spots_hidden">Saved Spots are private</string>
     <string name="public_spots_open_saved">View saved Spots</string>
     <string name="account_profile_saved_count">Saved · %1$d</string>
-    <string name="account_profile_trips">Private and open trips</string>
     <string name="account_profile_requests">Applications</string>
     <string name="account_profile_requests_hint">Status and history</string>
     <string name="account_profile_passport">%1$s · %2$s XP</string>

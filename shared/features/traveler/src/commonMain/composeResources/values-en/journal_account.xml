@@ -20,16 +20,11 @@
     <string name="journal_summary">Read summary</string>
     <string name="journal_no_invites">No invitations yet</string>
     <string name="journal_no_invites_body">New invitations will appear here.</string>
-    <string name="journal_no_trips">No trips yet</string>
     <string name="journal_no_applications">No applications yet</string>
     <string name="journal_applications_body">Explore trips and apply to the organizer.</string>
     <string name="journal_browse_trips">Explore Open Trips</string>
     <string name="journal_browse_spots">Explore places</string>
     <string name="journal_no_saved">No saved places yet</string>
-    <string name="journal_empty_inbox">No notifications yet</string>
-    <string name="journal_empty_inbox_body">Travel updates will appear here.</string>
-    <string name="journal_no_readings">No articles yet</string>
-    <string name="journal_other">Explore other options</string>
     <string name="journal_no_saved_body">Save places you like in Explorer to find them easily later.</string>
     <string name="journal_find_places">Find more places</string>
     <string name="quest_mine_hint">Quests you are taking</string>

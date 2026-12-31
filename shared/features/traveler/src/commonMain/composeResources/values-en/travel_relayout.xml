@@ -79,11 +79,8 @@
     <string name="travel_recover">The route could not be fully saved. Check My itineraries before trying again.</string>
     <string name="travel_edits_incomplete">Some changes may have been saved. Reload the itinerary before editing again.</string>
     <string name="travel_min_days">This route still has visits through day %1$d. Choose dates that include all visits.</string>
-    <string name="travel_copy_label">Copy</string>
     <string name="travel_not_timed">Set time</string>
     <string name="travel_public_review_title">Review Open Trip</string>
-    <string name="travel_registrations_now">Now</string>
-    <string name="travel_dismiss">Done</string>
     <string name="travel_clear_time">Clear time</string>
     <string name="travel_zone_unset">Add a Spot to set registration in the time zone of your first visit.</string>
     <string name="travel_change_route">Edit travel route</string>
@@ -102,9 +99,7 @@
     <string name="travel_no_visit_notes">No Spot notes yet. You can add them to the daily schedule.</string>
     <string name="travel_schedule_stale">The schedule has changed. Reopen the itinerary to review the changes before sharing it.</string>
     <string name="travel_review_visibility">Everyone can see the Trip name, photos, organizer name and username, dates, locations, route and any details you share. The organizer profile must stay public while the Trip is active.</string>
-    <string name="travel_registration_period">Registration %1$s</string>
     <string name="travel_open_places">%1$d places left</string>
-    <string name="travel_taken_places">%1$d of %2$d filled</string>
     <string name="travel_note_duration">Duration (minutes, optional)</string>
     <string name="travel_note_hint">For example, meet at the ticket booth.</string>
     <string-array name="travel_weekdays_long">

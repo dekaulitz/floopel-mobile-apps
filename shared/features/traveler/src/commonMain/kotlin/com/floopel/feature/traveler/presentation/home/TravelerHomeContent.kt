@@ -33,9 +33,7 @@ internal fun TravelerHomeContent(state: TravelerState, model: TravelerViewModel,
     val grouped = failures.size > 1
     fun showRail(section: HomeSection) = !grouped || section !in failures
     val quests = state.identity.homeQuests()
-    val ongoingTrip = state.trips.value?.firstOrNull {
-        it.status == TripStatus.ACTIVE && it.capabilities?.schedule == OpenTripSchedule.ONGOING
-    }
+    val ongoingTrip = state.trips.value?.ongoingTrip()
     val hasStories = closePartial == null && model.friends?.activityAvailable == true &&
         model.friends.visible(state).let { it.loading || it.authors.isNotEmpty() }
     val initialLoading = quests.isEmpty() && ongoingTrip == null && home.awaitingFirstSections(local)
@@ -89,13 +87,18 @@ internal fun TravelerHomeContent(state: TravelerState, model: TravelerViewModel,
         if (quests.isNotEmpty()) item(key = "quests") {
             HomeQuests(quests, model::continueQuest)
         }
-        ongoingTrip?.let { trip -> item(key = "ongoing-trip") { Column(JournalGutter) {
+        ongoingTrip?.let { trip -> item(key = "ongoing-trip") { Column(JournalGutter.testTag("home-ongoing-trip"),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val months = travelerMonths()
             SectionTitle(s(trip.homeTitle()))
             Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Media(trip.bannerPhoto?.url, Modifier.size(76.dp, 84.dp).clip(FloopelShape.media))
+                        val cover = home.ongoingPhoto(trip)
+                        val thumbnail = Modifier.size(76.dp, 84.dp).clip(FloopelShape.media)
+                        if (cover == null && home.ongoingDetails.loading) LoadingBlock(thumbnail, shape = FloopelShape.media)
+                        else Media(cover, thumbnail.testTag("home-trip-photo"),
+                            placeholderIcon = com.floopel.core.designsystem.icons.FloopelIcons.Route)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(s(trip.stateLabel()), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             Text(trip.name, style = MaterialTheme.typography.titleMedium)

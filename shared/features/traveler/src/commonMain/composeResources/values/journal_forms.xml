@@ -89,11 +89,9 @@
     <string name="report_change_reason">Alasan · Ketuk untuk mengganti</string>
     <string name="journal_view_invite">Lihat undangan</string>
     <string name="journal_invite_title">Undangan perjalanan</string>
-    <string name="journal_invite_author">Diundang oleh %1$s</string>
     <string name="journal_change_banner">Banner perjalanan</string>
     <string name="journal_org_label">Organizer</string>
     <string name="journal_guest_label">Penerima undangan</string>
-    <string name="journal_group_invites">Undangan kelompok</string>
     <string name="trip_applicants">Pelamar</string>
     <string name="return_to_trip">Kembali ke perjalanan</string>
     <string name="public_badge_explanation">%1$s belum membagikan lencana. Kamu masih bisa menjelajahi itinerary dan Spot di profilnya.</string>
@@ -101,7 +99,6 @@
     <string name="journal_incoming_hint">Permohonan baru akan muncul di sini.</string>
     <string name="journal_roster">Progres anggota</string>
     <string name="journal_roster_info">Lihat partisipasi pribadi</string>
-    <string name="journal_catalog_quests">Jelajahi Quest</string>
     <string name="journal_privacy_title">Privasi</string>
     <string name="journal_privacy_note">Kontak darurat hanya terlihat oleh pemilik akun.</string>
     <string name="journal_privacy_saved">Pengaturan disimpan</string>

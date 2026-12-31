@@ -56,7 +56,6 @@ internal class NativeTravelerFeedApi(
             val receipt = envelope.getValue("data").jsonObject
             require(receipt.id("publication_ref") == publicationId)
             Instant.parse(receipt.text("seen_at"))
-            Unit
         }
     }
 

@@ -11,7 +11,6 @@
     <string name="registration_review_edit">Perbaiki profil</string>
     <string name="registration_available_short">Tersedia</string>
     <string name="account_complete_profile">Lengkapi profil</string>
-    <string name="account_google_signup">Mendaftar dengan akun Google</string>
     <string name="account_send_code">Kirim kode verifikasi</string>
     <string name="account_finish_signup">Selesaikan pendaftaran</string>
     <string name="account_reset_password">Atur ulang kata sandi</string>
@@ -37,7 +36,6 @@
     <string name="account_country_search">Cari nama atau kode negara</string>
     <string name="account_country_clear">Hapus pencarian</string>
     <string name="account_country_list">Negara dan wilayah</string>
-    <string name="account_country_count">%1$d negara dan wilayah</string>
     <string name="account_country_results">%1$d hasil pencarian</string>
     <string name="account_country_missing">Negara tidak ditemukan</string>
     <string name="account_country_try_again">Coba nama lain atau kode negara.</string>
@@ -61,7 +59,6 @@
     <string name="public_spots_hidden">Spot tersimpan bersifat pribadi</string>
     <string name="public_spots_open_saved">Buka Spot tersimpan</string>
     <string name="account_profile_saved_count">%1$d Spot</string>
-    <string name="account_profile_trips">Privat dan Open Trip</string>
     <string name="account_profile_requests">Permohonan</string>
     <string name="account_profile_requests_hint">Status dan riwayat</string>
     <string name="account_profile_passport">%1$s · %2$s XP</string>

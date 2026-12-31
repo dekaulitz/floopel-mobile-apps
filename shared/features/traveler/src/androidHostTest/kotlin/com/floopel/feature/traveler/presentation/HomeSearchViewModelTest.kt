@@ -17,10 +17,54 @@ class HomeSearchViewModelTest {
     private val owners = mutableListOf<ViewModelStore>()
     @BeforeTest fun before() { Dispatchers.setMain(ui) }
     @AfterTest fun after() { owners.forEach(ViewModelStore::clear); Dispatchers.resetMain() }
-    private fun model(f: TravelerHomeSearchFixture, people: TravelerDirectory? = null) =
-        HomeSearchViewModel(f.catalog, f.runtime.identity, ui, directory = people).also {
-        owners += ViewModelStore().apply { put("search", it) }
-        it.attach("id")
+    private fun model(f: TravelerHomeSearchFixture, people: TravelerDirectory? = null,
+        now: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() }) =
+        HomeSearchViewModel(f.catalog, f.runtime.identity, ui, directory = people, now = now).also {
+            owners += ViewModelStore().apply { put("search", it) }
+            it.attach("id")
+        }
+
+    @Test fun backFromDirectoryOpenedFromUnsubmittedQuery() = runTest {
+        val f = TravelerHomeSearchFixture()
+        val rows = (1..5).map { TravelerHit("user$it", "User $it", null, 0) }
+        val vm = model(f, TravelerDirectory { _, _ -> CatalogResult.Ready(TravelerHits(rows, null)) })
+        runCurrent()
+        vm.query("user")
+        advanceUntilIdle()
+        assertFalse(vm.state.value.showResults)
+        assertFalse(vm.state.value.fullDirectory)
+        assertEquals(5, vm.state.value.travelers?.value?.items?.size)
+        vm.showAllTravelers()
+        assertTrue(vm.state.value.expandedTravelers)
+        vm.backFromResults()
+        assertFalse(vm.state.value.expandedTravelers)
+        assertFalse(vm.state.value.showResults, "Back should restore the input screen from which the directory opened")
+    }
+
+    @Test fun staleCatalogRetryHonorsIndependentDirectoryCooldown() = runTest {
+        val f = TravelerHomeSearchFixture()
+        var directoryCalls = 0
+        f.pagedSearch = { cursor ->
+            if (cursor == null) CatalogResult.Ready(CatalogSearchPage(listOf(f.base.spot), "next"))
+            else CatalogResult.HttpError(422)
+        }
+        val vm = model(f, TravelerDirectory { _, _ ->
+            directoryCalls++
+            CatalogResult.HttpError(429, retryAfterSeconds = 120L)
+        }, now = { 1_000L })
+        runCurrent()
+        vm.query("museum")
+        vm.submit()
+        advanceUntilIdle()
+        assertEquals(121_000L, vm.state.value.travelers?.failure?.retryAtMillis)
+        vm.more()
+        advanceUntilIdle()
+        assertEquals(422, vm.state.value.results.failure?.status)
+        assertEquals(1, directoryCalls)
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(3, f.requests.size)
+        assertEquals(1, directoryCalls, "Directory still has 120 s of Retry-After left")
     }
 
     @Test fun travelerResultsAreScopedToTheQueryAndViewer() = runTest {

@@ -89,11 +89,9 @@
     <string name="report_change_reason">Reason · Tap to change</string>
     <string name="journal_view_invite">View invitation</string>
     <string name="journal_invite_title">Trip invitation</string>
-    <string name="journal_invite_author">Invited by %1$s</string>
     <string name="journal_change_banner">Trip banner</string>
     <string name="journal_org_label">Organizer</string>
     <string name="journal_guest_label">Invitation recipient</string>
-    <string name="journal_group_invites">Group invitations</string>
     <string name="trip_applicants">Applicants</string>
     <string name="return_to_trip">Back to trip</string>
     <string name="public_badge_explanation">%1$s hasn’t shared any badges yet. You can still explore itineraries and Spots on this profile.</string>
@@ -101,7 +99,6 @@
     <string name="journal_incoming_hint">New applications will appear here.</string>
     <string name="journal_roster">Member progress</string>
     <string name="journal_roster_info">View individual progress</string>
-    <string name="journal_catalog_quests">Explore quests</string>
     <string name="journal_privacy_title">Privacy</string>
     <string name="journal_privacy_note">Only the account owner can see the emergency contact.</string>
     <string name="journal_privacy_saved">Settings saved</string>

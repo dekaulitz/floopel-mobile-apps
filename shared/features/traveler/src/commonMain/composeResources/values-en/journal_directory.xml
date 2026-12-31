@@ -40,7 +40,6 @@
     <string name="journal_readings">Travel stories</string>
     <string name="journal_readings_sub">Selected reading</string>
     <string name="journal_quest_sub">Catalog and filters</string>
-    <string name="journal_search_in">Search in %1$s</string>
     <string name="journal_duration">%1$d min</string>
     <string name="journal_all_collections">All collections</string>
     <string name="journal_saved">Saved Spots</string>

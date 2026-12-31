@@ -37,7 +37,6 @@ internal class NativeErasureApi(private val rest: FloopelRestClient, private val
             val action = value.text("purpose").also { action -> require(action in setOf("request", "cancel", "status")) }
             kotlin.time.Instant.parse(value.text("expires_at"))
             require(capability.compareAndSet(initial, initial.copy(context = Context(token, action, epoch))))
-            Unit
         }
     }
     override suspend fun state(): CatalogResult<AccountErasureState> {

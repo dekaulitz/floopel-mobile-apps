@@ -13,7 +13,6 @@
     <string name="quest_question_single">1 question</string>
     <string name="quest_question_many">%1$d questions</string>
     <string name="quest_discover_more">Explore other Quests</string>
-    <string name="near_other_action">Try another activity</string>
     <string name="near_options">Explore Quests</string>
     <string name="near_invites">View invitations</string>
     <string name="near_check">Check nearby</string>
@@ -24,7 +23,6 @@
     <string name="near_scope">Location is only used during this search.</string>
     <string name="near_allow">Allow and search</string>
     <string name="near_decline">Do not allow</string>
-    <string name="near_waiting">Checking for activities near you…</string>
     <string name="near_results">Hidden quests</string>
     <string name="near_verification">Start verification</string>
     <string name="near_found">FOUND IN THIS AREA</string>

@@ -22,7 +22,11 @@ import com.floopel.core.designsystem.theme.FloopelTheme
 import com.floopel.core.model.AppProduct
 import com.floopel.feature.traveler.*
 import com.floopel.feature.traveler.domain.model.GeoPoint
+import android.graphics.RectF
 import com.floopel.traveler.platform.maps.AndroidTravelerMap
+import com.floopel.traveler.platform.maps.SpotTarget
+import com.floopel.traveler.platform.maps.spotAt
+import com.floopel.traveler.platform.maps.visiblePinArea
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.MapView
 import org.junit.Assert.*
@@ -38,6 +42,19 @@ class TravelerMapLocationLayerTest {
     private fun findMap(view: View): MapView? = if (view is MapView) view else (view as? ViewGroup)?.let { parent ->
         (0 until parent.childCount).firstNotNullOfOrNull { findMap(parent.getChildAt(it)) }
     }
+    @Test fun overlappingLabelRetainsTheNearbySymbolAndOnlyItsIconHitArea() {
+        val label = RectF(50f, 140f, 230f, 227f)
+        val symbol = RectF(124f, 195f, 156f, 227f)
+        val other = RectF(30f, 90f, 185f, 185f)
+        assertSame(symbol, visiblePinArea(label, symbol, listOf(other), 400f, 70f, 420f))
+        assertSame(label, visiblePinArea(label, symbol, emptyList(), 400f, 70f, 420f))
+        assertNull(visiblePinArea(label, symbol, listOf(symbol), 400f, 70f, 420f))
+        assertNull(visiblePinArea(label, symbol, emptyList(), 400f, 70f, 210f))
+        val targets = listOf(SpotTarget("museum", 140f, 140f, 0f, false))
+        assertEquals("museum", targets.spotAt(140f, 211f))
+        assertNull(targets.spotAt(140f, 155f))
+    }
+
     @Test fun dragKeepsTheVisibleLabelWhenAnOverlappingNeighbourArrivesFirst() {
         val point = GeoPoint(-7.8, 110.36)
         val first = TravelerMapPin("first", "Taman Sari", point, spotMarker = ExplorerSpotMarker("heritage"))

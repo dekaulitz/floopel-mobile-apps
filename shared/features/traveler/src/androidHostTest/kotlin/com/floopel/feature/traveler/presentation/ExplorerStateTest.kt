@@ -167,6 +167,78 @@ class ExplorerStateTest {
         assertFalse(m.state.value.zoomRequired)
         assertEquals(3, f.boxes.size)
     }
+    @Test fun bandungPanMovesCardsWithThePinsEvenWhenTheCityStaysTheSame() = runTest {
+        val f = Fixture()
+        val m = model(f)
+        advanceUntilIdle()
+        f.nearest = f.a
+        val braga = f.spot.copy(title = "Jalan Braga", geo = GeoPoint(-6.9179137, 107.609448))
+        val asia = braga.copy(id = "museum", title = "Museum KAA", geo = GeoPoint(-6.92114, 107.60922))
+        val sate = braga.copy(id = "sate", title = "Museum Gedung Sate", geo = GeoPoint(-6.902459, 107.61873))
+        val first = TravelerMapViewport(braga.geo!!, 15f, 107.60, -6.93, 107.612, -6.91)
+        f.markers = { CatalogMapPage(listOf(asia, braga), false) }
+        m.viewport(first)
+        advanceUntilIdle()
+        assertEquals(listOf(braga.id, asia.id), m.state.value.nearbySpots().map { it.id })
+        m.gestureStarted()
+        m.viewport(first.copy(center = asia.geo!!, south = -6.932))
+        advanceUntilIdle()
+        assertEquals(asia.id, m.state.value.nearbySpots().first().id)
+        f.markers = { CatalogMapPage(listOf(sate), false) }
+        m.gestureStarted()
+        m.viewport(first.copy(center = sate.geo!!, north = -6.89, east = 107.63))
+        advanceUntilIdle()
+        assertEquals(listOf(sate), m.state.value.nearbySpots())
+        assertEquals(listOf<String?>(f.a.id), f.spotScopes)
+        f.markers = { CatalogMapPage(emptyList(), false) }
+        m.gestureStarted()
+        m.viewport(first.copy(center = GeoPoint(-6.9, 107.66), west = 107.65, east = 107.67))
+        advanceUntilIdle()
+        assertTrue(m.state.value.nearbySpots().isEmpty())
+        m.widenArea()
+        assertEquals(14f, m.state.value.camera.zoom)
+    }
+
+    @Test fun crossingToAnotherCityUpdatesContextOnlyAfterSettlingAndDoesNotRecenter() = runTest {
+        val f = Fixture()
+        val m = model(f)
+        advanceUntilIdle()
+        val cameraKey = m.state.value.camera.key
+        m.viewport(viewport())
+        advanceUntilIdle()
+        m.gestureStarted()
+        m.viewport(viewport().copy(center = GeoPoint(-6.3, 107.0), north = -5.3))
+        advanceTimeBy(180)
+        m.gestureStarted()
+        val point = GeoPoint(-6.9, 108.05)
+        m.viewport(viewport().copy(center = point, west = 107.9, east = 108.2))
+        advanceUntilIdle()
+        assertEquals(listOf<String?>(f.a.id, f.b.id), f.spotScopes)
+        assertEquals(f.b.id, m.state.value.location.value?.id)
+        assertEquals(cameraKey, m.state.value.camera.key)
+        assertEquals(listOf(point), m.state.value.camera.points)
+        f.nearest = null
+        m.gestureStarted()
+        m.viewport(viewport().copy(center = GeoPoint(-6.6, 107.7)))
+        advanceUntilIdle()
+        assertNull(m.state.value.location.value)
+        assertTrue(m.state.value.viewportOnly)
+        assertEquals(listOf(f.spot), m.state.value.nearbySpots())
+    }
+
+    @Test fun pendingPanDoesNotDismissNewSearchOrLoadItsOldCity() = runTest {
+        val f = Fixture()
+        val m = model(f)
+        advanceUntilIdle()
+        m.gestureStarted()
+        m.viewport(viewport().copy(center = f.b.geo!!))
+        m.openSearch()
+        advanceUntilIdle()
+        assertEquals(ExplorerOverlay.SEARCH, m.state.value.overlay)
+        assertEquals(f.a.id, m.state.value.location.value?.id)
+        assertEquals(listOf<String?>(f.a.id), f.spotScopes)
+    }
+
     @Test fun aCancelledOldViewportCannotOverwriteTheNewViewport() = runTest {
         val f = Fixture(); val barrier = CompletableDeferred<Unit>(); val old = CompletableDeferred<Unit>()
         f.markers = { box ->

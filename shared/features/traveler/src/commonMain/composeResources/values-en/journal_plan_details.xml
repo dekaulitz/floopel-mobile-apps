@@ -6,8 +6,6 @@
     <string name="journal_members">Open Trip members</string>
     <string name="journal_allow_copy">Copy to my itineraries</string>
     <string name="journal_no_matches">No matches on the loaded pages.</string>
-    <string name="journal_days_short">%1$d days</string>
-    <string name="journal_show_itinerary">Show itineraries</string>
     <string name="journal_review">View discussion</string>
     <string name="journal_where">Location</string>
     <string name="journal_plan_discussion">Discussion</string>

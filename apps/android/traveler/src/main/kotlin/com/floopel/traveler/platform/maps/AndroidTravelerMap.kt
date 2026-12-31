@@ -93,6 +93,8 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
     var gestureInProgress by remember(view) { mutableStateOf(false) }
     var appliedPadding by remember(view) { mutableStateOf<Pair<Int, Int>?>(null) }
     val visibleLabels = remember(view) { mutableSetOf<String>() }
+    val compactPins = remember(view) { mutableSetOf<String>() }
+    val compactIcons = remember(view, density) { linkedMapOf<Pair<ExplorerSpotMarker, Boolean>, BitmapDescriptor>() }
     val visibleSpots = remember(view) { mutableListOf<SpotTarget>() }
     val latestLabelStyle by rememberUpdatedState(spotLabel)
     val latestPins by rememberUpdatedState(request.pins)
@@ -124,26 +126,64 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
             val half = bounds.width * density / 2f
             val box = RectF(point.x - half, point.y - bounds.anchor * density, point.x + half,
                 point.y + (bounds.height - bounds.anchor) * density)
-            val fits = box.right <= view.width && box.left >= 0 && box.top >= latestTop * density &&
-                box.bottom <= view.height - latestPadding * density && used.none { RectF.intersects(it, box) }
-            if (fits) {
-                used += box
-                visibleLabels += pin.id
-                if (pin.spotMarker != null && !pin.location) {
-                    visibleSpots += SpotTarget(pin.id, point.x / density, box.top / density, bounds.width, pin.selected)
+            val spot = pin.spotMarker?.takeUnless { pin.location }
+            val symbol = spot?.let {
+                val side = categoryMarkerSize(pin.selected) * density
+                RectF(point.x - side / 2, box.bottom - side, point.x + side / 2, box.bottom)
+            }
+            val visible = visiblePinArea(box, symbol, used, view.width.toFloat(), latestTop * density,
+                view.height - latestPadding * density)
+            if (visible != null) {
+                used += visible
+                val compact = visible !== box
+                if (!compact) visibleLabels += pin.id
+                if (spot != null) {
+                    if (compact && compactPins.add(pin.id)) {
+                        val icon = compactIcons.getOrPut(spot to pin.selected) {
+                            val side = categoryMarkerSize(pin.selected)
+                            val pixels = (side * density).toInt().coerceAtLeast(1)
+                            val bitmap = createBitmap(pixels, pixels)
+                            Canvas(bitmap).apply {
+                                scale(density, density)
+                                drawCategoryMarker(side / 2, 0f, spot, pin.selected)
+                            }
+                            BitmapDescriptorFactory.fromBitmap(bitmap)
+                        }
+                        if (compactIcons.size > 64) compactIcons.remove(compactIcons.keys.first())
+                        marker.setIcon(icon)
+                        marker.setAnchor(.5f, 1f - 1f / categoryMarkerSize(pin.selected))
+                    } else if (!compact && compactPins.remove(pin.id)) {
+                        marker.setIcon(icons[pin to true] ?: BitmapDescriptorFactory.fromBitmap(
+                            pinBitmap(pin, true, density, primary, foreground, labelSurface, onPrimary, latestLabelStyle)))
+                        marker.setAnchor(.5f, bounds.anchorRatio)
+                    }
+                    // A compact pin has no tappable label above its icon.
+                    visibleSpots += SpotTarget(pin.id, point.x / density, box.top / density,
+                        if (compact) 0f else bounds.width, pin.selected)
                 }
             }
-            if (marker.isVisible != fits) marker.isVisible = fits
+            if (marker.isVisible != (visible != null)) marker.isVisible = visible != null
         }
     }
     fun settleViewport(google: GoogleMap) {
         if (cameraKey == null || gestureInProgress && view.touching) return
         gestureInProgress = false
         layoutLabels(google)
-        val bounds = google.projection.visibleRegion.latLngBounds
+        val projection = google.projection
+        val bounds = projection.visibleRegion.latLngBounds
         val camera = google.cameraPosition
+        var south = bounds.southwest.latitude
+        var north = bounds.northeast.latitude
+        if (latestLabels && latestTop > 0f) {
+            // The SDK's full view extends behind both the search bar and the bottom sheet.
+            val top = ((latestTop + categoryMarkerSize(false)) * density).toInt()
+            val bottom = view.height - (latestPadding * density).toInt()
+            if (bottom <= top || view.width == 0) return
+            north = projection.fromScreenLocation(android.graphics.Point(view.width / 2, top)).latitude
+            south = projection.fromScreenLocation(android.graphics.Point(view.width / 2, bottom)).latitude
+        }
         latestEvents.viewport(TravelerMapViewport(GeoPoint(camera.target.latitude, camera.target.longitude), camera.zoom,
-            bounds.southwest.longitude, bounds.southwest.latitude, bounds.northeast.longitude, bounds.northeast.latitude))
+            bounds.southwest.longitude, south, bounds.northeast.longitude, north))
     }
 
     // With tiles unavailable, the SDK can omit the idle callback. Never leave updates
@@ -157,7 +197,11 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
         }
     }
 
-    val photoPins = request.pins.filter { !it.location && !it.imageUrl.isNullOrBlank() }.map { it.id to it.imageUrl!! }.sortedBy { it.first }
+    val photoPins = remember(request.pins) {
+        request.pins.mapNotNull { pin ->
+            pin.imageUrl?.takeIf { !pin.location && it.isNotBlank() }?.let { pin.id to it }
+        }.sortedBy { it.first }
+    }
     LaunchedEffect(map, photoPins, density) {
         if (map == null) return@LaunchedEffect
         val permits = Semaphore(4)
@@ -198,7 +242,7 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
                     tip.y / density, request.topPaddingDp, size.height / density - request.bottomPaddingDp)
                 if (shift != 0f) google.moveCamera(CameraUpdateFactory.scrollBy(0f, shift * density))
             }
-            layoutLabels(google)
+            if (!gestureInProgress && request.topPaddingDp > 0f) settleViewport(google) else layoutLabels(google)
         }
     }
     DisposableEffect(view, lifecycle, registry) {
@@ -295,10 +339,12 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
             if (!sameStyle) icons.clear()
             val old = if (sameStyle) renderedPins.orEmpty().associateBy { it.id } else emptyMap()
             val incoming = request.pins.map { it.id }.toSet()
+            compactPins.retainAll(incoming)
             markers.keys.filter { it !in incoming }.forEach { id -> markers.remove(id)?.remove(); assignedPhotos.remove(id) }
             val checkCollisions = request.labels && request.pins.none { it.imageUrl != null }
             request.pins.forEach { pin ->
                 if (old[pin.id] != pin || markers[pin.id] == null) {
+                    compactPins.remove(pin.id)
                     val existing = markers[pin.id]
                     val cachedPhoto = pin.imageUrl?.let(photoIcons::get)
                     val keepPhoto = existing != null && pin.imageUrl != null && assignedPhotos[pin.id] == pin.imageUrl
@@ -350,6 +396,13 @@ private fun GoogleMap.showUserPosition(context: Context, requested: Boolean) {
     }
     // Explorer owns the position button and camera; enabling the dot must not add a second control.
     uiSettings.isMyLocationButtonEnabled = false
+}
+
+/** Keep category artwork visible when only the larger label collides. Never move the tip. */
+internal fun visiblePinArea(label: RectF, icon: RectF?, used: List<RectF>, width: Float, top: Float, bottom: Float): RectF? {
+    fun fits(box: RectF) = box.left >= 0 && box.right <= width && box.top >= top && box.bottom <= bottom &&
+        used.none { RectF.intersects(it, box) }
+    return if (fits(label)) label else icon?.takeIf { fits(it) }
 }
 
 /** Map-local dp, with the same label and icon geometry used by pinBitmap. */

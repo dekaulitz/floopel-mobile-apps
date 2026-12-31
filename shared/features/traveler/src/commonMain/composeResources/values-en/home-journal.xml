@@ -18,7 +18,6 @@
     <string name="home_reads">Read before you go</string>
     <string name="home_inspiration">INSPIRATION</string>
     <string name="home_areas">AREAS</string>
-    <string name="home_places">%1$d places</string>
     <string name="home_time">%1$d min</string>
     <string name="home_story_type">Travel story</string>
     <string name="home_reference">%1$s · Provisional AI reference</string>

@@ -6,8 +6,6 @@
     <string name="journal_members">Anggota Open Trip</string>
     <string name="journal_allow_copy">Salin ke itinerary saya</string>
     <string name="journal_no_matches">Tidak ada hasil di halaman yang dimuat.</string>
-    <string name="journal_days_short">%1$d hari</string>
-    <string name="journal_show_itinerary">Tampilkan itinerary</string>
     <string name="journal_review">Lihat diskusi</string>
     <string name="journal_where">Lokasi</string>
     <string name="journal_plan_discussion">Diskusi</string>

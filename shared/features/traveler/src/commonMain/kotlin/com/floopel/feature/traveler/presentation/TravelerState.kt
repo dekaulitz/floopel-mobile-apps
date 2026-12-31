@@ -177,10 +177,23 @@ internal data class HomeState(
     val locations: ReadState<List<CatalogEntry>> = ReadState(),
     val collections: ReadState<List<CatalogEntry>> = ReadState(),
     val stories: ReadState<List<CatalogEntry>> = ReadState(),
+    val ongoingDetails: ReadState<OpenTrip> = ReadState(),
     val weekendQuery: OpenTripQuery? = null,
     val weekend: ReadState<OpenTripPage> = ReadState(),
     val routes: ReadState<CatalogPage> = ReadState(),
 )
+internal fun List<TravelerTrip>.ongoingTrip() = firstOrNull {
+    it.status == TripStatus.ACTIVE && it.capabilities?.schedule == OpenTripSchedule.ONGOING
+}
+
+internal fun HomeState.ongoingPhoto(trip: TravelerTrip): String? {
+    trip.bannerPhoto?.url?.takeIf { it.isNotBlank() }?.let { return it }
+    if (trip.capabilities?.visibility != TripVisibility.PUBLIC) return null
+    fun OpenTrip.photo() = banner?.url?.takeIf { it.isNotBlank() } ?: previewSpot?.spot?.coverUrl?.takeIf { it.isNotBlank() }
+    return ongoingDetails.value?.takeIf { it.id == trip.id && ongoingDetails.failure == null }?.photo()
+        ?: weekend.value?.items?.firstOrNull { it.id == trip.id && weekend.failure == null }?.photo()
+}
+
 internal data class DeviceLocationState(val status: TravelerMapLocationStatus = TravelerMapLocationStatus.UNAVAILABLE,
     val locating: Boolean = false, val checked: Boolean = false, val location: ReadState<DeviceAdministrativeArea?> = ReadState()) {
     val label: String? get() = location.value?.let { area ->

@@ -13,7 +13,6 @@
     <string name="quest_question_single">1 pertanyaan</string>
     <string name="quest_question_many">%1$d pertanyaan</string>
     <string name="quest_discover_more">Jelajahi Quest lainnya</string>
-    <string name="near_other_action">Coba aktivitas lain</string>
     <string name="near_options">Jelajahi Quest</string>
     <string name="near_invites">Lihat undangan</string>
     <string name="near_check">Periksa area sekitar</string>
@@ -24,7 +23,6 @@
     <string name="near_scope">Izin hanya digunakan selama pencarian.</string>
     <string name="near_allow">Izinkan dan cari</string>
     <string name="near_decline">Jangan izinkan</string>
-    <string name="near_waiting">Memeriksa aktivitas di sekitarmu…</string>
     <string name="near_results">Quest tersembunyi</string>
     <string name="near_verification">Mulai verifikasi</string>
     <string name="near_found">DITEMUKAN DI AREA INI</string>

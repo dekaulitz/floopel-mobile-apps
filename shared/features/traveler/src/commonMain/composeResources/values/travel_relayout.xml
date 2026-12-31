@@ -79,11 +79,8 @@
     <string name="travel_recover">Penyimpanan rute belum selesai. Periksa Itinerary saya sebelum mencoba lagi.</string>
     <string name="travel_edits_incomplete">Sebagian perubahan mungkin sudah tersimpan. Muat ulang sebelum mengubah rute lagi.</string>
     <string name="travel_min_days">Rute masih berisi Spot hingga hari %1$d. Pilih rentang yang mencakup semua Spot.</string>
-    <string name="travel_copy_label">Salinan</string>
     <string name="travel_not_timed">Atur jam</string>
     <string name="travel_public_review_title">Tinjau Open Trip</string>
-    <string name="travel_registrations_now">Sekarang</string>
-    <string name="travel_dismiss">Selesai</string>
     <string name="travel_clear_time">Hapus jam</string>
     <string name="travel_zone_unset">Zona waktu mengikuti Spot pertama. Tambahkan Spot untuk mengatur pendaftaran.</string>
     <string name="travel_change_route">Ubah rute perjalanan</string>
@@ -102,9 +99,7 @@
     <string name="travel_no_visit_notes">Belum ada catatan Spot. Kamu bisa menambahkannya di jadwal harian.</string>
     <string name="travel_schedule_stale">Jadwal berubah sejak ditinjau. Buka ulang itinerary untuk memeriksa perubahan sebelum membagikannya.</string>
     <string name="travel_review_visibility">Semua orang dapat melihat nama trip, foto, nama dan username pengelola, tanggal, lokasi, rute, serta detail yang kamu bagikan. Profil pengelola harus tetap publik selama trip aktif.</string>
-    <string name="travel_registration_period">Pendaftaran %1$s</string>
     <string name="travel_open_places">%1$d tempat tersisa</string>
-    <string name="travel_taken_places">%1$d dari %2$d terisi</string>
     <string name="travel_note_duration">Durasi (menit, opsional)</string>
     <string name="travel_note_hint">Misalnya, bertemu di loket utama.</string>
     <string-array name="travel_weekdays_long">

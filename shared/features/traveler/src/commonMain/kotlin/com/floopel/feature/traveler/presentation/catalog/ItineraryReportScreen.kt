@@ -75,9 +75,3 @@ internal fun ItineraryDiscussion(count: Long?, enabled: Boolean, open: () -> Uni
     FloopelButton(s(Res.string.journal_review), open, target.heightIn(min = if (inset) 56.dp else 48.dp),
         secondary = true, enabled = enabled, inset = inset)
 }
-
-@Composable
-internal fun ReaderCommentsButton(count: Long?, model: TravelerViewModel) {
-    FloopelButton(count?.let { s(Res.string.catalog_comments_label, catalogCount(it, s(Res.string.catalog_decimal_separator))) } ?: s(Res.string.spot_comments),
-        model::openReaderComments, Modifier.fillMaxWidth().testTag("reader-comments"), secondary = true, enabled = model.commentsAvailable)
-}

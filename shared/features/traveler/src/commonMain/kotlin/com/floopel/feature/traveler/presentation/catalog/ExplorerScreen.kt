@@ -158,17 +158,35 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
         }
         Box(Modifier.fillMaxSize().then(if (state.overlay == ExplorerOverlay.NONE) Modifier else Modifier.clearAndSetSemantics {})) {
             val location = state.location.value.takeUnless { state.viewportOnly }
-            val previewSpot = state.spots.value?.firstOrNull { it.geo?.validMapPoint() == true }
-            val spotsOnMap = state.markers.value?.markers.orEmpty().filter { it.geo?.validMapPoint() == true }
-            val selectedId = state.focusedSpot?.takeIf { id -> spotsOnMap.any { it.id == id } }
-                ?: previewSpot?.id?.takeIf { id -> spotsOnMap.any { it.id == id } }
-                ?: state.fallbackMarkerId?.takeIf { id -> spotsOnMap.any { it.id == id } }
-                ?: spotsOnMap.firstOrNull()?.id
-            val pins = spotsOnMap.map { TravelerMapPin(it.id, it.title, it.geo!!, selected = it.id == selectedId,
-                spotMarker = ExplorerSpotMarker(it.categorySlug, it.markerStyle)) }
-                .ifEmpty { listOfNotNull(location?.takeIf { it.geo?.validMapPoint() == true }?.let {
-                    TravelerMapPin(it.id, it.title, it.geo!!, location = true)
-                }) }
+            val spotsOnMap = remember(state.markers.value) {
+                state.markers.value?.markers.orEmpty().filter { it.geo?.validMapPoint() == true }
+            }
+            val nearby = remember(state.markers.value, state.spots.value, state.camera, state.focusedSpot,
+                state.viewportOnly, state.zoomRequired) { state.nearbySpots() }
+            val previewId = nearby.firstOrNull()?.id
+            var lastFirstSpot by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(previewId) {
+                if (lastFirstSpot != null && lastFirstSpot != previewId) {
+                    spotRow.requestScrollToItem(0)
+                    list.scrollToItem(0)
+                }
+                lastFirstSpot = previewId
+            }
+            // The sheet offset can change every frame without changing any pin.
+            val pins = remember(spotsOnMap, state.focusedSpot, previewId, state.fallbackMarkerId, location, state.markers.value == null, state.zoomRequired) {
+                val selectedId = sequenceOf(state.focusedSpot, previewId, state.fallbackMarkerId)
+                    .filterNotNull().firstOrNull { id -> spotsOnMap.any { it.id == id } }
+                    ?: spotsOnMap.firstOrNull()?.id
+                spotsOnMap.map {
+                    TravelerMapPin(it.id, it.title, it.geo!!, selected = it.id == selectedId,
+                        spotMarker = ExplorerSpotMarker(it.categorySlug, it.markerStyle))
+                }.ifEmpty {
+                    listOfNotNull(location?.takeIf { state.markers.value == null && !state.zoomRequired &&
+                        it.geo?.validMapPoint() == true }?.let {
+                        TravelerMapPin(it.id, it.title, it.geo!!, location = true)
+                    })
+                }
+            }
             val camera = state.camera
             // The first flow collection can arrive after the effect. Never hand the SDK a
             // world camera while a permitted first fix is still being resolved.
@@ -258,22 +276,18 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
                                 }
                             }
                         }
-                        if (!state.zoomRequired && state.viewportOnly && state.location.failure == null && !state.location.loading && state.markers.failure == null) {
-                            item("viewport-spots") {
+                        if (!state.zoomRequired && state.markers.failure == null) {
+                            item("nearby-spots") {
                                 when {
-                                    state.markers.loading && spotsOnMap.isEmpty() -> ExplorerSpotsLoading(spotWidth, expanded)
-                                    spotsOnMap.isEmpty() && state.markers.value != null -> MapEmptyActions(
+                                    state.markers.loading && nearby.isEmpty() -> ExplorerSpotsLoading(spotWidth, expanded)
+                                    state.markers.value != null && nearby.isEmpty() -> MapEmptyActions(
                                         state.camera.zoom, explorer::widenArea, openSearch)
-                                    else -> ExplorerSpots(spotsOnMap, spotWidth, navigation::openEntry, expanded)
+                                    nearby.isNotEmpty() -> ExplorerSpots(nearby, spotWidth, navigation::openEntry, expanded, spotRow)
+                                    state.spots.loading && location != null -> ExplorerSpotsLoading(spotWidth, expanded)
                                 }
                             }
                         }
                         if (location != null) {
-                            if (state.spots.loading || state.spots.value != null) item("spots-${location.id}") {
-                                ReadValue(state.spots, loading = { ExplorerSpotsLoading(spotWidth, expanded) }) { spots ->
-                                    if (spots.isNotEmpty()) ExplorerSpots(spots, spotWidth, navigation::openEntry, expanded, spotRow)
-                                }
-                            }
                             if (state.quests.loading || !state.quests.value?.items.isNullOrEmpty()) {
                                 item("quests-${location.id}") {
                                     ReadValue(state.quests, loading = { ExplorerQuestsLoading() }) { page ->
@@ -468,7 +482,7 @@ private fun ExplorerQuestsLoading() {
 
 @Composable
 private fun ExplorerSpots(spots: List<CatalogEntry>, width: Dp, open: (CatalogEntry) -> Unit, expanded: Boolean,
-    scroll: LazyListState = rememberLazyListState()) {
+    scroll: LazyListState) {
     LazyRow(Modifier.fillMaxWidth().testTag("explorer-spots"), state = scroll, contentPadding = PaddingValues(horizontal = FloopelSpace.gutter),
         horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium)) {
         items(spots, key = { it.id }) { spot ->

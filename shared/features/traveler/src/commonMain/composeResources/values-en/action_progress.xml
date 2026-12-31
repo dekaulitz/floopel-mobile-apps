@@ -1,6 +1,4 @@
 <resources>
-    <string name="loading_first_day">Loading the first day’s schedule…</string>
-    <string name="loading_visit_day">Loading the schedule for day %1$d…</string>
     <string name="progress_heading_save_spot">Place</string>
     <string name="progress_step_save_spot">Saving place…</string>
     <string name="progress_step_unsave_spot">Updating saved places…</string>

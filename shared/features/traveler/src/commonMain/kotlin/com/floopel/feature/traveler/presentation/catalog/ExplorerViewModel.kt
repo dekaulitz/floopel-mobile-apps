@@ -10,6 +10,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.time.Clock
 
 internal enum class ExplorerOverlay { NONE, SEARCH, DEVICE, UNAVAILABLE, PERMISSION, DENIED, EMPTY, LIMITED }
@@ -22,6 +24,30 @@ internal data class ExplorerState(val focusedSpot: String? = null, val fallbackM
     val stories: ReadState<CatalogPage> = ReadState(), val query: String = "",
     val results: ReadState<List<CatalogEntry>> = ReadState(), val locating: Boolean = false, val locationUnavailable: Boolean = false,
     val overlay: ExplorerOverlay = ExplorerOverlay.NONE, val viewportOnly: Boolean = false, val zoomRequired: Boolean = false)
+
+/** The viewport determines membership, including an empty area. The city list only enriches matching IDs. */
+internal fun ExplorerState.nearbySpots(): List<CatalogEntry> {
+    val pins = markers.value?.markers ?: return if (viewportOnly || zoomRequired) emptyList() else spots.value.orEmpty()
+    val center = camera.points.singleOrNull()
+    val cards = spots.value.orEmpty().associateBy { it.id }
+    val radians = kotlin.math.PI / 180.0
+    val latitudeScale = center?.let { cos(it.latitude * radians) } ?: 0.0
+    return pins.mapNotNull { pin ->
+        val point = pin.geo?.takeIf { it.validMapPoint() && pin.kind == CatalogKind.SPOT } ?: return@mapNotNull null
+        val card = cards[pin.id]?.let { it.copy(geo = point, coverUrl = pin.coverUrl ?: it.coverUrl) } ?: pin
+        val distance = when {
+            pin.id == focusedSpot -> -1.0
+            center == null -> 0.0
+            else -> {
+                // Haversine without the final monotone conversion, including antimeridian crossings.
+                val lat = sin((point.latitude - center.latitude) * radians / 2)
+                val lng = sin((point.longitude - center.longitude) * radians / 2)
+                lat * lat + latitudeScale * cos(point.latitude * radians) * lng * lng
+            }
+        }
+        card to distance
+    }.sortedWith(compareBy({ it.second }, { it.first.id })).map { it.first }
+}
 
 /** Independent viewport/search/context lifetimes prevent panning or a rail read from resetting the map. */
 internal class ExplorerViewModel(private val catalog: TravelerCatalog, private val trips: TravelerTripRepository,
@@ -40,6 +66,8 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     private var cameraVersion = 0L
     private var contextJob: Job? = null
     private var markerJob: Job? = null
+    private var panAreaJob: Job? = null
+    private var pendingPan = false
     private var searchJob: Job? = null
     private var locationJob: Job? = null
     private var pendingLookup: GeoPoint? = null
@@ -94,6 +122,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
 
     fun detach() {
         active = false; epoch++
+        panAreaJob?.cancel(); pendingPan = false
         contextJob?.cancel(); markerJob?.cancel(); searchJob?.cancel(); locationJob?.cancel()
         mutable.update { it.copy(locating = false) }
     }
@@ -128,6 +157,12 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
 
     private fun loadArea(location: CatalogEntry, moveCamera: Boolean, refreshing: Boolean) {
         if (!active || location.kind != CatalogKind.LOCATION) return
+        if (moveCamera) {
+            panAreaJob?.cancel(); pendingPan = false
+            markerJob?.cancel(); viewportVersion++
+            lastBoxes = emptyList(); lastViewport = null
+            mutable.update { it.copy(markers = ReadState(), zoomRequired = false, fallbackMarkerId = null) }
+        }
         pendingLookup = null
         contextJob?.cancel(); locationJob?.cancel(); searchJob?.cancel(); contextVersion++; searchVersion++; locationVersion++
         val version = contextVersion; val token = epoch
@@ -229,7 +264,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
 
     fun widenArea() {
         val current = mutable.value
-        if (!active || !current.viewportOnly || current.zoomRequired || current.markers.loading) return
+        if (!active || current.zoomRequired || current.markers.loading || current.markers.value?.markers?.isEmpty() != true) return
         val center = current.camera.points.firstOrNull() ?: return
         val zoom = (current.camera.zoom - 1f).coerceAtLeast(2f)
         if (zoom >= current.camera.zoom) return
@@ -246,7 +281,10 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     // The SDK reports the next bounds only after the camera stops. Invalidate the previous
     // request at gesture start so it cannot replace the visible pins halfway through a pan.
     fun gestureStarted() {
-        if (!active || !state.value.markers.loading) return
+        if (!active) return
+        pendingPan = true
+        panAreaJob?.cancel()
+        if (!state.value.markers.loading) return
         viewportVersion++
         markerJob?.cancel()
         lastBoxes = emptyList()
@@ -257,8 +295,12 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
         if (!active || cameraKey != state.value.camera.key) return
         val boxes = value.boundingBoxes()
         if (boxes.isEmpty() || !value.center.validMapPoint() || !value.zoom.isFinite()) return
+        val moved = pendingPan && value.center != lastViewport?.center
+        pendingPan = false
         lastViewport = value
-        mutable.update { it.copy(camera = it.camera.copy(points = listOf(value.center), zoom = value.zoom, focusOnSpot = false)) }
+        mutable.update { it.copy(camera = it.camera.copy(points = listOf(value.center), zoom = value.zoom, focusOnSpot = false),
+            focusedSpot = if (moved) null else it.focusedSpot) }
+        if (moved && !value.exceedsMarkerLimit()) updatePanArea(value.center)
         if (!force && boxes == lastBoxes) return
         lastBoxes = boxes; markerJob?.cancel(); val version = ++viewportVersion; val token = epoch
         if (value.exceedsMarkerLimit()) {
@@ -285,8 +327,32 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
         }
     }
 
+    // Do not refetch the whole city on every map idle or recenter on its centroid.
+    private fun updatePanArea(center: GeoPoint) {
+        val token = epoch
+        val version = contextVersion
+        panAreaJob?.cancel()
+        panAreaJob = viewModelScope.launch(worker) {
+            delay(450)
+            if (!valid(token) || version != contextVersion || state.value.overlay != ExplorerOverlay.NONE) return@launch
+            val result = read { catalog.nearestLocation(center) }
+            if (!valid(token) || version != contextVersion || result.failure != null ||
+                state.value.overlay != ExplorerOverlay.NONE || state.value.locating) return@launch
+            val area = result.value?.takeIf { it.locationLevel !in setOf("country", "region") }
+            val current = state.value
+            if (area != null) {
+                if (current.viewportOnly || area.id != current.location.value?.id) select(area, moveCamera = false)
+            } else if (!current.viewportOnly || current.location.loading) {
+                contextJob?.cancel(); contextVersion++; pendingLookup = null
+                mutable.update { it.copy(viewportOnly = true, location = ReadState(), children = ReadState(),
+                    spots = ReadState(), quests = ReadState(), trips = ReadState(), stories = ReadState()) }
+            }
+        }
+    }
+
     fun locate(source: suspend () -> GeoPoint?) {
         if (!active || mutable.value.locating) return
+        panAreaJob?.cancel(); pendingPan = false
         locationJob?.cancel()
         val fromPrompt = mutable.value.overlay == ExplorerOverlay.DEVICE
         val token = epoch; val version = ++locationVersion

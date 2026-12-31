@@ -6,7 +6,6 @@
     <string name="journal_sort">Filter and sort</string>
     <string name="journal_sort_key">Sort by</string>
     <string name="journal_days">Duration</string>
-    <string name="journal_author">Find author</string>
     <string name="journal_one">1 day</string>
     <string name="journal_two">2 days</string>
     <string name="journal_three">3+ days</string>
@@ -27,6 +26,5 @@
     <string name="journal_qr_info">This code contains only your username, level, and total XP.</string>
     <string name="journal_no_group">No Quest groups yet</string>
     <string name="journal_group_body">Groups you join will appear here.</string>
-    <string name="journal_find_spots">Discover more places</string>
     <string name="journal_inbox_filter">Filter notifications</string>
 </resources>

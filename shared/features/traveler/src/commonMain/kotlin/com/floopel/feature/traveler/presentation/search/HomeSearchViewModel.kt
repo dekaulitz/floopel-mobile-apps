@@ -23,7 +23,7 @@ internal data class HomeSearchState(
     val type: HomeSearchType = HomeSearchType.ALL,
     val area: CatalogEntry? = null,
     val results: ReadState<List<CatalogSearchItem>> = ReadState(),
-    val showResults: Boolean = false,
+    val submitted: Boolean = false,
     val recent: List<CatalogSearchItem> = emptyList(),
     val areaPickerOpen: Boolean = false,
     val areaQuery: String = "",
@@ -42,6 +42,8 @@ internal data class HomeSearchState(
     val hasDirectory: Boolean = false,
     val expandedTravelers: Boolean = false,
 ) {
+    // A directory can be opened from suggestions before a catalog query is submitted.
+    val showResults get() = submitted || expandedTravelers
     val groupedResults get() = showResults && !expandedTravelers && grouped && results.value?.isNotEmpty() == true
     val continuation get() = nextCursor ?: nextCategoryPage
     val appending get() = continuation != null && results.loading
@@ -60,7 +62,7 @@ internal val HomeSearchState.offline: Boolean get() =
     !results.loading && results.failure?.let { it.status == 0 && it.code == null && it.retryAtMillis == 0L } == true
 
 // A stale cursor cannot be retried against a different catalog snapshot.
-private val ReadFailure.restartSearch get() = status in setOf(400, 409, 410, 422)
+private val ReadFailure.restartSearch get() = status == 400 || status == 409 || status == 410 || status == 422
 
 internal class HomeSearchViewModel(
     private val catalog: TravelerCatalog,
@@ -166,13 +168,13 @@ internal class HomeSearchViewModel(
     fun query(value: String) {
         if (!active) return
         mutable.update { it.copy(query = value, expandedTravelers = false,
-            showResults = it.showResults && (value.isNotBlank() || it.spotFilter != null)) }
+            submitted = it.showResults && (value.isNotBlank() || it.spotFilter != null)) }
         search(debounce = true)
     }
 
     fun showAllTravelers() {
-        if (active && signedIn && state.value.travelers?.value != null) {
-            mutable.update { it.copy(expandedTravelers = true, showResults = true) }
+        if (active && signedIn && state.value.travelers?.value != null && !state.value.fullDirectory) {
+            mutable.update { it.copy(expandedTravelers = true) }
         }
     }
 
@@ -230,7 +232,7 @@ internal class HomeSearchViewModel(
 
     fun submit() {
         if (!active || !signedIn || !state.value.canSubmit) return
-        mutable.update { it.copy(showResults = true) }
+        mutable.update { it.copy(submitted = true) }
         if (state.value.results.value == null && !state.value.results.loading && state.value.results.failure == null) search()
     }
 
@@ -244,14 +246,14 @@ internal class HomeSearchViewModel(
             searchJob?.cancel()
             version++
         }
-        mutable.update { it.copy(showResults = false, expandedTravelers = false,
+        mutable.update { it.copy(submitted = false, expandedTravelers = false,
             results = if (it.appending) it.results.copy(loading = false) else it.results) }
     }
 
     fun type(value: HomeSearchType) {
         if (!active || value == state.value.type) return
         closeCategories()
-        mutable.update { it.copy(type = value, category = null, showResults = it.showResults && it.query.isNotBlank()) }
+        mutable.update { it.copy(type = value, category = null, submitted = it.showResults && it.query.isNotBlank()) }
         search()
     }
 
@@ -259,7 +261,7 @@ internal class HomeSearchViewModel(
         if (!active) return
         closeCategories()
         mutable.update { it.copy(area = null, type = HomeSearchType.ALL, areaQuery = "", category = null,
-            showResults = it.showResults && it.query.isNotBlank()) }
+            submitted = it.showResults && it.query.isNotBlank()) }
         search()
     }
 
@@ -291,7 +293,7 @@ internal class HomeSearchViewModel(
         if (value != null && (!current.categoryPickerOpen || value !in current.categories.value.orEmpty())) return
         closeCategories()
         if (value == current.category) return
-        mutable.update { it.copy(category = value, showResults = it.showResults && (value != null || it.query.isNotBlank())) }
+        mutable.update { it.copy(category = value, submitted = it.showResults && (value != null || it.query.isNotBlank())) }
         search()
     }
 
@@ -327,10 +329,9 @@ internal class HomeSearchViewModel(
 
     fun retry() {
         val current = state.value
-        if (now() >= (current.results.failure?.retryAtMillis ?: 0)) {
-            if (current.continuation != null && current.results.failure?.restartSearch == false) {
-                search(append = true)
-            } else search()
+        val failure = current.results.failure ?: return
+        if (!current.results.loading && now() >= failure.retryAtMillis) {
+            searchCatalog(append = current.continuation != null && !failure.restartSearch)
         }
     }
 
@@ -351,12 +352,17 @@ internal class HomeSearchViewModel(
     fun more() {
         val current = state.value
         if (current.continuation != null && current.showResults && !current.results.loading &&
-            current.results.failure == null && !current.expandedTravelers) search(append = true)
+            current.results.failure == null && !current.expandedTravelers) searchCatalog(append = true)
     }
 
-    private fun search(debounce: Boolean = false, keepResults: Boolean = false, append: Boolean = false) {
+    private fun search(debounce: Boolean = false, keepResults: Boolean = false) {
+        findTravelers(debounce)
+        searchCatalog(debounce, keepResults)
+    }
+
+    // Continuing or restarting the catalog must not reset the independent directory read.
+    private fun searchCatalog(debounce: Boolean = false, keepResults: Boolean = false, append: Boolean = false) {
         if (!active || !signedIn || owner != identity.generation) return
-        if (!append) findTravelers(debounce)
         searchJob?.cancel()
         val token = ++version
         val generation = owner

@@ -21,10 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -354,10 +352,6 @@ private fun QuestAvailableCard(entry: QuestCatalogItem, activity: KnownQuestActi
         }
     }
 }
-
-@Composable
-internal fun QuestModeLabel(mode: String) = Text(s(if (mode == "group") Res.string.quest_mode_group_upper else Res.string.quest_mode_personal_upper),
-    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 internal fun QuestProgressLabel(running: QuestRunning) {
