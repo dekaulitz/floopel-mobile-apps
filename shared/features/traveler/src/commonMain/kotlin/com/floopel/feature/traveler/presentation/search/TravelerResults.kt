@@ -1,11 +1,13 @@
 package com.floopel.feature.traveler.presentation.search
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -19,27 +21,58 @@ import com.floopel.feature.traveler.domain.repository.TravelerHit
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.resources.*
 
-internal fun LazyListScope.travelerResults(state: HomeSearchState, open: (String) -> Unit, more: () -> Unit) {
+internal class DirectoryActions(val showAll: () -> Unit, val more: () -> Unit, val retry: () -> Unit)
+
+internal fun LazyListScope.travelerResults(state: HomeSearchState, open: (String) -> Unit, actions: DirectoryActions) {
     val people = state.travelers ?: return
     val rows = people.value?.items.orEmpty()
-    val only = state.query.trimStart().startsWith('@') || state.showResults && state.results.value.isNullOrEmpty()
-    if (!only && rows.isEmpty() && people.failure == null) return
+    if (!state.fullDirectory && rows.isEmpty() && people.failure == null && !people.loading) return
     item("traveler-heading") {
         Text(s(Res.string.home_search_travelers).uppercase(),
             Modifier.padding(top = 14.dp, bottom = 6.dp).semantics { heading() },
             color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
-    val collapsed = !state.expandedTravelers && !state.query.trimStart().startsWith('@') && rows.size > 3
-    items(if (collapsed) rows.take(3) else rows, key = { "traveler-row-" + it.username }) { person -> TravelerResult(person, open) }
+    // Keep catalog hits within reach in a mixed search. The directory has its own scroll and cursor.
+    val cursor = people.value?.nextCursor
+    val preview = !state.fullDirectory && (rows.size > 3 || cursor != null)
+    items(if (preview) rows.take(3) else rows, key = { "traveler-row-" + it.username.lowercase() }) { person ->
+        TravelerResult(person, open)
+    }
     when {
-        people.loading -> item { LoadingRows(if (rows.isEmpty()) 3 else 1, avatar = true) }
-        people.failure != null -> item {
-            Text(s(Res.string.home_search_travelers_failed))
-            TextButton(onClick = more) { Text(s(Res.string.retry)) }
+        people.loading && rows.isEmpty() -> item("traveler-loading") { TravelerRowsLoading(3) }
+        preview -> item("traveler-all") {
+            TextButton(actions.showAll, Modifier.testTag("traveler-all")) { Text(s(Res.string.search_all_travelers)) }
         }
-        rows.isEmpty() -> item { Text(s(Res.string.home_search_empty)) }
-        collapsed || people.value?.nextPage != null -> item {
-            TextButton(onClick = more) { Text(s(Res.string.search_group_more)) }
+        people.failure != null -> item("traveler-retry") {
+            val seconds = retrySecondsRemaining(people.failure.retryAtMillis)
+            Text(s(Res.string.home_search_travelers_failed))
+            TextButton(onClick = actions.retry, enabled = seconds == 0, modifier = Modifier.testTag("traveler-retry")) {
+                Text(if (seconds > 0) s(Res.string.verification_resend_countdown, seconds) else s(Res.string.retry))
+            }
+        }
+        rows.isEmpty() -> item("traveler-empty") { Text(s(Res.string.home_search_empty)) }
+        cursor != null -> item("traveler-append") {
+            key(cursor) { NextPage(cursor, people, actions.more) { TravelerRowsLoading(1) } }
+        }
+    }
+}
+
+@Composable
+private fun TravelerRowsLoading(count: Int) {
+    Box(Modifier.testTag("traveler-loading")) {
+        LoadingLayout { phase ->
+            repeat(count) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 76.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    LoadingBlock(Modifier.size(40.dp), phase, shape = CircleShape)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LoadingBlock(Modifier.fillMaxWidth(.88f).height(16.dp), phase)
+                        LoadingBlock(Modifier.fillMaxWidth(.65f).height(13.dp), phase)
+                        LoadingBlock(Modifier.fillMaxWidth(.48f).height(13.dp), phase)
+                    }
+                    LoadingBlock(Modifier.width(80.dp).height(40.dp), phase, shape = MaterialTheme.shapes.medium)
+                }
+            }
         }
     }
 }

@@ -325,23 +325,23 @@ class TravelerHomeSearchTest {
         ui.onNodeWithTag("home-search-screen").assertDoesNotExist()
     }
 
-    @Test fun pagedResultsKeepEarlierHitsAndTheirLabelsThroughRetryAndBack() {
+    @Test fun infiniteSearchKeepsEarlierHitsThroughRetryAndBackReturnsToQuery() {
         launch()
         openSearch()
         val pending = CompletableDeferred<Unit>()
         val first = listOf(f.base.spot.copy(title = "Museum kota"), f.area,
             CatalogEntry("collection", "museum", "Museum", null, CatalogKind.COLLECTION, null),
             QuestSearchItem("quest", "keliling", "Keliling"), OpenTripSearchItem(f.base.openTrip.id, "Jalan pagi"))
-        f.pagedSearch = { page ->
+        f.pagedSearch = { cursor ->
             when {
-                page == 1 -> CatalogResult.Ready(CatalogSearchPage(first, 1, 2, 7))
-                f.requests.count { it.page == 2 } == 1 -> {
+                cursor == null -> CatalogResult.Ready(CatalogSearchPage(first, "mixed-2", 7))
+                f.requests.count { it.cursor == "mixed-2" } == 1 -> {
                     pending.await()
                     CatalogResult.NetworkError
                 }
                 else -> CatalogResult.Ready(CatalogSearchPage(listOf(
                     f.base.spot.copy(id = "second", title = "Museum seni"),
-                    CatalogEntry("story", "sejarah", "Sejarah", null, CatalogKind.STORY, null)), 2, 2, 7))
+                    CatalogEntry("story", "sejarah", "Sejarah", null, CatalogKind.STORY, null)), null, 7))
             }
         }
         fun show(label: String) {
@@ -354,7 +354,10 @@ class TravelerHomeSearchTest {
         }
         query("museum")
         show("Open Trip · Jalan pagi")
-        click("home-search-more")
+        ui.onNodeWithTag("home-search-more").assertDoesNotExist()
+        ui.onNodeWithText("Halaman", substring = true).assertDoesNotExist()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-search-loading-more").fetchSemanticsNodes().isNotEmpty() }
+        capture("catalog-append")
         ui.onNodeWithTag("home-search-loading-more").assertIsDisplayed()
         ui.onNodeWithText("Open Trip · Jalan pagi").assertIsDisplayed()
         ui.onNodeWithTag("action-progress", useUnmergedTree = true).assertDoesNotExist()
@@ -367,10 +370,77 @@ class TravelerHomeSearchTest {
         show("Artikel · Sejarah")
         ui.onNodeWithTag("home-search-more").assertDoesNotExist()
         ui.onNodeWithContentDescription("Kembali").performClick()
-        ui.waitUntil(5_000) { ui.onAllNodesWithText("Halaman 1").fetchSemanticsNodes().isNotEmpty() }
-        show("Open Trip · Jalan pagi")
-        ui.onNodeWithTag("home-search-screen").performScrollToNode(hasTestTag("home-search-more"))
-        assertEquals(listOf(1, 2, 2), f.requests.map { it.page })
+        assertQuery("museum")
+        assertEquals(listOf(null, "mixed-2", "mixed-2"), f.requests.map { it.cursor })
+    }
+
+    @Test fun mixedListOnlyRequestsAnotherCursorWhenItsTailBecomesVisible() {
+        launch()
+        openSearch()
+        f.pagedSearch = { cursor ->
+            val start = when (cursor) {
+                null -> 1
+                "second" -> 21
+                "third" -> 41
+                else -> error("Unexpected continuation")
+            }
+            val rows = (start until start + 20).map {
+                f.base.spot.copy(id = "item-$it", title = "Pantai $it")
+            }
+            val next = when (cursor) { null -> "second"; "second" -> "third"; else -> null }
+            CatalogResult.Ready(CatalogSearchPage(rows, next))
+        }
+        query("pantai")
+        val screen = ui.onNodeWithTag("home-search-screen")
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("search-hit-SPOT:item-1").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitForIdle()
+        assertEquals(1, f.requests.size)
+        screen.performScrollToIndex(20)
+        ui.waitUntil(5_000) { f.requests.size >= 2 }
+        ui.waitForIdle()
+        assertEquals(listOf(null, "second"), f.requests.map { it.cursor })
+        screen.performScrollToIndex(40)
+        ui.waitUntil(5_000) { f.requests.size >= 3 }
+        screen.performScrollToNode(hasTestTag("home-search-ended"))
+        assertEquals(listOf(null, "second", "third"), f.requests.map { it.cursor })
+        ui.onNodeWithTag("search-hit-SPOT:item-60").performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("home-search-screen").fetchSemanticsNodes().isEmpty() }
+        back()
+        ui.onNodeWithTag("search-hit-SPOT:item-60").assertIsDisplayed()
+        assertEquals(3, f.requests.size)
+    }
+
+    @Test fun travelerListAppendsOnScrollAndKeepsPositionAfterOpeningProfile() {
+        val pending = CompletableDeferred<Unit>()
+        val requests = java.util.concurrent.CopyOnWriteArrayList<String?>()
+        val people = (1..20).map { TravelerHit("ayu$it", "Ayu $it", null, 0) }
+        launch(TravelerDirectory { _, cursor ->
+            requests += cursor
+            if (cursor == null) CatalogResult.Ready(TravelerHits(people, "directory-2"))
+            else {
+                pending.await()
+                CatalogResult.Ready(TravelerHits(listOf(people.last(), TravelerHit("ayu21", "Ayu 21", null, 0)), null))
+            }
+        })
+        openSearch()
+        field().performTextReplacement("@ayu")
+        field().performImeAction()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("traveler-result").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1, requests.size)
+        val screen = ui.onNodeWithTag("home-search-screen")
+        screen.performScrollToNode(hasText("@ayu20"))
+        screen.performScrollToNode(hasTestTag("list-continuation"))
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("traveler-loading").fetchSemanticsNodes().isNotEmpty() }
+        screen.performScrollToNode(hasTestTag("traveler-loading"))
+        capture("directory-append")
+        pending.complete(Unit)
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("traveler-loading").fetchSemanticsNodes().isEmpty() }
+        screen.performScrollToNode(hasText("@ayu21"))
+        ui.onNodeWithText("@ayu21").performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("home-search-screen").fetchSemanticsNodes().isEmpty() }
+        back()
+        ui.onNodeWithText("@ayu21").assertIsDisplayed()
+        assertEquals(listOf(null, "directory-2"), requests.toList())
     }
 
     @Test fun typingShowsLoadingAndClearDoesNotLeaveOldResultsOrStartMarketplace() {

@@ -25,12 +25,12 @@ class HomeSearchViewModelTest {
 
     @Test fun travelerResultsAreScopedToTheQueryAndViewer() = runTest {
         val f = TravelerHomeSearchFixture()
-        val calls = mutableListOf<Pair<String, Int>>()
-        val search = model(f, TravelerDirectory { q, page ->
-            calls += q to page
+        val calls = mutableListOf<Pair<String, String?>>()
+        val search = model(f, TravelerDirectory { q, cursor ->
+            calls += q to cursor
             val row = TravelerHit("ayu", "Ayu", null, 0)
             if (q == "museum") CatalogResult.NetworkError
-            else if (page == 1) CatalogResult.Ready(TravelerHits(listOf(row), 2))
+            else if (cursor == null) CatalogResult.Ready(TravelerHits(listOf(row), "opaque-A"))
             else CatalogResult.Ready(TravelerHits(listOf(row, row.copy(username = "ayulestari")), null))
         })
         runCurrent()
@@ -41,16 +41,16 @@ class HomeSearchViewModelTest {
         search.query("@ayu")
         search.submit()
         advanceUntilIdle()
-        assertEquals(listOf("@ayu" to 1), calls)
+        assertEquals(listOf<Pair<String, String?>>("@ayu" to null), calls)
         assertEquals(0, search.state.value.travelers?.value?.items?.single()?.followers)
         search.moreTravelers()
         advanceUntilIdle()
         assertEquals(listOf("ayu", "ayulestari"), search.state.value.travelers?.value?.items?.map { it.username })
         search.detach()
-        assertNull(search.state.value.travelers)
         search.attach("id")
         advanceUntilIdle()
-        assertEquals("@ayu" to 1, calls.last())
+        assertEquals(listOf("@ayu" to null, "@ayu" to "opaque-A"), calls)
+        assertEquals(2, search.state.value.travelers?.value?.items?.size)
         search.query("museum")
         advanceUntilIdle()
         assertNotNull(search.state.value.travelers?.failure)
@@ -85,10 +85,10 @@ class HomeSearchViewModelTest {
     }
 
     private fun pagedModel(f: TravelerHomeSearchFixture,
-        readPage: suspend (String, Int, CatalogKind?) -> CatalogResult<CatalogSearchPage>): HomeSearchViewModel {
+        readPage: suspend (String, String?, CatalogKind?) -> CatalogResult<CatalogSearchPage>): HomeSearchViewModel {
         val catalog = object : com.floopel.feature.traveler.domain.repository.TravelerCatalog by f.catalog {
-            override suspend fun searchPage(query: String, locale: String, page: Int, perPage: Int, category: String?,
-                locationScope: String?, kind: CatalogKind?) = readPage(query, page, kind)
+            override suspend fun searchPage(query: String, locale: String, cursor: String?, limit: Int, category: String?,
+                locationScope: String?, kind: CatalogKind?) = readPage(query, cursor, kind)
         }
         return HomeSearchViewModel(catalog, f.runtime.identity, ui).also {
             owners += ViewModelStore().apply { put("search", it) }
@@ -96,39 +96,37 @@ class HomeSearchViewModelTest {
         }
     }
 
-    @Test fun sixFamiliesShareIdsWithoutCollidingAndBackRestoresThePreviousPage() = runTest {
+    @Test fun sixFamiliesShareIdsWithoutCollidingAndBackExitsAllResults() = runTest {
         val f = TravelerHomeSearchFixture()
         val first = listOf(f.base.spot.copy(id = "same"), f.area.copy(id = "same"),
             f.base.spot.copy(id = "same", kind = CatalogKind.COLLECTION))
         val second = listOf(first[0], QuestSearchItem("same", "quest", "Quest"),
             first[0].copy(kind = CatalogKind.STORY), OpenTripSearchItem("same", "Open Trip"))
         var fail = true
-        val pages = mutableListOf<Int>()
-        val vm = pagedModel(f) { _, page, _ ->
-            pages += page
+        val cursors = mutableListOf<String?>()
+        val vm = pagedModel(f) { _, cursor, _ ->
+            cursors += cursor
             when {
-                page == 1 -> CatalogResult.Ready(CatalogSearchPage(first, 1, 2, 7))
+                cursor == null -> CatalogResult.Ready(CatalogSearchPage(first, "opaque", 7))
                 fail -> CatalogResult.NetworkError
-                else -> CatalogResult.Ready(CatalogSearchPage(second, 2, 2, 7))
+                else -> CatalogResult.Ready(CatalogSearchPage(second, null, 7))
             }
         }
         runCurrent()
         vm.query("Museum"); vm.submit(); advanceUntilIdle()
         assertTrue(vm.state.value.groupedResults)
         vm.more(); vm.more(); advanceUntilIdle()
-        assertEquals(listOf(1, 2), pages)
+        assertEquals(listOf(null, "opaque"), cursors)
         assertEquals(first, vm.state.value.results.value)
         assertNotNull(vm.state.value.results.failure)
         fail = false
         vm.retry(); advanceUntilIdle()
         assertEquals(6, vm.state.value.results.value!!.size)
-        assertNull(vm.state.value.nextPage)
+        assertNull(vm.state.value.continuation)
         vm.more(); advanceUntilIdle()
         vm.backFromResults()
-        assertEquals(first, vm.state.value.results.value)
-        assertEquals(2, vm.state.value.nextPage)
-        assertEquals(listOf(1, 2, 2), pages)
-        vm.backFromResults()
+        assertEquals(6, vm.state.value.results.value!!.size)
+        assertEquals(listOf(null, "opaque", "opaque"), cursors)
         assertFalse(vm.state.value.showResults)
         assertEquals("Museum", vm.state.value.query)
     }
@@ -136,10 +134,10 @@ class HomeSearchViewModelTest {
     @Test fun latePagesCannotOverwriteChangedFiltersOrSurviveIdentityChanges() = runTest {
         val f = TravelerHomeSearchFixture()
         var delayPage = CompletableDeferred<Unit>()
-        val vm = pagedModel(f) { query, page, kind ->
-            if (page == 2) withContext(NonCancellable) { delayPage.await() }
-            val result = f.base.spot.copy(title = query, id = "page-$page", kind = kind ?: CatalogKind.SPOT)
-            CatalogResult.Ready(CatalogSearchPage(listOf(result), page, 2, 2))
+        val vm = pagedModel(f) { query, cursor, kind ->
+            if (cursor != null) withContext(NonCancellable) { delayPage.await() }
+            val result = f.base.spot.copy(title = query, id = "result-$cursor", kind = kind ?: CatalogKind.SPOT)
+            CatalogResult.Ready(CatalogSearchPage(listOf(result), "later".takeIf { cursor == null }, 2))
         }
         runCurrent()
         vm.query("Museum"); vm.submit(); advanceUntilIdle()
@@ -148,17 +146,17 @@ class HomeSearchViewModelTest {
         vm.type(HomeSearchType.LOCATION); runCurrent()
         delayPage.complete(Unit); advanceUntilIdle()
         assertEquals(CatalogKind.LOCATION, (vm.state.value.results.value!!.single() as CatalogEntry).kind)
-        assertEquals(1, vm.state.value.page)
+        assertEquals("later", vm.state.value.nextCursor)
         vm.type(HomeSearchType.ALL); advanceUntilIdle()
         delayPage = CompletableDeferred()
         vm.more(); runCurrent()
         vm.backFromResults()
-        assertTrue(vm.state.value.groupedResults)
+        assertFalse(vm.state.value.showResults)
         assertFalse(vm.state.value.results.loading)
         delayPage.complete(Unit); advanceUntilIdle()
-        assertEquals(1, vm.state.value.page)
+        assertEquals("later", vm.state.value.nextCursor)
         delayPage = CompletableDeferred()
-        vm.more(); runCurrent()
+        vm.submit(); vm.more(); runCurrent()
         f.base.identityState.value = f.base.identityState.value.copy(generation = 2); runCurrent()
         delayPage.complete(Unit); advanceUntilIdle()
         assertEquals(HomeSearchState(), vm.state.value)
@@ -166,8 +164,8 @@ class HomeSearchViewModelTest {
 
     @Test fun revokedAccessDuringPaginationClearsPreviousEntriesAndRetryPosition() = runTest {
         val f = TravelerHomeSearchFixture()
-        val vm = pagedModel(f) { _, page, _ ->
-            if (page == 1) CatalogResult.Ready(CatalogSearchPage(listOf(f.base.spot), 1, 2, 2))
+        val vm = pagedModel(f) { _, cursor, _ ->
+            if (cursor == null) CatalogResult.Ready(CatalogSearchPage(listOf(f.base.spot), "next", 2))
             else CatalogResult.HttpError(403)
         }
         runCurrent()
@@ -175,8 +173,93 @@ class HomeSearchViewModelTest {
         vm.more(); advanceUntilIdle()
         assertEquals(403, vm.state.value.results.failure?.status)
         assertNull(vm.state.value.results.value)
-        assertNull(vm.state.value.nextPage)
+        assertNull(vm.state.value.continuation)
         assertFalse(vm.state.value.groupedResults)
+    }
+
+    @Test fun cursorCycleStopsAndAStaleCursorNeedsManualRestart() = runTest {
+        val f = TravelerHomeSearchFixture()
+        val calls = mutableListOf<String?>()
+        val vm = pagedModel(f) { _, cursor, _ ->
+            calls += cursor
+            if (calls.size == 2) CatalogResult.HttpError(409)
+            else CatalogResult.Ready(CatalogSearchPage(listOf(f.base.spot), if (cursor == "a") "b" else "a"))
+        }
+        runCurrent()
+        vm.query("museum"); vm.submit(); advanceUntilIdle()
+        vm.more(); advanceUntilIdle(); vm.more(); advanceUntilIdle()
+        assertEquals(2, calls.size)
+        assertEquals(1, vm.state.value.results.value?.size)
+        vm.retry(); advanceUntilIdle()
+        repeat(3) { vm.more(); advanceUntilIdle() }
+        assertEquals(listOf(null, "a", null, "a", "b"), calls)
+        assertNull(vm.state.value.continuation)
+        assertEquals(1, vm.state.value.results.value?.size)
+    }
+
+    @Test fun directoryUsesIndependentCursorsDeduplicatesAndRetriesOnlyOnDemand() = runTest {
+        val f = TravelerHomeSearchFixture()
+        val calls = mutableListOf<String?>()
+        val row = TravelerHit("nara", "Nara", null, 2)
+        val vm = model(f, TravelerDirectory { _, cursor ->
+            calls += cursor
+            when {
+                cursor == null -> CatalogResult.Ready(TravelerHits(listOf(row), "people"))
+                calls.size == 2 -> CatalogResult.NetworkError
+                else -> CatalogResult.Ready(TravelerHits(listOf(row.copy(username = "NARA"), row.copy(username = "nara2")), null))
+            }
+        })
+        runCurrent()
+        vm.query("nara"); vm.submit(); advanceUntilIdle()
+        vm.moreTravelers(); advanceUntilIdle()
+        assertEquals(1, calls.size)
+        vm.showAllTravelers()
+        vm.moreTravelers(); vm.moreTravelers(); advanceUntilIdle()
+        assertEquals(listOf(row), vm.state.value.travelers?.value?.items)
+        assertNotNull(vm.state.value.travelers?.failure)
+        vm.moreTravelers(); advanceUntilIdle()
+        assertEquals(2, calls.size)
+        vm.retryTravelers(); advanceUntilIdle()
+        assertEquals(listOf(null, "people", "people"), calls)
+        assertEquals(listOf("nara", "nara2"), vm.state.value.travelers?.value?.items?.map { it.username })
+        vm.backFromResults()
+        assertFalse(vm.state.value.expandedTravelers)
+        assertTrue(vm.state.value.showResults)
+        assertEquals(1, f.requests.size)
+        vm.attach("en"); advanceUntilIdle()
+        assertNull(vm.state.value.travelers)
+    }
+
+    @Test fun travelerCursorCycleIsDetectedAcrossAFailedAppendAndExpiredTokenRestartsOnlyOnRetry() = runTest {
+        val f = TravelerHomeSearchFixture()
+        val calls = mutableListOf<String?>()
+        val row = TravelerHit("nara", "Nara", null, 2)
+        val vm = model(f, TravelerDirectory { _, cursor ->
+            calls += cursor
+            when {
+                cursor == null -> CatalogResult.Ready(TravelerHits(listOf(row), "first"))
+                calls.size == 2 -> CatalogResult.HttpError(422)
+                cursor == "first" -> CatalogResult.Ready(TravelerHits(listOf(row.copy(username = "nara2")), "second"))
+                calls.size == 5 -> CatalogResult.NetworkError
+                else -> CatalogResult.Ready(TravelerHits(listOf(row.copy(username = "nara3")), "first"))
+            }
+        })
+        runCurrent()
+        vm.query("@nara"); vm.submit(); advanceUntilIdle()
+        vm.moreTravelers(); advanceUntilIdle()
+        vm.moreTravelers(); advanceUntilIdle()
+        assertEquals(listOf(null, "first"), calls)
+        assertEquals(422, vm.state.value.travelers?.failure?.status)
+        assertEquals(listOf(row), vm.state.value.travelers?.value?.items)
+        vm.retryTravelers(); advanceUntilIdle()
+        repeat(2) { vm.moreTravelers(); advanceUntilIdle() }
+        assertEquals(2, vm.state.value.travelers?.value?.items?.size)
+        vm.retryTravelers(); advanceUntilIdle()
+        vm.moreTravelers(); advanceUntilIdle()
+        assertEquals(listOf(null, "first", null, "first", "second", "second"), calls)
+        assertNull(vm.state.value.travelers?.value?.nextCursor)
+        assertEquals(3, vm.state.value.travelers?.value?.items?.size)
+        assertTrue(f.requests.isEmpty())
     }
 
     @Test fun shortQueryMakesNoRequestAndSubmitTrimsKeyword() = runTest {
@@ -249,7 +332,7 @@ class HomeSearchViewModelTest {
         m.submit(); runCurrent(); m.query("Braga"); advanceTimeBy(301); runCurrent()
         old.complete(Unit); advanceUntilIdle()
         assertEquals("Spot hasil Braga", m.state.value.results.value!!.single().title)
-        assertNull(m.state.value.nextPage)
+        assertNull(m.state.value.continuation)
         m.clearFilters(); advanceUntilIdle()
         assertEquals(HomeSearchType.ALL, m.state.value.type); assertNull(f.requests.last().category)
         assertEquals("Braga", m.state.value.query)

@@ -47,5 +47,5 @@ data class TravelerMapRequest(val camera: TravelerMapCamera, val pins: List<Trav
 enum class TravelerMapStatus { LOADING, READY, UNAVAILABLE }
 enum class TravelerMapLocationStatus { READY, PERMISSION_REQUIRED, SERVICES_DISABLED, UNAVAILABLE }
 class TravelerMapEvents(val selected: (String) -> Unit, val viewport: (TravelerMapViewport) -> Unit = {},
-    val status: (TravelerMapStatus) -> Unit = {})
+    val gestureStarted: () -> Unit = {}, val status: (TravelerMapStatus) -> Unit = {})
 typealias TravelerMapRenderer = @Composable (TravelerMapRequest, Modifier, TravelerMapEvents) -> Unit

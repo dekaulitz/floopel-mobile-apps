@@ -101,22 +101,21 @@ internal fun HomeSearchScreen(
     onBrowse: (CatalogKind) -> Unit,
     onQuest: () -> Unit,
     onMap: (CatalogEntry) -> Unit,
-    onMoreTravelers: () -> Unit = {},
+    directory: DirectoryActions,
     onTraveler: (String) -> Unit = {},
     onEntry: (CatalogSearchItem) -> Unit,
 ) {
     if (state.groupedResults) {
-        SearchPages(state, onEntry, onMore, onRetry, onEdit, onTraveler, onMoreTravelers)
+        SearchPages(state, onEntry, onMore, onRetry, onEdit, onTraveler, directory)
         return
     }
-    val peopleOnly = state.showResults && state.travelers != null &&
-        (state.results.failure != null || state.results.value?.isEmpty() == true)
+    val peopleOnly = state.showResults && state.travelers != null && state.fullDirectory
     if (peopleOnly) {
         LazyColumn(Modifier.fillMaxSize().testTag("home-search-screen"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
             item { SearchInput(state.query, onQuery, onSubmit, true, showClear = false, editResults = onEdit) }
-            travelerResults(state, onTraveler, onMoreTravelers)
-            state.results.failure?.let { item { ErrorPanel(it, onRetry) } }
+            travelerResults(state, onTraveler, directory)
+            if (!state.expandedTravelers) state.results.failure?.let { item { ErrorPanel(it, onRetry) } }
         }
         return
     }
@@ -168,7 +167,7 @@ internal fun HomeSearchScreen(
         }
         return
     }
-    if (state.showResults && state.offline && state.spotFilter == null) {
+    if (state.showResults && state.offline && state.results.value == null && state.spotFilter == null) {
         Column(Modifier.fillMaxSize().testTag("home-search-screen")) {
             Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 2.dp)) {
                 SearchInput(state.query, onQuery, onSubmit, false, showClear = false)
@@ -247,7 +246,7 @@ internal fun HomeSearchScreen(
                 }
             }
         }
-        travelerResults(state, onTraveler, onMoreTravelers)
+        travelerResults(state, onTraveler, directory)
         if (!state.showResults) {
             if (state.recent.isNotEmpty()) {
                 item { Text(s(Res.string.journal_recent).uppercase(), Modifier.padding(top = 16.dp, bottom = 6.dp),
@@ -297,7 +296,8 @@ internal fun HomeSearchScreen(
                     }
                 } else {
                     item {
-                        val countLabel = "${state.totalSpots ?: group.size} ${s(selected.label())}"
+                        val count = state.totalSpots ?: group.size.takeIf { state.continuation == null }
+                        val countLabel = listOfNotNull(count, s(selected.label())).joinToString(" ")
                         // A mixed search keeps its scope on the heading. Edit restores the full area picker.
                         val area = state.area?.title?.takeIf { state.type == HomeSearchType.ALL && it.isNotBlank() }
                         Text((if (area != null) s(Res.string.search_count_in_area, countLabel, area) else countLabel).uppercase(),
@@ -328,10 +328,12 @@ internal fun HomeSearchScreen(
                         } else DirectoryRow(entry, tag) { onEntry(entry) }
                     }
                     state.results.failure?.let { item { ErrorPanel(it, onRetry) } }
-                    state.nextPage?.let { page ->
-                        item("more") { NextPage(page, state.results, onMore) { SearchResultsLoading(selected, append = true) } }
+                    state.continuation?.let { continuation ->
+                        item("more") {
+                            key(continuation) { NextPage(continuation, state.results, onMore) { SearchResultsLoading(selected, append = true) } }
+                        }
                     }
-                    if (activeCategory != null && state.nextPage == null && !state.results.loading && state.results.failure == null) {
+                    if (activeCategory != null && state.continuation == null && !state.results.loading && state.results.failure == null) {
                         item("edit") { EditSpotSearch(onEdit) }
                     }
                 }

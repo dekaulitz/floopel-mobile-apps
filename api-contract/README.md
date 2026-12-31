@@ -1,5 +1,7 @@
 # Kontrak API Mobile Traveler
 
+Apps 6.3.0 menambahkan gulir berkelanjutan untuk pencarian global `GET /search` dan Traveler `GET /mobile/travelers/search`. Kirim `pagination=cursor&limit=20` tanpa `page` atau `per_page`. Permintaan pertama tidak menyertakan `cursor`. Untuk memuat hasil berikutnya, kirim nilai `meta.next_cursor` sebagai `cursor` dengan kata kunci dan filter yang sama. Nilai `null` menandai akhir daftar. Simpan cursor setiap pencarian secara terpisah dan buang saat sesi berganti. Jika server menolak cursor dengan 422, mulai lagi dari awal saat pengguna mengetuk Coba lagi.
+
 Sejak Apps 6.2.0, pemetaan 20 ikon dan warna kategori Explorer untuk sementara ditulis langsung di backend pada `internal/modules/catalog/domain/category/marker.go`. Belum ada pengaturan Admin. Respons `GET /map/markers` dan `GET /categories` membawa `marker_icon_key` dan `marker_color` opsional. Android memilih gambar lokal berdasarkan kunci, lalu slug kategori untuk server lama atau kunci yang belum dikenal. Tanpa kategori atau gambar yang cocok, gunakan penanda netral. Jika warna bukan RGB enam digit dengan awalan `#`, gunakan palet gambar terpilih. Peta cukup membaca respons area yang terlihat sekali, tanpa mengambil kategori per Spot.
 
 Apps 6.1.0 memakai `first_published_at` untuk urutan dan tanggal publikasi pertama. Detail menampilkan `last_published_at` hanya bila ada revisi. Pada respons lama, gunakan `published_at`. Waktu perubahan draf `updated_at` tidak menentukan urutan publik.
@@ -18,7 +20,7 @@ Apps 5.12.0 mendukung diskusi di `/comment-threads/open_trip/{trip_id}`. Gunakan
 
 Apps 5.9.0 menambahkan [Follow Friend tahap 1](../docs/handoff/traveler-follow-friend.md) di `/mobile/follows`. Kelima operasi memakai sesi Traveler native. Tindakan tulis memerlukan UUID `Idempotency-Key` dan pembacaan ulang status. Penghitung publik `counts.followers` bersifat opsional. Angka nol sah. Saat fitur nonaktif, layanan mengembalikan 404 netral dan menghilangkan penghitung publik. [Manifest](snapshot.json) mencatat hash sumber, snapshot parsial dan 13 contoh uji terisolasi.
 
-Apps 5.6.0 menambahkan pencarian publik berhalaman untuk Spot, Lokasi, Koleksi, Quest, Open Trip dan Artikel. Gunakan `GET /search` dengan `page` dan `per_page` tanpa `limit`. `meta.pagination` mencakup semua kelompok. Identitas hasil adalah pasangan jenis dan ID. Buka Open Trip dengan ID publik. Permintaan lama tanpa parameter halaman tetap mencakup tiga jenis tanpa total.
+Apps 5.6.0 menambahkan pencarian publik berhalaman untuk Spot, Lokasi, Koleksi, Quest, Open Trip dan Artikel. Klien lama memakai `GET /search` dengan `page` dan `per_page` tanpa `limit`. `meta.pagination` mencakup semua kelompok. Identitas hasil adalah pasangan jenis dan ID. Buka Open Trip dengan ID publik. Permintaan lama tanpa parameter halaman tetap mencakup tiga jenis tanpa total.
 
 Paket OpenAPI 3.1 untuk pengembangan Android Traveler dan iOS Traveler. Snapshot berasal dari kontrak backend pada branch lokal aktif `main` tanggal 6 November 2026, termasuk perubahan Apps dan identitas native yang belum di-commit. Paket memuat bentuk request/response, parameter, security, status/error, pagination dan schema untuk integrasi pada layer data fitur pemilik.
 

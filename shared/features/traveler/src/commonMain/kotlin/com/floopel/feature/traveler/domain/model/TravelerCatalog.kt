@@ -80,9 +80,8 @@ data class OpenTripSearchItem(override val id: String, override val title: Strin
 
 data class CatalogSearchPage(
     val items: List<CatalogSearchItem>,
-    val page: Int,
-    val totalPages: Int,
-    val total: Int?,
+    val nextCursor: String?,
+    val total: Int? = null,
 )
 
 val CatalogSearchItem.searchKey: String get() = when (this) {

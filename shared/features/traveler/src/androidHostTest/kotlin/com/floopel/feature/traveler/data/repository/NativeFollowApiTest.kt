@@ -1,6 +1,7 @@
 package com.floopel.feature.traveler.data.repository
 
 import com.floopel.feature.traveler.core.network.AppPlatform
+import com.floopel.feature.traveler.core.network.FloopelRestClient
 import com.floopel.feature.traveler.data.remote.NativeApi
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.RefreshCredentialStore
@@ -13,10 +14,13 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.*
 import kotlin.test.*
 
-/** Verbatim synthetic Apps 5.9 cases. No runtime files, accounts, network or push. */
+/** Synthetic Follow Friend cases and native Apps 6.3 search responses. No runtime files, accounts, network or push. */
 class NativeFollowApiTest {
     private fun resource(name: String) = checkNotNull(javaClass.getResourceAsStream("/follow-friend/$name"))
         .bufferedReader().use { it.readText() }
+    private fun social(name: String) = checkNotNull(javaClass.getResourceAsStream("/traveler-social/$name.json"))
+        .bufferedReader().use { it.readText() }
+    private fun cursorOf(name: String) = Json.parseToJsonElement(social(name)).jsonObject.getValue("meta").jsonObject.text("next_cursor")
     private val cases = Json.parseToJsonElement(resource("index.json")).jsonObject.getValue("cases")
         .jsonArray.map { it.jsonObject }.associateBy { it.text("id") }
     private fun JsonObject.text(field: String) = getValue(field).jsonPrimitive.content
@@ -40,16 +44,25 @@ class NativeFollowApiTest {
                     assertEquals(HttpMethod.Get, request.method)
                     assertEquals("Bearer qa-$name", request.headers[HttpHeaders.Authorization])
                     assertEquals("no-store", request.headers[HttpHeaders.CacheControl])
-                    val fixture = when (request.url.parameters["q"]) {
-                        "@ayu" -> "search"
-                        "@kosong" -> "empty"
+                    val body = when (request.url.parameters["q"]) {
+                        "@ayu" -> when (request.url.parameters["cursor"]) {
+                            null -> social("traveler-cursor-first")
+                            cursorOf("traveler-cursor-first") -> social("traveler-cursor-last")
+                            else -> error("Unexpected Traveler cursor")
+                        }
+                        "@kosong" -> {
+                            assertNull(request.url.parameters["cursor"])
+                            val empty = Json.parseToJsonElement(social("empty")).jsonObject
+                            val meta = empty.getValue("meta").jsonObject - "pagination" + ("next_cursor" to JsonNull)
+                            JsonObject(empty + ("meta" to JsonObject(meta))).toString()
+                        }
                         else -> error("Unexpected Traveler keyword")
                     }
-                    assertEquals("1", request.url.parameters["page"])
-                    assertEquals("20", request.url.parameters["per_page"])
+                    assertNull(request.url.parameters["page"])
+                    assertNull(request.url.parameters["per_page"])
+                    assertEquals("20", request.url.parameters["limit"])
+                    assertEquals("cursor", request.url.parameters["pagination"])
                     calls += "directory"
-                    val body = checkNotNull(javaClass.getResourceAsStream("/traveler-social/$fixture.json"))
-                        .bufferedReader().use { it.readText() }
                     return@MockEngine respond(transform(body), headers = headersOf(HttpHeaders.ContentType, "application/json"))
                 }
                 else -> {
@@ -88,17 +101,44 @@ class NativeFollowApiTest {
     @Test fun profileSearchUsesTheNativeSessionAndRejectsInvalidCounts() = runTest {
         Actor("nara", 20).use { reader ->
             reader.login()
-            assertEquals(CatalogResult.InvalidResponse, reader.repo.searchTravelers("@ay", 1))
-            val hits = reader.repo.searchTravelers(" @ayu ", 1).value()
-            assertEquals(listOf("ayu", "ayulestari"), hits.items.map { it.username })
-            assertEquals(listOf(0, 2), hits.items.map { it.followers })
-            assertNull(hits.nextPage)
+            assertEquals(CatalogResult.InvalidResponse, reader.repo.searchTravelers("@ay", null))
+            val hits = reader.repo.searchTravelers(" @ayu ", null).value()
+            assertEquals(cursorOf("traveler-cursor-first"), hits.nextCursor)
             assertEquals(listOf("directory"), reader.calls)
-            val empty = reader.repo.searchTravelers("@kosong", 1).value()
-            assertTrue(empty.items.isEmpty())
-            assertNull(empty.nextPage)
+            val last = reader.repo.searchTravelers("@ayu", hits.nextCursor).value()
+            assertNull(last.nextCursor)
+            assertEquals(listOf("ayu", "ayulestari"), (hits.items + last.items).map { it.username })
+            assertEquals(listOf(0, 2), (hits.items + last.items).map { it.followers })
+            assertTrue(reader.repo.searchTravelers("@kosong", null).value().items.isEmpty())
             reader.transform = { it.replace("\"followers_count\": 0", "\"followers_count\": -1") }
-            assertEquals(CatalogResult.InvalidResponse, reader.repo.searchTravelers("@ayu", 1))
+            assertEquals(CatalogResult.InvalidResponse, reader.repo.searchTravelers("@ayu", null))
+        }
+    }
+
+    @Test fun globalCatalogFollowsTheBackendCursorUntilExplicitNull() = runTest {
+        val token = cursorOf("catalog-cursor-first")
+        val calls = mutableListOf<String?>()
+        val client = FloopelRestClient("https://fixture.invalid", HttpClient(MockEngine { request ->
+            assertEquals("/api/apps/v1/search", request.url.encodedPath)
+            val params = request.url.parameters
+            assertEquals("sample", params["q"])
+            assertEquals("cursor", params["pagination"])
+            assertEquals("20", params["limit"])
+            assertNull(params["page"])
+            assertNull(params["per_page"])
+            calls += params["cursor"]
+            respond(social(if (params["cursor"] == null) "catalog-cursor-first" else "catalog-cursor-last"))
+        }))
+        try {
+            val catalog = AppsTravelerCatalog(client)
+            val first = catalog.searchPage("sample", "id", null, 20, kind = CatalogKind.SPOT).value()
+            assertEquals(token, first.nextCursor)
+            val last = catalog.searchPage("sample", "id", first.nextCursor, 20, kind = CatalogKind.SPOT).value()
+            assertNull(last.nextCursor)
+            assertEquals(listOf("Sample Spot", "Sample Spot B"), (first.items + last.items).map { it.title })
+            assertEquals(listOf(null, token), calls)
+        } finally {
+            client.close()
         }
     }
 

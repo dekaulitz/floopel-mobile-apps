@@ -1,0 +1,16 @@
+{
+  "data": [
+    {
+      "username": "ayu",
+      "display_name": "Ayu",
+      "avatar_url": null,
+      "followers_count": 0
+    }
+  ],
+  "meta": {
+    "code": "TRAVELER_SEARCH",
+    "request_id": "00000000-0000-4000-8000-000000000801",
+    "timestamp": 1799463600000,
+    "next_cursor": "eyJzeW50aGV0aWMiOiJ0cmF2ZWxlciJ9"
+  }
+}

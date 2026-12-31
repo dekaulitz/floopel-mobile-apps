@@ -162,6 +162,7 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
             val spotsOnMap = state.markers.value?.markers.orEmpty().filter { it.geo?.validMapPoint() == true }
             val selectedId = state.focusedSpot?.takeIf { id -> spotsOnMap.any { it.id == id } }
                 ?: previewSpot?.id?.takeIf { id -> spotsOnMap.any { it.id == id } }
+                ?: state.fallbackMarkerId?.takeIf { id -> spotsOnMap.any { it.id == id } }
                 ?: spotsOnMap.firstOrNull()?.id
             val pins = spotsOnMap.map { TravelerMapPin(it.id, it.title, it.geo!!, selected = it.id == selectedId,
                 spotMarker = ExplorerSpotMarker(it.categorySlug, it.markerStyle)) }
@@ -183,7 +184,7 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
                         navigation.open(TravelerRoute(Destination.DETAIL, spot.id, CatalogKind.SPOT.name,
                             slug = spot.slug, markerPreview = true))
                     }
-                }, viewport = { explorer.viewport(it, cameraKey = camera.key) })
+                }, gestureStarted = explorer::gestureStarted, viewport = { explorer.viewport(it, cameraKey = camera.key) })
             val expanded = sheet.currentValue == ExplorerSheet.FULL
             if (!expanded) Column(Modifier.fillMaxWidth().padding(top = 17.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 JournalSearch(Modifier.padding(horizontal = FloopelSpace.gutter), openSearch,

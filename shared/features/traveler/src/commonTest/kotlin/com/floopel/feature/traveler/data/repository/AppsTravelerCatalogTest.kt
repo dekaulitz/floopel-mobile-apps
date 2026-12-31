@@ -454,7 +454,7 @@ class AppsTravelerCatalogTest {
         }
     }
 
-    @Test fun pagedSearchKeepsSixFamiliesWithSharedIdsAndNoDetailReads() = runBlocking {
+    @Test fun cursorSearchKeepsSixFamiliesWithSharedIdsAndNoDetailReads() = runBlocking {
         val id = "00000000-0000-4000-8000-000000000001"
         val families = listOf("spot","location","collection","quest","open_trip","article")
         val groups = families.joinToString(",") { kind ->
@@ -462,20 +462,23 @@ class AppsTravelerCatalogTest {
             """{"kind":"$kind","items":[{"kind":"$kind","id":"$id","name":"Museum","slug":"$slug","cover_hero_image":null}]}"""
         }
         val body = envelope("""{"groups":[$groups]}""").replace(
-            """"code":"OK"""", """"code":"OK","pagination":{"page":1,"per_page":20,"total":6,"total_pages":1}""")
+            """"code":"OK"""", """"code":"OK","next_cursor":"next+/=token"""")
         var calls = 0
         val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine { request ->
             calls++
             assertEquals("/api/apps/v1/search", request.url.encodedPath)
             assertEquals("Museum", request.url.parameters["q"])
-            assertEquals("1", request.url.parameters["page"])
-            assertEquals("20", request.url.parameters["per_page"])
-            assertNull(request.url.parameters["limit"])
+            assertNull(request.url.parameters["page"])
+            assertNull(request.url.parameters["per_page"])
+            assertNull(request.url.parameters["cursor"])
+            assertEquals("cursor", request.url.parameters["pagination"])
+            assertEquals("20", request.url.parameters["limit"])
             respond(body)
         }))
         try {
             val repository = AppsTravelerCatalog(client)
-            val page = assertIs<CatalogResult.Ready<CatalogSearchPage>>(repository.searchPage(" Museum ", "id", 1, 20)).value
+            val page = assertIs<CatalogResult.Ready<CatalogSearchPage>>(repository.searchPage(" Museum ", "id", null, 20)).value
+            assertEquals("next+/=token", page.nextCursor)
             assertEquals(6, page.items.map { it.searchKey }.distinct().size)
             assertEquals(id, assertIs<OpenTripSearchItem>(page.items[4]).id)
             assertEquals("museum", assertIs<QuestSearchItem>(page.items[3]).slug)
@@ -484,29 +487,44 @@ class AppsTravelerCatalogTest {
         } finally { client.close() }
     }
 
-    @Test fun pagedSearchRejectsLostAreaCategoryAndUnexpectedPageWithoutBroadeningTheQuery() = runBlocking {
+    @Test fun cursorSearchRequiresExplicitEndEvenWhenTheFirstResponseIsEmpty() = runBlocking {
+        val data = envelope("""{"groups":[]}""")
+        val replies = listOf(data, data.replace(""""code":"OK"""", """"code":"OK","next_cursor":null"""))
+        var calls = 0
+        val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine { respond(replies[calls++]) }))
+        try {
+            val repository = AppsTravelerCatalog(client)
+            assertEquals(CatalogResult.InvalidResponse, repository.searchPage("Museum", "id", null, 20))
+            val page = assertIs<CatalogResult.Ready<CatalogSearchPage>>(repository.searchPage("Museum", "id", null, 20)).value
+            assertTrue(page.items.isEmpty())
+            assertNull(page.nextCursor)
+        } finally { client.close() }
+    }
+
+    @Test fun cursorSearchRejectsLostAreaCategoryAndInvalidCursorWithoutBroadeningTheQuery() = runBlocking {
         val scope = "00000000-0000-4000-8000-000000000002"
         val data = """{"location_scope":"$scope","groups":[{"kind":"spot","items":[{"kind":"spot","type":"heritage","slug":"braga","name":"Braga","id":"$scope"}]}]}"""
         val body = envelope(data).replace(
-            """"code":"OK"""", """"code":"OK","pagination":{"page":2,"per_page":1,"total":2,"total_pages":2}""")
+            """"code":"OK"""", """"code":"OK","next_cursor":null""")
         val responses = listOf(body, body.replace("heritage","other"), body.replace(scope, "wrong"),
-            body.replace("\"page\":2", "\"page\":1"), envelope(data))
+            body.replace("\"next_cursor\":null", "\"next_cursor\":42"), envelope(data),
+            body.replace("\"next_cursor\":null", "\"next_cursor\":\"next+/=token\""))
         var calls = 0
         val client = FloopelRestClient("https://api.example.test", HttpClient(MockEngine { request ->
             assertEquals("spot", request.url.parameters["kinds"])
             assertEquals(scope, request.url.parameters["location_scope"])
             assertEquals("heritage", request.url.parameters["category"])
-            assertEquals("2", request.url.parameters["page"])
+            assertEquals("next+/=token", request.url.parameters["cursor"])
             respond(responses[calls++])
         }))
         try {
             val repository = AppsTravelerCatalog(client)
-            suspend fun read() = repository.searchPage("Braga","id",2,1,"heritage",scope,CatalogKind.SPOT)
+            suspend fun read() = repository.searchPage("Braga","id","next+/=token",1,"heritage",scope,CatalogKind.SPOT)
             assertEquals("Braga", assertIs<CatalogResult.Ready<CatalogSearchPage>>(read()).value.items.single().title)
-            repeat(4) { assertEquals(CatalogResult.InvalidResponse, read()) }
-            assertEquals(CatalogResult.InvalidResponse, repository.searchPage("ab","id",1,5))
-            assertEquals(CatalogResult.InvalidResponse, repository.searchPage("Braga","id",1,51))
-            assertEquals(CatalogResult.InvalidResponse, repository.searchPage("Braga","id",1,20,"heritage",scope,CatalogKind.LOCATION))
+            repeat(5) { assertEquals(CatalogResult.InvalidResponse, read()) }
+            assertEquals(CatalogResult.InvalidResponse, repository.searchPage("ab","id",null,5))
+            assertEquals(CatalogResult.InvalidResponse, repository.searchPage("Braga","id",null,51))
+            assertEquals(CatalogResult.InvalidResponse, repository.searchPage("Braga","id",null,20,"heritage",scope,CatalogKind.LOCATION))
             assertEquals(responses.size, calls)
         } finally { client.close() }
     }

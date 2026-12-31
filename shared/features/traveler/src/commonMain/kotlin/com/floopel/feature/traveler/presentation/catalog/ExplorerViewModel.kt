@@ -14,7 +14,8 @@ import kotlin.time.Clock
 
 internal enum class ExplorerOverlay { NONE, SEARCH, DEVICE, UNAVAILABLE, PERMISSION, DENIED, EMPTY, LIMITED }
 internal const val ExplorerPreviewCount = 2
-internal data class ExplorerState(val focusedSpot: String? = null, val camera: TravelerMapCamera = TravelerMapCamera("initial", listOf(GeoPoint(0.0, 0.0)), 2f),
+internal data class ExplorerState(val focusedSpot: String? = null, val fallbackMarkerId: String? = null,
+    val camera: TravelerMapCamera = TravelerMapCamera("initial", listOf(GeoPoint(0.0, 0.0)), 2f),
     val location: ReadState<CatalogEntry> = ReadState(), val markers: ReadState<CatalogMapPage> = ReadState(),
     val children: ReadState<List<CatalogEntry>> = ReadState(), val spots: ReadState<List<CatalogEntry>> = ReadState(),
     val quests: ReadState<LocationQuestPage> = ReadState(), val trips: ReadState<OpenTripPage> = ReadState(),
@@ -242,6 +243,16 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
         mutable.update { it.copy(overlay = ExplorerOverlay.NONE, query = "", results = ReadState(), locating = false) }
     }
 
+    // The SDK reports the next bounds only after the camera stops. Invalidate the previous
+    // request at gesture start so it cannot replace the visible pins halfway through a pan.
+    fun gestureStarted() {
+        if (!active || !state.value.markers.loading) return
+        viewportVersion++
+        markerJob?.cancel()
+        lastBoxes = emptyList()
+        mutable.update { it.copy(markers = it.markers.copy(loading = false)) }
+    }
+
     fun viewport(value: TravelerMapViewport, force: Boolean = false, cameraKey: String = state.value.camera.key) {
         if (!active || cameraKey != state.value.camera.key) return
         val boxes = value.boundingBoxes()
@@ -261,8 +272,16 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
             if (!valid(token) || version != viewportVersion) return@launch
             val failure = pages.firstNotNullOfOrNull { it.failure }
             if (failure != null) mutable.update { it.copy(markers = it.markers.copy(loading = false, failure = failure)) }
-            else mutable.update { it.copy(markers = ReadState(CatalogMapPage(pages.flatMap { it.value?.markers.orEmpty() }
-                .filter { it.geo?.validMapPoint() == true }.distinctBy { it.id }, pages.any { it.value?.truncated == true }))) }
+            else {
+                val pins = pages.flatMap { it.value?.markers.orEmpty() }
+                    .filter { it.geo?.validMapPoint() == true }.distinctBy { it.id }
+                val page = CatalogMapPage(pins, pages.any { it.value?.truncated == true })
+                mutable.update { current ->
+                    // A different server ordering must not switch the active icon (32 ↔ 40 dp).
+                    val fallback = current.fallbackMarkerId?.takeIf { id -> pins.any { it.id == id } }
+                    current.copy(markers = ReadState(page), fallbackMarkerId = fallback ?: pins.firstOrNull()?.id)
+                }
+            }
         }
     }
 
@@ -318,7 +337,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
             val current = mutable.value
             when {
                 area == null || area.locationLevel in setOf("country", "region") -> mutable.update {
-                    ExplorerState(focusedSpot = it.focusedSpot, camera = it.camera, markers = it.markers, viewportOnly = true, zoomRequired = it.zoomRequired)
+                    ExplorerState(focusedSpot = it.focusedSpot, fallbackMarkerId = it.fallbackMarkerId, camera = it.camera, markers = it.markers, viewportOnly = true, zoomRequired = it.zoomRequired)
                 }
                 area.id == current.location.value?.id && current.spots.value != null &&
                     !current.quests.loading && !current.trips.loading && !current.stories.loading && !current.children.loading ->

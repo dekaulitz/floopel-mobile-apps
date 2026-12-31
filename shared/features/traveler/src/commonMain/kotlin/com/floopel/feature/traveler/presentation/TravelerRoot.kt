@@ -56,6 +56,7 @@ import com.floopel.feature.traveler.presentation.quest.*
 import com.floopel.feature.traveler.presentation.passport.*
 import com.floopel.feature.traveler.domain.model.QuestSearchItem
 import com.floopel.feature.traveler.domain.model.OpenTripSearchItem
+import com.floopel.feature.traveler.presentation.search.DirectoryActions
 import com.floopel.feature.traveler.presentation.search.searchPageTitle
 import com.floopel.feature.traveler.presentation.search.HomeSearchAreaPicker
 import com.floopel.feature.traveler.presentation.search.HomeSearchScreen
@@ -756,7 +757,7 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
                                 explorer.selectFromSearch(spot)
                                 if (fromExplorer) model.back() else model.tab(Destination.EXPLORER)
                             },
-                            onMoreTravelers = homeSearch::moreTravelers,
+                            directory = DirectoryActions(homeSearch::showAllTravelers, homeSearch::moreTravelers, homeSearch::retryTravelers),
                             onTraveler = { username -> model.open(TravelerRoute(Destination.PUBLIC_PROFILE, username)) }
                         ) { entry ->
                             homeSearch.opened(entry)

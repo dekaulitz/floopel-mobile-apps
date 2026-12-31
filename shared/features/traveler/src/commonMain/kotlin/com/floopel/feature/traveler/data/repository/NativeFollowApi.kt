@@ -169,16 +169,16 @@ internal class NativeFollowApi(
         Instant.parse(data.text("changed_at"))
     }
 
-    internal suspend fun searchTravelers(query: String, page: Int): CatalogResult<TravelerHits> {
+    internal suspend fun searchTravelers(query: String, cursor: String?): CatalogResult<TravelerHits> {
         val q = query.trim()
-        if (searchKeywordLength(q.removePrefix("@")) !in 3..100 || page !in 1..100000) return CatalogResult.InvalidResponse
-        val path = "/travelers/search?q=${q.encodeURLParameter()}&page=$page&per_page=$pageSize"
+        if (searchKeywordLength(q.removePrefix("@")) !in 3..100 || cursor?.isBlank() == true) return CatalogResult.InvalidResponse
+        val path = buildString {
+            append("/travelers/search?q=").append(q.encodeURLParameter())
+            appendSearchCursor(cursor, pageSize)
+        }
         return mobile(path, "TRAVELER_SEARCH", RestMethod.GET, null, null) { envelope ->
-            val pagination = envelope.getValue("meta").jsonObject.getValue("pagination").jsonObject
-            require(pagination.count("page") == page && pagination.count("per_page") == pageSize)
-            val pages = pagination.count("total_pages")
             val items = envelope.getValue("data").jsonArray
-            require(items.size <= pageSize && items.size <= pagination.count("total"))
+            val next = envelope.getValue("meta").jsonObject.searchContinuation(cursor, items.size, pageSize)
             val rows = items.map { raw ->
                 val item = raw.jsonObject
                 val username = item.text("username").also { require(validUsername(it) && !it.startsWith('@')) }
@@ -187,7 +187,7 @@ internal class NativeFollowApi(
                     item["followers_count"]?.takeUnless { it is JsonNull }?.let { item.count("followers_count") })
             }
             require(rows.distinctBy { it.username.lowercase() }.size == rows.size)
-            TravelerHits(rows, (page + 1).takeIf { page < pages && page < 100000 && rows.isNotEmpty() })
+            TravelerHits(rows, next)
         }
     }
 

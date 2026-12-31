@@ -18,13 +18,14 @@ import com.floopel.feature.traveler.resources.*
 
 @Composable
 internal fun TravelerMapContent(request: TravelerMapRequest, renderer: TravelerMapRenderer?,
-    modifier: Modifier = Modifier, selected: (String) -> Unit, viewport: (TravelerMapViewport) -> Unit = {}) {
+    modifier: Modifier = Modifier, selected: (String) -> Unit, gestureStarted: () -> Unit = {},
+    viewport: (TravelerMapViewport) -> Unit = {}) {
     var attempt by remember { mutableIntStateOf(0) }
     var status by remember(attempt) { mutableStateOf(TravelerMapStatus.LOADING) }
     Box(modifier) {
         if (renderer != null) key(attempt) {
             renderer(request, Modifier.fillMaxSize().testTag("traveler-map"),
-                TravelerMapEvents(selected, viewport) { status = it })
+                TravelerMapEvents(selected, viewport, gestureStarted) { status = it })
         }
         if (renderer != null && status == TravelerMapStatus.LOADING) {
             LoadingLayout(Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(16.dp)) { phase ->

@@ -329,11 +329,11 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
         list("/itineraries?source=curated&featured=true&per_page=6", CatalogKind.ITINERARY)
 
     override suspend fun searchPage(
-        query: String, locale: String, page: Int, perPage: Int, category: String?, locationScope: String?, kind: CatalogKind?,
+        query: String, locale: String, cursor: String?, limit: Int, category: String?, locationScope: String?, kind: CatalogKind?,
     ): CatalogResult<CatalogSearchPage> {
         val trimmed = query.trim()
         val scope = locationScope?.trim()
-        if (searchKeywordLength(trimmed) < 3 || page < 1 || perPage !in 1..50 || scope == "" ||
+        if (searchKeywordLength(trimmed) < 3 || cursor?.isBlank() == true || limit !in 1..50 || scope == "" ||
             (category != null && (category.isBlank() || kind != CatalogKind.SPOT))) return CatalogResult.InvalidResponse
         val facet = when (kind) {
             null -> null
@@ -346,7 +346,7 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
         val path = buildString {
             append("/search?q=").append(trimmed.encodeURLParameter())
             append("&locale=").append(localeParam(locale)).append("&sort=relevance")
-            append("&page=").append(page).append("&per_page=").append(perPage)
+            appendSearchCursor(cursor, limit)
             if (facet != null) append("&kinds=").append(facet)
             if (category != null) append("&category=").append(category.encodeURLParameter())
             if (scope != null) append("&location_scope=").append(scope.encodeURLParameter())
@@ -359,7 +359,7 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
         }
         val data = envelope["data"].obj() ?: return CatalogResult.InvalidResponse
         if (!scopeMatches(data, scope)) return CatalogResult.InvalidResponse
-        val rawPages = envelope["meta"].obj()?.get("pagination")
+        val meta = envelope["meta"].obj() ?: return CatalogResult.InvalidResponse
         val groups = data["groups"] as? JsonArray ?: return CatalogResult.InvalidResponse
         val items = mutableListOf<CatalogSearchItem>()
         for (group in groups) {
@@ -387,17 +387,11 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
                 }
             }
         }
-        // An older deployment may ignore page parameters. Never claim a total or repeat an unpaged response.
-        if (rawPages == null && page == 1) return CatalogResult.Ready(CatalogSearchPage(items, 1, 1, null))
-        val pages = rawPages.obj() ?: return CatalogResult.InvalidResponse
-        fun number(field: String) = (pages[field] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull
-        val total = number("total") ?: return CatalogResult.InvalidResponse
-        val count = number("total_pages") ?: return CatalogResult.InvalidResponse
-        if (number("page") != page || number("per_page") != perPage || total < 0 ||
-            (total == 0 && count !in 0..1) || (total > 0 && count != (total - 1) / perPage + 1) ||
-            items.size > minOf(perPage, total) || (items.isEmpty() && page <= count && total > 0) ||
-            (page > count && items.isNotEmpty())) return CatalogResult.InvalidResponse
-        return CatalogResult.Ready(CatalogSearchPage(items, page, count, total))
+        val next = try { meta.searchContinuation(cursor, items.size, limit) }
+            catch (_: IllegalArgumentException) { return CatalogResult.InvalidResponse }
+        val total = (meta["total"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull
+        if (total != null && total < items.size) return CatalogResult.InvalidResponse
+        return CatalogResult.Ready(CatalogSearchPage(items, next, total ?: items.size.takeIf { cursor == null && next == null }))
     }
 
     private fun scopeMatches(body: JsonObject, scope: String?): Boolean {

@@ -43,9 +43,9 @@ interface TravelerCatalog {
     suspend fun collections(locale: String, perPage: Int = 48): CatalogResult<List<CatalogEntry>>
     suspend fun stories(locale: String, type: StoryType? = null, perPage: Int = 12): CatalogResult<List<CatalogEntry>>
     suspend fun curatedItineraries(locale: String): CatalogResult<List<CatalogEntry>>
-    /** One page across all requested kinds. Only this read opts in to the paged search contract. */
+    /** A null cursor starts a new search. Pass back the server cursor unchanged for the same filters. */
     suspend fun searchPage(
-        query: String, locale: String, page: Int, perPage: Int, category: String? = null,
+        query: String, locale: String, cursor: String?, limit: Int, category: String? = null,
         locationScope: String? = null, kind: CatalogKind? = null,
     ): CatalogResult<CatalogSearchPage> = CatalogResult.InvalidResponse
 

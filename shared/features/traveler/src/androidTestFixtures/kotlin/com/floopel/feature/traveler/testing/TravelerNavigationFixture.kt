@@ -20,11 +20,11 @@ class TravelerNavigationFixture {
     var beforeSearch: suspend (String) -> Unit = {}
     val catalog = object : TravelerCatalog by base.catalog {
         override suspend fun topLocations(locale: String, perPage: Int, citiesOnly: Boolean) = CatalogResult.Ready(listOf(location))
-        override suspend fun searchPage(query: String, locale: String, page: Int, perPage: Int, category: String?,
+        override suspend fun searchPage(query: String, locale: String, cursor: String?, limit: Int, category: String?,
             locationScope: String?, kind: CatalogKind?): CatalogResult<CatalogSearchPage> {
-            require(page == 1)
+            require(cursor == null)
             return when (val result = search(query, locale, SearchSort.RELEVANCE, category, locationScope, kind)) {
-                is CatalogResult.Ready -> CatalogResult.Ready(CatalogSearchPage(result.value, 1, 1, null))
+                is CatalogResult.Ready -> CatalogResult.Ready(CatalogSearchPage(result.value, null))
                 is CatalogResult.HttpError -> result
                 is CatalogResult.Maintenance -> result
                 CatalogResult.InvalidResponse -> CatalogResult.InvalidResponse

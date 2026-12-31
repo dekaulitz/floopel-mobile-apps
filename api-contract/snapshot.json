@@ -9,7 +9,7 @@
       "file": "openapi-apps.json",
       "source_path": "application/api-contract/openapi-apps.json",
       "source_sha256": "8ba6072af514049b045d090eeb446522e017590d50b10a88b1ec19ab944310ab",
-      "snapshot_sha256": "995bff4a68d7bcb8d7d87e9b9fc2e7fd9e74232d8283bfc901af03d1dc900efc",
+      "snapshot_sha256": "8a4eedaa7452bb9869afcb86284f333ea6f4a3a0f9f4f4b70c55ae296f5750fa",
       "source_working_tree_modified": false,
       "path_count": 160,
       "operation_count": 186
@@ -1252,5 +1252,27 @@
       "GET /categories"
     ],
     "snapshot_sha256": "995bff4a68d7bcb8d7d87e9b9fc2e7fd9e74232d8283bfc901af03d1dc900efc"
+  },
+  "search_cursor": {
+    "source_info_version": "6.3.0",
+    "source_sha256": "efa581ef667ad7bedeef3525270592db864497e60f3f81430041d0afc7888443",
+    "previous_snapshot_sha256": "995bff4a68d7bcb8d7d87e9b9fc2e7fd9e74232d8283bfc901af03d1dc900efc",
+    "date": "2026-12-31",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "operations": [
+      "GET /search",
+      "GET /mobile/travelers/search"
+    ],
+    "normalizations": [
+      "Keep native auth and mobile error aliases. Use FollowMeta for both operations and SearchEnvelope for the catalog to isolate legacy Meta and Envelope."
+    ],
+    "snapshot_sha256": "8a4eedaa7452bb9869afcb86284f333ea6f4a3a0f9f4f4b70c55ae296f5750fa",
+    "fixtures": {
+      "catalog-cursor-first.json": "7d1bbdf7d0d846614dee9535719358fc206b1fd725a94529df2fb7b090e7ead9",
+      "catalog-cursor-last.json": "2f45e1c761d21300172da0f8a5aa07a96cf370756c02796962c5b2a06aad9620",
+      "traveler-cursor-first.json": "0b36fb14b9dcac67d85ba7c156cc1539a7ad6f382ee1a4a7cecac03add77f508",
+      "traveler-cursor-last.json": "dc6947f8bd3e44225a04fae0418681150c175bd9768b86652cbb56c126599f3d"
+    }
   }
 }

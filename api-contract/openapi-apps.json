@@ -4435,7 +4435,7 @@
           "search"
         ],
         "summary": "Disambiguated multi-kind catalog search â†’ segmented groups + breadcrumb + AI rating",
-        "description": "GET without page or per_page retains the three legacy kinds and limit. Supply page or per_page for the global six-kind window (location, spot, collection, article, quest, open_trip), then group the page by kind. Do not combine with limit. Minimum 3 trimmed query characters. Match public names or localized titles. Paged results use meta.pagination (page, per_page, total, total_pages). Stop at page >= total_pages. Beyond the end groups is empty and total is retained. Merge by (kind,id), restart on filter changes. Same ranking and stable ties for an unchanged catalog. Invalid paging or scope returns 422 VALIDATION.",
+        "description": "GET without pagination, page or per_page retains the three legacy kinds and limit. Supply page or per_page without pagination for the global six-kind window (location, spot, collection, article, quest, open_trip), then group the page by kind. Do not combine with limit. Minimum 3 trimmed query characters. Match public names or localized titles. Paged results use meta.pagination (page, per_page, total, total_pages). Stop at page >= total_pages. Beyond the end groups is empty and total is retained. Merge by (kind,id), restart on filter changes. Same ranking and stable ties for an unchanged catalog. Invalid paging or scope returns 422 VALIDATION. Apps 6.3.0: pagination=cursor&limit=20 starts a keyset search. Omit cursor on the first request, then repeat parameters with cursor=meta.next_cursor until null. No total or page metadata. Mixed pagination modes, malformed or mismatched cursors return 422 VALIDATION. Restart without cursor on invalidation. Public six-kind ranking before grouping. Bound to normalized query, locale, sort, kinds, scope, category and limit. Membership or ranking changes invalidate continuation.",
         "security": [],
         "parameters": [
           {
@@ -4507,7 +4507,7 @@
             "name": "limit",
             "in": "query",
             "required": false,
-            "description": "Legacy cap only, incompatible with page and per_page.",
+            "description": "Legacy cap or cursor window. Incompatible with page and per_page.",
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -4519,7 +4519,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Enables five-kind search. One positive decimal integer.",
+            "description": "Enables six-kind search. One positive decimal integer.",
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -4531,13 +4531,37 @@
             "name": "per_page",
             "in": "query",
             "required": false,
-            "description": "Enables five-kind search. One positive decimal integer.",
+            "description": "Enables six-kind search. One positive decimal integer.",
             "schema": {
               "type": "integer",
               "minimum": 1,
               "maximum": 50,
               "default": 20
             }
+          },
+          {
+            "name": "pagination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cursor"
+              ]
+            },
+            "description": "Explicitly select cursor mode."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "Opaque continuation. Only with pagination=cursor."
           }
         ],
         "responses": {
@@ -4548,7 +4572,7 @@
                 "schema": {
                   "allOf": [
                     {
-                      "$ref": "#/components/schemas/Envelope"
+                      "$ref": "#/components/schemas/SearchEnvelope"
                     },
                     {
                       "type": "object",
@@ -4557,8 +4581,8 @@
                           "$ref": "#/components/schemas/SearchResults"
                         },
                         "meta": {
-                          "$ref": "#/components/schemas/Meta",
-                          "description": "Pagination is always present in paged mode and absent in legacy mode.",
+                          "$ref": "#/components/schemas/FollowMeta",
+                          "description": "Legacy has neither pagination nor next_cursor. Numbered pages have pagination. Cursor pages have next_cursor.",
                           "properties": {
                             "pagination": {
                               "type": "object",
@@ -4568,7 +4592,22 @@
                                 "total",
                                 "total_pages"
                               ]
+                            },
+                            "next_cursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "minLength": 1,
+                              "maxLength": 2048,
+                              "description": "Required only in cursor mode. Null ends the list."
                             }
+                          },
+                          "not": {
+                            "required": [
+                              "pagination",
+                              "next_cursor"
+                            ]
                           }
                         }
                       },
@@ -4768,6 +4807,9 @@
           },
           "503": {
             "$ref": "#/components/responses/SystemMaintenance"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
           }
         }
       }
@@ -26729,7 +26771,7 @@
       "get": {
         "operationId": "getTravelerSearch",
         "summary": "Find discoverable Travelers by public name or username. Prefix @ for username only. Minimum 3 characters excluding @, exact username first. No email, phone or catalog scope.",
-        "description": "Native Traveler only. Private, no-store. Disabled returns 404.",
+        "description": "Native Traveler only. Private, no-store. Disabled returns 404. Apps 6.3.0: pagination=cursor&limit=20 starts a keyset search. Omit cursor on the first request, then repeat parameters with cursor=meta.next_cursor until null. No total or page metadata. Mixed pagination modes, malformed or mismatched cursors return 422 VALIDATION. Restart without cursor on invalidation. Bound to actor, session family, normalized query, handle-only mode and limit. Live results after the last username, with visibility and blocking rechecked on every read. Refresh to include earlier changes.",
         "security": [
           {
             "nativeBearer": []
@@ -26765,6 +26807,42 @@
               "maximum": 100,
               "default": 20
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "description": "Cursor window only. Incompatible with page and per_page."
+          },
+          {
+            "name": "pagination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cursor"
+              ]
+            },
+            "description": "Explicitly select cursor mode."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "Opaque continuation. Only with pagination=cursor."
           }
         ],
         "responses": {
@@ -26793,8 +26871,7 @@
                         {
                           "type": "object",
                           "required": [
-                            "code",
-                            "pagination"
+                            "code"
                           ],
                           "properties": {
                             "code": {
@@ -26803,8 +26880,29 @@
                             },
                             "pagination": {
                               "$ref": "#/components/schemas/FollowPage"
+                            },
+                            "next_cursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "minLength": 1,
+                              "maxLength": 2048,
+                              "description": "Required only in cursor mode. Null ends the list."
                             }
-                          }
+                          },
+                          "oneOf": [
+                            {
+                              "required": [
+                                "pagination"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "next_cursor"
+                              ]
+                            }
+                          ]
                         }
                       ]
                     }
@@ -41356,6 +41454,27 @@
             "pattern": "^[0-9a-f]{64}$"
           }
         },
+        "additionalProperties": false
+      },
+      "SearchEnvelope": {
+        "type": "object",
+        "description": "Successful JSON responses contain data and meta. Errors use a separate Problem Details response.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/FollowMeta"
+          },
+          "data": {
+            "type": [
+              "object",
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "meta",
+          "data"
+        ],
         "additionalProperties": false
       }
     },

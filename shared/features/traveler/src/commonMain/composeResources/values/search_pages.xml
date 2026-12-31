@@ -1,15 +1,8 @@
 <resources>
     <string name="search_group_title">Hasil untuk %1$s</string>
-    <string name="search_group_loading">Memuat hasil</string>
-    <string name="search_group_extra">Hasil lainnya</string>
-    <string name="search_group_page">Halaman %1$d</string>
-    <string name="search_group_count">Halaman %1$d dari %2$d</string>
-    <string name="search_group_retained">Halaman %1$d tetap tersedia.</string>
-    <string name="search_group_busy">Memuat halaman berikutnya…</string>
-    <string name="search_group_more">Muat hasil berikutnya</string>
-    <string name="search_group_network">Koneksi terputus saat memuat halaman kedua.</string>
-    <string name="search_group_network_page">Koneksi terputus saat memuat halaman %1$d.</string>
-    <string name="search_group_failed">Halaman berikutnya belum dapat dimuat.</string>
+    <string name="search_all_travelers">Lihat semua Traveler</string>
+    <string name="search_group_network">Koneksi terputus saat memuat hasil lainnya.</string>
+    <string name="search_group_failed">Hasil lainnya belum dapat dimuat.</string>
     <string name="search_group_complete">Semua hasil sudah ditampilkan.</string>
     <string name="search_group_article">Artikel</string>
     <string name="quest_singular">Quest</string>

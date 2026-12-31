@@ -90,20 +90,32 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
     // when an item leaves this bounded cache; Coil owns reusable decoded/network media.
     val photoIcons = remember(density) { linkedMapOf<String, BitmapDescriptor>() }
     val assignedPhotos = remember { mutableMapOf<String, String>() }
+    var gestureInProgress by remember(view) { mutableStateOf(false) }
+    var appliedPadding by remember(view) { mutableStateOf<Pair<Int, Int>?>(null) }
+    val visibleLabels = remember(view) { mutableSetOf<String>() }
     val visibleSpots = remember(view) { mutableListOf<SpotTarget>() }
+    val latestLabelStyle by rememberUpdatedState(spotLabel)
     val latestPins by rememberUpdatedState(request.pins)
     val latestLabels by rememberUpdatedState(request.labels)
     val latestPadding by rememberUpdatedState(request.bottomPaddingDp)
     val latestTop by rememberUpdatedState(request.topPaddingDp)
     // Keep the selected label readable in dense streets. Omitted labels return on zoom.
     fun layoutLabels(google: GoogleMap) {
+        if (gestureInProgress) return
         visibleSpots.clear()
-        if (!latestLabels || latestPins.any { it.imageUrl != null }) return
+        if (!latestLabels || latestPins.any { it.imageUrl != null }) {
+            visibleLabels.clear()
+            return
+        }
         val projection = google.projection
         val used = mutableListOf<RectF>()
         val font = pinText(density, null)
-        val spotFont = pinText(density, spotLabel)
-        for (pin in latestPins.sortedByDescending { it.selected }) {
+        val spotFont = pinText(density, latestLabelStyle)
+        // A newly arrived neighbour should not evict a visible label solely due to response order.
+        val order = compareByDescending<TravelerMapPin> { it.selected }.thenByDescending { it.id in visibleLabels }
+        val ordered = latestPins.sortedWith(order)
+        visibleLabels.clear()
+        for (pin in ordered) {
             val marker = markers[pin.id] ?: continue
             val point = projection.toScreenLocation(marker.position)
             val paint = if (pin.spotMarker != null && !pin.location) spotFont else font
@@ -116,6 +128,7 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
                 box.bottom <= view.height - latestPadding * density && used.none { RectF.intersects(it, box) }
             if (fits) {
                 used += box
+                visibleLabels += pin.id
                 if (pin.spotMarker != null && !pin.location) {
                     visibleSpots += SpotTarget(pin.id, point.x / density, box.top / density, bounds.width, pin.selected)
                 }
@@ -123,6 +136,27 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
             if (marker.isVisible != fits) marker.isVisible = fits
         }
     }
+    fun settleViewport(google: GoogleMap) {
+        if (cameraKey == null || gestureInProgress && view.touching) return
+        gestureInProgress = false
+        layoutLabels(google)
+        val bounds = google.projection.visibleRegion.latLngBounds
+        val camera = google.cameraPosition
+        latestEvents.viewport(TravelerMapViewport(GeoPoint(camera.target.latitude, camera.target.longitude), camera.zoom,
+            bounds.southwest.longitude, bounds.southwest.latitude, bounds.northeast.longitude, bounds.northeast.latitude))
+    }
+
+    // With tiles unavailable, the SDK can omit the idle callback. Never leave updates
+    // suspended after touch-up. Wait for a stationary camera, including inertial scrolling.
+    LaunchedEffect(map, gestureInProgress) {
+        val google = map ?: return@LaunchedEffect
+        while (gestureInProgress) {
+            val before = google.cameraPosition
+            delay(300)
+            if (gestureInProgress && !view.touching && before == google.cameraPosition) settleViewport(google)
+        }
+    }
+
     val photoPins = request.pins.filter { !it.location && !it.imageUrl.isNullOrBlank() }.map { it.id to it.imageUrl!! }.sortedBy { it.first }
     LaunchedEffect(map, photoPins, density) {
         if (map == null) return@LaunchedEffect
@@ -203,7 +237,7 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
                 google.setMapStyle(MapStyleOptions("""[{"featureType":"poi","stylers":[{"visibility":"off"}]},{"featureType":"transit","stylers":[{"visibility":"off"}]}]"""))
                 // Maps gives the highest z-index priority even when its transparent touch padding
                 // overlaps another pin. Resolve the visible shape first, only on completed SDK taps.
-                fun tappedSpot(): String? = view.takeTap()?.let { tap ->
+                fun tappedSpot(): String? = view.takeTap()?.takeUnless { gestureInProgress }?.let { tap ->
                     visibleSpots.spotAt(tap.x / density, tap.y / density)
                 }
                 google.setOnMarkerClickListener { marker ->
@@ -214,17 +248,13 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
                 google.setOnMapLoadedCallback { if (!disposed) { loaded = true; latestEvents.status(TravelerMapStatus.READY) } }
                 google.setOnCameraMoveStartedListener { reason ->
                     visibleSpots.clear()
-                    if (reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE) focusTarget = null
-                }
-                google.setOnCameraIdleListener {
-                    if (!disposed && cameraKey != null) {
-                        layoutLabels(google)
-                        val bounds = google.projection.visibleRegion.latLngBounds
-                        val camera = google.cameraPosition
-                        latestEvents.viewport(TravelerMapViewport(GeoPoint(camera.target.latitude, camera.target.longitude), camera.zoom,
-                            bounds.southwest.longitude, bounds.southwest.latitude, bounds.northeast.longitude, bounds.northeast.latitude))
+                    if (reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE) {
+                        gestureInProgress = true
+                        focusTarget = null
+                        latestEvents.gestureStarted()
                     }
                 }
+                google.setOnCameraIdleListener { if (!disposed) settleViewport(google) }
                 map = google
             }
         }
@@ -254,13 +284,19 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
         val budget = (size.height - 96 * density).toInt().coerceAtLeast(0)
         val bottom = (request.bottomPaddingDp * density).toInt().coerceIn(0, budget)
         val top = (request.cameraTopInset() * density).toInt().coerceIn(0, budget - bottom)
-        google.setPadding(0, top, 0, bottom)
+        // Leave native markers anchored while the SDK pans. Apply the newest frame at idle.
+        if (gestureInProgress && request.labels && cameraKey == request.camera.key) return@AndroidView
+        if (appliedPadding != (top to bottom)) {
+            google.setPadding(0, top, 0, bottom)
+            appliedPadding = top to bottom
+        }
         val sameStyle = renderedLabels == request.labels && renderedColors == (primary to foreground) && renderedLabelStyle == spotLabel
         if (renderedPins != request.pins || !sameStyle) {
             if (!sameStyle) icons.clear()
             val old = if (sameStyle) renderedPins.orEmpty().associateBy { it.id } else emptyMap()
             val incoming = request.pins.map { it.id }.toSet()
             markers.keys.filter { it !in incoming }.forEach { id -> markers.remove(id)?.remove(); assignedPhotos.remove(id) }
+            val checkCollisions = request.labels && request.pins.none { it.imageUrl != null }
             request.pins.forEach { pin ->
                 if (old[pin.id] != pin || markers[pin.id] == null) {
                     val existing = markers[pin.id]
@@ -271,11 +307,17 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
                     }
                     while (icons.size > 128) icons.remove(icons.keys.first())
                     val z = if (pin.selected) 2f else if (pin.location) 1f else 0f
-                    if (existing == null) google.addMarker(MarkerOptions().position(LatLng(pin.point.latitude, pin.point.longitude)).title(pin.title)
-                        .anchor(.5f, .5f).zIndex(z).icon(icon))?.let { it.tag = pin.id; markers[pin.id] = it }
-                    else { existing.position = LatLng(pin.point.latitude, pin.point.longitude); existing.title = pin.title; existing.zIndex = z; if (icon != null) existing.setIcon(icon) }
                     val anchor = if (request.labels && pin.imageUrl == null) pin.labelBounds(0f).anchorRatio else .5f
-                    markers[pin.id]?.setAnchor(.5f, anchor)
+                    if (existing == null) google.addMarker(MarkerOptions().position(LatLng(pin.point.latitude, pin.point.longitude)).title(pin.title)
+                        .anchor(.5f, anchor).visible(!checkCollisions).zIndex(z).icon(icon))?.let { it.tag = pin.id; markers[pin.id] = it }
+                    else {
+                        if (old[pin.id]?.point != pin.point) existing.position = LatLng(pin.point.latitude, pin.point.longitude)
+                        if (old[pin.id]?.title != pin.title) existing.title = pin.title
+                        existing.zIndex = z
+                        if (icon != null) existing.setIcon(icon)
+                        existing.setAnchor(.5f, anchor)
+                        if (!checkCollisions) existing.isVisible = true
+                    }
                     if (cachedPhoto != null) assignedPhotos[pin.id] = pin.imageUrl!! else if (!keepPhoto) assignedPhotos.remove(pin.id)
                 }
             }
@@ -333,6 +375,8 @@ private class GestureMapView(context: Context, options: GoogleMapOptions) : MapV
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var tap: MapTap? = null
     private var down: MapTap? = null
+    var touching = false
+        private set
 
     fun takeTap(): MapTap? {
         val last = tap
@@ -343,6 +387,7 @@ private class GestureMapView(context: Context, options: GoogleMapOptions) : MapV
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                touching = true
                 parent?.requestDisallowInterceptTouchEvent(true)
                 tap = null
                 down = MapTap(event.x, event.y, event.eventTime)
@@ -358,8 +403,10 @@ private class GestureMapView(context: Context, options: GoogleMapOptions) : MapV
             }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> { down = null; tap = null }
         }
+        val ended = event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL
+        if (ended) touching = false
         val handled = super.dispatchTouchEvent(event)
-        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) parent?.requestDisallowInterceptTouchEvent(false)
+        if (ended) parent?.requestDisallowInterceptTouchEvent(false)
         return handled
     }
 }

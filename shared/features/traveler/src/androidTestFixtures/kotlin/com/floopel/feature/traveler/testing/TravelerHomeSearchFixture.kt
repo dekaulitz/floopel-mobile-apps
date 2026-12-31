@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Deterministic read-only Search fixture, never included in a production source set. */
 class TravelerHomeSearchFixture(directory: TravelerDirectory? = null) {
     val base = TravelerFixture()
-    data class Request(val query: String, val locale: String, val kind: CatalogKind?, val area: String?, val category: String? = null, val page: Int? = null)
+    data class Request(val query: String, val locale: String, val kind: CatalogKind?, val area: String?, val category: String? = null, val page: Int? = null, val cursor: String? = null)
     val requests = CopyOnWriteArrayList<Request>()
     val categoryReads = CopyOnWriteArrayList<String>()
     val heritage = SpotCategory("heritage", "Warisan")
@@ -26,7 +26,7 @@ class TravelerHomeSearchFixture(directory: TravelerDirectory? = null) {
     @Volatile var retryAfterSeconds: Long? = null
     @Volatile var empty = false
     var beforeSearch: suspend (String) -> Unit = {}
-    var pagedSearch: (suspend (Int) -> CatalogResult<CatalogSearchPage>)? = null
+    var pagedSearch: (suspend (String?) -> CatalogResult<CatalogSearchPage>)? = null
     val catalog = object : TravelerCatalog by base.catalog {
         override suspend fun spotCategories(locale: String): CatalogResult<List<SpotCategory>> {
             categoryReads += locale
@@ -41,15 +41,15 @@ class TravelerHomeSearchFixture(directory: TravelerDirectory? = null) {
                 else CatalogPage(listOf(base.spot.copy(id = "spot-$page", title = "Spot $page", categorySlug = category)), page, 2, 2))
         }
         override suspend fun topLocations(locale: String, perPage: Int, citiesOnly: Boolean) = CatalogResult.Ready(listOf(area))
-        override suspend fun searchPage(query: String, locale: String, page: Int, perPage: Int, category: String?,
+        override suspend fun searchPage(query: String, locale: String, cursor: String?, limit: Int, category: String?,
             locationScope: String?, kind: CatalogKind?): CatalogResult<CatalogSearchPage> {
             pagedSearch?.let { read ->
-                requests += Request(query, locale, kind, locationScope, category, page)
-                return read(page)
+                requests += Request(query, locale, kind, locationScope, category, cursor = cursor)
+                return read(cursor)
             }
-            require(page == 1)
+            require(cursor == null)
             return when (val result = search(query, locale, SearchSort.RELEVANCE, category, locationScope, kind)) {
-                is CatalogResult.Ready -> CatalogResult.Ready(CatalogSearchPage(result.value, 1, 1, null))
+                is CatalogResult.Ready -> CatalogResult.Ready(CatalogSearchPage(result.value, null))
                 is CatalogResult.HttpError -> result
                 is CatalogResult.Maintenance -> result
                 CatalogResult.InvalidResponse -> CatalogResult.InvalidResponse

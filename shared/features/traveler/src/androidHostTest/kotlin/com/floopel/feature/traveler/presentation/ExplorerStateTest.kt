@@ -94,6 +94,36 @@ class ExplorerStateTest {
         assertEquals(listOf(f.spot.id), m.state.value.markers.value?.markers?.map { it.id })
         assertEquals(listOf(GeoPoint(-6.0, 107.0)), m.state.value.camera.points)
     }
+    @Test fun panFreezesVisibleMarkersAndResumesEvenWhenBoundsReturnToTheSameArea() = runTest {
+        val f = Fixture()
+        val m = model(f)
+        advanceUntilIdle()
+        val other = f.spot.copy(id = "second")
+        f.markers = { CatalogMapPage(listOf(f.spot, other), false) }
+        m.viewport(viewport()); advanceUntilIdle()
+        val first = m.state.value.markers.value
+        val delayed = CompletableDeferred<Unit>()
+        f.markers = {
+            withContext(NonCancellable) { delayed.await() }
+            CatalogMapPage(listOf(other), false)
+        }
+        val shifted = viewport(107.0, 109.0)
+        m.viewport(shifted); advanceTimeBy(310); runCurrent()
+        assertTrue(m.state.value.markers.loading)
+        m.gestureStarted()
+        delayed.complete(Unit); advanceUntilIdle()
+        assertEquals(first, m.state.value.markers.value)
+        assertFalse(m.state.value.markers.loading)
+        f.markers = { CatalogMapPage(listOf(other, f.spot), false) }
+        m.viewport(shifted); advanceUntilIdle()
+        assertEquals(3, f.boxes.size)
+        assertEquals(f.spot.id, m.state.value.fallbackMarkerId)
+        assertEquals(other, m.state.value.markers.value!!.markers.first())
+        f.markers = { CatalogMapPage(listOf(other), false) }
+        m.viewport(viewport()); advanceUntilIdle()
+        assertEquals(other.id, m.state.value.fallbackMarkerId)
+    }
+
     @Test fun reenteringExplorerRefreshesMarkerHintsOnceWithoutRecenteringOrRefetchingDetails() = runTest {
         val f = Fixture()
         val m = model(f)
