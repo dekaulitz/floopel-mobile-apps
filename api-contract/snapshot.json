@@ -9,10 +9,10 @@
       "file": "openapi-apps.json",
       "source_path": "application/api-contract/openapi-apps.json",
       "source_sha256": "8ba6072af514049b045d090eeb446522e017590d50b10a88b1ec19ab944310ab",
-      "snapshot_sha256": "b91f1f5de9ed7616e78d2b6a6ffc2049b0323f342525632ddd79b2f8a18c7269",
+      "snapshot_sha256": "995bff4a68d7bcb8d7d87e9b9fc2e7fd9e74232d8283bfc901af03d1dc900efc",
       "source_working_tree_modified": false,
-      "path_count": 157,
-      "operation_count": 183
+      "path_count": 160,
+      "operation_count": 186
     },
     {
       "file": "openapi-mobile.json",
@@ -249,7 +249,10 @@
       "GET /me/trip-creation-operations/{operation_key}",
       "GET /me/reports/{report_id}",
       "GET /me/report-creation-operations/{operation_key}",
-      "GET /me/trip-notices/{notice_id}"
+      "GET /me/trip-notices/{notice_id}",
+      "GET /itineraries/{id}/versions",
+      "GET /itineraries/{id}/versions/{publication_id}",
+      "POST /itineraries/{id}/versions/{publication_id}/restore"
     ],
     "removed_cookie_csrf_parameters": [
       {
@@ -556,6 +559,12 @@
         "file": "openapi-apps.json",
         "method": "post",
         "path": "/trip-applications/{application_id}/withdraw",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/versions/{publication_id}/restore",
         "name": "X-CSRF-Token"
       }
     ],
@@ -1202,5 +1211,46 @@
       "Keep mobile version, native security, existing envelope and metadata aliases. Include the restricted direct profile projection."
     ],
     "snapshot_sha256": "b91f1f5de9ed7616e78d2b6a6ffc2049b0323f342525632ddd79b2f8a18c7269"
+  },
+  "publication_history": {
+    "source_info_version": "6.1.0",
+    "source_sha256": "e2c258102d4508b625c2bccb8756eac4bf57c1ee8ed204e3d40a5d334b7c962b",
+    "previous_snapshot_sha256": "b91f1f5de9ed7616e78d2b6a6ffc2049b0323f342525632ddd79b2f8a18c7269",
+    "date": "2026-12-31",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "schemas": [
+      "PRD0005PublicItinerary",
+      "PRD0005PublicItinerarySummary",
+      "ItineraryVersion",
+      "ItineraryVersionPreview",
+      "ItineraryRestoreRequest"
+    ],
+    "operations": [
+      "GET /itineraries/{id}/versions",
+      "GET /itineraries/{id}/versions/{publication_id}",
+      "POST /itineraries/{id}/versions/{publication_id}/restore"
+    ],
+    "normalizations": [
+      "Native Bearer only. Omit web CSRF. Use OwnedItineraryListEnvelope and OwnedItineraryListMeta as equivalent aliases for Apps Envelope and Meta. Inline the Apps problem response for restore 413."
+    ],
+    "snapshot_sha256": "408fd0b2aa44c1dec796199b156987e4eb45f1eff44c641fce879d0939434c97"
+  },
+  "explorer_markers": {
+    "source_info_version": "6.2.0",
+    "source_sha256": "dcdd2a53af9ffc4d7c2dac86a1ad2bcb4a42fbcbc46ba9df926cfd4fdef33f76",
+    "previous_snapshot_sha256": "408fd0b2aa44c1dec796199b156987e4eb45f1eff44c641fce879d0939434c97",
+    "date": "2026-12-31",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "schemas": [
+      "MapMarker",
+      "SpotCategory"
+    ],
+    "operations": [
+      "GET /map/markers",
+      "GET /categories"
+    ],
+    "snapshot_sha256": "995bff4a68d7bcb8d7d87e9b9fc2e7fd9e74232d8283bfc901af03d1dc900efc"
   }
 }

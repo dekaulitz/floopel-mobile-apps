@@ -29116,6 +29116,1606 @@
           }
         }
       }
+    },
+    "/itineraries/{id}/versions": {
+      "get": {
+        "tags": [
+          "Traveler Itinerary"
+        ],
+        "summary": "List own public versions, newest first. Excludes link-only snapshots.",
+        "security": [
+          {
+            "nativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ItineraryId"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List own public versions, newest first. Excludes link-only snapshots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/OwnedItineraryListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ItineraryVersion"
+                          },
+                          "maxItems": 100
+                        },
+                        "meta": {
+                          "$ref": "#/components/schemas/OwnedItineraryListMeta",
+                          "required": [
+                            "pagination"
+                          ],
+                          "properties": {
+                            "code": {
+                              "const": "ITINERARY_VERSIONS"
+                            },
+                            "pagination": {
+                              "type": "object",
+                              "required": [
+                                "page",
+                                "per_page",
+                                "total",
+                                "total_pages"
+                              ],
+                              "properties": {
+                                "page": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "per_page": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100
+                                },
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "total_pages": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        }
+                      },
+                      "required": [
+                        "meta",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unauthorized",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 401,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PASSWORD_RESET_REQUIRED",
+                        "UNAUTHORIZED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403 forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Forbidden",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 403,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "FORBIDDEN"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404 not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Not Found",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 404,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "NOT_FOUND",
+                        "STATIC_PAGE_DRAFT_NOT_FOUND",
+                        "STATIC_PAGE_NOT_CREATED",
+                        "STATIC_PAGE_NOT_PUBLISHED",
+                        "STATIC_PAGE_UNKNOWN_KEY"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, including a missing, repeated or malformed Idempotency-Key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unprocessable Entity",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 422,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVATION_PASSWORD_NOT_ALLOWED",
+                        "ACTIVATION_PASSWORD_REQUIRED",
+                        "COMMENT_MAX_DEPTH",
+                        "ROLE_EMPTY_PERMISSIONS",
+                        "STAFF_LAST_SUPERADMIN",
+                        "STAFF_SELF_LIFECYCLE_FORBIDDEN",
+                        "STATIC_PAGE_INVALID_FIELD",
+                        "STATIC_PAGE_INVALID_HTML",
+                        "STATIC_PAGE_LOCALE_INCOMPLETE",
+                        "STATIC_PAGE_PROHIBITED_RESOURCE",
+                        "VALIDATION"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Entity",
+                  "status": 422,
+                  "code": "VALIDATION",
+                  "request_id": "11111111-1111-4111-8111-111111111111",
+                  "timestamp": 0,
+                  "detail": "one UUID Idempotency-Key is required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pemeliharaan seluruh backend oleh gateway. HTTP503 dengan penanda system memicu pemberitahuan global native tanpa menghapus sesi atau input. HTTP503 tanpa penanda tetap gangguan layanan biasa. Proxy mengirim teks tanpa envelope aplikasi.",
+            "headers": {
+              "X-Floopel-Maintenance": {
+                "description": "Hanya disetel oleh gateway ketika maintenance backend aktif; tidak dipakai pada maintenance frontend terpisah.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "system"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Detik sebelum pemeriksaan ulang layanan diizinkan; bukan perkiraan akhir pemeliharaan.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "example": 60
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Layanan sedang dipelihara. Silakan coba lagi nanti."
+              }
+            }
+          },
+          "409": {
+            "description": "409 conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Conflict",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 409,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACCOUNT_HAS_ACTIVE_TRIPS",
+                        "ACCOUNT_HAS_OTHER_ACTIVE_PROFILES",
+                        "CONFLICT",
+                        "EXECUTION_CREDENTIAL_TTL_INSUFFICIENT",
+                        "INVITATION_DELIVERY_FAILED",
+                        "MEDIA_COVER_BLOCKED",
+                        "QUEST_ALREADY_ACTIVE",
+                        "QUEST_ALREADY_COMPLETED",
+                        "QUEST_QUOTA_EXHAUSTED",
+                        "ROLE_ARCHIVED",
+                        "ROLE_ASSIGNED",
+                        "ROLE_SYSTEM_PROTECTED",
+                        "ROLE_VERSION_CONFLICT",
+                        "STATIC_PAGE_DRAFT_CONFLICT",
+                        "STATIC_PAGE_DRAFT_EXISTS",
+                        "STATIC_PAGE_IDEMPOTENCY_CONFLICT",
+                        "STATIC_PAGE_VERSION_CONFLICT"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Only the original Traveler owner. Other owners and non-public snapshots are not found. No-store."
+      }
+    },
+    "/itineraries/{id}/versions/{publication_id}": {
+      "get": {
+        "tags": [
+          "Traveler Itinerary"
+        ],
+        "summary": "Preview an own public version and obtain a draft token.",
+        "security": [
+          {
+            "nativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ItineraryId"
+          },
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Preview an own public version and obtain a draft token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/OwnedItineraryListMeta",
+                      "properties": {
+                        "code": {
+                          "const": "ITINERARY_VERSION"
+                        }
+                      }
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ItineraryVersionPreview"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unauthorized",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 401,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PASSWORD_RESET_REQUIRED",
+                        "UNAUTHORIZED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403 forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Forbidden",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 403,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "FORBIDDEN"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404 not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Not Found",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 404,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "NOT_FOUND",
+                        "STATIC_PAGE_DRAFT_NOT_FOUND",
+                        "STATIC_PAGE_NOT_CREATED",
+                        "STATIC_PAGE_NOT_PUBLISHED",
+                        "STATIC_PAGE_UNKNOWN_KEY"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, including a missing, repeated or malformed Idempotency-Key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unprocessable Entity",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 422,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVATION_PASSWORD_NOT_ALLOWED",
+                        "ACTIVATION_PASSWORD_REQUIRED",
+                        "COMMENT_MAX_DEPTH",
+                        "ROLE_EMPTY_PERMISSIONS",
+                        "STAFF_LAST_SUPERADMIN",
+                        "STAFF_SELF_LIFECYCLE_FORBIDDEN",
+                        "STATIC_PAGE_INVALID_FIELD",
+                        "STATIC_PAGE_INVALID_HTML",
+                        "STATIC_PAGE_LOCALE_INCOMPLETE",
+                        "STATIC_PAGE_PROHIBITED_RESOURCE",
+                        "VALIDATION"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Entity",
+                  "status": 422,
+                  "code": "VALIDATION",
+                  "request_id": "11111111-1111-4111-8111-111111111111",
+                  "timestamp": 0,
+                  "detail": "one UUID Idempotency-Key is required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pemeliharaan seluruh backend oleh gateway. HTTP503 dengan penanda system memicu pemberitahuan global native tanpa menghapus sesi atau input. HTTP503 tanpa penanda tetap gangguan layanan biasa. Proxy mengirim teks tanpa envelope aplikasi.",
+            "headers": {
+              "X-Floopel-Maintenance": {
+                "description": "Hanya disetel oleh gateway ketika maintenance backend aktif; tidak dipakai pada maintenance frontend terpisah.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "system"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Detik sebelum pemeriksaan ulang layanan diizinkan; bukan perkiraan akhir pemeliharaan.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "example": 60
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Layanan sedang dipelihara. Silakan coba lagi nanti."
+              }
+            }
+          },
+          "409": {
+            "description": "409 conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Conflict",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 409,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACCOUNT_HAS_ACTIVE_TRIPS",
+                        "ACCOUNT_HAS_OTHER_ACTIVE_PROFILES",
+                        "CONFLICT",
+                        "EXECUTION_CREDENTIAL_TTL_INSUFFICIENT",
+                        "INVITATION_DELIVERY_FAILED",
+                        "MEDIA_COVER_BLOCKED",
+                        "QUEST_ALREADY_ACTIVE",
+                        "QUEST_ALREADY_COMPLETED",
+                        "QUEST_QUOTA_EXHAUSTED",
+                        "ROLE_ARCHIVED",
+                        "ROLE_ASSIGNED",
+                        "ROLE_SYSTEM_PROTECTED",
+                        "ROLE_VERSION_CONFLICT",
+                        "STATIC_PAGE_DRAFT_CONFLICT",
+                        "STATIC_PAGE_DRAFT_EXISTS",
+                        "STATIC_PAGE_IDEMPOTENCY_CONFLICT",
+                        "STATIC_PAGE_VERSION_CONFLICT"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Only the original Traveler owner. Other owners and non-public snapshots are not found. No-store."
+      }
+    },
+    "/itineraries/{id}/versions/{publication_id}/restore": {
+      "post": {
+        "tags": [
+          "Traveler Itinerary"
+        ],
+        "summary": "Restore a version to the private draft only. No publication, link, slug, policy, Trip or social changes.",
+        "security": [
+          {
+            "nativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ItineraryId"
+          },
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItineraryRestoreRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Restore a version to the private draft only. No publication, link, slug, policy, Trip or social changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/OwnedItineraryListMeta",
+                      "properties": {
+                        "code": {
+                          "const": "ITINERARY_VERSION_RESTORED"
+                        }
+                      }
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PRD0005OwnerItinerary"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unauthorized",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 401,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PASSWORD_RESET_REQUIRED",
+                        "UNAUTHORIZED"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403 forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Forbidden",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 403,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "FORBIDDEN"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409 conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Conflict",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 409,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACCOUNT_HAS_ACTIVE_TRIPS",
+                        "ACCOUNT_HAS_OTHER_ACTIVE_PROFILES",
+                        "CONFLICT",
+                        "EXECUTION_CREDENTIAL_TTL_INSUFFICIENT",
+                        "INVITATION_DELIVERY_FAILED",
+                        "MEDIA_COVER_BLOCKED",
+                        "QUEST_ALREADY_ACTIVE",
+                        "QUEST_ALREADY_COMPLETED",
+                        "QUEST_QUOTA_EXHAUSTED",
+                        "ROLE_ARCHIVED",
+                        "ROLE_ASSIGNED",
+                        "ROLE_SYSTEM_PROTECTED",
+                        "ROLE_VERSION_CONFLICT",
+                        "STATIC_PAGE_DRAFT_CONFLICT",
+                        "STATIC_PAGE_DRAFT_EXISTS",
+                        "STATIC_PAGE_IDEMPOTENCY_CONFLICT",
+                        "STATIC_PAGE_VERSION_CONFLICT"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, including a missing, repeated or malformed Idempotency-Key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Unprocessable Entity",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 422,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVATION_PASSWORD_NOT_ALLOWED",
+                        "ACTIVATION_PASSWORD_REQUIRED",
+                        "COMMENT_MAX_DEPTH",
+                        "ROLE_EMPTY_PERMISSIONS",
+                        "STAFF_LAST_SUPERADMIN",
+                        "STAFF_SELF_LIFECYCLE_FORBIDDEN",
+                        "STATIC_PAGE_INVALID_FIELD",
+                        "STATIC_PAGE_INVALID_HTML",
+                        "STATIC_PAGE_LOCALE_INCOMPLETE",
+                        "STATIC_PAGE_PROHIBITED_RESOURCE",
+                        "VALIDATION"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Entity",
+                  "status": 422,
+                  "code": "VALIDATION",
+                  "request_id": "11111111-1111-4111-8111-111111111111",
+                  "timestamp": 0,
+                  "detail": "one UUID Idempotency-Key is required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pemeliharaan seluruh backend oleh gateway. HTTP503 dengan penanda system memicu pemberitahuan global native tanpa menghapus sesi atau input. HTTP503 tanpa penanda tetap gangguan layanan biasa. Proxy mengirim teks tanpa envelope aplikasi.",
+            "headers": {
+              "X-Floopel-Maintenance": {
+                "description": "Hanya disetel oleh gateway ketika maintenance backend aktif; tidak dipakai pada maintenance frontend terpisah.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "system"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Detik sebelum pemeriksaan ulang layanan diizinkan; bukan perkiraan akhir pemeliharaan.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "example": 60
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Layanan sedang dipelihara. Silakan coba lagi nanti."
+              }
+            }
+          },
+          "413": {
+            "description": "Request body exceeds the global 6 MiB ceiling or a stricter endpoint budget. Checked before body hashing/decoding; no business mutation is performed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Request Entity Too Large",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 413,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PAYLOAD_TOO_LARGE"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "404": {
+            "description": "404 not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "about:blank"
+                    },
+                    "title": {
+                      "const": "Not Found",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": 404,
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "NOT_FOUND",
+                        "STATIC_PAGE_DRAFT_NOT_FOUND",
+                        "STATIC_PAGE_NOT_CREATED",
+                        "STATIC_PAGE_NOT_PUBLISHED",
+                        "STATIC_PAGE_UNKNOWN_KEY"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "description": "Safe occurrence-specific explanation; never an internal error or secret."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server response time in Unix milliseconds."
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Only the original Traveler owner. Other owners and non-public snapshots are not found. No-store. Confirm using the exact preview token. Refresh on 409 CONFLICT after edits, a moderation hold, an unavailable stop or a conflict with private notes."
+      }
     }
   },
   "components": {
@@ -30464,6 +32064,37 @@
             ],
             "format": "uri",
             "description": "Authorized map-preview thumbnail of the same selected cover as the Spot listing. Null if the cover or its active thumbnail is unavailable. May be a short-lived delivery URL; reload the viewport feed when it expires. Never an original/staging URL. Optional for compatibility with consumers of the coordinate-only feed."
+          },
+          "marker_icon_key": {
+            "type": "string",
+            "enum": [
+              "nature",
+              "culture",
+              "heritage",
+              "landmark",
+              "food",
+              "stay",
+              "viewpoint",
+              "activity-place",
+              "shopping",
+              "community",
+              "transport-point",
+              "wellness",
+              "beach",
+              "mountain",
+              "waterfall",
+              "lake",
+              "park",
+              "museum",
+              "religious-site",
+              "cafe"
+            ],
+            "description": "Effective value. Optional for legacy servers and categories without defaults. Bundled artwork key. Clients fall back to the category slug, then a neutral marker for unknown artwork."
+          },
+          "marker_color": {
+            "type": "string",
+            "pattern": "^#[0-9A-F]{6}$",
+            "description": "Optional uppercase RGB color for the bundled icon. Omitted for unmapped categories. Use the local palette if absent."
           }
         }
       },
@@ -32638,7 +34269,8 @@
           },
           "published_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "First public release for public Traveler itineraries. For a link-only snapshot this remains the snapshot timestamp."
           },
           "stops": {
             "type": "array",
@@ -32669,6 +34301,16 @@
             "uniqueItems": true,
             "readOnly": true,
             "description": "Himpunan lokasi efektif unik sesuai state/revision/publication yang dibaca; [] bila tanpa sumber eligible. Nama/slug mengikuti katalog saat read."
+          },
+          "first_published_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "First public release. Edits never change this timestamp. Omitted for link reads."
+          },
+          "last_published_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Most recent public release. Show the update label only when different from first_published_at. Omitted for link reads."
           }
         },
         "additionalProperties": false,
@@ -32791,7 +34433,8 @@
           },
           "published_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "First public release for public Traveler itineraries. For a link-only snapshot this remains the snapshot timestamp."
           },
           "stop_count": {
             "type": "integer",
@@ -32828,6 +34471,16 @@
             "uniqueItems": true,
             "readOnly": true,
             "description": "Himpunan lokasi efektif unik sesuai state/revision/publication yang dibaca; [] bila tanpa sumber eligible. Nama/slug mengikuti katalog saat read."
+          },
+          "first_published_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "First public release. Edits never change this timestamp. Omitted for link reads."
+          },
+          "last_published_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Most recent public release. Show the update label only when different from first_published_at. Omitted for link reads."
           }
         },
         "additionalProperties": false,
@@ -38698,6 +40351,37 @@
             "type": "string",
             "minLength": 1,
             "description": "Label resolved for locale, falling back to Indonesian."
+          },
+          "marker_icon_key": {
+            "type": "string",
+            "enum": [
+              "nature",
+              "culture",
+              "heritage",
+              "landmark",
+              "food",
+              "stay",
+              "viewpoint",
+              "activity-place",
+              "shopping",
+              "community",
+              "transport-point",
+              "wellness",
+              "beach",
+              "mountain",
+              "waterfall",
+              "lake",
+              "park",
+              "museum",
+              "religious-site",
+              "cafe"
+            ],
+            "description": "Effective value. Optional for legacy servers and categories without defaults. Bundled artwork key. Clients fall back to the category slug, then a neutral marker for unknown artwork."
+          },
+          "marker_color": {
+            "type": "string",
+            "pattern": "^#[0-9A-F]{6}$",
+            "description": "Optional uppercase RGB color for the bundled icon. Omitted for unmapped categories. Use the local palette if absent."
           }
         }
       },
@@ -39544,6 +41228,135 @@
           "meta",
           "data"
         ]
+      },
+      "ItineraryVersion": {
+        "type": "object",
+        "required": [
+          "publication_id",
+          "publication_version",
+          "published_at",
+          "title",
+          "stop_count",
+          "is_current"
+        ],
+        "properties": {
+          "publication_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publication_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          },
+          "stop_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "is_current": {
+            "type": "boolean",
+            "description": "Current snapshot, even when distribution is paused."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ItineraryVersionPreview": {
+        "type": "object",
+        "required": [
+          "publication_id",
+          "publication_version",
+          "published_at",
+          "title",
+          "stop_count",
+          "is_current",
+          "description",
+          "stops",
+          "days",
+          "draft_token"
+        ],
+        "properties": {
+          "publication_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publication_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          },
+          "stop_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "is_current": {
+            "type": "boolean",
+            "description": "Current snapshot, even when distribution is paused."
+          },
+          "description": {
+            "type": "string"
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PRD0005PublicItineraryStop"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "day",
+                "title"
+              ],
+              "properties": {
+                "day": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "draft_token": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ItineraryRestoreRequest": {
+        "type": "object",
+        "required": [
+          "confirm",
+          "draft_token"
+        ],
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "const": true
+          },
+          "draft_token": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "responses": {
