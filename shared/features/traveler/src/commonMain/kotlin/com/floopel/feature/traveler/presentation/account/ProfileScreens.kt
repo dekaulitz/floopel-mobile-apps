@@ -64,7 +64,11 @@ internal fun ProfileOverview(state: TravelerState, model: TravelerViewModel, onC
         if (!interrupted && scroll.value < savedOffset) scroll.scrollTo(savedOffset)
     }
     Box(Modifier.fillMaxSize().background(FloopelBrand.travelerStartup)) {
-        Box(Modifier.fillMaxWidth().height(168.dp)) { ProfileCoverArtwork(profile?.bannerUrl, owner = true) }
+        Box(Modifier.fillMaxWidth().height(168.dp)) {
+            if (profile == null && state.profile.loading) {
+                LoadingBlock(Modifier.fillMaxSize(), shape = androidx.compose.ui.graphics.RectangleShape, onDarkCover = true)
+            } else ProfileCoverArtwork(profile?.bannerUrl, owner = true)
+        }
         Column(Modifier.fillMaxSize()) {
             val solid by remember { derivedStateOf { scroll.value > 0 } }
             FloopelTopBar(Modifier.testTag("traveler-top-bar").background(if (solid) FloopelBrand.travelerStartup else Color.Transparent),
@@ -85,12 +89,15 @@ internal fun ProfileOverview(state: TravelerState, model: TravelerViewModel, onC
                 }
                 Box(Modifier.fillMaxWidth().background(FloopelBrand.travelerStartup)
                     .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 20.dp)) {
-                    ProfilePassport(state.identity.passport) { open(Destination.PASSPORT) }
+                    if (state.identity.passport == null && state.identity.busy) {
+                        LoadingBlock(Modifier.fillMaxWidth().height(84.dp).testTag("profile-passport"),
+                            shape = RoundedCornerShape(18.dp), onDarkCover = true)
+                    } else ProfilePassport(state.identity.passport) { open(Destination.PASSPORT) }
                 }
                 Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
                     .padding(horizontal = FloopelSpace.gutter, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     state.profile.failure?.let { ErrorPanel(it, model::refresh) }
-                    if (profile != null) OwnerFollowStats(state, model)
+                    if (profile != null || state.profile.loading) OwnerFollowStats(state, model)
                     if (profile != null || state.profile.loading) {
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FloopelCompactAction(s(Res.string.profile_edit), Modifier.testTag("profile-edit-action"), profile != null, outlined = true) { open(Destination.PROFILE_EDIT) }
@@ -99,7 +106,7 @@ internal fun ProfileOverview(state: TravelerState, model: TravelerViewModel, onC
                             }
                         }
                     }
-                    if (profile != null) FollowingPreview(state, model)
+                    if (profile != null || state.profile.loading) FollowingPreview(state, model)
                     Text(s(Res.string.account_profile_journeys), style = MaterialTheme.typography.titleLarge)
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         ProfileShortcuts(state, model)
@@ -203,24 +210,28 @@ private fun ProfileShortcuts(state: TravelerState, model: TravelerViewModel) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ProfileShortcut(s(Res.string.itinerary_yours), "profile_route",
                 if (plans == null) s(Res.string.account_profile_plans) else if (plans.first + plans.second == 0) s(Res.string.profile_no_places)
-                else s(Res.string.account_profile_plans_summary, plans.first, plans.second), true) {
+                else s(Res.string.account_profile_plans_summary, plans.first, plans.second), true,
+                loading = plans == null && (state.profileTotals.loading || state.itineraries.loading)) {
                 model.open(TravelerRoute(Destination.ITINERARIES))
             }
             ProfileShortcut(s(Res.string.account_profile_saved), "save",
-                savedCount?.let { s(Res.string.account_profile_saved_count, it) }) {
+                savedCount?.let { s(Res.string.account_profile_saved_count, it) },
+                loading = savedCount == null && state.savedSpots.loading) {
                 model.open(TravelerRoute(Destination.SAVED_SPOTS))
             }
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ProfileShortcut(s(Res.string.trip_yours), "profile_route",
-                totals?.incoming?.let { s(Res.string.trip_incoming_total, it) }) {
+                totals?.incoming?.let { s(Res.string.trip_incoming_total, it) },
+                loading = totals?.incoming == null && state.profileTotals.loading) {
                 model.open(TravelerRoute(Destination.TRIPS))
             }
             ProfileShortcut(s(Res.string.account_profile_requests), "mail",
                 totals?.requests?.let { if (it == 0) s(Res.string.journal_no_applications) else s(Res.string.application_history_total, it) }
                     ?: if (!state.applicationsForOrganizer && !state.applications.loading && state.applications.failure == null &&
                     state.applications.value?.items?.isEmpty() == true && state.applications.value.nextCursor == null)
-                    s(Res.string.journal_no_applications) else s(Res.string.account_profile_requests_hint), true) {
+                    s(Res.string.journal_no_applications) else s(Res.string.account_profile_requests_hint), true,
+                loading = totals?.requests == null && (state.profileTotals.loading || state.applications.loading)) {
                 model.open(TravelerRoute(Destination.APPLICATIONS))
             }
         }
@@ -233,6 +244,7 @@ private fun RowScope.ProfileShortcut(
     icon: String,
     subtitle: String?,
     accent: Boolean = false,
+    loading: Boolean = false,
     onClick: () -> Unit,
 ) {
     Surface(onClick = onClick, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 106.dp),
@@ -241,7 +253,9 @@ private fun RowScope.ProfileShortcut(
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             JournalIcon(icon, 22.dp, MaterialTheme.colorScheme.primary)
             Text(title, style = MaterialTheme.typography.labelLarge)
-            subtitle?.let { Text(it, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
+            if (loading) Box(Modifier.height(16.dp), contentAlignment = Alignment.CenterStart) {
+                LoadingBlock(Modifier.fillMaxWidth(.72f).height(12.dp))
+            } else subtitle?.let { Text(it, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
@@ -361,7 +375,14 @@ private fun PrivacySaveResult(state: TravelerState, model: TravelerViewModel) {
 
 @Composable
 private fun ProfileEditor(state: TravelerState, model: TravelerViewModel, photo: (() -> Unit)?) {
-    ReadContent(state.profile, model::refresh) { profile ->
+    ReadContent(state.profile, model::refresh, loading = {
+        LoadingLayout { phase ->
+            LoadingBlock(Modifier.fillMaxWidth().height(88.dp), phase, shape = FloopelShape.hero)
+            Spacer(Modifier.height(14.dp))
+            LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
+        }
+        LoadingFormFields(3)
+    }) { profile ->
         // Only small, non-secret draft fields are saved; a different account invalidates the draft.
         var first by rememberSaveable(state.identity.generation, profile.profileId) { mutableStateOf(profile.firstName) }
         var last by rememberSaveable(state.identity.generation, profile.profileId) { mutableStateOf(profile.lastName) }
@@ -391,7 +412,7 @@ private fun ProfileEditor(state: TravelerState, model: TravelerViewModel, photo:
             enabled = !state.busy, label = s(Res.string.account_username), labelStyle = labelStyle,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false), isError = !validUsername)
         if (!validUsername) AccountHint(s(Res.string.account_username_hint), error = true)
-        ReadContent(state.nationalities, model::refresh) { options ->
+        ReadContent(state.nationalities, model::refresh, loading = { LoadingFormFields(1) }) { options ->
             NationalityField(nationality, options, !state.busy, { nationality = it }, plainIcon = true)
         }
         Box(Modifier.heightIn(min = 25.dp), contentAlignment = Alignment.CenterStart) {
@@ -416,7 +437,7 @@ private fun ProfileEditor(state: TravelerState, model: TravelerViewModel, photo:
 
 @Composable
 private fun ProfileInterests(state: TravelerState, model: TravelerViewModel) {
-    ReadContent(state.interests, model::refresh) { interests ->
+    ReadContent(state.interests, model::refresh, loading = { LoadingTextRows(4) }) { interests ->
         var selected by remember(interests) { mutableStateOf(interests.selected) }
         interests.options.forEach { option ->
             FloopelSwitchRow(option.label, option.id in selected, !state.busy) { on ->
@@ -433,7 +454,7 @@ private fun ProfileInterests(state: TravelerState, model: TravelerViewModel) {
 @Composable
 private fun ProfileEmergency(state: TravelerState, model: TravelerViewModel) {
     val read = state.emergency
-    if (read.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (read.loading && read.failure == null) LoadingFormFields(4)
     read.failure?.let { ErrorPanel(it, model::refresh) }
     if (!read.loading && read.failure == null) {
         val previous = read.value
@@ -445,7 +466,7 @@ private fun ProfileEmergency(state: TravelerState, model: TravelerViewModel) {
         StatusMessage(s(Res.string.journal_privacy_note))
         FloopelInsetField(name, { name = it }, Modifier.fillMaxWidth(), enabled = !state.busy, labelStyle = fieldLabel, label = s(Res.string.profile_contact_name))
         FloopelInsetField(relationship, { relationship = it }, Modifier.fillMaxWidth(), enabled = !state.busy, labelStyle = fieldLabel, label = s(Res.string.profile_contact_relationship))
-        ReadContent(state.nationalities, model::refresh) { options ->
+        ReadContent(state.nationalities, model::refresh, loading = { LoadingFormFields(1) }) { options ->
             NationalityField(region, options, !state.busy, { region = it }, phoneRegion = true,
                 preferredRegion = state.profile.value?.nationalityCode.orEmpty())
         }
@@ -466,7 +487,7 @@ private fun ProfileEmergency(state: TravelerState, model: TravelerViewModel) {
 
 @Composable
 private fun ProfileSecurity(state: TravelerState, model: TravelerViewModel, googleSignIn: (suspend (String) -> String?)?) {
-    ReadContent(state.security, model::refresh) { security ->
+    ReadContent(state.security, model::refresh, loading = { LoadingTextRows() }) { security ->
         if (state.route.extra == "google" && googleSignIn != null) {
             ProfileGoogleLink(state, model, security.googleConnected, googleSignIn)
         } else if (state.route.extra != "password") {
@@ -513,7 +534,7 @@ private fun ProfileSecurity(state: TravelerState, model: TravelerViewModel, goog
 
 @Composable
 private fun ProfilePreferences(state: TravelerState, model: TravelerViewModel) {
-    ReadContent(state.preferences, model::refresh) { previous ->
+    ReadContent(state.preferences, model::refresh, loading = { LoadingTextRows(4) }) { previous ->
         var changed by remember(previous) { mutableStateOf(previous) }
         var reviewRestriction by remember(previous, state.identity.generation) { mutableStateOf(false) }
         changed.profileDiscoverable?.let {
@@ -546,23 +567,27 @@ private fun ProfilePreferences(state: TravelerState, model: TravelerViewModel) {
         FloopelButton(s(Res.string.journal_privacy_save), {
             if (restricting) reviewRestriction = true else model.saveProfilePreferences(changed)
         }, Modifier.fillMaxWidth().testTag("profile-settings-save"), enabled = canSave)
-        if (reviewRestriction && restricting) AlertDialog(
-            onDismissRequest = { reviewRestriction = false },
-            title = { Text(s(Res.string.friend_restrict_title)) },
-            text = { Text(s(Res.string.friend_restrict_impact)) },
-            confirmButton = {
-                TextButton({
-                    reviewRestriction = false
-                    model.saveProfilePreferences(changed)
-                }, Modifier.testTag("profile-restrict-confirm"), enabled = canSave) { Text(s(Res.string.friend_restrict_save)) }
-            },
-            dismissButton = {
-                TextButton({ reviewRestriction = false }, Modifier.testTag("profile-restrict-cancel")) {
-                    Text(s(Res.string.friend_cancel_dialog))
-                }
-            },
-        )
-        if (state.saved) Body(s(Res.string.profile_saved))
+          if (reviewRestriction && restricting) {
+            val motion = rememberDialogMotion()
+            val cancel = motion.exit { reviewRestriction = false }
+            AlertDialog(
+                onDismissRequest = cancel, modifier = motion.layer,
+                title = { Text(s(Res.string.friend_restrict_title)) },
+                text = { Text(s(Res.string.friend_restrict_impact)) },
+                confirmButton = {
+                    TextButton(motion.exit {
+                        reviewRestriction = false
+                        model.saveProfilePreferences(changed)
+                    }, Modifier.testTag("profile-restrict-confirm"), enabled = canSave) { Text(s(Res.string.friend_restrict_save)) }
+                },
+                dismissButton = {
+                    TextButton(cancel, Modifier.testTag("profile-restrict-cancel")) {
+                        Text(s(Res.string.friend_cancel_dialog))
+                    }
+                },
+            )
+        }
+      if (state.saved) Body(s(Res.string.profile_saved))
     }
 }
 

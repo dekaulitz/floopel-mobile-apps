@@ -91,8 +91,9 @@ internal fun SpotPlanPicker(state: TravelerState, model: TravelerViewModel) {
             val spot = state.planSpot.value?.takeIf { it.id == route.extra }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ReadContent(state.planSpot, model::refresh) { if (it.id == route.extra) PickerHeading(it.title) }
-                    ReadContent(state.itinerary, model::refresh) {
+                    ReadErrors(state.planSpot.failure, state.itinerary.failure, retry = model::refresh)
+                    ReadValue(state.planSpot, loading = { LoadingTextBlock(1) }) { if (it.id == route.extra) PickerHeading(it.title) }
+                    ReadValue(state.itinerary, loading = { LoadingTextRows() }) {
                         if (plan != null) {
                             val draft = if (plan.itinerary.visibility == "private") s(Res.string.journal_plan_draft) else null
                             Text(listOfNotNull(plan.itinerary.title, draft).joinToString(" · "),
@@ -153,8 +154,8 @@ private fun ChooseSpotDay(state: TravelerState, model: TravelerViewModel) {
     val free = s(Res.string.travel_free)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp, 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ReadContent(state.planSpot, model::refresh) {}
-        ReadContent(state.itinerary, model::refresh) { detail ->
+        ReadContent(state.planSpot, model::refresh, loading = { LoadingTextBlock(1) }) {}
+        ReadContent(state.itinerary, model::refresh, loading = { LoadingFormFields(2) }) { detail ->
             val plan = detail.itinerary
             if (plan.id != route.id || !plan.isOwner) return@ReadContent
             val schedule = remember(detail) { detail.schedule() }
@@ -205,7 +206,7 @@ private fun AppendDayField(plan: OwnedItineraryDetail, day: Int, count: Int, ena
         LazyColumn(Modifier.weight(1f, fill = false)) {
             items(count) { index ->
                 val number = index + 1
-                FloopelRadioRow(day == number, { select(number); choosing = false }, enabled = enabled) {
+                FloopelRadioRow(day == number, afterSheetHide { select(number); choosing = false }, enabled = enabled) {
                     Text(listOfNotNull(s(Res.string.day, number), plan.dayTitles[number]?.takeIf(String::isNotBlank))
                         .joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
                 }
@@ -263,7 +264,7 @@ internal fun CreatePlanWithSpot(state: TravelerState, model: TravelerViewModel) 
     val legacy = pending?.initialSpotId != null
     val invalidDay = visibleCharacterCount(firstDay.trim()) > 200
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ReadContent(state.planSpot, model::refresh) { selected ->
+        ReadContent(state.planSpot, model::refresh, loading = { LoadingTextBlock() }) { selected ->
             Media(selected.coverUrl, Modifier.fillMaxWidth().height(142.dp).clip(FloopelShape.card), selected.title)
         }
         state.itineraryDraft.failure?.let { ErrorPanel(it, model::refresh) }
@@ -295,7 +296,7 @@ private fun PlanChevron() {
 
 @Composable
 private fun PlanSpotIdentity(state: TravelerState, model: TravelerViewModel) {
-    ReadContent(state.planSpot, model::refresh) { spot ->
+    ReadContent(state.planSpot, model::refresh, loading = { LoadingFormFields(2) }) { spot ->
         val caption = listOfNotNull(spot.nearestAreaName(), spot.visitMinutes?.let { s(Res.string.home_time, it) })
             .joinToString("  ·  ")
         ActionRow(spot.title, caption, onClick = model::back,

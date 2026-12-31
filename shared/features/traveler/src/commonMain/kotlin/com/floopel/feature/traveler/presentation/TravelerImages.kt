@@ -2,9 +2,12 @@ package com.floopel.feature.traveler.presentation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
@@ -56,9 +59,12 @@ internal val TravelerState.canChooseCover: Boolean get() =
 internal fun ImageEditor(state: TravelerState, select: TravelerImageSelection?, retry: () -> Unit,
     chooseLabel: StringResource = Res.string.choose_image,
     compact: Boolean = false,
+    editingItinerary: Boolean = false,
     upload: (TravelerImage) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        state.media.value?.takeIf { !compact || it != CoverProcessing.READY }?.let { status ->
+    var replacing by rememberSaveable(state.route.id) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(if (editingItinerary) 20.dp else 8.dp)) {
+        val showReady = !compact && (!editingItinerary || replacing)
+        state.media.value?.takeIf { showReady || it != CoverProcessing.READY }?.let { status ->
             Text(s(when (status) {
                 CoverProcessing.UPLOADED, CoverProcessing.PROCESSING -> Res.string.image_processing
                 CoverProcessing.READY -> Res.string.image_ready
@@ -67,12 +73,15 @@ internal fun ImageEditor(state: TravelerState, select: TravelerImageSelection?, 
         }
         if (state.mediaPartial) InfoCard(s(Res.string.trip_banner_partial))
         state.media.failure?.let { ErrorPanel(it, retry) }
-        if (compact && state.media.loading && state.media.value == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.media.loading && state.media.value == null) LoadingTextBlock(1)
         if (select != null) {
             val modifier = Modifier.fillMaxWidth().testTag("choose-cover")
             if (compact) FloopelCompactButton(s(chooseLabel), { select(upload) }, modifier,
                 secondary = true, enabled = state.canChooseCover)
-            else FloopelButton(s(chooseLabel), { select(upload) }, modifier, secondary = true,
+            else FloopelButton(s(chooseLabel), { select { image ->
+                replacing = true
+                upload(image)
+            } }, modifier, secondary = true, inset = !editingItinerary,
                 outlineColor = MaterialTheme.colorScheme.primaryContainer, enabled = state.canChooseCover)
         }
         if (state.media.value in setOf(CoverProcessing.UPLOADED, CoverProcessing.PROCESSING))

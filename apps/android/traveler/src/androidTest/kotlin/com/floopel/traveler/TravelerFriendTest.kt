@@ -1,5 +1,6 @@
 package com.floopel.traveler
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -9,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -22,6 +24,7 @@ import com.floopel.feature.traveler.domain.repository.DeviceNotificationState
 import com.floopel.feature.traveler.domain.repository.DeviceNotificationStatus
 import com.floopel.feature.traveler.domain.repository.TravelerDeviceNotifications
 import com.floopel.feature.traveler.domain.repository.TravelerPushTap
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.*
 import org.junit.Assert.*
@@ -46,17 +49,22 @@ class TravelerFriendTest {
     private var pendingTap by mutableStateOf<TravelerPushTap?>(null)
 
     private fun start(enabled: Boolean = true, width: Int = 400, onlyRelations: Boolean = false, feedOnly: Boolean = false,
-        device: TravelerDeviceNotifications? = null) {
+        device: TravelerDeviceNotifications? = null, reduceMotion: Boolean = true) {
         val app = fixture.runtime(enabled, onlyRelations, feedOnly)
         ui.runOnUiThread { WindowCompat.enableEdgeToEdge(ui.activity.window) }
+        val dark = InstrumentationRegistry.getArguments().getString("friendDark") == "true"
         ui.setContent {
             IndonesianTestContent {
-                val background = if (androidx.compose.foundation.isSystemInDarkTheme()) Color(0xff14141d) else Color.White
-                Box(Modifier.size(width.dp, 900.dp).testTag("fixture").background(background)
-                    .consumeWindowInsets(WindowInsets.safeDrawing).padding(top = 32.dp, bottom = 13.dp)) {
-                    TravelerApp(app, {}, deviceNotifications = device, pushTap = pendingTap,
-                        onPushConsumed = { if (pendingTap?.requestId == it) pendingTap = null },
-                        backHandler = { active, back -> BackHandler(active, back) })
+                val config = Configuration(LocalConfiguration.current)
+                if (dark) config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
+                CompositionLocalProvider(LocalConfiguration provides config) {
+                    val background = if (androidx.compose.foundation.isSystemInDarkTheme()) Color(0xff14141d) else Color.White
+                    Box(Modifier.size(width.dp, 900.dp).testTag("fixture").background(background)
+                        .consumeWindowInsets(WindowInsets.safeDrawing).padding(top = 32.dp, bottom = 13.dp)) {
+                        TravelerApp(app, {}, deviceNotifications = device, pushTap = pendingTap, reduceMotion = reduceMotion,
+                            onPushConsumed = { if (pendingTap?.requestId == it) pendingTap = null },
+                            backHandler = { active, back -> BackHandler(active, back) })
+                    }
                 }
             }
         }
@@ -101,7 +109,7 @@ class TravelerFriendTest {
     @Test fun registrationPushOpensTripReaderWithoutApplying() {
         openPublicationPush("notice-2")
         waitFor(hasText("Pagi di Candi Prambanan"))
-        waitFor(hasText("Ajukan diri"))
+        waitFor(hasText("Minta bergabung"))
         ui.waitUntil(5_000) { fixture.fixture.base.ackCalls.get() == 1 }
         capture("push-open-trip")
         assertTrue(fixture.operations.isEmpty())
@@ -128,6 +136,143 @@ class TravelerFriendTest {
     }
 
     private fun back() = ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+
+    @Test fun loadingProfileReservesCountersPreviewAndRelationUntilAuthorized() {
+        val summary = CompletableDeferred<Unit>()
+        val relation = CompletableDeferred<Unit>()
+        fixture.beforeSummary = { summary.await() }
+        fixture.beforeRelation = { relation.await() }
+        start(reduceMotion = false)
+        try {
+            tap("navigation-profile")
+            waitFor(hasTestTag("profile-follow-loading"))
+            waitFor(hasTestTag("profile-avatar"))
+            ui.mainClock.advanceTimeBy(450)
+            val loading = ui.onNodeWithTag("profile-follow-loading")
+            loading.assertIsDisplayed().assertHasNoClickAction().assertHeightIsEqualTo(56.dp)
+            ui.onNodeWithTag("profile-preview-loading").assertIsDisplayed().assertHasNoClickAction()
+            ui.onNodeWithTag("friend-count-FOLLOWERS").assertDoesNotExist()
+            ui.onNodeWithTag("friend-preview-empty").assertDoesNotExist()
+            val edit = ui.onNodeWithTag("profile-edit-action")
+            val before = edit.fetchSemanticsNode().boundsInRoot
+            capture("profile-shimmer")
+            summary.complete(Unit)
+            waitFor(hasTestTag("friend-count-INCOMING"))
+            loading.assertDoesNotExist()
+            assertEquals(before, edit.fetchSemanticsNode().boundsInRoot)
+            capture("profile-ready")
+            tap("friend-count-INCOMING")
+            waitFor(hasTestTag("friend-APPROVE-request-1"))
+            ui.onNodeWithText("Rani Putri").performClick()
+            waitFor(hasTestTag("public-follow-loading"))
+            ui.mainClock.advanceTimeBy(400)
+            ui.onNodeWithTag("friend-relation").assertDoesNotExist()
+            ui.onNodeWithTag("public-follow-loading").assertIsDisplayed().assertHasNoClickAction()
+            capture("public-follow-shimmer")
+            relation.complete(Unit)
+            waitFor(hasTestTag("friend-relation"))
+            ui.onNodeWithTag("public-follow-loading").assertDoesNotExist()
+            assertTrue(fixture.operations.isEmpty())
+        } finally {
+            summary.complete(Unit)
+            relation.complete(Unit)
+        }
+    }
+
+    // The test clock advances playback, while Coil may still be decoding a real local image.
+    private fun awaitStoryDisplay(id: String) {
+        ui.waitUntil(6_000) {
+            ui.mainClock.advanceTimeByFrame()
+            id in fixture.seen
+        }
+        ui.onNodeWithTag("story-cover-loading").assertDoesNotExist()
+    }
+
+    @Test fun storyRequestsWaitForRealContentBeforeSeenAndAutoplay() {
+        val authors = CompletableDeferred<Unit>()
+        val items = CompletableDeferred<Unit>()
+        fixture.beforeAuthors = { authors.await() }
+        fixture.beforeStoryRead = { items.await() }
+        start(reduceMotion = false)
+        try {
+            waitFor(hasTestTag("story-authors-loading"))
+            ui.mainClock.advanceTimeBy(500)
+            ui.onNodeWithTag("story-authors-loading").assertIsDisplayed().assertHasNoClickAction()
+            ui.onNodeWithTag("story-author-ayu").assertDoesNotExist()
+            capture("stories-shimmer")
+            authors.complete(Unit)
+            waitFor(hasTestTag("story-author-ayu"))
+            ui.onNodeWithTag("story-authors-loading").assertDoesNotExist()
+            ui.mainClock.autoAdvance = false
+            tap("story-author-ayu")
+            waitFor(hasTestTag("story-opening"))
+            ui.mainClock.advanceTimeBy(8_000)
+            ui.onNodeWithTag("story-opening").assertIsDisplayed()
+            ui.onNodeWithTag("story-close").assertIsEnabled()
+            ui.onNodeWithTag("story-detail").assertDoesNotExist()
+            assertTrue(fixture.seen.isEmpty())
+            assertEquals(listOf(fixture.ayu.id), fixture.storyReads)
+            val opening = ui.onNodeWithTag("story-opening")
+            val firstBand = opening.captureToImage().asAndroidBitmap()
+            capture("story-opening", true)
+            ui.mainClock.advanceTimeBy(500)
+            assertFalse(firstBand.sameAs(opening.captureToImage().asAndroidBitmap()))
+            items.complete(Unit)
+            waitFor(hasText(fixture.all.first().title))
+            awaitStoryDisplay("publication-1")
+            assertEquals(setOf("publication-1"), fixture.seen)
+            capture("story-ready", true)
+            ui.mainClock.advanceTimeBy(6_000)
+            ui.onNodeWithTag("story-title").assertTextEquals(fixture.all.first().title)
+            tap("story-close")
+        } finally {
+            authors.complete(Unit)
+            items.complete(Unit)
+            ui.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test fun closingDuringAnOpeningReadNeverMarksOrReopensTheStory() {
+        val items = CompletableDeferred<Unit>()
+        fixture.beforeStoryRead = { items.await() }
+        start(reduceMotion = true)
+        try {
+            tap("story-author-ayu")
+            waitFor(hasTestTag("story-opening"))
+            val opening = ui.onNodeWithTag("story-opening")
+            val still = opening.captureToImage().asAndroidBitmap()
+            ui.mainClock.advanceTimeBy(500)
+            assertTrue(still.sameAs(opening.captureToImage().asAndroidBitmap()))
+            tap("story-close")
+            items.complete(Unit)
+            ui.waitForIdle()
+            ui.onNodeWithTag("story-viewer").assertDoesNotExist()
+            ui.onNodeWithTag("story-author-ayu").assertIsDisplayed()
+            assertTrue(fixture.seen.isEmpty())
+        } finally {
+            items.complete(Unit)
+        }
+    }
+
+    @Test fun failedCoverFallsBackToTheStoryInsteadOfShimmeringForever() {
+        val missing = android.net.Uri.fromFile(ui.activity.cacheDir.resolve("missing-story-photo.png")).toString()
+        fixture.all = fixture.all.mapIndexed { index, post -> if (index == 0) post.copy(cover = missing) else post }
+        start()
+        waitFor(hasTestTag("story-author-ayu"))
+        ui.mainClock.autoAdvance = false
+        try {
+            tap("story-author-ayu")
+            waitFor(hasTestTag("story-title"))
+            awaitStoryDisplay("publication-1")
+            ui.onNodeWithTag("story-title").assertTextEquals(fixture.all.first().title)
+            ui.onNodeWithTag("story-detail").assertIsEnabled()
+            assertEquals(setOf("publication-1"), fixture.seen)
+            capture("story-fallback", true)
+            tap("story-close")
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
+    }
 
     @Test fun oldRuntimeHidesSocialSurfaces() {
         start(enabled = false)
@@ -349,8 +494,12 @@ class TravelerFriendTest {
         assertTrue(fixture.operations.isEmpty())
     }
 
-    @Test fun restrictingRequiresExplicitConfirmationAndPreservesOtherPrivacyChoices() {
-        start()
+    @Test fun restrictingRequiresExplicitConfirmationAndPreservesOtherPrivacyChoices() = restrictProfile(true)
+
+    @Test fun doubleTapDuringDialogExitWritesOnce() = restrictProfile(false)
+
+    private fun restrictProfile(reduce: Boolean) {
+        start(reduceMotion = reduce)
         tap("navigation-profile")
         waitFor(hasContentDescription("Pengaturan"))
         ui.onNodeWithContentDescription("Pengaturan").performClick()
@@ -363,7 +512,18 @@ class TravelerFriendTest {
         tap("profile-restrict-cancel")
         assertTrue(fixture.settingsWrites.isEmpty())
         tap("profile-settings-save")
-        tap("profile-restrict-confirm")
+        waitFor(hasTestTag("profile-restrict-confirm"))
+        ui.waitForIdle()
+        if (reduce) tap("profile-restrict-confirm") else {
+            ui.mainClock.autoAdvance = false
+            try {
+                repeat(2) { ui.onNodeWithTag("profile-restrict-confirm").performClick() }
+                ui.mainClock.advanceTimeBy(50)
+                assertTrue(fixture.settingsWrites.isEmpty())
+            } finally {
+                ui.mainClock.autoAdvance = true
+            }
+        }
         ui.waitUntil(6_000) { fixture.settingsWrites.isNotEmpty() }
         assertEquals(listOf(TravelerSettings(null, null, null, false)), fixture.settingsWrites)
     }
@@ -467,21 +627,33 @@ class TravelerFriendTest {
         val first = "friend-preview-ITINERARY/publication-1"
         val trip = "friend-preview-OPEN_TRIP/publication-2"
         waitFor(hasTestTag(first))
-        ui.onNodeWithTag(first).assert(hasText("Jogja & Bantul · 2 hari")).assertHasClickAction()
-        ui.onNodeWithTag(trip).assert(hasText("Sleman, Yogyakarta · 16 Jan 2027 · Pendaftaran dibuka"))
+        ui.onNodeWithTag(first).assert(hasText(fixture.all[0].title)).assertHasClickAction()
+        ui.onNodeWithTag(trip).assert(hasText(fixture.all[1].title)).assertHasClickAction()
+        ui.onNodeWithTag("friend-preview-author-ITINERARY/publication-1")
+            .assertTextEquals("${fixture.all[0].author.name} · Itinerary publik").assertHasClickAction()
+        ui.onNodeWithTag("friend-preview-author-OPEN_TRIP/publication-2")
+            .assertTextEquals("${fixture.all[1].author.name} · Open Trip").assertHasClickAction()
+        ui.onNodeWithTag("friend-preview-avatar-ITINERARY/publication-1").assertWidthIsEqualTo(44.dp).assertHasClickAction()
         ui.onNodeWithTag("friend-preview-OPEN_TRIP/publication-4").assertDoesNotExist()
         ui.onNodeWithTag("friend-preview-ITINERARY/publication-3").performScrollTo().assertIsDisplayed()
         capture("preview-ready")
-        tap("friend-preview-author-ITINERARY/publication-1")
+        tap("friend-preview-avatar-ITINERARY/publication-1")
         waitFor(hasTestTag("friend-mute"))
+        capture("preview-avatar-profile")
+        back()
+        waitFor(hasTestTag(first))
+        ui.onNodeWithTag("friend-preview-author-ITINERARY/publication-1")
+            .performScrollTo().performTouchInput { click() }
+        waitFor(hasTestTag("friend-mute"))
+        capture("preview-name-profile")
         fixture.withdrawn += "publication-1"
         back()
         waitFor(hasTestTag(trip))
         ui.onNodeWithTag(first).assertDoesNotExist()
-        ui.onNodeWithTag("friend-preview-cover-OPEN_TRIP/publication-2", useUnmergedTree = true)
+        ui.onNodeWithText(fixture.all[1].title, useUnmergedTree = true)
             .performScrollTo().assertIsDisplayed().performTouchInput { click() }
         waitFor(hasText(fixture.all[1].title))
-        waitFor(hasText("Ajukan diri"))
+        waitFor(hasText("Minta bergabung"))
         capture("preview-trip-detail")
         assertTrue(fixture.operations.isEmpty())
     }
@@ -743,10 +915,12 @@ class TravelerFriendTest {
             val viewer = ui.onNodeWithTag("story-viewer")
             val dialog = ui.onNode(isDialog())
             val viewerId = dialog.fetchSemanticsNode().id
+            awaitStoryDisplay("publication-1")
             ui.mainClock.advanceTimeBy(7_200)
             ui.waitUntil(5_000) { fixture.dimas.id in fixture.storyReads }
             ui.mainClock.advanceTimeBy(1_200)
             viewer.assertIsDisplayed()
+            ui.onNodeWithTag("story-cover-loading").assertIsDisplayed()
             ui.onNodeWithTag("story-title").assertTextEquals(fixture.all[0].title)
             ui.onNodeWithTag("story-detail").assertIsNotEnabled()
             ui.onNodeWithTag("story-close").assertIsEnabled()
@@ -755,7 +929,7 @@ class TravelerFriendTest {
             capture("switch-wait", true)
             nextAuthor.complete(Unit)
             waitFor(hasText(fixture.all[1].title))
-            ui.mainClock.advanceTimeBy(200)
+            awaitStoryDisplay("publication-2")
             assertEquals(viewerId, dialog.fetchSemanticsNode().id)
             ui.onNodeWithTag("story-detail").assertIsEnabled()
             assertEquals(setOf("publication-1", "publication-2"), fixture.seen)
@@ -835,7 +1009,7 @@ class TravelerFriendTest {
         waitFor(hasText("Belum dibuka"))
         tap("feed-post-OPEN_TRIP/publication-4")
         waitFor(hasText("Akhir pekan di Borobudur"))
-        ui.onNodeWithText("Ajukan diri").assertDoesNotExist()
+        ui.onNodeWithText("Minta bergabung").assertDoesNotExist()
         capture("trip-scheduled")
         fixture.registrationOpen = true
         back()
@@ -843,10 +1017,28 @@ class TravelerFriendTest {
         ui.onAllNodesWithText("Akhir pekan di Borobudur").assertCountEquals(1)
         ui.onNodeWithText("Belum dibuka").assertDoesNotExist()
         tap("feed-post-OPEN_TRIP/publication-4")
-        waitFor(hasText("Ajukan diri"))
+        waitFor(hasText("Minta bergabung"))
         capture("trip-open")
         assertTrue(fixture.seen.isEmpty())
         assertEquals(0, fixture.fixture.base.ackCalls.get())
+    }
+
+    @Test fun pendingRequestsReserveAvatarRowsUntilTheDirectoryArrives() {
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        fixture.beforePeople = { release.await() }
+        start()
+        try {
+            tap("navigation-profile")
+            tap("friend-count-INCOMING")
+            waitFor(hasTestTag("friend-directory-loading"))
+            ui.onNodeWithTag("friend-directory-loading").assertIsDisplayed()
+            ui.onNodeWithTag("action-progress").assertDoesNotExist()
+            ui.onNodeWithTag("action-spinner").assertDoesNotExist()
+            ui.onNodeWithTag("friend-DECLINE-request-1").assertDoesNotExist()
+            capture("requests-loading")
+        } finally { release.complete(Unit) }
+        waitFor(hasTestTag("friend-DECLINE-request-1"))
+        ui.onNodeWithTag("friend-directory-loading").assertDoesNotExist()
     }
 
     @Test fun emptyHomeAndNarrowRequests() {

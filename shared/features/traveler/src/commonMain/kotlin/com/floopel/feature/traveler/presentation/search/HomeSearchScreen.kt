@@ -1,6 +1,6 @@
 package com.floopel.feature.traveler.presentation.search
 
-import com.floopel.feature.traveler.presentation.LoadingRows
+import com.floopel.feature.traveler.presentation.catalog.DirectoryLoading
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -214,10 +214,10 @@ internal fun HomeSearchScreen(
                         contentPadding = PaddingValues(bottom = 16.dp)) {
                         items(listOf(HomeSearchType.ALL) + resultTypes, key = { it.name }) { type ->
                             val label = s(if (type == HomeSearchType.ALL) Res.string.journal_all_types else type.label())
-                            SearchOption("home-search-choice-${type.name}", label, type == state.type) {
+                            SearchOption("home-search-choice-${type.name}", label, type == state.type, afterSheetHide {
                                 expanded = false
                                 onType(type)
-                            }
+                            })
                         }
                     }
                 }
@@ -277,7 +277,9 @@ internal fun HomeSearchScreen(
                 JournalLink(s(Res.string.journal_all_quests), "profile_quest", s(Res.string.journal_quest_sub), open = onQuest)
             }
         } else {
-            if (state.results.loading && state.nextPage == null) item { LinearProgressIndicator(Modifier.fillMaxWidth().testTag("home-search-loading")) }
+            if (state.results.loading && state.results.value == null) item {
+                Box(Modifier.testTag("home-search-loading")) { SearchResultsLoading(selected) }
+            }
             if (state.results.value == null) state.results.failure?.let { item { ErrorPanel(it, onRetry) } }
             if (state.results.value != null) {
                 val group = results.filter { it.kind == selected.kind }.distinctBy { it.id }
@@ -303,7 +305,7 @@ internal fun HomeSearchScreen(
                             style = sectionStyle, color = MaterialTheme.colorScheme.primary)
                     }
                     items(group, key = { "${it.kind}:${it.id}" }) { entry ->
-                        val tag = Modifier.fillMaxWidth().testTag("home-search-result-${entry.id}")
+                        val tag = resultMotion().fillMaxWidth().testTag("home-search-result-${entry.id}")
                         if (entry.kind == CatalogKind.SPOT) {
                             Surface({ onEntry(entry) }, tag) {
                                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -326,7 +328,9 @@ internal fun HomeSearchScreen(
                         } else DirectoryRow(entry, tag) { onEntry(entry) }
                     }
                     state.results.failure?.let { item { ErrorPanel(it, onRetry) } }
-                    state.nextPage?.let { page -> item("more") { NextPage(page, state.results, onMore) } }
+                    state.nextPage?.let { page ->
+                        item("more") { NextPage(page, state.results, onMore) { SearchResultsLoading(selected, append = true) } }
+                    }
                     if (activeCategory != null && state.nextPage == null && !state.results.loading && state.results.failure == null) {
                         item("edit") { EditSpotSearch(onEdit) }
                     }
@@ -356,7 +360,7 @@ internal fun HomeSearchAreaPicker(
             Modifier.fillMaxWidth().padding(horizontal = FloopelSpace.large, vertical = FloopelSpace.medium)
                 .testTag("home-search-area-input"))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = FloopelSpace.large)) {
-            if (state.areaResults.loading && state.areaResults.value == null) item { LoadingRows() }
+            if (state.areaResults.loading && state.areaResults.value == null) item { LoadingTextRows() }
             state.areaResults.failure?.let { item { ErrorPanel(it, onRetry) } }
             if (state.areaResults.value?.isEmpty() == true)
                 item { EmptyContent(s(Res.string.home_search_empty), s(Res.string.home_search_area_empty_body)) }
@@ -478,4 +482,28 @@ private fun HomeSearchType.label() = when (this) {
 private fun SearchArtwork(name: String, size: Dp, tint: Color) {
     AsyncImage(Res.getUri("files/home_search_${name}.svg"), null, Modifier.size(size),
         colorFilter = ColorFilter.tint(tint))
+}
+
+@Composable
+private fun SearchResultsLoading(selected: HomeSearchType, append: Boolean = false) {
+    val kind = selected.kind ?: CatalogKind.SPOT
+    if (kind != CatalogKind.SPOT) {
+        DirectoryLoading(kind, heading = false, continuation = append)
+        return
+    }
+    LoadingLayout { phase ->
+        if (!append) {
+            LoadingBlock(Modifier.padding(vertical = 14.dp).width(100.dp).height(16.dp), phase)
+        }
+        repeat(if (append) 1 else 2) {
+            if (it > 0) Spacer(Modifier.height(14.dp))
+            LoadingBlock(Modifier.fillMaxWidth().aspectRatio(360f / 186f), phase, shape = RoundedCornerShape(18.dp))
+            Spacer(Modifier.height(7.dp))
+            LoadingBlock(Modifier.fillMaxWidth(.35f).height(16.dp), phase)
+            Spacer(Modifier.height(7.dp))
+            LoadingBlock(Modifier.fillMaxWidth(.84f).height(24.dp), phase)
+            Spacer(Modifier.height(7.dp))
+            LoadingBlock(Modifier.fillMaxWidth(.62f).height(20.dp), phase)
+        }
+    }
 }

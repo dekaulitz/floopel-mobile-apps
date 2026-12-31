@@ -128,9 +128,8 @@ internal fun QuestGroupInvitationReader(state: TravelerState, model: TravelerVie
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp).testTag("quest-group-invitation-reader"),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (profile.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        profile.failure?.let { ErrorPanel(it, model::refresh) }
-        ReadContent(state.groupInvitation, model::refresh) { invitation ->
+        if (profile.loading && profile.value == null && state.groupInvitation.value != null) LoadingRows(1, avatar = true)
+        ReadContent(state.groupInvitation, model::refresh, relatedFailure = profile.failure, loading = { InvitationReaderLoading() }) { invitation ->
             val recipient = profileKnown && profile.value?.profileId == invitation.profileId
             val pending = invitation.status == "pending"
             val showSender = pending && (recipient || !profileKnown)
@@ -181,7 +180,7 @@ internal fun QuestGroupInvitationReader(state: TravelerState, model: TravelerVie
                 InvitationPreviewCard(visibleTitle ?: s(Res.string.quest_group_title_hidden),
                     authoritative && !state.busy, visibleTitle != null && !invitation.questSlug.isNullOrBlank(),
                     model::openInvitedQuest)
-                if (state.invitationLink.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (state.invitationLink.loading) LoadingRows(1, avatar = true)
                 state.invitationLink.failure?.takeUnless { it.status in setOf(401, 403, 404) }?.let {
                     ErrorPanel(it, model::openInvitedQuest)
                 }

@@ -20,6 +20,48 @@ import kotlin.test.*
 import com.floopel.feature.traveler.testing.problemFixture
 
 class NativeItineraryDistributionApiTest {
+    @Test fun onlyAnExplicitRestoreOfTheReviewedPublicSnapshotUsesTheDraftToken() = runTest {
+        val f = DistributionFixture()
+        val plan = "10000000-0000-4000-8000-000000000001"
+        val operation = "10000000-0000-4000-8000-000000000099"
+        try {
+            f.login()
+            f.versionResponse = historyList
+            val versions = assertIs<CatalogResult.Ready<PublicVersionPage>>(f.repository.versions(plan, 1)).value
+            assertEquals(listOf(3, 2), versions.items.map { it.version })
+            assertEquals("1", f.versionRequest?.parameters?.get("page"))
+            assertEquals("20", f.versionRequest?.parameters?.get("per_page"))
+            val id = versions.items.last().publicationId
+            f.versionResponse = historyPreview
+            val preview = assertIs<CatalogResult.Ready<PublicVersionPreview>>(f.repository.version(plan, id)).value
+            assertEquals("/api/apps/v1/itineraries/$plan/versions/$id", f.versionRequest?.encodedPath)
+            assertEquals("Kota Lama", preview.days[1])
+            assertEquals(1, preview.stops.size)
+            assertFalse(preview.toString().contains(preview.draftToken))
+            assertEquals(CatalogResult.InvalidResponse, f.repository.version(plan, versions.items.first().publicationId))
+            f.versionResponse = historyPreview.replace("draft_token", "other")
+            assertEquals(CatalogResult.InvalidResponse, f.repository.version(plan, id))
+            assertEquals(0, f.writes)
+            f.versionResponse = historyRestore
+            val restored = assertIs<CatalogResult.Ready<ItineraryDistribution>>(f.repository.restoreVersion(preview, operation)).value
+            assertEquals(plan, restored.id)
+            assertEquals("kota-lama", restored.publicSlug)
+            assertEquals(3, restored.activeVersion)
+            assertEquals(1, f.writes)
+            assertEquals("/api/apps/v1/itineraries/$plan/versions/$id/restore", f.versionRequest?.encodedPath)
+            assertEquals(operation, f.key)
+            assertEquals(buildJsonObject { put("confirm", true); put("draft_token", preview.draftToken) },
+                Json.parseToJsonElement(requireNotNull(f.body)))
+            f.status = HttpStatusCode.Conflict
+            f.versionResponse = historyStale
+            val rejected = assertIs<CatalogResult.HttpError>(f.repository.restoreVersion(preview, operation))
+            assertEquals(409, rejected.status)
+            assertEquals("CONFLICT", rejected.code)
+            assertEquals(2, f.writes)
+        } finally { f.client.close() }
+    }
+
+
     @Test fun publicationLabelRequiresAPairOfOwnerFieldsAndAnActivePublicRoute() = runTest {
         val f = DistributionFixture()
         try {
@@ -292,6 +334,8 @@ class NativeItineraryDistributionApiTest {
     }
 }
 private class DistributionFixture {
+    var versionRequest: Url? = null
+    var versionResponse: String? = null
     var status = HttpStatusCode.OK
     var response: String? = null
     var networkFailure = false
@@ -324,6 +368,11 @@ private class DistributionFixture {
                 body = (request.body as? TextContent)?.text
                 key = request.headers["Idempotency-Key"]
                 if (request.method != HttpMethod.Get) writes++
+                if ("/versions" in path) {
+                    versionRequest = request.url
+                    return@MockEngine respond(requireNotNull(versionResponse), status, headersOf(HttpHeaders.ContentType,
+                        if (status == HttpStatusCode.OK) "application/json" else "application/problem+json"))
+                }
                 if (path.endsWith("/share-link") && request.method != HttpMethod.Get) {
                     linkWriteKeys += requireNotNull(key)
                     if (loseLinkWrite) error("Synthetic lost share-link acknowledgement")
@@ -369,3 +418,9 @@ private class DistributionFixture {
     }, now = { time })
     suspend fun login() { session.login("fixture@example.invalid", "fixture-password") }
 }
+
+// Synthetic Apps 6.1 examples from api/testdata/itinerary-history.
+private const val historyList = """{"data":[{"publication_id":"10000000-0000-4000-8000-000000000003","publication_version":3,"title":"Kota Lama dan Museum","published_at":"2026-12-25T10:00:00Z","stop_count":1,"is_current":true},{"publication_id":"10000000-0000-4000-8000-000000000002","publication_version":2,"title":"Pagi di Kota Lama","published_at":"2026-12-20T07:10:00Z","stop_count":1,"is_current":false}],"meta":{"request_id":"10000000-0000-4000-8000-000000000100","timestamp":1798761601000,"code":"ITINERARY_VERSIONS","pagination":{"page":1,"per_page":20,"total":2,"total_pages":1}}}"""
+private const val historyPreview = """{"data":{"publication_id":"10000000-0000-4000-8000-000000000002","publication_version":2,"title":"Pagi di Kota Lama","published_at":"2026-12-20T07:10:00Z","stop_count":1,"is_current":false,"description":"Jalan kaki ke museum.","stops":[{"id":"10000000-0000-4000-8000-000000000004","day":1,"position":0,"spot_id":"10000000-0000-4000-8000-000000000005","spot":{"id":"10000000-0000-4000-8000-000000000005","slug":"museum-kota","name":"Museum Kota","geo":null},"public_note":null,"public_tips":null,"public_travel_note":null,"arrive_time":"09:00","duration_minutes":60}],"days":[{"day":1,"title":"Kota Lama"}],"draft_token":"abababababababababababababababababababababababababababababababab"},"meta":{"request_id":"10000000-0000-4000-8000-000000000101","timestamp":1798761601000,"code":"ITINERARY_VERSION"}}"""
+private const val historyRestore = """{"data":{"id":"10000000-0000-4000-8000-000000000001","title":"Pagi di Kota Lama","description":"Jalan kaki ke museum.","visibility":"public","public_slug":"kota-lama","locations":[],"allow_clone":true,"distribution_status":"active","current_publication_id":"10000000-0000-4000-8000-000000000003","publication_version":3,"has_unpublished_changes":true,"cloned_from_itinerary_id":null,"cloned_from_publication_id":null,"cover_image":null},"meta":{"request_id":"10000000-0000-4000-8000-000000000102","timestamp":1798761601000,"code":"ITINERARY_VERSION_RESTORED"}}"""
+private const val historyStale = """{"type":"about:blank","title":"Conflict","status":409,"code":"CONFLICT"}"""

@@ -178,7 +178,7 @@ private fun MemberOverview(state: TravelerState, group: QuestGroup, model: Trave
                     Modifier.fillMaxWidth().testTag("quest-group-participations"), secondary = true, enabled = !state.busy, inset = false)
             } else {
                 StatusHeading(title, s(Res.string.group_participant_count, group.memberCount, group.sizeLimit))
-                ReadContent(state.groupMembers, model::refresh) { roster ->
+                ReadContent(state.groupMembers, model::refresh, loading = { LoadingRows(avatar = true) }) { roster ->
                     if (roster.items.isEmpty()) GroupBody(s(Res.string.quest_group_members_unavailable))
                     for (member in roster.items) {
                         val role = s(if (member.manager) Res.string.quest_group_manager_role else Res.string.quest_group_member_role)
@@ -239,7 +239,7 @@ private fun MemberOverview(state: TravelerState, group: QuestGroup, model: Trave
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=20.dp,end=20.dp,top=16.dp,bottom=28.dp)
         .testTag("quest-group-overview"),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        ReadContent(state.group,model::refresh) { group ->
+        ReadContent(state.group,model::refresh, loading = { LoadingSummary(withAvatar = true) }) { group ->
             GroupContext(state,group)
             GroupMetadata(s(Res.string.quest_group_count,group.memberCount,group.sizeLimit), Modifier.testTag("quest-group-count"))
             val manager=known!=null && known==group.managerProfileId
@@ -251,7 +251,7 @@ private fun MemberOverview(state: TravelerState, group: QuestGroup, model: Trave
                 managerName!=null -> s(Res.string.quest_group_member_note_named,managerName)
                 else -> s(Res.string.quest_group_member_note)
             }, note = true)
-            if(state.profile.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(state.profile.loading) LoadingRows(1, avatar = true)
             state.profile.failure?.let { ErrorPanel(it,model::refresh) }
             var progressOpen by rememberSaveable(state.identity.generation, group.id) { mutableStateOf(false) }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -265,7 +265,7 @@ private fun MemberOverview(state: TravelerState, group: QuestGroup, model: Trave
                 }
                 JournalLink(s(Res.string.journal_roster), "quest_person",
                     s(Res.string.journal_roster_info), modifier = Modifier.testTag("quest-group-progress")) { progressOpen = !progressOpen }
-                if (progressOpen || state.groupMembers.failure != null) ReadContent(state.groupMembers,model::refresh) { members ->
+                if (progressOpen || state.groupMembers.failure != null) ReadContent(state.groupMembers,model::refresh, loading = { LoadingRows(avatar = true) }) { members ->
                     Column(Modifier.padding(top = 1.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         if(members.items.isEmpty()) GroupBody(s(Res.string.quest_group_members_unavailable))
                         members.items.forEach { member ->
@@ -355,12 +355,12 @@ private fun QuestGroupMember.progressText(): String = when (val value = progress
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=20.dp,end=20.dp,top=16.dp,bottom=28.dp)
         .testTag("quest-group-management"),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        ReadContent(state.group,model::refresh) { group ->
+        ReadContent(state.group,model::refresh, loading = { LoadingSummary(withAvatar = true) }) { group ->
             GroupContext(state,group)
             Box(Modifier.heightIn(min = 72.dp), contentAlignment = Alignment.CenterStart) {
                 Text(s(Res.string.quest_group_manage_note), style = bodyStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if(state.profile.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(state.profile.loading) LoadingRows(1, avatar = true)
             state.profile.failure?.let { ErrorPanel(it,model::refresh) }
             if(state.managesCurrentQuestGroup) {
                 val username=state.groupManagementDraft.takeIf { it.groupId==group.id }?.username.orEmpty()
@@ -405,7 +405,7 @@ private fun QuestGroupMember.progressText(): String = when (val value = progress
                         if (candidates.isEmpty()) GroupBody(s(Res.string.quest_group_transfer_empty))
                         else if (shown.isEmpty()) EmptyContent()
                         shown.forEach { member ->
-                            ActionRow(member.displayName, onClick = { transfer=false; review(DecisionReview.Transfer(member.profileId)) }, enabled = !state.busy)
+                            ActionRow(member.displayName, onClick = afterSheetHide { transfer=false; review(DecisionReview.Transfer(member.profileId)) }, enabled = !state.busy)
                         }
                     }
                 }

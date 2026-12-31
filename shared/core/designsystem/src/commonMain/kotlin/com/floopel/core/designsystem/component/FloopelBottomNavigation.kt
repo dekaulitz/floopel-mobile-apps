@@ -91,7 +91,7 @@ private fun RowScope.FloopelBottomNavigationItem(tab: FloopelNavigationTab, enab
         .selectable(selected = tab.selected, enabled = enabled, role = Role.Tab,
             interactionSource = source, indication = null, onClick = tab.onClick), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            tab.icon(Modifier.size(if (tab.featured) 26.dp else 22.dp).testTag("navigation-icon"), color)
+            tab.icon(Modifier.pressFeedback(source, enabled, icon = true).size(if (tab.featured) 26.dp else 22.dp).testTag("navigation-icon"), color)
         }
         Text(tab.label, Modifier.fillMaxWidth().padding(top = 41.dp + lift, bottom = 5.dp), color = color,
             style = style, maxLines = 1, softWrap = false)

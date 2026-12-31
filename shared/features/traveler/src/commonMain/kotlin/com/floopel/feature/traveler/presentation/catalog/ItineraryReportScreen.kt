@@ -34,7 +34,7 @@ internal fun ItineraryReportScreen(state: TravelerState, model: TravelerViewMode
         return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ReadContent(report.preview, model::refresh) { preview ->
+        ReadContent(report.preview, model::refresh, loading = { LoadingTextBlock(3) }) { preview ->
             val category = s(Res.string.public_itinerary)
             ReportHeader(preview.title, if (state.route.extra == "curated") "$category · Floopel" else category)
             when {

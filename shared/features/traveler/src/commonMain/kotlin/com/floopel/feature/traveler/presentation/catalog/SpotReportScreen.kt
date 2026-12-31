@@ -51,7 +51,7 @@ internal fun SpotReportScreen(state: TravelerState, model: TravelerViewModel) {
                         label = s(Res.string.report_details), multiline = true, enabled = !report.result.loading,
                         isError = visibleCharacterCount(report.details.trim()) > 1000)
                     Body(s(Res.string.report_privacy))
-                    if (report.result.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (report.result.loading) TravelerProgressBar()
                     report.result.failure?.let { ErrorPanel(it, model::submitSpotReport) }
                     FloopelButton(s(Res.string.report_submit), model::submitSpotReport, Modifier.fillMaxWidth(),
                         enabled = !report.result.loading && report.reason != null && visibleCharacterCount(report.details.trim()) in 3..1000)

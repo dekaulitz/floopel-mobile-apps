@@ -108,22 +108,23 @@ private fun FilteredCommunityResults(
                         fontWeight = FontWeight.Bold))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FloopelButton(s(Res.string.feed_edit_filter), filters, Modifier.weight(1f)
-                            .testTag("community-filter"), enabled = !state.busy, inset = false)
+                            .testTag("community-filter"), enabled = !state.busy, inset = false,
+                            horizontalContentPadding = 8.dp)
                         FloopelButton(s(Res.string.journal_reset), model::resetCommunityResults,
                             Modifier.weight(1f).testTag("community-results-reset"), enabled = !state.busy,
-                            inset = false, colors = ButtonDefaults.buttonColors(
+                            inset = false, horizontalContentPadding = 8.dp, colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.primary))
                     }
                     if (curated) {
                         CommunityFeedContent(state.catalog, { it.items.isEmpty() }, s(Res.string.community_no_curated),
-                            210.dp, model::refresh, curated = true) { page ->
+                            210.dp, model::refresh, curated = true, resultsLoading = { ResultSkeleton(curated = true) }) { page ->
                             val count = page.total ?: page.items.size.takeIf { page.page >= page.totalPages }
                             if (count != null) ResultMetadata(curatedPlanCount(count))
                         }
                     } else {
                         CommunityFeedContent(state.publicPlans, { it.items.isEmpty() }, s(Res.string.community_no_public),
-                            210.dp, model::refresh) { page -> ResultMetadata(publicPlanCount(page.total, page.items.size)) }
+                            210.dp, model::refresh, resultsLoading = { ResultSkeleton(curated = false) }) { page -> ResultMetadata(publicPlanCount(page.total, page.items.size)) }
                     }
                 }
             }
@@ -131,17 +132,18 @@ private fun FilteredCommunityResults(
                 items(catalog.items, key = { "curated-${it.id}" }) { plan ->
                     val area = resultAreas(plan.locations.map { it.name }).ifBlank { plan.locationName.orEmpty() }
                     FilteredRouteRow(plan.title, plan.coverUrl ?: plan.previewUrls.firstOrNull(), area,
-                        plan.itineraryDays, open = { model.openEntry(plan) })
+                        plan.itineraryDays, modifier = resultMotion(), open = { model.openEntry(plan) })
                 }
-                if (catalog.page < catalog.totalPages) item { NextPage(catalog.page, state.catalog, model::more) }
+                if (catalog.page < catalog.totalPages) item { NextPage(catalog.page, state.catalog, model::more) { ResultSkeleton(curated = true, append = true) } }
             } else if (!curated && plans != null) {
                 items(plans.items, key = { "public-${it.id}" }) { plan ->
                     FilteredRouteRow(plan.title, plan.coverUrl ?: plan.previewUrls.firstOrNull(),
                         resultAreas(plan.locations.map { it.name }), plan.dayCount, plan,
+                        modifier = resultMotion(),
                         open = { model.open(TravelerRoute(Destination.PUBLIC_PLAN, plan.slug)) },
                         openAuthor = { model.open(TravelerRoute(Destination.PUBLIC_PROFILE, plan.ownerUsername)) })
                 }
-                if (state.publicCanRequestNext) item { NextPage(state.publicPage, state.publicPlans, model::more) }
+                if (state.publicCanRequestNext) item { NextPage(state.publicPage, state.publicPlans, model::more) { ResultSkeleton(curated = false, append = true) } }
             }
         }
     }
@@ -157,14 +159,14 @@ private fun ResultMetadata(value: String) {
 @Composable
 private fun FilteredRouteRow(
     title: String, photo: String?, area: String, days: Int?, publication: PublicItinerarySummary? = null,
-    open: () -> Unit, openAuthor: (() -> Unit)? = null,
+    modifier: Modifier, open: () -> Unit, openAuthor: (() -> Unit)? = null,
 ) {
     val heading = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 23.sp,
         lineHeightStyle = resultLines, letterSpacing = (-0.45).sp, fontWeight = FontWeight.Bold)
     val metadata = listOfNotNull(area.takeIf(String::isNotBlank),
         days?.let { dayTotal(it).replace(' ', '\u00a0') },
         publication?.let { placeCount(it.stopCount).replace(' ', '\u00a0') }).joinToString(" · ")
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = if (publication == null) 16.dp else 14.dp),
+    Column(modifier.fillMaxWidth().padding(top = 16.dp, bottom = if (publication == null) 16.dp else 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.fillMaxWidth().clickable(onClick = open)
             .testTag(if (publication == null) "curated-plan-action" else "public-plan-action"),
@@ -214,7 +216,7 @@ private fun CommunityResultContent(
                         contentColor = MaterialTheme.colorScheme.primary))
                 Spacer(Modifier.height(14.dp))
                 CommunityFeedContent(state.catalog, { it.items.isEmpty() }, s(Res.string.community_no_curated),
-                    210.dp, model::refresh, curated = true) { rows ->
+                    210.dp, model::refresh, curated = true, resultsLoading = { ResultSkeleton(curated = true, directory = true) }) { rows ->
                     val count = rows.total ?: rows.items.size.takeIf { rows.page >= rows.totalPages }
                     if (count != null) Text(curatedPlanCount(count, directory = true),
                         style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp,
@@ -231,7 +233,7 @@ private fun CommunityResultContent(
                     if (plan.id != page.items.last().id || page.page < page.totalPages)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
-                if (page.page < page.totalPages) item { NextPage(page.page, state.catalog, model::more) }
+                if (page.page < page.totalPages) item { NextPage(page.page, state.catalog, model::more) { ResultSkeleton(curated = true, directory = true, append = true) } }
                 item {
                     FloopelButton(s(Res.string.journal_carousel), back,
                         Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 56.dp).testTag("community-gallery"),
@@ -263,5 +265,37 @@ private fun ResultRow(title: String, image: String?, meta: List<String>, eyebrow
             }
         }
         Icon(FloopelIcons.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun ResultSkeleton(curated: Boolean, directory: Boolean = false, append: Boolean = false) {
+    LoadingLayout { phase ->
+        if (!append) LoadingBlock(Modifier.width(96.dp).height(if (directory) 24.dp else 19.dp), phase)
+        repeat(if (append) 1 else 3) {
+            val gap = if (directory) 14.dp else 16.dp
+            Row(Modifier.fillMaxWidth().padding(top = gap),
+                horizontalArrangement = Arrangement.spacedBy(if (directory) 14.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                val media = when {
+                    directory -> Modifier.size(100.dp, 96.dp)
+                    curated -> Modifier.size(80.dp, 76.dp)
+                    else -> Modifier.size(84.dp, 76.dp)
+                }
+                LoadingBlock(media, phase, shape = RoundedCornerShape(if (directory) 15.dp else 12.dp))
+                LoadingLines(phase, metadata = directory)
+                if (curated) Spacer(Modifier.width(20.dp))
+            }
+            if (!curated) {
+                Row(Modifier.fillMaxWidth().padding(top = 16.dp).height(48.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LoadingBlock(Modifier.size(40.dp), phase, shape = androidx.compose.foundation.shape.CircleShape)
+                    LoadingLines(phase)
+                    LoadingBlock(Modifier.width(74.dp).height(14.dp), phase)
+                }
+            }
+            Spacer(Modifier.height(if (curated) gap else 14.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
     }
 }

@@ -83,7 +83,7 @@ internal fun SystemAvailabilityGate(runtime: TravelerRuntime, backHandler: @Comp
 @Composable
 internal fun SystemChecking(title: String, body: String,
     topPadding: androidx.compose.ui.unit.Dp = 20.dp, progressGap: androidx.compose.ui.unit.Dp = 14.dp,
-    illustration: @Composable () -> Unit) {
+    submitting: Boolean = false, illustration: @Composable () -> Unit) {
     val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
     Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = topPadding, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(progressGap)) {
@@ -97,7 +97,9 @@ internal fun SystemChecking(title: String, body: String,
                 fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        LinearProgressIndicator(Modifier.fillMaxWidth().height(5.dp), trackColor = MaterialTheme.colorScheme.primaryContainer)
+        if (submitting) TravelerProgressBar() else LoadingLayout { phase ->
+            LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
+        }
     }
 }
 

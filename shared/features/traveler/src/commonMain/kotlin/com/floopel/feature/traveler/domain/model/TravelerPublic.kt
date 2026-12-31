@@ -26,7 +26,10 @@ data class PublicItineraryStop(val id: String, val spot: CatalogEntry, val day: 
 data class PublicItinerarySnapshot(val id: String, val slug: String, val title: String, val description: String, val coverUrl: String?,
     val allowClone: Boolean, val publicationId: String, val version: Int, val ownerUsername: String, val ownerDisplayName: String, val stops: List<PublicItineraryStop>, val commentCount: Long? = null, val coverPhoto: CatalogPhoto? = null, val ownerLevel: Int? = null,
     val ownerAvatarUrl: String? = null, val locations: List<LocationReference> = emptyList(), val dayCount: Int? = null,
-    val publishedAt: kotlin.time.Instant? = null)
+    val publishedAt: kotlin.time.Instant? = null, val lastPublishedAt: kotlin.time.Instant? = null) {
+    /** An edit in the owner's working draft never changes these dates. */
+    val publicRevisionAt: kotlin.time.Instant? get() = lastPublishedAt?.takeIf { publishedAt != null && it > publishedAt }
+}
 
 
 

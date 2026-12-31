@@ -72,7 +72,20 @@ internal fun OwnerModerationScreen(state: TravelerState, model: TravelerViewMode
     LazyColumn(Modifier.fillMaxSize().testTag("owner-moderation"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = if (detailed) 12.dp else 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (read.loading && read.value == null) item { LoadingRows() }
+        if (read.loading && read.value == null) item {
+            LoadingLayout { phase ->
+                repeat(if (detailed) 1 else 2) {
+                    if (it > 0) Spacer(Modifier.height(14.dp))
+                    LoadingBlock(Modifier.fillMaxWidth(.68f).height(22.dp), phase)
+                    Spacer(Modifier.height(14.dp))
+                    LoadingBlock(Modifier.fillMaxWidth(.42f).height(14.dp), phase)
+                    Spacer(Modifier.height(14.dp))
+                    LoadingBlock(Modifier.fillMaxWidth().height(74.dp), phase)
+                    Spacer(Modifier.height(14.dp))
+                    LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
+                }
+            }
+        }
         else if (read.failure != null) item {
             ErrorPanel(read.failure, model::refresh)
             if (state.route.inboxId != null) FloopelButton(s(Res.string.notification_return), model::returnToNotifications,

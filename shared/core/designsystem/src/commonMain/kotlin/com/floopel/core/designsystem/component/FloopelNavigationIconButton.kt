@@ -37,7 +37,7 @@ fun FloopelNavigationIconButton(
 ) {
     val source = remember { MutableInteractionSource() }
     Surface(
-        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).navigationFocus(source)
+        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).navigationFocus(source).pressFeedback(source, enabled, icon = true)
             .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         shape = shape, color = color,
         contentColor = if (enabled) contentColor else contentColor.copy(alpha = .38f),

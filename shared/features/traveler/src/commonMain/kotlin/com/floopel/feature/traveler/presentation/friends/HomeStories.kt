@@ -27,7 +27,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -40,10 +39,11 @@ internal fun HomeStories(state: TravelerState, model: TravelerViewModel) {
     val playback = controller.playback ?: return
     val ui = controller.visible(state)
     val groups = ui.authors
-    if (groups.isNotEmpty()) {
+    if (groups.isNotEmpty() || ui.loading) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 7.dp)) {
             FriendSectionHeader(s(Res.string.friend_stories), model::followingFeed, compact = true)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (groups.isEmpty()) StoryAuthorsLoading()
+            else LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(groups, key = { it.author.id }) { group ->
                     val author = group.author
                     val seen = !group.unseen
@@ -69,30 +69,40 @@ internal fun HomeStories(state: TravelerState, model: TravelerViewModel) {
                 }
                 if (ui.next != null) item {
                     if (ui.failed) TextButton(controller::retry) { Text(s(Res.string.retry)) }
-                    else LaunchedEffect(ui.next) { controller.more() }
+                    else {
+                        if (ui.loading) StoryAuthorsLoading(single = true)
+                        LaunchedEffect(ui.next) { controller.more() }
+                    }
                 }
             }
         }
     }
-    val current by playback.frame.collectAsStateWithLifecycle()
-    val frame = current ?: return
-    val active = frame.post
-    var elapsed by remember(active.key) { mutableLongStateOf(frame.resumeAt) }
+    val frame = playback.frame.collectAsStateWithLifecycle().value
+    val opening by playback.opening.collectAsStateWithLifecycle()
+    if (frame == null && !opening) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val lifecycleState by lifecycle.currentStateFlow.collectAsState()
     val resumed = lifecycleState == Lifecycle.State.RESUMED
-    Dialog(onDismissRequest = playback::close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    TravelerDialog(onDismissRequest = playback::close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { dismiss ->
+        if (frame == null) {
+            StoryOpening(dismiss)
+            return@TravelerDialog
+        }
+        val active = frame.post
         key(active.key) {
+            var elapsed by remember { mutableLongStateOf(frame.resumeAt) }
             var held by remember { mutableStateOf(false) }
-            LaunchedEffect(resumed, frame.switchingAuthor) {
-                if (resumed && !frame.switchingAuthor) {
+            var imageReady by remember(active.cover) { mutableStateOf(active.cover.isNullOrBlank()) }
+            val ready = resumed && imageReady && !frame.switchingAuthor
+            LaunchedEffect(ready) {
+                if (ready) {
                     withFrameNanos { }
                     withFrameNanos { }
                     if (playback.frame.value == frame) playback.presented(active)
                 }
             }
-            LaunchedEffect(held, resumed, frame.switchingAuthor) {
-                if (held || !resumed || frame.switchingAuthor) return@LaunchedEffect
+            LaunchedEffect(held, ready) {
+                if (held || !ready) return@LaunchedEffect
                 val start = withFrameMillis { it } - elapsed
                 while (elapsed < StoryDurationMillis && playback.frame.value == frame) {
                     elapsed = withFrameMillis { it - start }.coerceIn(0L, StoryDurationMillis)
@@ -102,8 +112,8 @@ internal fun HomeStories(state: TravelerState, model: TravelerViewModel) {
             }
             StoryCard(active, frame.index, frame.count,
                 elapsed.toFloat() / StoryDurationMillis, switching = frame.switchingAuthor, pause = { held = it },
-                move = playback::move,
-                close = playback::close,
+                imageReady = imageReady, onImageSettled = { imageReady = true }, move = playback::move,
+                close = dismiss,
                 profile = { model.open(TravelerRoute(Destination.PUBLIC_PROFILE, active.author.username)) },
                 detail = { model.openPost(active) })
         }
@@ -111,9 +121,61 @@ internal fun HomeStories(state: TravelerState, model: TravelerViewModel) {
 }
 
 @Composable
+private fun StoryAuthorsLoading(single: Boolean = false) {
+    LoadingLayout(Modifier.then(if (single) Modifier.width(64.dp) else Modifier.fillMaxWidth())
+        .testTag("story-authors-loading")) { phase ->
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), userScrollEnabled = false) {
+            items(if (single) 1 else 10) {
+                Column(Modifier.width(64.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    LoadingBlock(Modifier.size(64.dp), phase, shape = CircleShape)
+                    Box(Modifier.height(24.dp).padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                        LoadingBlock(Modifier.width(46.dp).height(12.dp), phase)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StoryClose(close: () -> Unit) {
+    IconButton(close, Modifier.background(Color(0xaa111128), CircleShape).testTag("story-close")) {
+        JournalIcon("panel_close", 20.dp, Color.White, s(Res.string.friend_close))
+    }
+}
+
+@Composable
+private fun StoryOpening(close: () -> Unit) {
+    Box(Modifier.fillMaxSize().testTag("story-viewer").background(Color(0xff101128)).safeDrawingPadding()
+        .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp)) {
+        LoadingLayout(Modifier.fillMaxSize().testTag("story-opening")) { phase ->
+            Row(Modifier.fillMaxWidth().padding(top = 18.dp, end = 56.dp).height(48.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LoadingBlock(Modifier.size(46.dp), phase, shape = CircleShape, onDarkCover = true)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LoadingBlock(Modifier.fillMaxWidth(.72f).height(18.dp), phase, onDarkCover = true)
+                    LoadingBlock(Modifier.fillMaxWidth(.9f).height(13.dp), phase, onDarkCover = true)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            LoadingBlock(Modifier.width(118.dp).height(28.dp), phase, onDarkCover = true)
+            Spacer(Modifier.height(14.dp))
+            LoadingBlock(Modifier.fillMaxWidth(.88f).height(24.dp), phase, onDarkCover = true)
+            Spacer(Modifier.height(12.dp))
+            LoadingBlock(Modifier.fillMaxWidth(.67f).height(15.dp), phase, onDarkCover = true)
+            Spacer(Modifier.height(16.dp))
+            LoadingBlock(Modifier.fillMaxWidth().height(52.dp), phase, onDarkCover = true)
+        }
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 18.dp)) { StoryClose(close) }
+    }
+}
+
+@Composable
 private fun StoryCard(
     post: FriendPost, index: Int, count: Int, progress: Float, switching: Boolean, pause: (Boolean) -> Unit,
-    move: (Int) -> Unit, close: () -> Unit, profile: () -> Unit, detail: () -> Unit,
+    imageReady: Boolean, onImageSettled: () -> Unit, move: (Int) -> Unit,
+    close: () -> Unit, profile: () -> Unit, detail: () -> Unit,
 ) {
     val next = s(Res.string.friend_next)
     val previous = s(Res.string.friend_previous)
@@ -148,7 +210,16 @@ private fun StoryCard(
                 } finally { pause(false) }
             }
         }) {
-        post.cover?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        post.cover?.takeIf(String::isNotBlank)?.let {
+            AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                onSuccess = { onImageSettled() }, onError = { onImageSettled() })
+        }
+        if (!imageReady || switching) {
+            LoadingLayout(Modifier.fillMaxSize().testTag("story-cover-loading")) { phase ->
+                LoadingBlock(Modifier.fillMaxSize(), phase, shape = androidx.compose.ui.graphics.RectangleShape,
+                    onDarkCover = true)
+            }
+        }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xd010142d),
             .33f to Color.Transparent, .72f to Color(0xba0d0c25), 1f to Color(0xff0d0c21))))
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp)) {
@@ -173,9 +244,7 @@ private fun StoryCard(
                         Text(byline, Modifier.testTag("story-byline"), fontSize = 14.sp, lineHeight = 19.sp, color = Color.White)
                     }
                 }
-                IconButton(close, Modifier.background(Color(0xaa111128), CircleShape).testTag("story-close")) {
-                    JournalIcon("panel_close", 20.dp, Color.White, s(Res.string.friend_close))
-                }
+                StoryClose(close)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Bottom) {
                 Text(s(if (trip) Res.string.friend_trip else Res.string.friend_public_plan),

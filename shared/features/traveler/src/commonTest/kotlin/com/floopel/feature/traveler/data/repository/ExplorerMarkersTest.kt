@@ -11,6 +11,53 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class ExplorerMarkersTest {
+    @Test fun repeatedViewportReadUpdatesStyleWithoutChangingCategoryOrFetchingMoreData() = runTest {
+        var fields = ""
+        var reads = 0
+        val client = HttpClient(MockEngine { request ->
+            assertEquals("/api/apps/v1/map/markers", request.url.encodedPath)
+            reads++
+            respond("""{"meta":{"code":"OK"},"data":{"markers":[{"id":"spot","kind":"spot","name":"Taman","category_slug":"heritage","geo":{"lat":-7.8,"lng":110.36}$fields}],"truncated":false}}""")
+        })
+        try {
+            val catalog = AppsTravelerCatalog(FloopelRestClient("https://fixture.invalid", client))
+            suspend fun read(): SpotMarkerStyle? {
+                val page = assertIs<CatalogResult.Ready<CatalogMapPage>>(catalog.mapMarkers("110.34,-7.82,110.40,-7.76"))
+                val spot = page.value.markers.single()
+                assertEquals("heritage", spot.categorySlug)
+                return spot.markerStyle
+            }
+            assertNull(read())
+            fields = ""","marker_icon_key":"museum","marker_color":"#A95416""""
+            assertEquals(SpotMarkerStyle("museum", "#A95416"), read())
+            fields = ""","marker_icon_key":"heritage","marker_color":"#00000000""""
+            assertEquals(SpotMarkerStyle("heritage"), read())
+            fields = ""","marker_icon_key":"https://invalid.example/icon.svg","marker_color":"#177245""""
+            assertEquals(SpotMarkerStyle(null, "#177245"), read())
+            fields = ""","marker_icon_key":null,"marker_color":null"""
+            assertNull(read())
+            fields = ""","marker_icon_key":{},"marker_color":1"""
+            assertNull(read())
+            assertEquals(6, reads)
+        } finally { client.close() }
+    }
+
+    @Test fun categoriesSupportOldAndNewRowsInOnePage() = runTest {
+        val client = HttpClient(MockEngine { request ->
+            assertEquals("/api/apps/v1/categories", request.url.encodedPath)
+            respond("""{"meta":{"code":"OK","pagination":{"page":1,"total_pages":1,"total":3}},"data":[
+                {"slug":"heritage","label":"Sejarah","marker_icon_key":"heritage","marker_color":"#A95416"},
+                {"slug":"museum","label":"Museum"},
+                {"slug":"nature","label":"Alam","marker_icon_key":"nature","marker_color":null}]}""")
+        })
+        try {
+            val catalog = AppsTravelerCatalog(FloopelRestClient("https://fixture.invalid", client))
+            val categories = assertIs<CatalogResult.Ready<List<SpotCategory>>>(catalog.spotCategories("id")).value
+            assertEquals(listOf(SpotMarkerStyle("heritage", "#A95416"), null, SpotMarkerStyle("nature")),
+                categories.map { it.markerStyle })
+        } finally { client.close() }
+    }
+
     @Test fun publicCoversForEveryMarkerComeFromOneViewportReadWithoutDetailFanOut() = runTest {
         var calls = 0
         val markers = (1..12).joinToString(",") { index ->
@@ -61,6 +108,7 @@ class ExplorerMarkersTest {
             val result = assertIs<CatalogResult.Ready<CatalogMapPage>>(catalog.mapMarkers("107,-7,108,-6")).value
             assertEquals(1,calls); assertEquals(1,result.markers.size); assertTrue(result.truncated)
             assertEquals(GeoPoint(-6.9,107.6), result.markers.single().geo)
+            assertEquals("museum", result.markers.single().categorySlug)
             assertNull(result.markers.single().bodyHtml); assertNull(result.markers.single().coverUrl)
             for (bad in listOf("""{"markers":[],"truncated":"false"}""", """{"markers":[{}],"truncated":false}""", """{"markers":[]} """)) {
                 data=bad

@@ -70,8 +70,9 @@ internal fun ReaderCommentSheet(state: TravelerState, model: TravelerViewModel, 
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true,
         confirmValueChange = { it != SheetValue.Hidden || !busy })
     val colors = MaterialTheme.colorScheme
+    val exit = rememberSheetExit(model::dismissDiscussion, sheet)
     ModalBottomSheet(
-        onDismissRequest = model::dismissDiscussion,
+        onDismissRequest = exit::hidden,
         sheetState = sheet, dragHandle = null,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         scrimColor = Color(0xFF10101A).copy(alpha = .44f),
@@ -109,12 +110,12 @@ internal fun ReaderCommentSheet(state: TravelerState, model: TravelerViewModel, 
                             style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp, lineHeightStyle = headerLines))
                     }
                     if (sending != null) Spacer(Modifier.size(48.dp))
-                    else FloopelNavigationIconButton(model::dismissDiscussion, enabled = !state.busy) {
+                    else FloopelNavigationIconButton(exit::close, enabled = !state.busy) {
                         Icon(FloopelIcons.Close, s(Res.string.spot_comments_close))
                     }
                 }
                 HorizontalDivider(color = colors.outlineVariant)
-                if (state.busy && state.foregroundWrite == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (state.busy && state.submittingWrite && state.foregroundWrite == null) TravelerProgressBar()
                 val page = comments.page
                 val composer = page.value != null && page.failure == null
                 val floor = when {
@@ -128,16 +129,18 @@ internal fun ReaderCommentSheet(state: TravelerState, model: TravelerViewModel, 
                     contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(15.dp),
                 ) {
-                    comments.writeFailure?.let { item { ErrorPanel(it, { model.loadSpotComments() }) } }
-                    if (page.loading && page.value == null) item { LoadingRows() }
-                    page.failure?.let { item { ErrorPanel(it, { model.loadSpotComments() }) } }
+                    if (comments.writeFailure != null || page.failure != null) item {
+                        ReadErrors(comments.writeFailure, page.failure) { model.loadSpotComments() }
+                    } else if (page.loading && page.value == null) item { LoadingRows(avatar = true) }
                     if (!page.loading && page.failure == null && comments.writeFailure == null &&
                         page.value?.items?.isEmpty() == true && page.value.nextCursor == null) {
                         item("empty-discussion") { EmptyDiscussion() }
                     }
                     val rows = page.value?.items.orEmpty()
                     items(rows, key = { it.id }) { comment ->
-                        CommentThread(comment, state, model, clock.value, sheet.currentValue == SheetValue.Expanded)
+                        CompositionLocalProvider(LocalSheetExit provides exit) {
+                            CommentThread(comment, state, model, clock.value, sheet.currentValue == SheetValue.Expanded)
+                        }
                         if (comment.id != rows.lastOrNull()?.id)
                             HorizontalDivider(Modifier.padding(start = 52.dp, top = 4.dp), color = colors.outlineVariant)
                     }
@@ -147,7 +150,7 @@ internal fun ReaderCommentSheet(state: TravelerState, model: TravelerViewModel, 
                             Text(s(Res.string.discussion_all_comments))
                         }
                     }
-                    page.value?.nextCursor?.let { cursor -> item { NextPage(cursor, page) { model.loadSpotComments(true) } } }
+                    page.value?.nextCursor?.let { cursor -> item { NextPage(cursor, page, { model.loadSpotComments(true) }) { LoadingRows(1, avatar = true) } } }
                 }
                 if (comments.awaitingConfirmation) {
                     Text(s(Res.string.unknown_outcome), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
@@ -224,7 +227,7 @@ private fun CommentComposer(state: TravelerState, model: TravelerViewModel, send
                     style = draftStyle, color = colors.onSurfaceVariant)
             }
             Box(Modifier.size(48.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.primary)
+                TravelerSpinner(Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.primary)
             }
             return@Row
         }
@@ -269,12 +272,12 @@ private fun CommentThread(comment: TravelerComment, state: TravelerState, model:
             if (expanded || preview.isNotEmpty()) Column(Modifier.padding(start = 52.dp, top = if (comment.replyCount > preview.size) 0.dp else 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val read = state.spotContent.comments.replyPages[comment.id].takeIf { expanded }
-                if (read?.loading == true) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (read?.loading == true && read.value == null) LoadingRows(1, avatar = true)
                 read?.failure?.let { ErrorPanel(it, { model.spotCommentReplies(comment.id) }) }
                 (read?.value?.items ?: preview).forEach { child ->
                     if (child.parentId == comment.id) CommentRow(child, state, model, now, sheetExpanded, parent = comment)
                 }
-                read?.value?.nextCursor?.let { NextPage(it, read) { model.spotCommentReplies(comment.id, true) } }
+                read?.value?.nextCursor?.let { NextPage(it, read, { model.spotCommentReplies(comment.id, true) }) { LoadingRows(1, avatar = true) } }
             }
         }
     }
@@ -307,12 +310,17 @@ private fun CommentRow(comment: TravelerComment, state: TravelerState, model: Tr
         return
     }
     val author = comment.username.takeUnless { it.isBlank() || it.equals("deleted_user", ignoreCase = true) }
-    val name = author ?: s(Res.string.article_by_anonymous)
+    val scope = state.spotContent.comments.scope
+    val isOrganizer = author != null && comment.isOrganizer && scope?.target == CommentTarget.OPEN_TRIP
+    // Other organizers may also comment. Only reuse the public host identity for the same author and Trip.
+    val host = if (isOrganizer) state.discussionTrip?.takeIf { it.id == scope?.id }?.organizer
+        ?.takeIf { it.username.equals(author, ignoreCase = true) } else null
+    val name = host?.displayName?.takeIf { it.isNotBlank() } ?: author ?: s(Res.string.article_by_anonymous)
     val colors = MaterialTheme.colorScheme
-    val link = if (author == null) Modifier else Modifier.clickable(enabled = !busy, role = Role.Button) {
+    val link = if (author == null) Modifier else Modifier.clickable(enabled = !busy, role = Role.Button, onClick = afterSheetHide {
         model.closeSpotComments()
         model.open(TravelerRoute(Destination.PUBLIC_PROFILE, author))
-    }
+    })
     val connector = if (!reply) Modifier else Modifier.drawBehind {
         val branch = Path().apply {
             moveTo(-32.dp.toPx(), -4.dp.toPx())
@@ -338,15 +346,15 @@ private fun CommentRow(comment: TravelerComment, state: TravelerState, model: Tr
                 it.username.equals(author, ignoreCase = true)
         }
         val initials = self?.let { profileInitials("${it.firstName} ${it.lastName}") }?.takeIf { it.isNotEmpty() }
-            ?: profileInitials(name)
-        val photo = comment.avatarUrl.takeIf { author != null }
+            ?: profileInitials(name).uppercase()
+        val photo = comment.avatarUrl?.takeIf { author != null && it.isNotBlank() } ?: host?.photoUrl
         if (reply) DiscussionAvatar(initials, photo) else TravelerAvatar(initials, 40.dp, photo)
         Column(Modifier.weight(1f)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(name, link, style = MaterialTheme.typography.titleMedium.copy(
                     fontSize = if (reply) 15.sp else 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp,
                     lineHeightStyle = lines))
-                if (author != null && comment.isOrganizer && state.spotContent.comments.scope?.target == CommentTarget.OPEN_TRIP) {
+                if (isOrganizer) {
                     Text(s(Res.string.trip_organizer),
                         Modifier.testTag("discussion-organizer-${comment.id}")
                             .background(colors.primaryContainer, RoundedCornerShape(7.dp)).padding(horizontal = 7.dp),

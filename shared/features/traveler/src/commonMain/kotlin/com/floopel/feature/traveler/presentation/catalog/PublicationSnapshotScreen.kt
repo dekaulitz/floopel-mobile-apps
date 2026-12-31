@@ -1,7 +1,11 @@
 package com.floopel.feature.traveler.presentation.catalog
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import kotlinx.datetime.toLocalDateTime
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.floopel.core.designsystem.component.FloopelButton
@@ -47,6 +51,7 @@ internal fun PublicationSnapshotScreen(
         StatusSummary(plan.title,
             if (byDay && plan.version == 1) summary else s(Res.string.publication_snapshot_version, plan.version, summary),
             lines.joinToString("\n")) {
+            PublicationDates(plan)
             if (reader && !plan.allowClone) StatusMessage(s(Res.string.publication_reader_no_copy))
             FloopelButton(s(if (reader) Res.string.publication_reader_return else Res.string.manage_publication),
                 back, Modifier.fillMaxWidth().testTag("publication-summary-back"), enabled = enabled, inset = false)
@@ -57,6 +62,30 @@ internal fun PublicationSnapshotScreen(
                 FloopelButton(label, manageLink, Modifier.fillMaxWidth().testTag("publication-summary-link"),
                     secondary = true, enabled = enabled, inset = false)
             }
+        }
+    }
+}
+
+@Composable
+internal fun PublicationDates(plan: PublicItinerarySnapshot) {
+    val first = plan.publishedAt ?: return
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp).testTag("publication-dates"),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val revision = plan.publicRevisionAt
+        val sameDay = revision?.travelerDate() == first.travelerDate()
+        val sameMinute = sameDay && revision?.travelerTimestamp() == first.travelerTimestamp()
+        @Composable
+        fun label(time: kotlin.time.Instant): String {
+            if (!sameDay) return time.travelerDate()
+            if (!sameMinute) return time.travelerTimestamp()
+            val local = time.toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+            return time.travelerTimestamp() + "." + local.second.toString().padStart(2, '0')
+        }
+        Text(s(Res.string.version_published, label(first)), Modifier.testTag("publication-first"),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        plan.publicRevisionAt?.let {
+            Text(s(Res.string.version_updated, label(it)), Modifier.testTag("publication-revised"),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

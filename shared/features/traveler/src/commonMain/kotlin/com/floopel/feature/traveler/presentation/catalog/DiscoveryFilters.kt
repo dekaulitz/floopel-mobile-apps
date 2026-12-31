@@ -24,16 +24,16 @@ internal fun DiscoveryLocationPicker(state: TravelerState, model: TravelerViewMo
                 Modifier.fillMaxWidth().testTag("catalog-search"))
         }
         val filter = state.marketDraft?.filter ?: state.discoveryFilter
-        FloopelRadioRow(filter.locationId == null, { model.selectDiscoveryLocation(null) }) {
+        FloopelRadioRow(filter.locationId == null, afterSheetHide { model.selectDiscoveryLocation(null) }) {
             Text(s(Res.string.discovery_all_locations))
         }
         if (state.discoveryLocationQuery.isBlank()) Body(s(Res.string.discovery_location_hint))
         else LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (state.discoveryLocationResults.loading) item { LoadingRows() }
+            if (state.discoveryLocationResults.loading) item { LoadingTextRows() }
             state.discoveryLocationResults.failure?.let { item { ErrorPanel(it, model::loadDiscoveryLocations) } }
             if (state.discoveryLocationResults.value?.isEmpty() == true) item { EmptyContent() }
             items(state.discoveryLocationResults.value.orEmpty(), key = { it.id }) { location ->
-                FloopelRadioRow(filter.locationId == location.id, { model.selectDiscoveryLocation(location) },
+                FloopelRadioRow(filter.locationId == location.id, afterSheetHide { model.selectDiscoveryLocation(location) },
                     Modifier.testTag("discovery-location-option")) {
                     Column {
                         Text(location.title, style = MaterialTheme.typography.titleSmall)

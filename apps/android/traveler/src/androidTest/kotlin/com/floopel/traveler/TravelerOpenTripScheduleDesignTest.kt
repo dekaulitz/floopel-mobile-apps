@@ -19,6 +19,7 @@ import com.floopel.feature.traveler.testing.TravelerFigmaFixture
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,12 +33,14 @@ class TravelerOpenTripScheduleDesignTest {
     private val note = "Bertemu di pintu utama."
 
     private var shared: String? = null
+    private val reports = java.util.concurrent.atomic.AtomicInteger()
     private val releasePage = kotlinx.coroutines.CompletableDeferred<Unit>()
     private val answerId = "00000000-0000-4000-8000-0000000000a2"
 
     private fun launch(firstNote: String? = note, origin: String = "", waiting: Boolean = false,
         showcase: Boolean = false, paged: Boolean = false, dark: Boolean = false, prambanan: Boolean = false,
-        market: ((OpenTripQuery, OpenTrip) -> CatalogResult<OpenTripPage>)? = null): TravelerFigmaFixture {
+        reduceMotion: Boolean = true,
+        market: (suspend (OpenTripQuery, OpenTrip) -> CatalogResult<OpenTripPage>)? = null): TravelerFigmaFixture {
         val photos = listOf("borobudur-local.jpg", "borobudur1-local.jpg").map { folder.resolve(it).toURI().toString() }
         val f = TravelerFigmaFixture(photos)
         val city = LocationReference(f.location.id, "Magelang", "magelang", "city")
@@ -116,6 +119,10 @@ class TravelerOpenTripScheduleDesignTest {
         }
         val r = f.runtime
         val comments = object : TravelerCommentRepository by requireNotNull(r.comments) {
+            override suspend fun report(id: String, reason: CommentReportReason, details: String, key: String): CatalogResult<ReportReceipt> {
+                reports.incrementAndGet()
+                return CatalogResult.InvalidResponse
+            }
             override suspend fun page(target: CommentTarget, id: String, cursor: String?, parentId: String?, focusId: String?): CatalogResult<CommentPage> {
                 if (target != CommentTarget.OPEN_TRIP || id != trip.id) return CatalogResult.InvalidResponse
                 val host = f.comment.copy(id = "host", username = trip.organizer.username, isOrganizer = true,
@@ -148,7 +155,7 @@ class TravelerOpenTripScheduleDesignTest {
                 val config = Configuration(LocalConfiguration.current)
                 if (dark) config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
                 CompositionLocalProvider(LocalConfiguration provides config) {
-                    TravelerApp(runtime, { shared = it }, publicWebOrigin = origin, backHandler = { enabled, back -> BackHandler(enabled, back) })
+                    TravelerApp(runtime, { shared = it }, publicWebOrigin = origin, reduceMotion = reduceMotion, backHandler = { enabled, back -> BackHandler(enabled, back) })
                 }
             }
         }
@@ -218,6 +225,85 @@ class TravelerOpenTripScheduleDesignTest {
         ui.onNodeWithTag("market-all").assertIsSelected()
     }
 
+    @Test fun firstMarketPageShimmersAcrossTheReservedCover() = verifyMarketLoading(false)
+    @Test fun reducedMotionKeepsDarkMarketPlaceholdersStill() = verifyMarketLoading(true)
+
+    private fun verifyMarketLoading(reduced: Boolean) {
+        val firstPage = kotlinx.coroutines.CompletableDeferred<Unit>()
+        launch(dark = reduced, reduceMotion = reduced, market = { _, trip ->
+            firstPage.await()
+            CatalogResult.Ready(OpenTripPage(listOf(trip), null))
+        })
+        val name = if (reduced) "market-still" else "market-shimmer"
+        val screen = ui.activity.resources.displayMetrics
+        val reservedCover: androidx.compose.ui.geometry.Rect
+        ui.mainClock.autoAdvance = false
+        try {
+            ui.onNodeWithTag("navigation-open_trips").performClick()
+            ui.waitUntil(8_000) {
+                ui.mainClock.advanceTimeBy(32)
+                ui.onAllNodesWithTag("market-loading-cover", true).fetchSemanticsNodes().isNotEmpty()
+            }
+            ui.mainClock.advanceTimeBy(450)
+            val cover = ui.onAllNodesWithTag("market-loading-cover", true)[0]
+            val box = cover.fetchSemanticsNode().boundsInRoot
+            reservedCover = box
+            assertEquals(20f, box.left / screen.density, 1f)
+            assertEquals(20f, (screen.widthPixels - box.right) / screen.density, 1f)
+            assertEquals(120f, box.height / screen.density, 1f)
+            ui.onNodeWithTag("loading-rows").assertIsDisplayed().assert(hasNoClickAction())
+            val before = cover.captureToImage().asAndroidBitmap()
+            capture("$name-start", "market-loading-cover")
+            ui.mainClock.advanceTimeBy(450)
+            assertEquals(box, cover.fetchSemanticsNode().boundsInRoot)
+            val after = cover.captureToImage().asAndroidBitmap()
+            capture("$name-end", "market-loading-cover")
+            assertEquals("Only normal motion should move the highlight", reduced, before.sameAs(after))
+            if (!reduced && InstrumentationRegistry.getArguments().getString("captureShimmer") == "true") {
+                repeat(30) { frame ->
+                    capture("shimmer-frame-$frame", "market-loading-cover")
+                    ui.mainClock.advanceTimeBy(48)
+                }
+            }
+        } finally {
+            firstPage.complete(Unit)
+            ui.mainClock.autoAdvance = true
+        }
+        waitFor("trip-catalog-action")
+        ui.onNodeWithTag("loading-rows").assertDoesNotExist()
+        val card = ui.onNodeWithTag("trip-catalog-action").fetchSemanticsNode().boundsInRoot
+        assertEquals(reservedCover.top, card.top, 1f)
+        assertEquals(reservedCover.width, card.width, 0f)
+        capture("$name-ready", "trip-catalog-action")
+    }
+
+    @Test fun continuationAddsASkeletonOnlyBelowTheExistingTrips() {
+        val more = kotlinx.coroutines.CompletableDeferred<Unit>()
+        launch(market = { query, trip ->
+            if (query.cursor == null) CatalogResult.Ready(OpenTripPage(listOf(trip), "next"))
+            else {
+                more.await()
+                CatalogResult.Ready(OpenTripPage(listOf(trip.copy(id = "another", name = "Tujuan kedua")), null))
+            }
+        })
+        ui.onNodeWithTag("navigation-open_trips").performClick()
+        waitFor("trip-catalog-action")
+        try {
+            ui.onNodeWithTag("market-agenda").performScrollToNode(hasTestTag("list-continuation"))
+            waitFor("append-skeleton")
+            val card = ui.onNodeWithTag("trip-catalog-action").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val placeholder = ui.onNodeWithTag("append-skeleton").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(placeholder.top >= card.bottom)
+            ui.onNodeWithTag("market-loading-cover", true).assertIsDisplayed()
+            ui.onNodeWithTag("loading-rows").assertContentDescriptionEquals("Memuat…")
+            capture("market-next", "append-skeleton")
+        } finally {
+            more.complete(Unit)
+        }
+        ui.onNodeWithTag("market-agenda").performScrollToNode(hasText("Tujuan kedua"))
+        ui.onNodeWithTag("append-skeleton").assertDoesNotExist()
+    }
+
     @Test fun soloFilterResetsCursorAndRecoversFromFailureToEmptyList() {
         val attempts = java.util.concurrent.atomic.AtomicInteger()
         val f = launch(market = { query, trip ->
@@ -278,6 +364,52 @@ class TravelerOpenTripScheduleDesignTest {
         ui.onNodeWithTag("discussion-focus-$answerId", true).assertDoesNotExist()
     }
 
+    @Test fun tripReportReasonCanBeReviewedAndCancelledWithoutSending() {
+        launch(waiting = true, reduceMotion = false)
+        ui.onNodeWithTag("navigation-open_trips").performClick()
+        waitFor("trip-catalog-action")
+        ui.onNodeWithTag("trip-catalog-action").performScrollTo().performClick()
+        waitFor("reader-comments")
+        ui.onNodeWithTag("reader-comments").performScrollTo().performClick()
+        waitFor("report-comment-host")
+        ui.onNodeWithTag("report-comment-host").performScrollTo().performClick()
+        waitFor("trip-report-PRIVACY")
+        ui.onNodeWithTag("comment-report-submit").assertDoesNotExist()
+        ui.onNodeWithTag("trip-report-PRIVACY").performScrollTo().performClick()
+        waitFor("comment-report-submit")
+        ui.onNodeWithText("Privasi").assertExists()
+        ui.onNodeWithTag("comment-report-cancel").performScrollTo().performClick()
+        ui.waitForIdle()
+        ui.onNodeWithTag("comment-report-form").assertDoesNotExist()
+        ui.onNodeWithTag("open-trip-discussion").assertIsDisplayed()
+        assertEquals(0, reports.get())
+    }
+
+    @Test fun discussionAuthorWaitsForSheetExitBeforeOpeningOneProfile() {
+        launch(waiting = true, reduceMotion = false)
+        ui.onNodeWithTag("navigation-open_trips").performClick()
+        waitFor("trip-catalog-action")
+        ui.onNodeWithTag("trip-catalog-action").performScrollTo().performClick()
+        waitFor("reader-comments")
+        ui.onNodeWithTag("reader-comments").performScrollTo().performClick()
+        waitFor("discussion-organizer-host")
+        ui.waitForIdle()
+        ui.mainClock.autoAdvance = false
+        try {
+            repeat(2) { ui.onNodeWithText("ayulestari").performClick() }
+            ui.mainClock.advanceTimeByFrame()
+            ui.onNodeWithTag("open-trip-discussion").assertExists()
+            ui.onNodeWithTag("public-profile-content").assertDoesNotExist()
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
+        waitFor("public-profile-content")
+        ui.onNodeWithText("@ayulestari").assertExists()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("reader-comments")
+        ui.onNodeWithTag("open-trip-discussion").assertDoesNotExist()
+    }
+
     @Test fun discussionShowsOrganizerOnPostsAndRepliesWhileRegistrationIsClosed() {
         launch(waiting = true)
         ui.onNodeWithTag("navigation-open_trips").performClick()
@@ -287,6 +419,7 @@ class TravelerOpenTripScheduleDesignTest {
         ui.onNodeWithTag("reader-comments").performScrollTo().assertTextEquals("Tanya").performClick()
         waitFor("discussion-organizer-host")
         ui.onNodeWithTag("discussion-organizer-host").assertTextEquals("Pengelola").assertIsDisplayed()
+        ui.onNode(hasText("Rani Putri") and hasAnyAncestor(hasTestTag("open-trip-discussion"))).assertIsDisplayed()
         ui.onNodeWithTag("discussion-organizer-comment").assertDoesNotExist()
         ui.onAllNodesWithText("Pengelola").assertCountEquals(1)
         ui.onNodeWithText("Lihat 1 balasan").performScrollTo().performClick()

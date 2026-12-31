@@ -255,7 +255,7 @@ internal fun ChooseVisits(planner: TripPlanner, editor: RouteEditor, index: Int,
             }
             if (!options.loading && options.failure == null && options.more) item("next-page") { LaunchedEffect(options.page) { options.next() } }
         }
-        if (options.loading) LoadingRows(1)
+        if (options.loading) LoadingTextRows(2)
         if (!options.loading && options.failure == null && options.rows.isEmpty()) EmptyContent()
         options.failure?.let { ErrorPanel(it, options::retry) }
     }

@@ -1,5 +1,7 @@
 package com.floopel.feature.traveler.presentation.account
 
+import com.floopel.feature.traveler.presentation.rememberSheetExit
+import com.floopel.feature.traveler.presentation.LocalSheetExit
 import com.floopel.core.designsystem.component.FloopelNavigationIconButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -82,9 +84,10 @@ internal fun AccountChoiceSheet(
     countryPicker: Boolean = false,
     content: @Composable ColumnScope.(compact: Boolean) -> Unit,
 ) {
+    val exit = rememberSheetExit(onDismiss)
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = exit::hidden,
+        sheetState = exit.state,
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = if (countryPicker) 22.dp else 24.dp, topEnd = if (countryPicker) 22.dp else 24.dp),
         dragHandle = null,
@@ -103,11 +106,11 @@ internal fun AccountChoiceSheet(
                     Text(title, Modifier.weight(1f).semantics { heading() }, style = if (countryPicker)
                         titleStyle.copy(fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = (-0.285).sp, fontWeight = FontWeight.Bold)
                         else titleStyle)
-                    FloopelNavigationIconButton(onDismiss, Modifier.testTag("$tag-close")) {
+                    FloopelNavigationIconButton(exit::close, Modifier.testTag("$tag-close")) {
                         Icon(FloopelIcons.Close, s(Res.string.close))
                     }
                 }
-                content(compact)
+                androidx.compose.runtime.CompositionLocalProvider(LocalSheetExit provides exit) { content(compact) }
             }
         }
     }

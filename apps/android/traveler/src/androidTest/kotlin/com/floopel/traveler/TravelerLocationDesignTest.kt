@@ -247,6 +247,27 @@ class TravelerLocationDesignTest {
         val f = TravelerLocationFixture(); f.emptyChildren = true; launch(f); allLocations()
         ui.onNodeWithText("Belum ada hasil").assertExists(); ui.onNodeWithText("Coba lagi").assertDoesNotExist(); capture("locations-empty")
     }
+    @Test fun failureOfTwoLocationSectionsHasOneRetryAndKeepsTheLoadedLocation() {
+        val f = TravelerLocationFixture()
+        f.failSpots = true
+        f.failArticles = true
+        launch(f)
+        visible("home-location-${f.magelang.id}"); ui.onNodeWithTag("home-location-${f.magelang.id}").performClick()
+        ui.onNodeWithTag("location-ancestors").assertTextEquals("Indonesia › Jawa Tengah")
+        ui.onAllNodesWithTag("error-panel").assertCountEquals(1)
+        ui.onAllNodesWithText("Coba lagi").assertCountEquals(1)
+        ui.onNodeWithTag("error-message", true).assertTextEquals("Koneksi belum tersedia. Periksa internet lalu coba lagi.")
+        capture("location-two-errors")
+        f.failSpots = false
+        f.failArticles = false
+        ui.onNodeWithText("Coba lagi").performClick()
+        ui.onAllNodesWithTag("error-panel").assertCountEquals(0)
+        ui.onNodeWithText("Candi Borobudur").assertExists()
+        visible("location-article-${f.article.id}")
+        assertEquals(0, f.base.publicationCalls.get())
+        assertEquals(0, f.base.tripCreateCalls.get())
+    }
+
     @Test fun aFailedSpotRailKeepsTheLocationAndItsRetryOnlyReads() {
         val f = TravelerLocationFixture(); f.failSpots = true; launch(f)
         visible("home-location-${f.magelang.id}"); ui.onNodeWithTag("home-location-${f.magelang.id}").performClick()

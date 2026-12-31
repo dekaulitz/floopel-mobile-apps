@@ -198,6 +198,8 @@ private fun DayRail(schedule: TripSchedule, selected: Int, start: String, board:
     val dayCards = draftCards != null
     val state = rememberLazyListState()
     val days = schedule.days
+    // Reserve the same caption line across the whole itinerary, even when its only title is off-screen.
+    val reserveTitle = dayCards && start.isBlank() && days.any { it.title.isNotBlank() }
     val reduceMotion = LocalTravelerReduceMotion.current
     LaunchedEffect(selected, days.size) {
         val layout = state.layoutInfo
@@ -255,7 +257,9 @@ private fun DayRail(schedule: TripSchedule, selected: Int, start: String, board:
                                 else MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 19.sp))
                         }
                         val caption = if (start.isBlank()) day.title else dayLabel(start, index)
-                        if (caption.isNotBlank()) Text(caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        if (caption.isNotBlank() || reserveTitle) Text(caption,
+                            modifier = if (caption.isBlank()) Modifier.clearAndSetSemantics {} else Modifier,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = if (dayCards) MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.sp)
                                 else MaterialTheme.typography.bodySmall, color = if (active) tint else MaterialTheme.colorScheme.onSurfaceVariant)
                     }

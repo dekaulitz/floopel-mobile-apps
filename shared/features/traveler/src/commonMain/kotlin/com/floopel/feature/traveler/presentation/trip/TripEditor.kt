@@ -32,7 +32,12 @@ internal val TravelerState.privateSchedule: Boolean get() {
 @Composable
 internal fun TripEditor(state: TravelerState, model: TravelerViewModel, selectPhoto: TravelerImageSelection?) {
     val trip = state.trip.value?.takeIf { it.id == state.route.id }
-    if (trip == null) { ReadContent(state.trip, model::refresh) {}; return }
+    if (trip == null) {
+        TravelerFormLayout(contentSpacing = 15.dp) {
+            ReadContent(state.trip, model::refresh, loading = { LoadingFormFields(3) }) {}
+        }
+        return
+    }
     val pending = state.tripRecovery.value?.draft
     var editEnd by rememberSaveable(trip.id) { mutableStateOf(false) }
     val capabilities = trip.capabilities
@@ -135,8 +140,7 @@ internal fun TripEditor(state: TravelerState, model: TravelerViewModel, selectPh
             if (state.tripFormBanner != null) Body(s(Res.string.image_selected))
             FloopelButton(s(Res.string.trip_window_save), ::review, Modifier.fillMaxWidth().testTag("trip-edit-save"),
                 enabled = ready && canSave, inset = false)
-            state.plan.failure?.let { ErrorPanel(it, model::refresh) }
-            state.tripRecovery.failure?.let { ErrorPanel(it, model::refresh) }
+            ReadErrors(state.plan.failure, state.tripRecovery.failure, retry = model::refresh)
         }
         return
     }
@@ -147,7 +151,7 @@ internal fun TripEditor(state: TravelerState, model: TravelerViewModel, selectPh
         TripNameField(name, { name = it }, edit, name.isBlank(), "trip-edit-name")
         TripDateField(start, end, edit) { model.tripCalendar(TripCalendarField.TRAVEL) }
         if (dayCount < lastVisit) Text(s(Res.string.travel_min_days, lastVisit), color = MaterialTheme.colorScheme.error)
-        ReadContent(state.plan, model::refresh) { data ->
+        ReadContent(state.plan, model::refresh, relatedFailure = state.tripRecovery.failure, loading = { LoadingRows() }) { data ->
             val schedule = remember(data, dayCount) { data.asSchedule(dayCount) }
             TravelDays(schedule, selected, state.stopCards, enabled, select = { selected = it },
                 change = { _, _ -> }, addDay = null, addSpot = null, start = start, zone = trip.timezone,
@@ -171,7 +175,6 @@ internal fun TripEditor(state: TravelerState, model: TravelerViewModel, selectPh
         ActionRow(s(Res.string.trip_change_banner), s(Res.string.trip_gallery),
             { selectPhoto?.invoke(model::stageTripBanner) }, enabled = enabled && selectPhoto != null)
         if (state.tripFormBanner != null) Body(s(Res.string.image_selected))
-        state.tripRecovery.failure?.let { ErrorPanel(it, model::refresh) }
     }
 }
 

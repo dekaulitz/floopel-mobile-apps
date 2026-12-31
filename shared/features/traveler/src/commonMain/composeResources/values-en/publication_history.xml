@@ -1,0 +1,22 @@
+<resources>
+    <string name="version_history">Version history</string>
+    <string name="version_preview">Version preview</string>
+    <string name="version_published">Published %1$s</string>
+    <string name="version_updated">Updated %1$s</string>
+    <string name="version_empty">No versions have been published yet.</string>
+    <string name="version_number">Version %1$d</string>
+    <string name="version_active">Latest version · %1$d</string>
+    <string name="version_pages">Page %1$d of %2$d</string>
+    <string name="version_prev">Previous</string>
+    <string name="version_next">Next</string>
+    <string name="version_start_restore">Restore to draft</string>
+    <string name="version_confirm">Restore version %1$d to your draft?</string>
+    <string name="version_explain">This replaces your current draft. The public version stays the same until you republish. Private notes stay protected.</string>
+    <string name="version_restore">Restore</string>
+    <string name="version_changed">The draft changed or this version cannot be restored right now. Review your draft, private notes and publication status before trying again.</string>
+    <string name="version_unavailable">This version is unavailable or you no longer have access.</string>
+    <string name="version_unknown">The restore could not be verified. Check your draft before trying again.</string>
+    <string name="version_error">Restore failed. Reload the preview before trying again.</string>
+    <string name="version_reload">Review again</string>
+    <string name="version_draft">View draft</string>
+</resources>

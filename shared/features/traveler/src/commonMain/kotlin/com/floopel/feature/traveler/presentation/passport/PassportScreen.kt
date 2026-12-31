@@ -72,8 +72,8 @@ internal fun PassportScreen(state: TravelerState, model: TravelerViewModel, shar
             else -> Res.string.passport
         }), model::back)
         when {
-            loading -> PassportStatus(true, model::refresh)
-            passport == null || state.identity.failure != null -> PassportStatus(false, model::refresh, state.identity.retryAtMillis)
+            loading -> PassportLoading(ui.completed, ui.expandedQr)
+            passport == null || state.identity.failure != null -> PassportFailure(model::refresh, state.identity.retryAtMillis)
             focused != null -> PassportBadgeFocus(focused) { model.closePassportDetail() }
             ui.expandedQr && payload != null && username != null -> PassportExpandedQr(username, profile, passport, payload, model::closePassportDetail)
             ui.completed -> PassportHistory(state, passport, model, share)
@@ -94,17 +94,48 @@ internal fun PassportScreen(state: TravelerState, model: TravelerViewModel, shar
 }
 
 @Composable
-private fun ColumnScope.PassportStatus(loading: Boolean, retry: () -> Unit, retryAt: Long = 0) {
+private fun ColumnScope.PassportLoading(history: Boolean, expanded: Boolean) {
+    LoadingLayout(Modifier.weight(1f).verticalScroll(rememberScrollState())
+        .padding(horizontal = 20.dp, vertical = 12.dp)) { phase ->
+        when {
+            expanded -> LoadingBlock(Modifier.align(Alignment.CenterHorizontally).size(287.dp), phase)
+            history -> LoadingListItems(phase, 3, avatar = true)
+            else -> {
+                Column(Modifier.fillMaxWidth().height(190.dp).padding(20.dp)) {
+                    LoadingBlock(Modifier.width(95.dp).height(16.dp), phase)
+                    Spacer(Modifier.height(18.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LoadingLines(phase, metadata = true)
+                        LoadingBlock(Modifier.size(114.dp), phase)
+                    }
+                }
+                LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
+                Spacer(Modifier.height(14.dp))
+                LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
+                Spacer(Modifier.height(14.dp))
+                LoadingBlock(Modifier.fillMaxWidth(.56f).height(20.dp), phase)
+                Spacer(Modifier.height(8.dp))
+                LoadingBlock(Modifier.fillMaxWidth(.77f).height(14.dp), phase)
+                Spacer(Modifier.height(20.dp))
+                LoadingListItems(phase, 2, avatar = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.PassportFailure(retry: () -> Unit, retryAt: Long) {
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val viewport = maxHeight
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport).padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
-            PassportArtwork(if (loading) "passport_loading.svg" else "passport_failed.svg", 192.dp, 128.dp)
-            PassportHeading(s(if (loading) Res.string.passport_loading else Res.string.passport_failed))
-            PassportBody(s(if (loading) Res.string.passport_loading_body else Res.string.passport_failed_body))
+            PassportArtwork("passport_failed.svg", 192.dp, 128.dp)
+            PassportHeading(s(Res.string.passport_failed))
+            PassportBody(s(Res.string.passport_failed_body))
         }
     }
-    if (!loading) PassportFooter(s(Res.string.retry), retry, retryAt)
+    PassportFooter(s(Res.string.retry), retry, retryAt)
 }
 
 @Composable
@@ -309,7 +340,9 @@ private fun PassportQr(payload: String, username: String, passport: TravelerPass
     // The encoder already reserves four modules of quiet zone on all sides.
     Surface(Modifier.size(if (large) 287.dp else 114.dp).testTag(if (large) "passport-qr-expanded" else "passport-qr-preview"), shape = RoundedCornerShape(12.dp), color = Color.White) {
         Box(contentAlignment = Alignment.Center) {
-            FloopelQrCode(payload, s(Res.string.passport_qr_description, username, passport.level, passportNumber(passport.xp)), Modifier.size(if (large) 287.dp else 108.dp).testTag("passport-qr-code")) {
+            FloopelQrCode(payload, s(Res.string.passport_qr_description, username, passport.level, passportNumber(passport.xp)),
+                Modifier.size(if (large) 287.dp else 108.dp).testTag("passport-qr-code"),
+                loading = { LoadingBlock(Modifier.fillMaxSize()) }) {
                 Text(s(Res.string.passport_qr_unavailable), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall)
             }
         }

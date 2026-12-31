@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
@@ -39,11 +38,11 @@ import kotlin.math.max
 internal fun TripBannerCropScreen(state: TripBannerCropState, model: TripBannerCropViewModel,
     privateTrip: Boolean = false, windowStyle: @Composable (Boolean) -> Unit) {
     val image = state.image ?: return
-    Dialog(onDismissRequest = model::cancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    TravelerDialog(onDismissRequest = model::cancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { dismiss ->
         windowStyle(false)
         Surface(Modifier.fillMaxSize().testTag("trip-banner-crop"), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                JournalToolbar(s(Res.string.banner_selection_title), model::cancel)
+                JournalToolbar(s(Res.string.banner_selection_title), dismiss)
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     var editing by remember(image) { mutableStateOf(false) }
@@ -51,12 +50,12 @@ internal fun TripBannerCropScreen(state: TripBannerCropState, model: TripBannerC
                     Text(s(if (privateTrip) Res.string.banner_preview_private else Res.string.banner_preview_trip),
                         modifier = Modifier.heightIn(min = 22.dp).wrapContentHeight(),
                         style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.24).sp))
-                    if (state.applying) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (state.applying) TravelerProgressBar()
                     if (state.failure) Text(s(Res.string.banner_crop_error), color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     FloopelButton(s(Res.string.banner_use), model::apply, Modifier.fillMaxWidth().testTag("trip-banner-crop-apply"),
                         enabled = state.previewReady && !state.applying, inset = false)
-                    FloopelButton(s(Res.string.cancel), model::cancel, Modifier.fillMaxWidth().testTag("trip-banner-crop-cancel"),
+                    FloopelButton(s(Res.string.cancel), dismiss, Modifier.fillMaxWidth().testTag("trip-banner-crop-cancel"),
                         secondary = true, inset = false)
                     if (editing) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(s(Res.string.banner_crop_hint), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
@@ -164,6 +163,8 @@ internal fun BannerCropCanvas(image: TravelerImage, crop: TripBannerCrop, applyi
                 }
             }
         }
-        if (!loaded && !failure) CircularProgressIndicator(Modifier.align(Alignment.Center).size(24.dp), strokeWidth = 2.dp)
+        if (!loaded && !failure) LoadingLayout(Modifier.matchParentSize()) { phase ->
+            LoadingBlock(Modifier.fillMaxSize(), phase, shape = androidx.compose.ui.graphics.RectangleShape)
+        }
     }
 }

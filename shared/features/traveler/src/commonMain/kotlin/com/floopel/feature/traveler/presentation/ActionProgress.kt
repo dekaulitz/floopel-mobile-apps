@@ -92,7 +92,16 @@ internal fun ActionProgress(action: ForegroundWrite, state: TravelerState) {
             ?.let { s(Res.string.application_sending_name, it) } ?: s(action.text)
         else -> s(action.text)
     }
-    JournalProgress(heading, text)
+    if (action == ForegroundWrite.LOGIN) {
+        JournalProgress(heading, text) {
+            LoadingLayout(Modifier.width(190.dp)) { phase ->
+                LoadingBlock(Modifier.fillMaxWidth().height(8.dp), phase, journalProgress = true)
+                Spacer(Modifier.height(14.dp))
+                LoadingBlock(Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(.6f).height(8.dp),
+                    phase, journalProgress = true)
+            }
+        }
+    } else JournalProgress(heading, text)
 }
 
 @Composable
@@ -101,6 +110,9 @@ internal fun JournalProgress(
     text: String,
     onBack: (() -> Unit)? = null,
     tag: String = "foreground-write",
+    indicator: @Composable () -> Unit = {
+        TravelerProgressBar(Modifier.width(190.dp).testTag("write-progress"))
+    },
 ) {
     Surface(Modifier.fillMaxSize().testTag(tag)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -109,11 +121,7 @@ internal fun JournalProgress(
                 .padding(horizontal = 38.dp, vertical = 84.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 ActionIndicator("profile_route", text)
-                LoadingLayout { phase ->
-                    LoadingBlock(Modifier.align(Alignment.CenterHorizontally).width(190.dp).height(8.dp), phase, journalProgress = true)
-                    Spacer(Modifier.height(14.dp))
-                    LoadingBlock(Modifier.align(Alignment.CenterHorizontally).width(114.dp).height(8.dp), phase, journalProgress = true)
-                }
+                indicator()
             }
         }
     }

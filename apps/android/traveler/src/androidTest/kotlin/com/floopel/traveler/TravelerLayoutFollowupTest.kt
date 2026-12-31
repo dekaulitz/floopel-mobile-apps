@@ -174,6 +174,11 @@ class TravelerLayoutFollowupTest {
         val density = ui.activity.resources.displayMetrics.density
         val width = ui.activity.resources.configuration.screenWidthDp
         capture("builder-no-cover")
+        val edit = ui.onNodeWithTag("itinerary-edit-button").assertIsDisplayed().assertIsEnabled()
+            .assertTextEquals("Edit").assertHeightIsEqualTo(48.dp).fetchSemanticsNode().boundsInRoot
+        val back = ui.onNodeWithTag("itinerary-back").fetchSemanticsNode().boundsInRoot
+        assertEquals(back.center.y, edit.center.y, 1f)
+        assertEquals(20f * density, header.right - edit.right, 1f)
         requireNotNull(ui.activity.getExternalFilesDir("layout-followup-audit")).resolve("builder-geometry.txt")
             .writeText("widthDp=$width density=$density fontScale=1.0\nheader=$header\nday=$day\nvisits=$visits\nimages=$images\nadd=$add\n")
         // Figma 04 3419:103573. Use the content origin, independent of system bar height.
@@ -202,10 +207,12 @@ class TravelerLayoutFollowupTest {
         launch(fontScale = 1.5f); builder()
         val header = ui.onNodeWithTag("itinerary-edit-info").fetchSemanticsNode().boundsInRoot
         val backButton = ui.onNodeWithTag("itinerary-back").fetchSemanticsNode().boundsInRoot
+        val editButton = ui.onNodeWithTag("itinerary-edit-button").assertHasClickAction().fetchSemanticsNode().boundsInRoot
         val name = ui.onNodeWithTag("itinerary-title").assertTextEquals(title).fetchSemanticsNode().boundsInRoot
         val summary = ui.onNodeWithTag("itinerary-summary").fetchSemanticsNode().boundsInRoot
         assertTrue(header.height > 184 * ui.activity.resources.displayMetrics.density)
         assertTrue(backButton.bottom <= name.top && name.bottom <= summary.top && summary.bottom < header.bottom)
+        assertTrue(editButton.left > backButton.right && editButton.bottom <= name.top)
         capture("builder-no-cover-large")
         ui.onNodeWithTag("itinerary-back").performClick()
         waitTag("itinerary-list")
@@ -221,6 +228,19 @@ class TravelerLayoutFollowupTest {
         ui.onNodeWithTag("itinerary-edit-info").performClick()
         ui.onNodeWithTag("itinerary-edit-cover").assertHeightIsEqualTo(154.dp)
         capture("builder-edit-cover")
+    }
+    @Test fun unlistedOwnerCanEditWithoutChangingLinkVisibility() {
+        f.plan = f.plan.copy(itinerary = f.plan.itinerary.copy(visibility = "unlisted"))
+        launch(); builder()
+        waitTag("itinerary-edit-button")
+        ui.onNodeWithTag("itinerary-visibility").assertTextEquals("Tautan pribadi")
+        capture("builder-unlisted")
+        ui.onNodeWithTag("itinerary-edit-button").performTouchInput { click() }
+        ui.onNodeWithText("Pilih foto sampul").performScrollTo().assertIsEnabled()
+        back()
+        waitTag("itinerary-visibility")
+        ui.onNodeWithTag("itinerary-visibility").assertTextEquals("Tautan pribadi")
+        assertEquals(0, f.publicationCalls.get())
     }
     @Test fun defaultFontStopPreviewShowsFallbackThenHydrationAndFullReviewSaveByScroll() {
         assertEquals(1f, ui.activity.resources.configuration.fontScale)

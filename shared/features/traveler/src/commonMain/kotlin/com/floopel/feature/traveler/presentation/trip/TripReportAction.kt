@@ -73,14 +73,14 @@ internal fun TripReportAction(state: TravelerState, model: TravelerViewModel, la
         open = false
     }
     LaunchedEffect(id) { planner.openReport(id) }
-    androidx.compose.ui.window.Dialog(onDismissRequest = ::close,
+    TravelerDialog(onDismissRequest = ::close,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
+            decorFitsSystemWindows = false, dismissOnClickOutside = false)) { dismiss ->
         windowStyle(MaterialTheme.colorScheme.surface.luminance() < .5f)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
                 JournalToolbar(s(if (completed) Res.string.report_received else Res.string.journal_report_trip),
-                    ::close, enabled = !report.busy)
+                    dismiss, enabled = !report.busy)
                 Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(20.dp, 12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     val subtitle = if (completed) {
@@ -99,7 +99,7 @@ internal fun TripReportAction(state: TravelerState, model: TravelerViewModel, la
                             .joinToString(" · ")
                     }
                     ReportHeader(report.intent?.title ?: name, subtitle)
-                    if (report.busy) LoadingRows(1)
+                    if (report.busy) TravelerProgressBar()
                     report.failure?.let { ErrorPanel(it, if (!report.loaded) ({ planner.openReport(id) }) else null) }
                     if (!completed && report.loaded) {
                         if (report.intent != null) InfoCard(s(Res.string.unknown_outcome))
@@ -116,7 +116,7 @@ internal fun TripReportAction(state: TravelerState, model: TravelerViewModel, la
                             enabled = !report.busy && chosen != null && visibleCharacterCount(text) <= 1000, inset = false)
                     }
                     FloopelButton(s(if (completed) Res.string.plan_report_return else Res.string.report_cancel),
-                        ::close, Modifier.fillMaxWidth(), secondary = !completed, enabled = !report.busy, inset = false)
+                        dismiss, Modifier.fillMaxWidth(), secondary = !completed, enabled = !report.busy, inset = false)
                 }
             }
         }

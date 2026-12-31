@@ -59,20 +59,20 @@ internal fun AllSpotScreen(state: TravelerState, model: TravelerViewModel, onSea
                 }
             }
         }
-        if (state.catalog.loading && page == null) item(key = "loading") { Box(gutter) { DirectoryLoading(CatalogKind.SPOT, heading = false) } }
+        if (state.catalog.loading && page == null) item(key = "loading") { Box(gutter) { DirectoryLoading(CatalogKind.SPOT, belowFilters = true) } }
         state.catalog.failure?.let { item(key = "failure") { Box(gutter) { ErrorPanel(it, model::refresh) } } }
         if (page != null && page.items.isEmpty() && !state.catalog.loading) item(key = "empty") {
             Box(gutter) { EmptyContent(body = if (scoped) s(Res.string.spot_location_empty) else s(Res.string.empty_body)) }
         }
         if (page != null) items(page.items, key = { "spot-${it.id}" }) { spot ->
-            Column(gutter) {
+            Column(resultMotion().then(gutter)) {
                 DirectoryRow(spot, Modifier.testTag("all-spot-row-${spot.id}"), showDivider = spot != page.items.last()) {
                     model.openEntry(spot)
                 }
             }
         }
         if (page != null && page.page < page.totalPages) item(key = "more") {
-            Box(gutter) { NextPage(page.page, state.catalog, model::more) }
+            Box(gutter) { NextPage(page.page, state.catalog, model::more) { DirectoryLoading(CatalogKind.SPOT, continuation = true) } }
         }
     }
 }
@@ -105,9 +105,9 @@ private fun SpotCategoryChoice(option: SpotCategory?, selected: Boolean, select:
         .selectable(selected, role = Role.RadioButton) { select(option) }
         .sizeIn(minWidth = 48.dp, minHeight = 48.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.heightIn(min = 32.dp)
-            .background(if (selected) colors.primary else colors.primaryContainer, FloopelShape.pill)
+            .background(selectionColor(if (selected) colors.primary else colors.primaryContainer), FloopelShape.pill)
             .padding(horizontal = 15.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
-            Text(option?.label ?: s(Res.string.all), color = if (selected) colors.onPrimary else colors.primary,
+            Text(option?.label ?: s(Res.string.all), color = selectionColor(if (selected) colors.onPrimary else colors.primary),
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = 0.sp, lineHeight = 18.sp,
                     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))

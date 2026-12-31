@@ -55,7 +55,7 @@ internal fun <T : Any> ReportReasonField(
     if (choosing && enabled) TravelerSheet(title, { choosing = false }) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             options.forEach { option ->
-                FloopelRadioRow(option == current, { choosing = false; select(option) }) { Text(label(option)) }
+                FloopelRadioRow(option == current, afterSheetHide { choosing = false; select(option) }) { Text(label(option)) }
             }
         }
     }

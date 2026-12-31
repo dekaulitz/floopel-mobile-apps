@@ -217,7 +217,9 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
                 Box(Modifier.safeDrawingPadding().padding(20.dp), contentAlignment = Alignment.Center) {
                     val failure = state.startupFailure
                     if (failure != null) ErrorPanel(failure, model::retryStartup)
-                    else CircularProgressIndicator()
+                    else LoadingLayout { phase ->
+                        LoadingBlock(Modifier.align(Alignment.CenterHorizontally).size(168.dp, 48.dp), phase)
+                    }
                 }
             }
         }
@@ -450,7 +452,6 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
     LaunchedEffect(route, targetReady) { if (targetReady) { withFrameNanos { }; model.targetVisible(route) } }
     Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize().then(if (reviewing) Modifier.clearAndSetSemantics {} else Modifier)) {
-    CompositionLocalProvider(LocalTravelerReduceMotion provides reduceMotion) {
     val discussion = state.spotContent.comments.run { scope?.takeIf { open && it.route == route } }
     // Keep the original screen mounted for drafts and scroll position. A short write
     // must not flash a new toolbar or hide the current content for a single frame.
@@ -543,6 +544,7 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
                         Res.string.group_invitation_outgoing
                     route.destination == Destination.QUEST_GROUP_INVITATION && state.isSentGroupInvitation -> Res.string.quest_group_sent_invitations
                     route.destination == Destination.OWNER_MODERATION && state.appealDraft != null -> Res.string.appeal_title
+                    route.isVersionHistory -> if (route.publicationReference == null) Res.string.version_history else Res.string.version_preview
                     state.hiddenPublication -> Res.string.moderation_hidden
                     state.publicationConflict -> Res.string.publication_change_revision
                     privacyReview && state.previousPublicationSlug != null -> Res.string.publication_draft_changed
@@ -674,25 +676,21 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
                 MutationJournal.QUEST_GROUP -> state.questGroupMutationRecovery.required
                 null -> false
             }
-            if (!coveredFailure && !state.registrationUsernameConflict && !state.verificationResendFailed && !state.publicationConflict && state.tripCreationPanel != TripCreationPanel.PUBLIC_PROFILE &&
+            val editingDayTitle = route.destination == Destination.ITINERARY && state.dayTitleDraft != null
+            val pageWriteFailure = if (!coveredFailure && !editingDayTitle && !state.registrationUsernameConflict &&
+                !state.verificationResendFailed && !state.publicationConflict && state.tripCreationPanel != TripCreationPanel.PUBLIC_PROFILE &&
                 !(route.destination in setOf(Destination.PROFILE_EDIT, Destination.PROFILE_INTERESTS, Destination.PROFILE_EMERGENCY, Destination.PROFILE_PREFERENCES) &&
                 state.writeFailure?.let { it.status == 0 || it.status >= 500 || state.unknownOutcome } == true)) {
                 state.writeFailure?.takeUnless { state.tripCreationPanel == TripCreationPanel.REVIEW && (it.tripDescriptionChanged || scheduleChangedIssue in it.fields) }
-                    ?.let { failure ->
-                        val retry = startGoogleSignIn?.takeIf { route.destination == Destination.LOGIN }
-                            ?: model::refreshAfterWriteFailure
-                        ErrorPanel(failure, retry)
-                    }
-            }
-            state.startupFailure?.let { ErrorPanel(it, model::retryStartup) }
+            } else null
             if (state.tripMutationRecovery.required) TripMutationRecoveryPanel(state, model)
             if (state.itineraryMutationRecovery.required) ItineraryMutationRecoveryPanel(state, model)
             if (state.questGroupMutationRecovery.required && route.destination in setOf(Destination.QUEST_GROUPS, Destination.QUEST_GROUP, Destination.QUEST_GROUP_INVITATIONS, Destination.QUEST_GROUP_INVITATION))
                 FloopelButton(s(Res.string.quest_group_recovery_review), model::showQuestGroupRecovery,
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp).testTag("quest-group-recovery-open"), secondary = true, enabled = !state.busy)
-            if (!state.tripMutationRecovery.required && !state.itineraryMutationRecovery.required && !state.questGroupMutationRecovery.required && state.unknownOutcome && !state.verificationResendFailed)
-                InfoCard(s(Res.string.unknown_outcome))
-            state.identity.failure?.takeIf {
+            if (!state.tripMutationRecovery.required && !state.itineraryMutationRecovery.required && !state.questGroupMutationRecovery.required && state.unknownOutcome && !state.verificationResendFailed && !editingDayTitle)
+                Box(PageErrorInset) { InfoCard(s(Res.string.unknown_outcome)) }
+            val identityFailure = state.identity.failure?.takeIf {
                 !(it.status == 409 && it.code == "QUEST_QUOTA_EXHAUSTED" &&
                     (state.rejectedQuestAdmission != null || state.foregroundWrite == ForegroundWrite.START_QUEST)) &&
                 !(route.destination == Destination.QUEST_ACTIVITY &&
@@ -701,19 +699,29 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
                     it.verificationIssue == null && route.destination != Destination.PASSPORT && !(route.destination == Destination.VERIFY && state.verificationResent) &&
                     !(it.status == 401 && (state.sessionExpiry != null || state.passwordLogin == PasswordLoginPhase.REVIEWED ||
                         state.passwordLogin != PasswordLoginPhase.IDLE && it.code == "UNAUTHORIZED"))
-            }?.let { failure ->
-                val retryGoogle = startGoogleSignIn?.takeIf { route.destination == Destination.LOGIN }
-                val retry: (() -> Unit)? = when (failure.code) {
-                    LogoutLifecyclePolicy.UnconfirmedCode -> model::logout
-                    "GOOGLE_CHALLENGE_INVALID" -> retryGoogle ?: model::refresh
-                    GoogleLinkRequiredCode -> null
-                    else -> retryGoogle?.takeIf { state.identity.googleRestartRequired } ?: model::refresh
+            }
+            // One page-level notice at a time. Each source retains its own recovery action.
+            val retryGoogle = startGoogleSignIn?.takeIf { route.destination == Destination.LOGIN }
+            when {
+                pageWriteFailure != null -> ReadErrors(pageWriteFailure, modifier = PageErrorInset,
+                    retry = retryGoogle ?: model::refreshAfterWriteFailure)
+                state.startupFailure != null -> ReadErrors(state.startupFailure, modifier = PageErrorInset,
+                    retry = model::retryStartup)
+                identityFailure != null -> {
+                    val retry: (() -> Unit)? = when (identityFailure.code) {
+                        LogoutLifecyclePolicy.UnconfirmedCode -> model::logout
+                        "GOOGLE_CHALLENGE_INVALID" -> retryGoogle ?: model::refresh
+                        GoogleLinkRequiredCode -> null
+                        else -> retryGoogle?.takeIf { state.identity.googleRestartRequired } ?: model::refresh
+                    }
+                    ReadErrors(ReadFailure(identityFailure.status, identityFailure.code, state.identity.retryAtMillis),
+                        modifier = PageErrorInset, retry = retry)
                 }
-                ErrorPanel(ReadFailure(failure.status, failure.code, state.identity.retryAtMillis), retry)
             }
             val searchResults = route.destination == Destination.SEARCH && homeSearchState.showResults &&
                 !homeSearchState.areaPickerOpen && !homeSearchState.results.loading && !homeSearchState.rateLimited
-            TravelerContentBox(Modifier.weight(1f).fillMaxWidth().testTag("traveler-viewport"),
+            TravelerContentBox(Modifier.weight(1f).fillMaxWidth().testTag("traveler-viewport")
+                .travelerEntrance(route.destination, state.stack.size),
                 refreshKey = state.identity.generation to route,
                 enabled = state.canRefreshContent() && !homeRecovery && !privacyReview && !state.publicationConflict && route.destination != Destination.EXPLORER &&
                     (route.destination != Destination.SEARCH || searchResults) && review == null && !communityOptions,
@@ -791,7 +799,7 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
                         }
                         "SPOT" -> if (route.markerPreview) ExplorerMarkerSummary(state, model, mapRenderer,
                             explorer.previewSpots(route.id, language))
-                        else SpotDetailScreen(state, model, share, runtime.comments != null, mapRenderer, publicLinks, language)
+                        else SpotDetailScreen(state, model, runtime.comments != null, mapRenderer)
                         "COLLECTION" -> CollectionScreen(state, model)
                         "ITINERARY" -> CatalogItineraryScreen(state, model)
                         "STORY" -> ArticleScreen(state, model)
@@ -845,14 +853,23 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
                         } else StopForm(state, model, backHandler)
                     }
                     Destination.SHARE -> ShareHub(state, model)
-                    Destination.PUBLICATION -> PublicationScreen(state, model, selectPhoto, privacyReview) { privacyReview = it }
+                    Destination.PUBLICATION -> if (route.isVersionHistory) VersionHistoryScreen(state, model)
+                    else PublicationScreen(state, model, selectPhoto, privacyReview) { privacyReview = it }
                     Destination.SHARE_LINK -> ShareLinkScreen(state, model, share, copyPrivateLink, backHandler)
                     Destination.TRIP_FORM -> TripForm(state, model, selectTripPhoto, language)
                     Destination.TRIPS -> TripList(state, model)
                     Destination.TRIP -> TripDetail(state, model, selectTripPhoto)
                     Destination.MEMBERS -> Members(state, model) { requestedReview = it }
-                    Destination.INVITATIONS -> invitationSavedState.SaveableStateProvider("invitations-${state.stack.size}") {
-                        Invitations(state, model, backHandler) { requestedReview = it }
+                    Destination.INVITATIONS -> {
+                        // A confirmed decline must return to the refreshed list, never to the
+                        // actionable invitation saved just before showing its receipt.
+                        if (route.recipientDeclineConfirmed &&
+                            state.stack.getOrNull(state.stack.lastIndex - 1)?.destination == Destination.INVITATIONS) {
+                            SideEffect { invitationSavedState.removeState("invitations-${state.stack.lastIndex}") }
+                        }
+                        invitationSavedState.SaveableStateProvider("invitations-${state.stack.size}") {
+                            Invitations(state, model, backHandler) { requestedReview = it }
+                        }
                     }
                     Destination.APPLICATIONS, Destination.TRIP_APPLICATIONS -> Applications(state, model)
                     Destination.APPLICATION -> ApplicationReader(state, model) { requestedReview = DecisionReview.Application(it) }
@@ -872,11 +889,11 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
                     Destination.QUEST_GROUP_INVITATION -> QuestGroupInvitationReader(state, model) { requestedReview = it }
                     Destination.QUEST_GROUP_RECOVERY -> QuestGroupRecoveryScreen(state, model)
                 }
-                // Draw over the viewport so transient progress never resizes the toolbar or body.
-                if (action == null && state.tripCreationPanel != TripCreationPanel.PUBLIC_PROFILE &&
+                // Busy also protects navigation during reads. Only an executing mutation owns this indicator.
+                if (action == null && discussion == null && loadingDay == null && state.tripCreationPanel != TripCreationPanel.PUBLIC_PROFILE &&
                     route.destination !in setOf(Destination.PASSPORT, Destination.QUEST_GROUP_RECOVERY) &&
-                    (state.busy || state.identity.busy)) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+                    state.busy && state.submittingWrite) {
+                    TravelerProgressBar(Modifier.fillMaxWidth().align(Alignment.TopCenter))
                 }
             }
             state.feedback?.let { feedback ->
@@ -909,11 +926,15 @@ internal fun TravelerRoot(runtime: TravelerRuntime, share: (String) -> Unit,
         }
     }
     if (showProgress && action != null) ActionProgress(action, state)
-    else if (showProgress && loadingDay != null) JournalProgress(s(Res.string.day, loadingDay),
-        if (loadingDay == 1) s(Res.string.loading_first_day) else s(Res.string.loading_visit_day, loadingDay),
-        onBack = model::back, tag = "visit-day-loading")
-    else if (discussion != null) ReaderCommentSheet(state, model, photoWindowStyle)
+    else if (showProgress && loadingDay != null) {
+        Surface(Modifier.fillMaxSize().testTag("visit-day-loading")) {
+            BoxWithConstraints(Modifier.safeDrawingPadding()) {
+                EditorLoading(narrow = maxWidth <= 365.dp)
+                JournalBackButton(model::back, Modifier.padding(start = 20.dp, top = 14.dp))
+            }
+        }
     }
+    else if (discussion != null) ReaderCommentSheet(state, model, photoWindowStyle)
     if (coverOpen && coverModel != null && coverState != null && photoPicker != null) {
         if (coverState.confirmed != null) LaunchedEffect(coverState.confirmed) {
             model.profileCoverConfirmed(coverState.generation, coverState.confirmed)
@@ -948,7 +969,7 @@ private fun TravelerState.showToolbarBackSurface(searchResults: Boolean) = when 
     Destination.VERIFY -> verificationStep != VerificationStep.INPUT || verificationRetryAt > 0
     Destination.CATALOG -> route.extra != CatalogKind.LOCATION.name && route.extra != CatalogKind.SPOT.name
     Destination.SEARCH -> searchResults
-    Destination.PUBLICATION -> managingPublication || publicationConflict
+    Destination.PUBLICATION -> route.isVersionHistory || managingPublication || publicationConflict
     Destination.QUEST_GROUPS -> route.groupChange != null || (route.id.isNotBlank() && hasEmptyGroupList)
     Destination.COUNTRIES, Destination.QUEST_GROUP_INVITATIONS, Destination.QUEST_GROUP_RECOVERY -> false
     Destination.QUEST_GROUP -> group.value?.available == false || route.extra in

@@ -212,7 +212,11 @@ class TravelerPassportDesignTest {
         launch(open = false)
         val gate = CompletableDeferred<Unit>()
         beforePassport = { fixture.base.identityState.value = fixture.base.identityState.value.copy(busy = true); gate.await() }
-        openPassport(); ui.onNodeWithText("Memuat Passport…").assertExists(); capture("passport-loading")
+        openPassport()
+        ui.onNodeWithTag("loading-rows").assertIsDisplayed()
+        ui.onNodeWithTag("action-progress", useUnmergedTree = true).assertDoesNotExist()
+        ui.onNodeWithTag("action-spinner", useUnmergedTree = true).assertDoesNotExist()
+        capture("passport-loading")
         gate.complete(Unit)
         ui.runOnIdle { fixture.base.identityState.value = fixture.base.identityState.value.copy(busy = false, failure = IdentityFailure(503, null, null)) }
         ui.onNodeWithText("Passport belum termuat").assertExists(); ui.onNodeWithTag("passport-qr-code").assertDoesNotExist(); capture("passport-failed")

@@ -56,7 +56,7 @@ internal fun ChooseRoute(planner: TripPlanner, editor: RouteEditor, cards: Map<S
     }
     TravelerFormLayout(contentSpacing = 14.dp,
         contentPadding = PaddingValues(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 28.dp)) {
-        ReadContent(plans, { reload++ }) { all ->
+        ReadContent(plans, { reload++ }, loading = { LoadingRows() }) { all ->
             val useful = all.filter { it.isOwner && it.stops > 0 }
             val item = useful.firstOrNull { it.id == selected } ?: useful.firstOrNull()
             if (item == null) InfoCard(s(Res.string.travel_no_route))
@@ -76,7 +76,7 @@ internal fun ChooseRoute(planner: TripPlanner, editor: RouteEditor, cards: Map<S
                     }
                     if (useful.size > 1) JournalIcon("registration_down", 18.dp, MaterialTheme.colorScheme.primary)
                 }
-                ReadContent(detail, { reload++ }) { route ->
+                ReadContent(detail, { reload++ }, loading = { LoadingRows() }) { route ->
                     val days = remember(route) { route.schedule().days }
                     val areas = route.itinerary.locations.map { it.name }.filter(String::isNotBlank).distinct()
                     SourceDescription((listOf(itinerarySummary(days.size, route.stops.size)) + areas).joinToString(" · "))
@@ -193,7 +193,7 @@ internal fun BuildRoute(planner: TripPlanner, editor: RouteEditor, language: Str
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (spots.loading) LoadingRows(1)
+                if (spots.loading) LoadingRows(2)
                 spots.failure?.let { ErrorPanel(it, spots::retry) }
                 if (!spots.loading && spots.failure == null) {
                     if (spots.rows.isEmpty()) EmptyContent()

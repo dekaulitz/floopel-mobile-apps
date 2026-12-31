@@ -85,8 +85,8 @@ internal fun FirstVisitScreen(state: TravelerState, model: TravelerViewModel, de
     }
     if (removing) ConfirmationSheet({ removing = false }, title = { Text(s(Res.string.remove_spot)) },
         text = { Text(state.stopCards[stop.spotId]?.title ?: stop.label) }, confirmButton = {
-            TextButton({ removing = false; model.removeStop(stop.id) }, enabled = enabled) { Text(s(Res.string.confirm)) }
-        }, dismissButton = { TextButton({ removing = false }) { Text(s(Res.string.cancel)) } })
+            TextButton(afterSheetHide { removing = false; model.removeStop(stop.id) }, enabled = enabled) { Text(s(Res.string.confirm)) }
+        }, dismissButton = { TextButton(afterSheetHide { removing = false }) { Text(s(Res.string.cancel)) } })
 }
 
 @Composable

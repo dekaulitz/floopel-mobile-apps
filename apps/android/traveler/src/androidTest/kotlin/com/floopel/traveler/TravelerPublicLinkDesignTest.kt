@@ -55,12 +55,14 @@ class TravelerPublicLinkDesignTest {
         val f = TravelerFigmaFixture()
         incoming = request(1, TravelerPublicTarget.Spot(f.spot.slug)); launch(f)
         ui.waitUntil(10_000) { ui.onAllNodesWithText(f.spot.title).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithTag("spot-share").assertExists()
+        ui.onNodeWithTag("spot-detail-content").assertExists()
+        ui.onNodeWithTag("spot-share").assertDoesNotExist()
         ui.runOnIdle { incoming = request(2, TravelerPublicTarget.Quest("quest-simulasi")) }
         ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("Bagikan Quest").fetchSemanticsNodes().isNotEmpty() }
         ui.runOnIdle { assertEquals(listOf(1L, 2L), consumed); assertNull(f.base.identityState.value.running) }
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        ui.waitUntil(10_000) { ui.onAllNodesWithTag("spot-share").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("spot-detail-content").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(f.spot.title).assertExists()
         ui.runOnIdle { assertEquals(listOf(1L, 2L), consumed) }
     }
 }

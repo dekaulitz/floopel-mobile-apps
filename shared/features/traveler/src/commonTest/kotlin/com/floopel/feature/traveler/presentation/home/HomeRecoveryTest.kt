@@ -2,10 +2,29 @@ package com.floopel.feature.traveler.presentation.home
 
 import com.floopel.feature.traveler.presentation.*
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class HomeRecoveryTest {
+    @Test fun retriesOnlyIncludeVisibleFailedReadsAndNeverPendingOrSuccessfulOnes() {
+        val offline = ReadFailure()
+        val cooldown = ReadFailure(429, retryAtMillis = 10_000)
+        val home = HomeState(
+            spots = ReadState(failure = offline),
+            areaSpots = ReadState(value = emptyList()),
+            locations = ReadState(failure = offline, loading = true),
+            collections = ReadState(failure = offline),
+            stories = ReadState(value = emptyList()),
+            weekend = ReadState(failure = cooldown),
+        )
+        assertEquals(mapOf(HomeSection.WEEKEND to cooldown, HomeSection.COLLECTIONS to offline),
+            home.failedRails(local = true, partial = false))
+        assertEquals(listOf(HomeSection.SPOTS, HomeSection.WEEKEND, HomeSection.COLLECTIONS),
+            home.failedRails(local = false, partial = false).keys.toList())
+        assertEquals(mapOf(HomeSection.WEEKEND to cooldown), home.failedRails(local = false, partial = true))
+    }
+
     @Test fun simultaneousOutagesOnlyOpenTheRelevantSummary() {
         val home = HomeState(spots = ReadState(failure = ReadFailure(503)), collections = ReadState(failure = ReadFailure()))
         val state = TravelerState(home = home)

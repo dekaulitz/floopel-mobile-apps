@@ -1,5 +1,6 @@
 package com.floopel.feature.traveler.presentation.home
 
+import com.floopel.feature.traveler.presentation.afterSheetHide
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -51,7 +52,7 @@ private fun HomeQuest(quest: QuestRunning, modifier: Modifier, onResume: () -> U
     val available = quest.executionStatus == "available"
     var showStatus by remember(quest.id, available) { mutableStateOf(false) }
     if (showStatus) JournalActionSheet(s(Res.string.home_paused_title), { showStatus = false }, footer = {
-        FloopelButton(s(Res.string.close), { showStatus = false }, Modifier.fillMaxWidth().testTag("quest-status-close"), inset = false)
+        FloopelButton(s(Res.string.close), afterSheetHide { showStatus = false }, Modifier.fillMaxWidth().testTag("quest-status-close"), inset = false)
     }) {
         val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -21,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.floopel.core.designsystem.component.FloopelButton
@@ -53,8 +52,8 @@ internal fun ProfileCoverFlow(state: ProfileCoverState, model: ProfileCoverViewM
             finally { picking = false }
         }
     }
-    Dialog(onDismissRequest = model::back, properties = DialogProperties(
-        usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
+    TravelerDialog(onDismissRequest = model::back, properties = DialogProperties(
+        usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false), dismissesWindow = false) {
         windowStyle(false)
         Surface(Modifier.fillMaxSize().testTag("profile-cover-editor")) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -230,7 +229,7 @@ private fun CoverAdjust(state: ProfileCoverState, model: ProfileCoverViewModel) 
                 Text(s(Res.string.pc_reset))
             }
         }
-        if (state.working) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.working) TravelerProgressBar()
     }
 }
 
@@ -269,7 +268,7 @@ private fun CoverProgress(state: ProfileCoverState) {
             fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold), textAlign = TextAlign.Center)
         if (body != null) Text(s(body), Modifier.padding(top = 12.dp), textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp), color = colors.onSurfaceVariant)
-        if (!failed) LinearProgressIndicator(Modifier.padding(top = 42.dp).widthIn(max = 260.dp).fillMaxWidth().testTag("cover-progress"))
+        if (!failed) TravelerProgressBar(Modifier.padding(top = 42.dp).widthIn(max = 260.dp).fillMaxWidth().testTag("cover-progress"))
     }
 }
 

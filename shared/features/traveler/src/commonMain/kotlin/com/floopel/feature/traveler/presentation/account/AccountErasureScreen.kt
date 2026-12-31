@@ -45,9 +45,15 @@ internal fun AccountErasureScreen(model: ErasureViewModel, signedIn: Boolean, ve
     backHandler(true) { if (!state.busy) close() }
     val notice = state.notice(signedIn && !verifiedRecovery)
     Column(Modifier.fillMaxSize().testTag("account-erasure")) {
-        if (state.busy && state.operation in setOf(ErasureOperation.READ, ErasureOperation.CANCEL)) {
-            JournalProgress(s(Res.string.profile_erasure), s(if (state.operation == ErasureOperation.READ)
-                Res.string.erasure_pending_read else Res.string.erasure_pending_cancel), tag = "erasure-progress")
+        if (state.busy && state.operation == ErasureOperation.READ) {
+            JournalToolbar(s(Res.string.profile_erasure), close, enabled = false)
+            Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("erasure-loading")) {
+                LoadingSummary()
+            }
+            return@Column
+        }
+        if (state.busy && state.operation == ErasureOperation.CANCEL) {
+            JournalProgress(s(Res.string.profile_erasure), s(Res.string.erasure_pending_cancel), tag = "erasure-progress")
             return@Column
         }
         val failure = state.failure

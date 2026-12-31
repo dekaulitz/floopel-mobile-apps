@@ -175,7 +175,7 @@ private fun MemberRouteScreen(state: TravelerState, model: TravelerViewModel, tr
         val visits = state.memberStops(trip)
         val failure = state.plan.failure
         when {
-            state.plan.loading -> LoadingRows(1)
+            state.plan.loading -> LoadingRows(2)
             failure != null -> ErrorPanel(failure, model::refresh)
             visits.isEmpty() -> Body(s(Res.string.trip_schedule_unavailable))
             else -> for ((day, stops) in visits.groupBy { it.day }) {

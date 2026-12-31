@@ -70,6 +70,7 @@ internal fun CommunityScreen(state: TravelerState, model: TravelerViewModel, fil
         }
         return
     }
+    val feedEntrance = Modifier.travelerEntrance(state.communityTab)
     holder.SaveableStateProvider("feed-${state.communityTab}") {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gap = if (filterCount > 0) 0.dp else 9.dp
@@ -128,10 +129,14 @@ internal fun CommunityScreen(state: TravelerState, model: TravelerViewModel, fil
                         if (!following && filterCount > 0) ActiveCommunityFilters(filter, !state.busy, model::applyFeed)
                     }
                 }
-                if (following) item { if (headerHeight > 0) FollowingFeed(state, model, available) }
-                else item {
-                    if (curated) CuratedTripList(state, model, available)
-                    else PublicPlanList(state, model, available)
+                item(key = "community-body") {
+                    Box(Modifier.fillMaxWidth().then(feedEntrance)) {
+                        when {
+                            following -> if (headerHeight > 0) FollowingFeed(state, model, available)
+                            curated -> CuratedTripList(state, model, available)
+                            else -> PublicPlanList(state, model, available)
+                        }
+                    }
                 }
             }
         }
@@ -163,7 +168,7 @@ internal fun MyPublications(state: TravelerState, model: TravelerViewModel) {
                     val publications = page?.items.orEmpty().filter { it.ownerUsername == username }
                     itemsIndexed(publications, key = { _, plan -> plan.id }) { index, plan ->
                         Surface(onClick = { model.open(TravelerRoute(Destination.PUBLIC_PLAN, plan.slug)) },
-                            modifier = Modifier.fillMaxWidth().testTag("publication-${plan.id}")) {
+                            modifier = resultMotion().fillMaxWidth().testTag("publication-${plan.id}")) {
                             Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Media(plan.coverUrl, Modifier.size(100.dp, 96.dp).clip(RoundedCornerShape(15.dp)))
@@ -186,7 +191,7 @@ internal fun MyPublications(state: TravelerState, model: TravelerViewModel) {
                             plans.failure != null -> ErrorPanel(plans.failure, model::refreshPublicProfileTab)
                             plans.loading || page == null -> LoadingRows(1)
                             page.items.isEmpty() -> Body(s(Res.string.public_plans_empty))
-                            page.page < page.totalPages -> NextPage(page.page, plans, model::more)
+                            page.page < page.totalPages -> NextPage(page.page, plans, model::more) { LoadingRows(1) }
                         }
                     }
                 }
@@ -216,8 +221,8 @@ private fun CommunityFilterButton(count: Int, compact: Boolean, enabled: Boolean
     Surface(onClick = open, enabled = enabled, shape = RoundedCornerShape(13.dp),
         modifier = Modifier.testTag("community-filter").semantics { contentDescription = description }
             .widthIn(min = if (compact) 78.dp else 90.dp).heightIn(min = 48.dp),
-        color = if (active) colors.primary else colors.primaryContainer,
-        contentColor = if (active) colors.onPrimary else colors.primary) {
+        color = selectionColor(if (active) colors.primary else colors.primaryContainer),
+        contentColor = selectionColor(if (active) colors.onPrimary else colors.primary)) {
         Row(Modifier.padding(horizontal = if (compact) 9.dp else 13.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically) {
@@ -308,7 +313,7 @@ private fun PublicPlanList(state: TravelerState, model: TravelerViewModel, statu
             rows.forEach { plan -> key(plan.id) {
                 PublicPlanCard(plan, model, state.busy, state.profile.value?.username, plan == published)
             } }
-            if (state.publicCanRequestNext) NextPage(state.publicPage, state.publicPlans, model::more)
+            if (state.publicCanRequestNext) NextPage(state.publicPage, state.publicPlans, model::more) { LoadingLayout { phase -> PublicationLoadingCard(phase) } }
         }
     }
 }
@@ -318,7 +323,8 @@ private val TravelerState.hasCommunitySearch get() = query.isNotBlank() || disco
 @Composable
 internal fun <T> CommunityFeedContent(read: ReadState<T>, empty: (T) -> Boolean, emptyLabel: String,
     statusHeight: androidx.compose.ui.unit.Dp, retry: () -> Unit, curated: Boolean = false,
-    clearFilters: (() -> Unit)? = null, content: @Composable (T) -> Unit) {
+    clearFilters: (() -> Unit)? = null, resultsLoading: (@Composable () -> Unit)? = null,
+    content: @Composable (T) -> Unit) {
     val networkFailure = read.failure?.let { it.retryAtMillis == 0L && (it.status == 0 || it.status >= 500) } == true
     val emptyValue = read.value?.let(empty) == true && !read.loading && read.failure == null
     if (emptyValue && clearFilters != null) {
@@ -344,25 +350,25 @@ internal fun <T> CommunityFeedContent(read: ReadState<T>, empty: (T) -> Boolean,
                 style = FloopelCatalogTypography.detailMetadata, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (networkFailure) FloopelButton(s(Res.string.retry), retry)
         }
-    } else if (read.loading && read.value == null) {
+    } else ReadContent(read, retry, loading = resultsLoading ?: {
         LoadingLayout { phase ->
-            LoadingBlock(Modifier.width(98.dp).height(18.dp), phase)
-            Spacer(Modifier.height(14.dp))
             if (curated) {
+                LoadingBlock(Modifier.width(98.dp).height(18.dp), phase)
+                Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     LoadingBlock(Modifier.weight(1f).height(294.dp), phase)
                     LoadingBlock(Modifier.width(24.dp).height(294.dp), phase)
                 }
             } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LoadingBlock(Modifier.size(40.dp), phase)
-                    LoadingLines(phase)
+                Box(Modifier.height(40.dp), contentAlignment = Alignment.CenterStart) {
+                    LoadingBlock(Modifier.width(80.dp).height(14.dp), phase)
                 }
-                Spacer(Modifier.height(12.dp))
-                LoadingBlock(Modifier.fillMaxWidth().height(FloopelMediaSize.publicationCover), phase)
+                Spacer(Modifier.height(9.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                repeat(2) { PublicationLoadingCard(phase) }
             }
         }
-    } else ReadContent(read, retry, content)
+    }, content = content)
 }
 
 @Composable
@@ -383,7 +389,7 @@ private fun CuratedTripList(state: TravelerState, model: TravelerViewModel, stat
                 LazyRow(Modifier.fillMaxWidth().testTag("curated-carousel"), state = rail,
                     flingBehavior = rememberSnapFlingBehavior(rail), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     itemsIndexed(rows, key = { _, plan -> plan.id }) { index, plan ->
-                        Box(Modifier.width(width).heightIn(min = 294.dp).clip(FloopelShape.hero)
+                        Box(resultMotion().width(width).heightIn(min = 294.dp).clip(FloopelShape.hero)
                             .clickable { model.openEntry(plan) }.testTag("curated-plan-action")) {
                             Media(plan.coverUrl ?: plan.previewUrls.firstOrNull(), Modifier.matchParentSize())
                             Spacer(Modifier.matchParentSize().background(Brush.verticalGradient(
@@ -421,7 +427,7 @@ private fun CuratedTripList(state: TravelerState, model: TravelerViewModel, stat
             FloopelButton(s(Res.string.journal_explore_collections), {
                 model.open(TravelerRoute(Destination.CATALOG, extra = CatalogKind.COLLECTION.name))
             }, Modifier.fillMaxWidth(), inset = false, secondary = true)
-            if (page.page < page.totalPages) NextPage(page.page, state.catalog, model::more)
+            if (page.page < page.totalPages) NextPage(page.page, state.catalog, model::more) { LoadingLayout { phase -> PublicationLoadingCard(phase) } }
         }
     }
 }
@@ -459,9 +465,9 @@ private fun PublicationIdentity(id: String, name: String, username: String, avat
             }
             if (menuOpen) TravelerSheet(s(Res.string.reader_options), { menuOpen = false }) {
                 Box(Modifier.testTag("community-card-open-$id")) {
-                    ActionRow(viewLabel, onClick = { menuOpen = false; openContent() })
+                    ActionRow(viewLabel, onClick = afterSheetHide { menuOpen = false; openContent() })
                 }
-                ActionRow(s(Res.string.public_profile), onClick = { menuOpen = false; openProfile() })
+                ActionRow(s(Res.string.public_profile), onClick = afterSheetHide { menuOpen = false; openProfile() })
                 if (copyPlan != null) TextButton({ menuOpen = false; copyPlan() },
                     Modifier.fillMaxWidth().testTag("public-plan-copy"), enabled = !busy) {
                     Text(s(Res.string.save_copy))
@@ -540,14 +546,16 @@ internal fun PublicPlanScreen(state: TravelerState, model: TravelerViewModel) {
         LazyColumn(Modifier.fillMaxSize().testTag("public-itinerary-content"), state = scroll,
             contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (plan == null) item {
-                if (read.loading) CatalogDetailLoading(260.dp) else Spacer(Modifier.height(64.dp))
+                if (read.loading) CatalogDetailLoading(260.dp, fullBleed = true) else Spacer(Modifier.height(64.dp))
             }
             if (plan != null) item("cover") {
                 ItineraryCover(plan.title, plan.coverUrl, plan.locations,
                     plan.dayCount ?: plan.stops.maxOfOrNull { it.day }, plan.stops.size, publication = true)
             }
-            read.failure?.let { item { ErrorPanel(it, model::refresh) } }
-            state.profile.failure?.let { item { ErrorPanel(it, model::refresh) } }
+            if (read.failure != null || state.profile.failure != null) item("error") {
+                ReadErrors(read.failure, state.profile.failure, modifier = Modifier.padding(horizontal = 20.dp),
+                    retry = model::refresh)
+            }
             if (plan != null) {
                 item("author") {
                     Column(Modifier.padding(horizontal = 20.dp)) {
@@ -562,12 +570,8 @@ internal fun PublicPlanScreen(state: TravelerState, model: TravelerViewModel) {
                                 Text("@${plan.ownerUsername}", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            plan.publishedAt?.let {
-                                Text(it.travelerDate(), Modifier.widthIn(max = 120.dp),
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
                         }
+                        PublicationDates(plan)
                     }
                 }
                 if (plan.description.isNotBlank()) item {
@@ -619,12 +623,16 @@ internal fun SavedSpotScreen(state: TravelerState, model: TravelerViewModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(
         horizontal = if (cleared) 0.dp else 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ReadContent(read, model::refresh) { page ->
+        ReadContent(read, model::refresh, loading = { LoadingRows() }) { page ->
             val empty = page.spots.isEmpty() && !cleared
             val single = page.spots.size == 1 && page.page >= page.totalPages && (page.total ?: 1) == 1 &&
                 state.route.extra != "collection"
             if (empty) {
-                if (read.loading || read.failure != null) return@ReadContent
+                if (read.failure != null) return@ReadContent
+                if (read.loading) {
+                    LoadingRows()
+                    return@ReadContent
+                }
                 Text(s(Res.string.journal_no_saved), style = MaterialTheme.typography.titleLarge.copy(
                     lineHeight = 24.sp, letterSpacing = (-0.5).sp,
                     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
@@ -651,7 +659,7 @@ internal fun SavedSpotScreen(state: TravelerState, model: TravelerViewModel) {
                 { model.tab(Destination.EXPLORER) }, Modifier.fillMaxWidth(), secondary = !empty, inset = false)
             if (single) FloopelButton(s(Res.string.saved_collection_all), model::showAllSavedSpots,
                 Modifier.fillMaxWidth().testTag("all-saved-spots"), secondary = true, inset = false)
-            if (page.page < page.totalPages) NextPage(page.page, read, model::more)
+            if (page.page < page.totalPages) NextPage(page.page, read, model::more) { LoadingRows(1) }
         }
     }
 }

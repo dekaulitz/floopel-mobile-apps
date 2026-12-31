@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.floopel.core.designsystem.theme.FloopelSpace
 import com.floopel.core.designsystem.component.FloopelButton
+import com.floopel.feature.traveler.presentation.LoadingSummary
 import com.floopel.feature.traveler.presentation.StatusSummary
 import com.floopel.feature.traveler.presentation.ActionResultContent
 import com.floopel.feature.traveler.presentation.TravelerState
@@ -68,12 +68,10 @@ internal fun TripPublicProfileScreen(state: TravelerState, model: TravelerViewMo
             Text(schedule, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            ActionResultContent(s(title), s(body), "trip_public_profile.svg", s(primary), onPrimary,
-                enabled = !checking, artworkWidth = 168, artworkHeight = 112f, textAlign = TextAlign.Center, spacing = 12.dp,
-                primaryColors = if (checking) ButtonDefaults.buttonColors(
-                    disabledContainerColor = MaterialTheme.colorScheme.primary,
-                    disabledContentColor = MaterialTheme.colorScheme.onPrimary,
-                ) else null)
+            if (checking) {
+                Box(Modifier.padding(FloopelSpace.gutter)) { LoadingSummary() }
+            } else ActionResultContent(s(title), s(body), "trip_public_profile.svg", s(primary), onPrimary,
+                enabled = true, artworkWidth = 168, artworkHeight = 112f, textAlign = TextAlign.Center, spacing = 12.dp)
         }
     }
 }

@@ -101,7 +101,9 @@ internal class NativeTravelerFeedApi(
         val tripDate = if (kind == FeedKind.OPEN_TRIP) item.text("trip_date").also { require(validTripDate(it)) } else null
         val ref = item.id("author_ref")
         if (expectedAuthor != null) require(ref == expectedAuthor)
-        val published = Instant.parse(item.text("published_at"))
+        // Keep server order and publication_ref across edits, including story playback and seen state.
+        val dateField = if (kind == FeedKind.ITINERARY && "first_published_at" in item) "first_published_at" else "published_at"
+        val published = Instant.parse(item.text(dateField))
         val title = item.text("title")
         val seen = item.nullableText("seen_at")?.let { Instant.parse(it) } != null
         return FriendPost(item.id("publication_ref"), kind, author(item, ref), destination,

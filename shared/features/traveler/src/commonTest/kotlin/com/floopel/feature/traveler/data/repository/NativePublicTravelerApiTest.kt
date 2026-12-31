@@ -15,6 +15,22 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.*
 
 class NativePublicTravelerApiTest {
+    @Test fun snapshotUsesOnlyRealPublicDatesAndHidesAnUnrevisedTimestamp() = runTest {
+        val f = PublicFixture()
+        try {
+            f.login()
+            val first = "2026-11-01T10:00:00Z"
+            val last = "2026-12-02T15:17:00Z"
+            for (updated in listOf(first, last)) {
+                f.response = f.snapshot.replaceFirst("{",
+                    """{"first_published_at":"$first","last_published_at":"$updated","updated_at":"2027-02-04T00:00:00Z",""")
+                val plan = assertIs<CatalogResult.Ready<PublicItinerarySnapshot>>(f.repository.itinerary("culture-day")).value
+                assertEquals(kotlin.time.Instant.parse(first), plan.publishedAt)
+                assertEquals(if (first == updated) null else kotlin.time.Instant.parse(last), plan.publicRevisionAt)
+            }
+        } finally { f.client.close() }
+    }
+
     @Test fun publishedStopPreservesZeroAndNullDurationButRejectsANegativeValue() = runTest {
         val fixture = PublicFixture()
         try {

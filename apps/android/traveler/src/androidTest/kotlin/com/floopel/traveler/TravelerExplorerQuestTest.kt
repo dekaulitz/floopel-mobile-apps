@@ -33,7 +33,26 @@ class TravelerExplorerQuestTest {
         LocationQuest("third", "ketiga", "Jelajah kota", 50),
     )
 
-    private fun launch(width: Int, count: Int, spotCount: Int = 2) {
+    @Test fun pendingAreaReadReservesSpotCardsWithoutCoveringTheMapWithProgress() {
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        fixture.beforeAreaSpots = { release.await() }
+        try {
+            launch(400, 2) {
+                waitTag("explorer-spots-loading")
+                ui.onNodeWithTag("explorer-spots-loading").assertIsDisplayed()
+                ui.onNodeWithTag("explorer-spot-spot-0").assertDoesNotExist()
+                ui.onNodeWithTag("action-progress").assertDoesNotExist()
+                ui.onNodeWithTag("action-spinner").assertDoesNotExist()
+                capture("spots-loading")
+                release.complete(Unit)
+            }
+            ui.onNodeWithTag("explorer-spots-loading").assertDoesNotExist()
+        } finally {
+            release.complete(Unit)
+        }
+    }
+
+    private fun launch(width: Int, count: Int, spotCount: Int = 2, onOpened: () -> Unit = {}) {
         val dir = requireNotNull(ui.activity.getExternalFilesDir("profile-audit"))
         val images = InstrumentationRegistry.getArguments().getString("profileImages") == "true"
         fixture.areaQuests = quests.take(count)
@@ -54,6 +73,7 @@ class TravelerExplorerQuestTest {
         }
         waitTag("navigation-explorer")
         ui.onNodeWithTag("navigation-explorer").performClick()
+        onOpened()
         waitTag("explorer-spot-spot-0")
         ui.waitUntil(5_000) { fixture.reads.contains("untaken:${fixture.magelang.id}:1") }
         if (count > 0) waitTag("explorer-quest-first")

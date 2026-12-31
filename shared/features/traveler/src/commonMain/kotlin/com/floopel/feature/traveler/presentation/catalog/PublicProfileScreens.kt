@@ -42,6 +42,7 @@ import com.floopel.core.designsystem.component.*
 import com.floopel.core.designsystem.icons.FloopelIcons
 import com.floopel.core.designsystem.theme.FloopelCatalogTypography
 import com.floopel.core.designsystem.theme.FloopelShape
+import com.floopel.core.designsystem.theme.FloopelBrand
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.presentation.home.JournalIcon
@@ -116,6 +117,10 @@ internal fun PublicProfileContent(state: TravelerState, model: TravelerViewModel
                     previewUrls = plan.previewUrls.ifEmpty { plan.previewPhotos.map { it.url } })
             }
         }
+        val publishedDates = remember(state.profilePlans.value, profile?.username, spots) {
+            if (spots) emptyMap() else state.profilePlans.value?.items.orEmpty()
+                .filter { it.ownerUsername == profile?.username }.associate { it.id to it.publishedAt }
+        }
         val rows = (cards.size + 1) / 2
         // Revalidate the public data on back. Restore only the scroll anchor, never the previous identity or photos.
         val restorePage = rememberSaveable { mutableIntStateOf(1) }
@@ -128,7 +133,10 @@ internal fun PublicProfileContent(state: TravelerState, model: TravelerViewModel
             PublicProfileHeader(state, null, compact, model::refresh)
         } else if (!hidden && restorePage.intValue > 1 && (currentPage == null || needsPage) && panel.failure == null) {
             if (needsPage && !panel.loading) LaunchedEffect(currentPage, spots) { model.more() }
-            Box(Modifier.padding(top = 80.dp)) { LoadingRows() }
+            Column(Modifier.fillMaxSize()) {
+                PublicProfileHeader(state, profile, compact, model::refresh)
+                ProfileGalleryLoading(compact, Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+            }
         } else {
             LaunchedEffect(currentPage, panel.failure) { restorePage.intValue = 1 }
             LazyColumn(Modifier.fillMaxSize().testTag("public-profile-content"), state = scroll,
@@ -157,24 +165,24 @@ internal fun PublicProfileContent(state: TravelerState, model: TravelerViewModel
                             restorePage.intValue = currentPage ?: 1
                             if (spots) model.openEntry(card) else model.open(TravelerRoute(Destination.PUBLIC_PLAN, card.slug))
                         }, profile = true, compact = compact,
-                            privateSaves = privateTab)
+                            privateSaves = privateTab, publishedDates = publishedDates)
                     }
                 }
                 item("gallery-status-$spots") {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = footerHeight).testTag("public-profile-tab-content")) {
                         when {
-                            !own && spots && state.profile.loading -> LoadingRows(1)
+                            !own && spots && state.profile.loading -> ProfileGalleryLoading(compact)
                             hidden -> Text(s(Res.string.public_spots_hidden), Modifier.fillMaxWidth().padding(top = 24.dp),
                                 textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface)
                             panel.failure != null -> ErrorPanel(panel.failure, model::refreshPublicProfileTab)
-                            currentPage == null -> LoadingRows(1)
+                            currentPage == null -> ProfileGalleryLoading(compact)
                             cards.isEmpty() -> Body(s(when {
                                 privateTab -> Res.string.journal_no_saved
                                 spots -> Res.string.public_spots_empty
                                 else -> Res.string.public_plans_empty
                             }))
-                            lastPage != null && currentPage < lastPage -> NextPage(currentPage, panel, model::more)
+                            lastPage != null && currentPage < lastPage -> NextPage(currentPage, panel, model::more) { ProfileGalleryLoading(compact) }
                         }
                         if (privateTab && currentPage != null && panel.failure == null && currentPage >= (lastPage ?: 0)) {
                             Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -193,6 +201,15 @@ internal fun PublicProfileContent(state: TravelerState, model: TravelerViewModel
 }
 
 @Composable
+private fun ProfileGalleryLoading(compact: Boolean, modifier: Modifier = Modifier) {
+    LoadingLayout(modifier) { phase ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 12.dp)) {
+            repeat(2) { LoadingBlock(Modifier.weight(1f).height(if (compact) 186.dp else 198.dp), phase) }
+        }
+    }
+}
+
+@Composable
 private fun OpenSavedSpots(model: TravelerViewModel) {
     FloopelButton(s(Res.string.public_spots_open_saved), { model.open(TravelerRoute(Destination.SAVED_SPOTS, extra = "collection")) },
         Modifier.fillMaxWidth().testTag("profile-open-saved-spots"), secondary = true, inset = false)
@@ -207,7 +224,7 @@ private fun ApplicantProfile(state: TravelerState, model: TravelerViewModel, pro
             verticalArrangement = Arrangement.spacedBy(14.dp)) content@{
             if (profile == null) {
                 state.publicProfile.failure?.let { ErrorPanel(it, model::refresh) }
-                if (state.publicProfile.loading) LoadingRows(1)
+                if (state.publicProfile.loading) LoadingRows(1, avatar = true)
                 return@content
             }
             val name = profile.displayName?.takeIf(String::isNotBlank) ?: profile.username
@@ -243,11 +260,11 @@ private fun OrganizerProfile(state: TravelerState, model: TravelerViewModel, pro
     Column(Modifier.fillMaxSize()) {
         JournalToolbar(s(Res.string.public_profile), model::back)
         if (profile == null) {
-            ReadContent(state.publicProfile, model::refresh) {}
+            ReadContent(state.publicProfile, model::refresh, loading = { LoadingRows(1, Modifier.padding(20.dp), avatar = true) }) {}
             return@Column
         }
         StatusSummary(profile.displayName?.takeIf(String::isNotBlank) ?: "@${profile.username}", "@${profile.username}") {
-            ReadContent(state.openTrip, model::refresh) { trip ->
+            ReadContent(state.openTrip, model::refresh, loading = { LoadingSummary(withAvatar = true) }) { trip ->
                 if (trip.id != state.organizerSourceId || trip.organizer.username.removePrefix("@") != profile.username)
                     return@ReadContent
                 Text(s(Res.string.journal_org_label).uppercase(), color = colors.primary,
@@ -321,13 +338,27 @@ private fun PublicProfileHeader(state: TravelerState, profile: TravelerPublicPro
     val avatar = if (compact) 84.dp else 96.dp
     Box(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(height).testTag("public-profile-cover").background(colors.primary)) {
-            ProfileCoverArtwork(state.publicProfileCover())
+            if (profile == null && state.publicProfile.loading) {
+                LoadingBlock(Modifier.fillMaxSize().background(FloopelBrand.travelerStartup),
+                    shape = androidx.compose.ui.graphics.RectangleShape, onDarkCover = true)
+            } else ProfileCoverArtwork(state.publicProfileCover())
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = height - overlap)) {
             if (profile == null) {
-                Spacer(Modifier.height(overlap + 12.dp))
-                state.publicProfile.failure?.let { ErrorPanel(it, retry) }
-                if (state.publicProfile.loading) LoadingRows(1)
+                state.publicProfile.failure?.let { failure ->
+                    Spacer(Modifier.height(overlap + 12.dp))
+                    ErrorPanel(failure, retry)
+                }
+                if (state.publicProfile.loading && state.publicProfile.failure == null) LoadingLayout { phase ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp)) {
+                        LoadingBlock(Modifier.size(avatar), phase, shape = CircleShape)
+                        Column(Modifier.weight(1f).padding(top = overlap + 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            LoadingBlock(Modifier.fillMaxWidth(.75f).height(18.dp), phase)
+                            LoadingBlock(Modifier.fillMaxWidth(.52f).height(14.dp), phase)
+                        }
+                    }
+                }
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp)) {
                     Box(Modifier.size(avatar).testTag("public-profile-avatar").background(colors.surface, CircleShape),
@@ -440,7 +471,7 @@ private fun PublicBadgeGallery(state: TravelerState, model: TravelerViewModel) {
         JournalToolbar(s(Res.string.profile_badges_title), model::back)
         Column(Modifier.fillMaxWidth().weight(1f).testTag("public-badge-gallery").verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            ReadContent(state.publicProfile, model::refresh) { profile ->
+            ReadContent(state.publicProfile, model::refresh, loading = { LoadingRows(1, avatar = true) }) { profile ->
                 if (profile.username == state.route.id && state.publicProfile.failure == null) {
                     val name = profile.displayName ?: profile.username
                     val badges = state.publicBadges
@@ -460,9 +491,9 @@ private fun PublicBadgeGallery(state: TravelerState, model: TravelerViewModel) {
                                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                     }
-                    ReadContent(state.publicBadges, model::refreshPublicProfileTab) { page ->
+                    ReadContent(state.publicBadges, model::refreshPublicProfileTab, loading = { LoadingRows(avatar = true) }) { page ->
                         if (page.items.isNotEmpty()) BadgeTiles(page.items)
-                        if (page.page < page.totalPages) NextPage(page.page, state.publicBadges, model::more)
+                        if (page.page < page.totalPages) NextPage(page.page, state.publicBadges, model::more) { LoadingRows(1, avatar = true) }
                     }
                 }
             }

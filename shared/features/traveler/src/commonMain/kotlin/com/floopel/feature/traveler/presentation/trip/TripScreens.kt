@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -99,34 +100,31 @@ internal fun OpenTripCatalog(state: TravelerState, model: TravelerViewModel, age
             }
         }
         if (state.openTrips.failure != null || entries.isEmpty()) {
-            item("status") { Column(Modifier.padding(vertical = 16.dp)) {
-                if (state.openTrips.loading && entries.isEmpty()) LoadingLayout { phase ->
-                    repeat(3) {
-                        LoadingBlock(Modifier.padding(vertical = 12.dp).width(146.dp).height(18.dp), phase)
-                        LoadingBlock(Modifier.fillMaxWidth().height(120.dp), phase)
-                        Row(Modifier.padding(vertical = 12.dp)) { LoadingLines(phase, metadata = true) }
+            item("status") {
+                when {
+                    state.openTrips.failure != null -> Box(Modifier.padding(vertical = 16.dp)) {
+                        ErrorPanel(state.openTrips.failure, model::refresh)
                     }
+                    state.openTrips.loading -> MarketLoadingCards()
+                    state.openTrips.value != null -> Box(Modifier.padding(vertical = 16.dp)) { EmptyContent() }
                 }
-                state.openTrips.failure?.let { ErrorPanel(it, model::refresh) }
-                if (entries.isEmpty() && state.openTrips.value != null && !state.openTrips.loading && state.openTrips.failure == null) EmptyContent()
-            } }
+            }
         }
         entries.sortedBy { it.startsOn }.groupBy { it.startsOn }.forEach { (dateKey, group) ->
             val local = LocalDate.parse(dateKey)
             item("date-$dateKey") {
-                Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${days[local.dayOfWeek.ordinal]}, ${local.travelerDate(short)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 20.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold))
+                Row(resultMotion().fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${days[local.dayOfWeek.ordinal]}, ${local.travelerDate(short)}", Modifier.weight(1f), style = marketDateStyle())
                     if (state.openTrips.value?.nextCursor == null) Body(s(Res.string.journal_trip_count, group.size))
                 }
             }
             items(group, key = { "market-" + it.id }) { trip ->
                 val dates = tripCatalogDate(trip.startsOn, trip.endsOn, short)
-                MarketTripRow(trip, dates) { model.openTrip(trip.id) }
+                Box(resultMotion()) { MarketTripRow(trip, dates) { model.openTrip(trip.id) } }
             }
         }
         state.openTrips.value?.nextCursor?.let { cursor ->
-            item("more") { NextPage(cursor, state.openTrips, model::more) }
+            item("more") { NextPage(cursor, state.openTrips, model::more) { MarketLoadingCards(continuation = true) } }
         }
     }
 }
@@ -171,8 +169,8 @@ private fun MarketWeek(today: LocalDate, week: LazyListState, filter: DiscoveryF
                     this.selected = selected
                     if (isToday) stateDescription = todayLabel
                 }, shape = RoundedCornerShape(16.dp),
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) {
+                    color = selectionColor(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface),
+                    contentColor = selectionColor(if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)) {
                     Box(Modifier.heightIn(min = 62.dp), contentAlignment = Alignment.Center) {
                         Column(Modifier.padding(top = 9.dp, bottom = 11.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -248,9 +246,10 @@ private fun OpenTripInvitationSheet(
     val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
     val headingStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp,
         letterSpacing = (-0.5).sp, fontWeight = FontWeight.Bold, lineHeightStyle = lines)
+    val exit = rememberSheetExit(dismiss)
     ModalBottomSheet(
-        onDismissRequest = dismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = exit::hidden,
+        sheetState = exit.state,
         containerColor = colors.surface,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         dragHandle = null,
@@ -260,7 +259,7 @@ private fun OpenTripInvitationSheet(
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = headingStyle)
-                FloopelNavigationIconButton(dismiss) {
+                FloopelNavigationIconButton(exit::close) {
                     Box(Modifier.size(40.dp).background(colors.surfaceContainerLow, CircleShape), contentAlignment = Alignment.Center) {
                         Icon(FloopelIcons.Close, s(Res.string.close), Modifier.size(20.dp), tint = colors.primary)
                     }
@@ -297,7 +296,10 @@ internal fun OpenTripDetail(state: TravelerState, model: TravelerViewModel, lang
     }
     val months = travelerMonths()
     val trip = state.openTrip.value
-    if (trip == null) { ReadContent(state.openTrip, model::refresh) {}; return }
+    if (trip == null) {
+        ReadContent(state.openTrip, model::refresh, errorModifier = PageErrorInset, loading = { MarketDetailLoading() }) {}
+        return
+    }
     if (state.route.extra == "form") {
         TripApplicationForm(state, model, trip)
         return
@@ -386,9 +388,9 @@ internal fun OpenTripDetail(state: TravelerState, model: TravelerViewModel, lang
                                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp))
                         }
                     }
-                    ReadContent(state.openTripStops, model::refresh) { page ->
+                    ReadContent(state.openTripStops, model::refresh, loading = { LoadingRows(2) }) { page ->
                         PublicTripItinerary(trip, page) { model.openEntry(it) }
-                        if (page.nextCursor != null) NextPage(page.nextCursor, state.openTripStops, model::more)
+                        if (page.nextCursor != null) NextPage(page.nextCursor, state.openTripStops, model::more) { LoadingRows(1) }
                     }
                 }
                 trip.description?.takeIf(String::isNotBlank)?.let {
@@ -397,9 +399,8 @@ internal fun OpenTripDetail(state: TravelerState, model: TravelerViewModel, lang
                 }
                 if (!state.identity.signedIn) FloopelButton(s(Res.string.sign_in), { model.open(TravelerRoute(Destination.LOGIN)) }, Modifier.fillMaxWidth())
                 else when {
-                    checkingAccess -> LoadingLayout(Modifier.fillMaxWidth()) { phase ->
-                        LoadingBlock(Modifier.fillMaxWidth().height(48.dp).testTag("trip-access-loading"), phase)
-                    }
+                    checkingAccess -> Box(Modifier.fillMaxWidth().height(48.dp).testTag("trip-access-loading"),
+                        contentAlignment = Alignment.Center) { LoadingTextBlock(1) }
                     invitationId != null -> {
                         val name = inviter?.displayName.orEmpty().trim().substringBefore(' ')
                         val label = if (name.isNotBlank()) s(Res.string.open_trip_invite_by, name)
@@ -571,7 +572,7 @@ private fun TripShortcuts(state: TravelerState, model: TravelerViewModel) {
 private fun TripDirectoryList(state: TravelerState, model: TravelerViewModel, section: TripDirectory) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ReadContent(state.trips, model::refresh) { rows ->
+        ReadContent(state.trips, model::refresh, loading = { LoadingRows() }) { rows ->
             val visible = rows.filter(section::includes)
             if (section == TripDirectory.MEMBER) StatusHeading(s(Res.string.notice_membership), s(Res.string.trip_member_hint))
             for (trip in visible) {
@@ -583,7 +584,7 @@ private fun TripDirectoryList(state: TravelerState, model: TravelerViewModel, se
             }
             if (visible.isEmpty() && state.tripListCursor == null && !state.trips.loading && state.trips.failure == null)
                 Body(s(Res.string.trip_directory_empty))
-            state.tripListCursor?.let { NextPage(it, state.trips, model::more) }
+            state.tripListCursor?.let { NextPage(it, state.trips, model::more) { LoadingRows(1) } }
             if (section == TripDirectory.PRIVATE) FloopelButton(s(Res.string.journal_private_trip),
                 { model.open(TravelerRoute(Destination.TRIP_FORM)) }, Modifier.fillMaxWidth(), inset = false)
         }
@@ -640,9 +641,9 @@ internal fun TripList(state: TravelerState, model: TravelerViewModel) {
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ReadContent(state.trips, model::refresh) { trips ->
+        ReadContent(state.trips, model::refresh, loading = { LoadingRows() }) { trips ->
             Column { trips.forEach { trip -> OwnedTripCard(trip, compact = true) { model.open(trip.readerFromDirectory()) } } }
-            state.tripListCursor?.let { NextPage(it, state.trips, model::more) }
+            state.tripListCursor?.let { NextPage(it, state.trips, model::more) { LoadingRows(1) } }
         }
         FloopelButton(s(Res.string.journal_invite), { model.open(TravelerRoute(Destination.INVITATIONS)) },
             Modifier.fillMaxWidth(), secondary = true, inset = false)
@@ -774,7 +775,21 @@ internal fun TripDetail(state: TravelerState, model: TravelerViewModel, selectPh
         return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ReadContent(state.trip, model::refresh) { trip ->
+        ReadContent(state.trip, model::refresh, errorModifier = PageErrorInset, loading = {
+            LoadingLayout { phase ->
+                if (state.route.extra != "manage") {
+                    LoadingBlock(Modifier.fillMaxWidth().aspectRatio(TripBannerPolicy.AspectRatio), phase,
+                        shape = androidx.compose.ui.graphics.RectangleShape)
+                }
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    LoadingBlock(Modifier.fillMaxWidth(.32f).height(16.dp), phase)
+                    LoadingBlock(Modifier.fillMaxWidth(.83f).height(28.dp), phase)
+                    LoadingBlock(Modifier.fillMaxWidth(.6f).height(18.dp), phase)
+                    LoadingBlock(Modifier.fillMaxWidth(.76f).height(18.dp), phase)
+                    LoadingListItems(phase, 2, avatar = true)
+                }
+            }
+        }) { trip ->
             if (state.route.extra == "manage" && trip.role == TripCallerRole.ORGANIZER && trip.id == state.route.id) {
                 TripManagement(trip, state, model, selectPhoto)
                 return@ReadContent
@@ -815,7 +830,8 @@ internal fun TripDetail(state: TravelerState, model: TravelerViewModel, selectPh
                     }, Modifier.fillMaxWidth().testTag("trip-manage"), enabled = !state.busy)
                 }
                 if (trip.role != TripCallerRole.INVITEE) {
-                ReadContent(state.members, model::refresh) { members ->
+                ReadErrors(state.members.failure, state.plan.failure, retry = model::refresh)
+                ReadValue(state.members, loading = { LoadingRows(avatar = true) }) { members ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         members.filter { it.active && it.role == TripRole.PARTICIPANT }.forEach { member ->
                             val label = if (member.username.isNotBlank() && member.username.equals(state.profile.value?.username, ignoreCase = true))
@@ -824,7 +840,7 @@ internal fun TripDetail(state: TravelerState, model: TravelerViewModel, selectPh
                         }
                     }
                 }
-                ReadContent(state.plan, model::refresh) { plan ->
+                ReadValue(state.plan, loading = { LoadingRows() }) { plan ->
                     var day by rememberSaveable(trip.id) { mutableIntStateOf(0) }
                     val route = remember(plan, trip.startsOn, trip.endsOn) { plan.asSchedule(dayCount(trip.startsOn, trip.endsOn)) }
                     TravelDays(route, day, state.stopCards, enabled = !state.busy, select = { day = it },
@@ -912,7 +928,7 @@ private fun TripManagement(trip: TravelerTrip, state: TravelerState, model: Trav
 @Composable
 internal fun Applications(state: TravelerState, model: TravelerViewModel) {
     if (state.noApplicants) {
-        ReadContent(state.trip, model::refresh) { trip ->
+        ReadContent(state.trip, model::refresh, loading = { LoadingSummary() }) { trip ->
             if (state.trip.failure == null && trip.id == state.route.id && trip.role == TripCallerRole.ORGANIZER) {
                 StatusSummary(s(Res.string.journal_incoming_empty), trip.name, s(Res.string.journal_incoming_hint)) {
                     FloopelButton(s(Res.string.return_to_trip), model::back, Modifier.fillMaxWidth()
@@ -941,14 +957,14 @@ internal fun Applications(state: TravelerState, model: TravelerViewModel) {
         return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ReadContent(state.trip, model::refresh) { trip ->
+        ReadContent(state.trip, model::refresh, loading = { LoadingTextBlock() }) { trip ->
             if (trip.id == state.route.id && trip.role == TripCallerRole.ORGANIZER) {
                 Text(trip.name, style = MaterialTheme.typography.titleLarge)
                 Body(tripCatalogDate(trip.startsOn, trip.endsOn, travelerMonths()) +
                     " · " + s(Res.string.home_left, (5 - trip.participantCount).coerceAtLeast(0)))
             }
         }
-        ReadContent(state.applications, model::refresh) { page ->
+        ReadContent(state.applications, model::refresh, loading = { LoadingRows(avatar = true) }) { page ->
             page.items.forEach { application ->
                 val name = application.applicantDisplayName.ifBlank { application.applicantUsername }
                 val detail = application.message?.trim()?.takeIf(String::isNotEmpty)
@@ -957,7 +973,7 @@ internal fun Applications(state: TravelerState, model: TravelerViewModel) {
                     { model.open(application.reviewRoute()) },
                     leading = { TravelerAvatar(profileInitials(name), 40.dp, null) })
             }
-            if (page.nextCursor != null) NextPage(page.nextCursor, state.applications, model::more)
+            if (page.nextCursor != null) NextPage(page.nextCursor, state.applications, model::more) { LoadingRows(1, avatar = true) }
         }
     }
 }
@@ -971,17 +987,28 @@ private fun MyApplications(state: TravelerState, model: TravelerViewModel) {
     val months = travelerMonths()
     // The application endpoint has no media. Reuse a matching public catalog entry, never fetch per row.
     val catalog = state.openTrips.value?.items.takeIf { state.openTrips.failure == null && !state.openTrips.loading }
+        ?: state.applicationOffers.value?.items.takeIf { state.applicationOffers.failure == null && !state.applicationOffers.loading }
     val byId = remember(catalog) { catalog.orEmpty().associateBy { it.id } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ReadContent(read, model::refresh) { page ->
+        ReadContent(read, model::refresh, loading = { ApplicationRowsLoading(3) }) { page ->
             if (page.items.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(s(Res.string.applications_all), Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(s(Res.string.applications_all), Modifier.weight(1f).semantics { heading() }
+                        .layout { measurable, constraints ->
+                            val title = measurable.measure(constraints)
+                            // The font can round ascent and descent separately. Absorb only extra leading
+                            // on one line, never constrain a wrapped or enlarged heading.
+                            val line = 24.sp.roundToPx().coerceAtLeast(constraints.minHeight)
+                            val height = if (title.height == line + 1) line else title.height
+                            layout(title.width, height) { title.placeRelative(0, 0) }
+                        }, style = MaterialTheme.typography.titleLarge, fontSize = 20.sp,
+                        lineHeight = 24.sp, letterSpacing = (-0.30).sp, fontWeight = FontWeight.Bold)
                     if (page.nextCursor == null) Text(page.items.size.toString(),
-                        Modifier.testTag("applications-count"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Modifier.testTag("applications-count"), style = MaterialTheme.typography.bodyMedium,
+                        fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal,
+                        letterSpacing = (-0.14).sp, color = colors.onSurfaceVariant)
                 }
             }
             page.items.forEach { item ->
@@ -989,36 +1016,59 @@ private fun MyApplications(state: TravelerState, model: TravelerViewModel) {
                 val photo = trip?.banner?.url ?: trip?.previewSpot?.spot?.coverUrl
                 val status = when (item.status) {
                     TripApplicationStatus.PENDING -> Res.string.journal_pending
-                    TripApplicationStatus.APPROVED -> if (item.currentMember) Res.string.journal_active_member else Res.string.application_membership_ended
+                    TripApplicationStatus.APPROVED -> if (item.currentMember) Res.string.application_row_accepted else Res.string.application_membership_ended
                     TripApplicationStatus.REJECTED -> Res.string.application_row_declined
                     TripApplicationStatus.WITHDRAWN -> Res.string.application_withdrawn
                     TripApplicationStatus.CLOSED -> Res.string.trip_apply_closed
                     TripApplicationStatus.UNKNOWN -> Res.string.application_status_heading
                 }
-                Row(Modifier.fillMaxWidth().testTag("my-application-${item.id}").clickable(role = Role.Button) {
+                val membership = if (item.status == TripApplicationStatus.APPROVED && item.currentMember)
+                    s(Res.string.journal_active_member) else null
+                Row(Modifier.fillMaxWidth().testTag("my-application-${item.id}")
+                    .semantics { membership?.let { stateDescription = it } }.clickable(role = Role.Button) {
                     model.open(TravelerRoute(Destination.APPLICATION, item.id))
                 }.heightIn(min = 76.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (!photo.isNullOrBlank()) {
-                        Media(photo, Modifier.size(82.dp, 76.dp).clip(RoundedCornerShape(13.dp)))
+                    val thumbnail = Modifier.size(82.dp, 76.dp).clip(RoundedCornerShape(13.dp))
+                    var failed by remember(item.tripId, photo) { mutableStateOf(false) }
+                    if (!photo.isNullOrBlank() && !failed) {
+                        Media(photo, thumbnail.testTag("application-photo-${item.id}"), onImageReady = { failed = !it })
                     } else {
-                        Box(Modifier.size(40.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                            JournalIcon("settings_mail", 20.dp, colors.primary)
+                        Box(thumbnail.testTag("application-route-${item.id}").background(colors.primaryContainer),
+                            contentAlignment = Alignment.Center) {
+                            JournalIcon("profile_route", 24.dp, colors.primary)
                         }
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(item.tripName, style = MaterialTheme.typography.titleMedium, fontSize = 18.sp,
-                            lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
-                        val dates = tripCatalogDate(item.startsOn, item.endsOn, months)
-                        Body(s(status))
-                        if (dates.isNotBlank()) Body(dates)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(item.tripName, style = MaterialTheme.typography.titleMedium, fontSize = 16.sp,
+                            lineHeight = 21.sp, letterSpacing = (-0.24).sp, fontWeight = FontWeight.SemiBold)
+                        val dates = tripCatalogDate(item.startsOn, item.endsOn, months).takeIf(String::isNotBlank)
+                        Text(listOfNotNull(s(status), dates).joinToString(" · "),
+                            style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+                            fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = (-0.14).sp, fontWeight = FontWeight.Normal)
                     }
-                    Icon(FloopelIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.primary)
                 }
             }
-            if (page.nextCursor != null) NextPage(page.nextCursor, read, model::more)
+            if (page.nextCursor != null) NextPage(page.nextCursor, read, model::more) { ApplicationRowsLoading(1) }
             FloopelButton(s(Res.string.journal_browse_trips), { model.tab(Destination.OPEN_TRIPS) },
                 Modifier.fillMaxWidth().testTag("applications-explore"), secondary = true, inset = false)
+        }
+    }
+}
+
+@Composable
+private fun ApplicationRowsLoading(count: Int) {
+    LoadingLayout { phase ->
+        repeat(count) { index ->
+            if (index > 0) Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LoadingBlock(Modifier.size(82.dp, 76.dp), phase, shape = RoundedCornerShape(13.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LoadingBlock(Modifier.fillMaxWidth(.82f).height(18.dp), phase)
+                    LoadingBlock(Modifier.fillMaxWidth(.63f).height(14.dp), phase)
+                }
+            }
         }
     }
 }
@@ -1073,7 +1123,7 @@ internal fun ApplicationReader(state: TravelerState, model: TravelerViewModel, r
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp, 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ReadContent(state.application, model::refresh) { item ->
+        ReadContent(state.application, model::refresh, loading = { LoadingSummary(withAvatar = true) }) { item ->
             val reviewing = item.viewer == TripApplicationViewer.ORGANIZER && item.status == TripApplicationStatus.PENDING
             val dates = tripCatalogDate(item.startsOn, item.endsOn, travelerMonths())
             val remaining = state.organizerReviewTrip?.capabilities?.remainingParticipants
@@ -1167,7 +1217,7 @@ internal fun ApplicationReader(state: TravelerState, model: TravelerViewModel, r
 internal fun TripNoticeReader(state: TravelerState, model: TravelerViewModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ReadContent(state.notice, model::refresh) { item ->
+        ReadContent(state.notice, model::refresh, loading = { LoadingSummary() }) { item ->
             val removed = item.outcome == TripNoticeOutcome.MEMBER_REMOVED
             val ended = removed && !item.currentMember
             val approved = ended && item.applicationStatus == TripApplicationStatus.APPROVED
@@ -1219,12 +1269,13 @@ internal fun Members(state: TravelerState, model: TravelerViewModel, review: (De
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, top = if (privateTrip) 16.dp else 12.dp, end = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            ReadContent(state.trip, model::refresh) { trip ->
+            ReadContent(state.trip, model::refresh, loading = { LoadingRows(avatar = true) }) { trip ->
                 val manager = trip.role == TripCallerRole.ORGANIZER && trip.id == state.route.id
                 if (trip.id != state.route.id || trip.role == TripCallerRole.INVITEE || state.trip.failure != null) return@ReadContent
                 Text(trip.name, style = MaterialTheme.typography.titleLarge.copy(lineHeightStyle = lines),
                     fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = if (privateTrip) 29.sp else 24.sp)
-                ReadContent(state.members, model::refresh) { members ->
+                ReadErrors(state.members.failure, state.plan.failure, retry = model::refresh)
+                ReadValue(state.members, loading = { LoadingRows(avatar = true) }) { members ->
                     val active = members.filter { it.active }
                     val participants = active.filter { it.role == TripRole.PARTICIPANT }
                     active.firstOrNull { it.role == TripRole.ORGANIZER }?.let { organizer ->
@@ -1541,7 +1592,7 @@ private fun OrganizerInvitations(state: TravelerState, model: TravelerViewModel,
         Column(Modifier.padding(20.dp)) {
             when {
                 state.trip.failure != null -> ErrorPanel(state.trip.failure, model::refresh)
-                state.trip.loading || trip == null -> LoadingRows()
+                state.trip.loading || trip == null -> LoadingTextBlock(1)
                 else -> InfoCard(s(Res.string.journal_notice_access))
             }
         }
@@ -1603,7 +1654,7 @@ private fun OrganizerInvitations(state: TravelerState, model: TravelerViewModel,
         val processing = state.processingInvitationTripId == trip.id && rows?.isEmpty() == true
         when {
             sent.failure != null -> ErrorPanel(sent.failure, model::refresh)
-            rows == null -> LoadingRows()
+            rows == null -> LoadingRows(avatar = true)
             rows.isEmpty() -> {
                 val by = host?.let { s(Res.string.trip_host_subtitle, it) }
                 StatusHeading(trip.name, listOfNotNull(dates, by).joinToString(" · "))
@@ -1613,7 +1664,7 @@ private fun OrganizerInvitations(state: TravelerState, model: TravelerViewModel,
                 ApplicationRole(listOfNotNull(host?.trim()?.substringBefore(' '), s(Res.string.journal_org_label)).joinToString(" / "))
                 Text(s(Res.string.journal_active_member), style = titleStyle)
                 state.members.failure?.let { ErrorPanel(it, model::refresh) }
-                if (state.members.loading) LoadingRows(1)
+                if (state.members.loading && roster.isEmpty()) LoadingRows(1, avatar = true)
                 roster.forEach { person ->
                     val name = tripIdentityLabel(person.displayName, person.username, s(Res.string.trip_participant))
                     val organizer = person.role == TripRole.ORGANIZER
@@ -1666,7 +1717,7 @@ private fun RecipientInvitations(state: TravelerState, model: TravelerViewModel,
     val page = state.recipientInvitations
     // Keep the list position while Back revalidates access instead of measuring a one-row list.
     if (page.loading) {
-        LoadingRows(if (state.route.pendingTripsOnly) 1 else 2)
+        LoadingRows(if (state.route.pendingTripsOnly) 1 else 2, Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
         return
     }
     val appendFailure = state.recipientInvitationsAppendFailure.takeIf { page.failure == null }
@@ -1738,7 +1789,7 @@ private fun RecipientInvitations(state: TravelerState, model: TravelerViewModel,
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 appendFailure?.let { ErrorPanel(it, model::retryRecipientInvitations) }
                 if (page.value?.nextCursor != null && appendFailure == null && !state.busy)
-                    NextPage(page.value.nextCursor, page.copy(loading = page.loading || state.recipientInvitationsAppending), model::more)
+                    NextPage(page.value.nextCursor, page.copy(loading = page.loading || state.recipientInvitationsAppending), model::more) { LoadingRows(1) }
             }
         }
     }

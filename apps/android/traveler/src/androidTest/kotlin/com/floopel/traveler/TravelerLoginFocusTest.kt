@@ -98,8 +98,13 @@ class TravelerLoginFocusTest {
             ui.onNodeWithTag("login-submit").performClick()
             awaitTag("foreground-write")
             ui.onNodeWithText("Memulihkan sesi…").assertIsDisplayed()
+            ui.onNodeWithTag("loading-rows", useUnmergedTree = true)
+                .assertIsDisplayed().assertWidthIsEqualTo(190.dp).assertHeightIsEqualTo(30.dp)
+            ui.onNodeWithTag("action-progress", useUnmergedTree = true).assertDoesNotExist()
+            ui.onNodeWithTag("write-progress", useUnmergedTree = true).assertDoesNotExist()
         } finally { response.countDown() }
         awaitTag("login-rejected")
+        ui.onNodeWithTag("foreground-write").assertDoesNotExist()
         ui.onNodeWithTag("login-review").performClick()
         email.assertTextContains("reader@example.invalid")
         ui.onNodeWithTag("login-submit").assertIsNotEnabled()

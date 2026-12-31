@@ -21,6 +21,7 @@ class TravelerLocationFixture(score: Double? = 4.8, suppressed: Boolean = false,
     @Volatile var questPages = 1
     var areaQuests: List<LocationQuest>? = null
     var areaSpots: List<CatalogEntry>? = null
+    var beforeAreaSpots: suspend () -> Unit = {}
     var areaArticles: List<CatalogEntry>? = null
     var areaRoutes: Map<String, List<OpenTripStop>> = emptyMap()
     var areaDetail: CatalogEntry? = null
@@ -106,8 +107,10 @@ class TravelerLocationFixture(score: Double? = 4.8, suppressed: Boolean = false,
             reads += "search:$query"
             return CatalogResult.Ready(listOf(indonesia, malaysia, centralJava, yogyakarta, selangor, magelang, cityMagelang).filter { it.title.contains(query, true) })
         }
-        override suspend fun spots(locale: String, locationId: String?, perPage: Int) =
-            CatalogResult.Ready(areaSpots ?: listOf(spot))
+        override suspend fun spots(locale: String, locationId: String?, perPage: Int): CatalogResult<List<CatalogEntry>> {
+            beforeAreaSpots()
+            return CatalogResult.Ready(areaSpots ?: listOf(spot))
+        }
         override suspend fun untakenLocationQuests(locationId: String, locale: String, page: Int): CatalogResult<LocationQuestPage> {
             reads += "untaken:$locationId:$page"
             return if (failQuests) CatalogResult.HttpError(503, 2) else CatalogResult.Ready(LocationQuestPage(

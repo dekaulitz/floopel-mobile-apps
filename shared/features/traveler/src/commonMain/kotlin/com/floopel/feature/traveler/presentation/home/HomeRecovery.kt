@@ -1,7 +1,6 @@
 package com.floopel.feature.traveler.presentation.home
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -22,6 +21,20 @@ private val ReadState<*>.canRecover: Boolean
 
 private fun TravelerState.visibleRecommendations() =
     if (home.showAreaSpots(deviceLocation.location.value?.catalogLocation?.id)) home.areaSpots else home.spots
+
+/** Match the reads shown in the feed, including the selected area rather than its fallback. */
+internal fun HomeState.failedRails(local: Boolean, partial: Boolean): Map<HomeSection, ReadFailure> = buildMap {
+    fun include(section: HomeSection, read: ReadState<*>) {
+        if (!read.loading) read.failure?.let { put(section, it) }
+    }
+    if (!partial) include(HomeSection.SPOTS, if (local) areaSpots else spots)
+    include(HomeSection.WEEKEND, weekend)
+    include(HomeSection.ROUTES, routes)
+    // The partial-Home card already has its own collection message and retry.
+    if (!partial) include(HomeSection.COLLECTIONS, collections)
+    include(HomeSection.ARTICLES, stories)
+    include(HomeSection.LOCATIONS, locations)
+}
 
 internal fun TravelerState.partialHomeAvailable(): Boolean {
     if (route.destination != Destination.HOME || !home.collections.canRecover) return false
@@ -106,7 +119,7 @@ internal fun HomeRecovery(state: TravelerState, model: TravelerViewModel, close:
                     if (home.weekend.canRecover) retry(s(Res.string.home_recovery_trips), HomeSection.WEEKEND,
                         home.weekend, secondary = home.stories.canRecover)
                 }
-                sections.any { it.loading } -> CircularProgressIndicator()
+                sections.any { it.loading } -> LoadingTextRows()
                 else -> {
                     StatusMessage(s(Res.string.home_recovery_remaining))
                     link(s(Res.string.notification_home), close)

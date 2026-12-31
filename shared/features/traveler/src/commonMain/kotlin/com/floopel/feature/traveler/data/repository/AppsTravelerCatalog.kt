@@ -105,7 +105,8 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
                         rest.resolveMediaUrl(primitive.content)
                     }
                     CatalogEntry(id, id, requireNotNull(marker.string("name")), null, CatalogKind.SPOT, cover,
-                        geo = requireNotNull(readGeo(marker["geo"])), categorySlug = marker.string("category_slug")?.takeUnless { it == "null" })
+                        geo = requireNotNull(readGeo(marker["geo"])), categorySlug = marker.markerText("category_slug"),
+                        markerStyle = marker.markerStyle())
                 }.distinctBy { it.id }
                 CatalogMapPage(markers, truncated)
             }.getOrNull()
@@ -181,7 +182,7 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
                     ?.takeIf { it.isNotBlank() }
                 val slug = text("slug") ?: return CatalogResult.InvalidResponse
                 val label = text("label") ?: return CatalogResult.InvalidResponse
-                if (categories.put(slug, SpotCategory(slug, label)) != null) return CatalogResult.InvalidResponse
+                if (categories.put(slug, SpotCategory(slug, label, row.obj()?.markerStyle())) != null) return CatalogResult.InvalidResponse
             }
             if (page >= pages) return CatalogResult.Ready(categories.values.toList())
             page++
@@ -862,4 +863,15 @@ internal class AppsTravelerCatalog(private val rest: FloopelRestClient) : Travel
 }
 
 private fun JsonElement?.obj(): JsonObject? = this as? JsonObject
+private fun JsonObject.markerText(key: String): String? =
+    (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+
+private val markerKey = Regex("[a-z0-9-]{1,64}")
+
+private fun JsonObject.markerStyle(): SpotMarkerStyle? {
+    val key = markerText("marker_icon_key")?.takeIf(markerKey::matches)
+    val color = markerText("marker_color")?.takeIf { SpotMarkerStyle.validColor(it) }
+    return if (key == null && color == null) null else SpotMarkerStyle(key, color)
+}
+
 private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.content

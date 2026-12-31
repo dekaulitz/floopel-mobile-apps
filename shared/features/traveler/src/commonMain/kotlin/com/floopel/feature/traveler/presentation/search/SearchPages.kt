@@ -75,16 +75,18 @@ internal fun SearchPages(state: HomeSearchState, open: (CatalogSearchItem) -> Un
             }
         }
         if (state.page <= 1) travelerResults(state, openTraveler, moreTravelers)
+        items(rows, key = { it.searchKey }) { entry ->
+            val name = entry.familyLabel() + " · " + entry.title
+            FloopelButton(name, { open(entry) }, Modifier.fillMaxWidth().testTag("search-hit-" + entry.searchKey),
+                secondary = true, inset = false)
+        }
         if (state.appending) {
-            item("previous") {
-                SearchNote(rows.map { it.familyLabel() + " · " + it.title }.joinToString("\n"), "home-search-loading-more")
+            item("append") {
+                Box(Modifier.testTag("home-search-loading-more")) {
+                    LoadingLayout { phase -> LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase) }
+                }
             }
         } else {
-            items(rows, key = { it.searchKey }) { entry ->
-                val name = entry.familyLabel() + " · " + entry.title
-                FloopelButton(name, { open(entry) }, Modifier.fillMaxWidth().testTag("search-hit-" + entry.searchKey),
-                    secondary = true, inset = false)
-            }
             when {
                 failure != null -> item("retry") {
                     val seconds = retrySecondsRemaining(failure.retryAtMillis)

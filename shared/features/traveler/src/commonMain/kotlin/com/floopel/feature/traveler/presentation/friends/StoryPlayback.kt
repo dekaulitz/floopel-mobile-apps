@@ -26,6 +26,8 @@ internal class StoryPlayback(
 ) {
     private val mutable = MutableStateFlow<StoryFrame?>(null)
     val frame = mutable.asStateFlow()
+    private val pendingOpen = MutableStateFlow(false)
+    val opening = pendingOpen.asStateFlow()
     private var owner: Long? = null
     private var order = emptyList<String>()
     private var nextAuthors: String? = null
@@ -68,6 +70,7 @@ internal class StoryPlayback(
 
     private fun endRead(keepVisible: Boolean) {
         ++serial
+        pendingOpen.value = false
         read?.cancel()
         rows = emptyList()
         // A null frame dismisses the full-screen dialog. Only a move within the same
@@ -144,6 +147,7 @@ internal class StoryPlayback(
         val row = rows[position]
         remaining = row.key to elapsed
         mutable.value = StoryFrame(row, position, rows.size, elapsed)
+        pendingOpen.value = false
     }
 
     private fun load(author: String, direction: Int = 1, resume: Pair<String, Long>? = null,
@@ -151,6 +155,7 @@ internal class StoryPlayback(
         endRead(keepVisible = switchingAuthor)
         val request = serial
         val viewer = owner ?: return
+        pendingOpen.value = mutable.value == null
         read = scope.launch {
             val items = linkedMapOf<String, FriendPost>()
             val cursors = mutableSetOf<String>()

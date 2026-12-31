@@ -84,6 +84,21 @@ class NativeTravelerFeedApiTest {
 
     private fun <T> CatalogResult<T>.ready() = assertIs<CatalogResult.Ready<T>>(this).value
 
+    @Test fun aRevisionKeepsItsFirstDateFeedKeySeenAndServerPosition() = runTest {
+        Viewer("nara").use { viewer ->
+            viewer.login()
+            viewer.serve("feed-1")
+            val before = viewer.feed.feed(null, null, 2).ready().items
+            val original = "2026-11-01T10:00:00Z"
+            viewer.serve("feed-1") { body ->
+                body.replaceFirst("\"published_at\":", """"first_published_at":"$original","last_published_at":"2027-01-05T00:00:00Z","published_at":""")
+            }
+            val after = viewer.feed.feed(null, null, 2).ready().items
+            assertEquals(before.first().copy(publishedAt = kotlin.time.Instant.parse(original)), after.first())
+            assertEquals(before.drop(1), after.drop(1))
+        }
+    }
+
     @Test fun profileMatchesThreeFeedPagesAndBothFilters() = runTest {
         Viewer("nara").use { a ->
             a.login()

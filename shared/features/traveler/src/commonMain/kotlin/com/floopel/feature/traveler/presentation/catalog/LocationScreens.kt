@@ -79,7 +79,7 @@ internal fun LocationBrowser(state: TravelerState, model: TravelerViewModel, onS
                         DirectoryRow(city, showDivider = city != cities.last()) { model.openEntry(city) }
                     }
                 }
-                if (page.page < page.totalPages) item { NextPage(page.page, read, model::moreLocations) }
+                if (page.page < page.totalPages) item { NextPage(page.page, read, model::moreLocations) { DirectoryLoading(CatalogKind.LOCATION, continuation = true) } }
             }
         }
         return
@@ -91,7 +91,7 @@ internal fun LocationBrowser(state: TravelerState, model: TravelerViewModel, onS
             if (onSearch != null) HomeSearchLauncher(searchModifier, s(Res.string.location_search), onClick = onSearch)
             else FloopelSearchField(state.query, model::query, s(Res.string.location_search), searchModifier)
         }
-        if (read.loading && page == null) item { LoadingRows() }
+        if (read.loading && page == null) item { LoadingTextRows() }
         read.failure?.let { item { ErrorPanel(it, model::refresh) } }
         if (state.query.isNotBlank()) {
             item { Text(s(Res.string.location_results), style = MaterialTheme.typography.headlineMedium) }
@@ -130,7 +130,7 @@ internal fun LocationBrowser(state: TravelerState, model: TravelerViewModel, onS
                 else parent.ifBlank { listOfNotNull(page.region.title, page.country?.title).joinToString(" · ") }
                 LocationRow(entry, caption, onClick = { model.browseLocation(entry) })
             }
-            if (page.page < page.totalPages) item { NextPage(page.page, read, model::moreLocations) }
+            if (page.page < page.totalPages) item { NextPage(page.page, read, model::moreLocations) { LoadingTextRows(1) } }
         }
     }
 }
@@ -219,7 +219,7 @@ internal fun CountryPicker(state: TravelerState, model: TravelerViewModel) {
                     fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = (-0.21).sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (state.locationCountries.loading && state.locationCountries.value == null) item { LoadingRows() }
+        if (state.locationCountries.loading && state.locationCountries.value == null) item { LoadingTextRows() }
         state.locationCountries.failure?.let { item { ErrorPanel(it, model::refresh) } }
         val entries = state.locationCountries.value?.filter { it.title.contains(state.query.trim(), ignoreCase = true) }
         if (entries != null) {
@@ -271,11 +271,16 @@ internal fun LocationDetail(state: TravelerState, model: TravelerViewModel, open
         return
     }
     val content = state.locationContent.takeIf { it.id == entry.id } ?: LocationContentState()
+    val failures = listOfNotNull(state.detail.failure, content.children.failure, content.quests.failure,
+        content.spots.failure, content.trips.failure, content.articles.failure)
     val hasMapPoint = entry.geo?.validMapPoint() == true
     val mapLabel = s(Res.string.journal_open_map)
     LazyColumn(Modifier.fillMaxSize().testTag("location-detail"), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        state.detail.failure?.let { item { ErrorPanel(it, model::refresh) } }
+        if (failures.isNotEmpty()) item("read-errors") {
+            ReadErrors(*failures.toTypedArray(), modifier = Modifier.padding(horizontal = FloopelSpace.gutter),
+                retry = model::refresh)
+        }
         item("map") {
             Box(Modifier.fillMaxWidth().padding(horizontal = FloopelSpace.gutter).height(192.dp)
                 .clip(RoundedCornerShape(18.dp)).testTag("location-map").clickable(role = Role.Button, onClickLabel = mapLabel) { openMap(entry) }) {
@@ -310,9 +315,9 @@ internal fun LocationDetail(state: TravelerState, model: TravelerViewModel, open
             item("subdivisions") {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionTitle(s(if (entry.locationLevel == "city") Res.string.location_district else Res.string.location_village))
-                    ReadContent(children, model::refresh) { page ->
+                    ReadValue(children, loading = { LoadingTextRows() }) { page ->
                         page.items.forEach { child -> LocationRow(child, entry.title, onClick = { model.browseLocation(child) }) }
-                        if (page.page < page.totalPages) NextPage(page.page, children, model::moreLocationChildren)
+                        if (page.page < page.totalPages) NextPage(page.page, children, model::moreLocationChildren) { LoadingTextRows(1) }
                     }
                 }
             }
@@ -322,7 +327,14 @@ internal fun LocationDetail(state: TravelerState, model: TravelerViewModel, open
             val all = { model.open(TravelerRoute(Destination.QUESTS, entry.id)) }
             LocationSection(s(Res.string.quests), "quests", all,
                 page?.total ?: page?.takeIf { it.totalPages <= 1 }?.items?.size, page != null && (page.totalPages > 1 || page.items.size > 2)) {
-                ReadContent(content.quests, model::refresh) { quests ->
+                ReadValue(content.quests, loading = {
+                        LoadingLayout { phase ->
+                            repeat(2) {
+                                if (it > 0) Spacer(Modifier.height(14.dp))
+                                LoadingBlock(Modifier.fillMaxWidth().height(72.dp), phase, shape = RoundedCornerShape(16.dp))
+                            }
+                        }
+                    }) { quests ->
                     quests.items.take(2).forEachIndexed { index, quest ->
                         AreaQuestCard(quest, Modifier.fillMaxWidth(), explorer = false, primary = index == 0) {
                             model.open(TravelerRoute(Destination.QUEST, quest.slug))
@@ -337,7 +349,7 @@ internal fun LocationDetail(state: TravelerState, model: TravelerViewModel, open
             LocationSection(s(Res.string.journal_spots_here), "spots", all,
                 page?.total ?: page?.takeIf { it.totalPages <= 1 }?.items?.size, page != null && (page.totalPages > 1 || page.items.size > 3),
                 contentGap = 0.dp) {
-                ReadContent(content.spots, model::refresh) { spots ->
+                ReadValue(content.spots, loading = { DirectoryLoading(CatalogKind.SPOT, heading = false, rows = 3) }) { spots ->
                     if (spots.items.isEmpty()) EmptyContent()
                     else Column {
                         spots.items.take(3).forEachIndexed { i, spot ->
@@ -354,7 +366,7 @@ internal fun LocationDetail(state: TravelerState, model: TravelerViewModel, open
             LocationSection(s(Res.string.open_trip), "trips", all,
                 page?.takeIf { it.nextCursor == null && it.items.isNotEmpty() }?.items?.distinctBy { it.id }?.size,
                 page != null && (page.nextCursor != null || page.items.size > 3), divider = true) {
-                ReadContent(content.trips, model::refresh) { trips ->
+                ReadValue(content.trips, loading = { LoadingRows() }) { trips ->
                     when {
                         trips.items.isNotEmpty() -> OpenTripAgenda(trips.items, "location-trip", model::openTrip)
                         trips.nextCursor != null -> EmptyContent()
@@ -370,7 +382,7 @@ internal fun LocationDetail(state: TravelerState, model: TravelerViewModel, open
                 LocationSection(s(Res.string.location_articles), "articles", all, null,
                     page != null && (page.totalPages > 1 || page.items.size > 2), divider = true) {
                     if (page == null || page.items.isEmpty() || content.articles.failure != null || content.articles.loading)
-                        ReadContent(content.articles, model::refresh) { if (it.items.isEmpty()) EmptyContent() }
+                        ReadValue(content.articles, loading = { LoadingRows(2) }) { if (it.items.isEmpty()) EmptyContent() }
                 }
                 page?.items?.take(2)?.forEach { article -> JournalArticle(article, "location") { model.openEntry(article) } }
             }

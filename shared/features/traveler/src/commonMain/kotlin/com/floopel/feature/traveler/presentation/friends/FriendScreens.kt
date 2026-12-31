@@ -38,7 +38,7 @@ internal fun FriendFeedback(ui: FriendUi, controller: FriendController) {
         ui.saved -> Res.string.friend_saved
         else -> null
     }
-    if (ui.saving || ui.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (ui.saving) TravelerProgressBar()
     if (message != null) Text(s(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         .padding(vertical = 6.dp), style = MaterialTheme.typography.bodyMedium)
     if (ui.failed) TextButton(controller::retry, enabled = !ui.saving && !ui.loading) {
@@ -50,6 +50,19 @@ internal fun FriendFeedback(ui: FriendUi, controller: FriendController) {
 internal fun OwnerFollowStats(state: TravelerState, model: TravelerViewModel) {
     val controller = model.friends ?: return
     val ui = controller.visible(state)
+    if (ui.loading && ui.totals == null) {
+        LoadingLayout(Modifier.testTag("profile-follow-loading")) { phase ->
+            Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                repeat(3) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        LoadingBlock(Modifier.width(30.dp).height(18.dp), phase)
+                        LoadingBlock(Modifier.fillMaxWidth(.65f).height(12.dp), phase)
+                    }
+                }
+            }
+        }
+    }
     ui.totals?.let { stats ->
         Row(Modifier.fillMaxWidth()) {
             @Composable fun RowScope.stat(count: Int?, list: FriendList, label: String) {
@@ -87,15 +100,17 @@ private fun actionName(action: FriendAction): String = s(when (action) {
 private fun ConfirmFollow(action: FriendAction, person: FriendAccount, dismiss: () -> Unit,
     block: (() -> Unit)? = null, confirm: () -> Unit) {
     val label = actionName(action)
-    AlertDialog(onDismissRequest = dismiss, title = { Text(label) }, text = {
+    val motion = rememberDialogMotion(action to person.id)
+    val cancel = motion.exit(dismiss)
+    AlertDialog(onDismissRequest = cancel, modifier = motion.layer, title = { Text(label) }, text = {
         Column {
             Text(if (action == FriendAction.REQUEST) s(Res.string.friend_confirm_request, person.name)
                 else s(Res.string.friend_confirm, label, person.username))
             if (block != null) TextButton(block, Modifier.testTag("friend-block")) { Text(s(Res.string.friend_block)) }
         }
     }, confirmButton = {
-        TextButton({ dismiss(); confirm() }, Modifier.testTag("friend-confirm")) { Text(label) }
-    }, dismissButton = { TextButton(dismiss) { Text(s(Res.string.friend_cancel_dialog)) } })
+        TextButton(motion.exit { dismiss(); confirm() }, Modifier.testTag("friend-confirm")) { Text(label) }
+    }, dismissButton = { TextButton(cancel) { Text(s(Res.string.friend_cancel_dialog)) } })
 }
 
 @Composable
@@ -106,7 +121,16 @@ internal fun PublicFollowActions(state: TravelerState, model: TravelerViewModel,
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         val follow = ui.public
         if (follow == null) {
-            profile.followers?.let { PublicFollowerCount(it, Modifier.padding(top = 10.dp)) }
+            if (ui.loading) {
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        profile.followers?.let { PublicFollowerCount(it) }
+                    }
+                    LoadingLayout(Modifier.fillMaxWidth(.43f).testTag("public-follow-loading")) { phase ->
+                        LoadingBlock(Modifier.fillMaxWidth().height(44.dp), phase)
+                    }
+                }
+            } else profile.followers?.let { PublicFollowerCount(it, Modifier.padding(top = 10.dp)) }
         } else {
             val account = follow.person.copy(name = profile.displayName?.takeIf(String::isNotBlank)
                 ?: follow.person.name)
@@ -227,6 +251,10 @@ internal fun FriendDirectory(state: TravelerState, model: TravelerViewModel) {
                         RestrictedRow(row, list, ui.locked, controller)
                     else FriendPerson(row, list, ui.locked, controller, model)
                 }
+                if (ui.loading) item {
+                    LoadingRows(if (rows.isEmpty() && requested == null) 3 else 1,
+                        Modifier.padding(vertical = 12.dp).testTag("friend-directory-loading"), avatar = true)
+                }
                 if (requested != null && rows.isEmpty() && !ui.loading && !ui.failed && (target != null || ui.next == null)) item {
                     Text(s(Res.string.friend_activity_gone), Modifier.padding(vertical = 16.dp))
                 }
@@ -271,15 +299,19 @@ private fun RestrictedRow(row: FollowRow, list: FriendList, locked: Boolean, con
         if (action != null) TextButton({ confirming = true }, enabled = !locked,
             modifier = Modifier.testTag("friend-${action.name}-${row.id}")) { Text(actionName(action)) }
     }
-    if (confirming && action != null) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(actionName(action)) },
-        text = { Text(title) }, confirmButton = {
-            TextButton({
-                confirming = false
-                controller.change(action, row.person, row.id)
-            }, Modifier.testTag("friend-confirm")) { Text(actionName(action)) }
-        }, dismissButton = {
-            TextButton({ confirming = false }) { Text(s(Res.string.friend_cancel_dialog)) }
-        })
+    if (confirming && action != null) {
+        val motion = rememberDialogMotion(action to row.id)
+        val cancel = motion.exit { confirming = false }
+        AlertDialog(onDismissRequest = cancel, modifier = motion.layer, title = { Text(actionName(action)) },
+            text = { Text(title) }, confirmButton = {
+                TextButton(motion.exit {
+                    confirming = false
+                    controller.change(action, row.person, row.id)
+                }, Modifier.testTag("friend-confirm")) { Text(actionName(action)) }
+            }, dismissButton = {
+                TextButton(cancel) { Text(s(Res.string.friend_cancel_dialog)) }
+            })
+    }
 }
 
 @Composable

@@ -28,6 +28,7 @@ import com.floopel.feature.traveler.presentation.Media
 import com.floopel.feature.traveler.presentation.catalog.catalogScore
 import com.floopel.feature.traveler.presentation.s
 import com.floopel.feature.traveler.presentation.placeCount
+import com.floopel.feature.traveler.presentation.travelerDate
 import com.floopel.feature.traveler.resources.*
 
 private val PhotoContrast = Brush.verticalGradient(
@@ -57,7 +58,7 @@ internal fun JournalRail(entries: List<CatalogEntry>, collection: Boolean, onOpe
             val tag = if (collection) "home-collection" else "home-spot"
             Column(Modifier.width(if (collection) 274.dp else 166.dp).heightIn(min = if (collection) 200.dp else 188.dp)
                 .testTag("$tag-${entry.id}").clickable(role = Role.Button) { onOpen(entry) }) {
-                if (collection) CollectionMosaic(entry) else SpotPhoto(entry)
+                if (collection) CollectionMosaic(entry) else SpotPhoto(entry, Modifier.heightIn(min = 128.dp))
                 Spacer(Modifier.height(FloopelSpace.small))
                 Text(entry.title, style = if (collection) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -156,6 +157,7 @@ private val ProfileContrast = Brush.verticalGradient(
 internal fun JournalPhotoRow(
     pair: List<CatalogEntry>, routes: Boolean, onOpen: (CatalogEntry) -> Unit,
     profile: Boolean = false, compact: Boolean = false, privateSaves: Boolean = false,
+    publishedDates: Map<String, kotlin.time.Instant?> = emptyMap(),
 ) {
     val narrow = profile && compact
     val cardPadding = when {
@@ -209,6 +211,9 @@ internal fun JournalPhotoRow(
                     val region = if (routes || profile) item.regionText() else item.spotCount?.let { s(Res.string.spot_total, it) }
                         ?: item.ancestors.firstOrNull()?.name
                     region?.let { Box(captionInset) { RegionLine(it, onPhoto = true, maxLines = if (profile) 2 else 1) } }
+                    publishedDates[item.id]?.let { first ->
+                        Text(first.travelerDate(), captionInset, style = MaterialTheme.typography.labelMedium, color = Color.White)
+                    }
                 }
             }
         }

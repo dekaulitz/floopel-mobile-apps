@@ -194,6 +194,8 @@ class TravelerQuestGroupInvitationDesignTest {
     }
     @Test fun loadingHasNoDecisionAndReadyDataDoesNotFetchTheGroup() {
         readerGate=CompletableDeferred(); launch(ready=false)
+        ui.onNodeWithTag("loading-rows").assertIsDisplayed()
+        ui.onNodeWithTag("action-progress", useUnmergedTree = true).assertDoesNotExist()
         ui.onNodeWithTag("quest-group-invitation-accept").assertDoesNotExist(); capture("loading")
         requireNotNull(readerGate).complete(Unit); ready()
         ui.onNodeWithTag("quest-group-invitation-accept").assertIsEnabled(); assertEquals(0,puts.get()); assertEquals(0,groupReads.get())

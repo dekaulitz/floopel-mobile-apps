@@ -1,7 +1,6 @@
 package com.floopel.feature.traveler.presentation.account
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -36,7 +35,7 @@ internal fun ProfileGoogleLink(
             FloopelButton(s(Res.string.profile_settings), model::back, Modifier.fillMaxWidth(),
                 secondary = true, inset = false)
         }
-        link.inProgress -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        link.inProgress -> TravelerProgressBar()
         link.awaitingStatus -> {
             InfoCard(s(Res.string.google_link_check_pending))
             FloopelButton(s(Res.string.google_link_check_status), model::refresh, Modifier.fillMaxWidth(),

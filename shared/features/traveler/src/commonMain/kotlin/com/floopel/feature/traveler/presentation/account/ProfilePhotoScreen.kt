@@ -110,8 +110,7 @@ internal fun ProfilePhotoScreen(state: ProfilePhotoState, model: ProfilePhotoVie
                                 Text(s(Res.string.photo_current), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
-                        state.failure?.let { ErrorPanel(it, model::check) }
-                        state.profile.failure?.let { ErrorPanel(it, model::check) }
+                        ReadErrors(state.failure, state.profile.failure, retry = model::check)
                         TextButton(close, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.busy) {
                             Text(s(Res.string.photo_return))
                         }
@@ -152,8 +151,10 @@ internal fun ProfilePhotoScreen(state: ProfilePhotoState, model: ProfilePhotoVie
                         }
                         else -> Unit
                     }
-                    if (state.stage != ProfilePhotoStage.FAILED) state.failure?.let { ErrorPanel(it, model::check) }
-                    state.profile.failure?.let { ErrorPanel(it, model::check) }
+                    if (state.stage != ProfilePhotoStage.FAILED) {
+                        val hasCheckButton = state.stage == ProfilePhotoStage.REVIEW || state.stage == ProfilePhotoStage.UNCERTAIN
+                        ReadErrors(state.failure, state.profile.failure, retry = if (hasCheckButton) null else model::check)
+                    }
                 }
             }
         }
@@ -217,6 +218,13 @@ private fun PhotoPickerCard(choose: () -> Unit, enabled: Boolean) {
 }
 
 @Composable
+private fun PhotoCropLoading(frame: Modifier) {
+    LoadingLayout(frame.testTag("profile-photo-crop-loading")) { phase ->
+        LoadingBlock(Modifier.fillMaxSize(), phase, shape = CircleShape)
+    }
+}
+
+@Composable
 private fun ColumnScope.PhotoCrop(state: ProfilePhotoState, model: ProfilePhotoViewModel, retryAllowed: Boolean, choose: () -> Unit) {
     val source = state.source ?: return
     val frame = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).clip(CircleShape)
@@ -226,9 +234,7 @@ private fun ColumnScope.PhotoCrop(state: ProfilePhotoState, model: ProfilePhotoV
     }
     val content = bytes
     if (content == null) {
-        Box(frame.testTag("profile-photo-crop-loading"), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        PhotoCropLoading(frame)
         return
     }
     val context = LocalPlatformContext.current
@@ -258,8 +264,9 @@ private fun ColumnScope.PhotoCrop(state: ProfilePhotoState, model: ProfilePhotoV
     fun rotatePhoto() {
         model.transform(ProfilePhotoCrop(quarterTurns = (model.state.value.crop.quarterTurns + 3) % 4))
     }
-    Canvas(frame.background(MaterialTheme.colorScheme.onSurfaceVariant)
-        .testTag(if (loaded) "profile-photo-crop-ready" else "profile-photo-crop-loading")
+    if (!loaded) PhotoCropLoading(frame)
+    else Canvas(frame.background(MaterialTheme.colorScheme.onSurfaceVariant)
+        .testTag("profile-photo-crop-ready")
         .clickable(enabled = loaded, role = Role.Button, onClickLabel = s(
             if (toolsVisible) Res.string.photo_tools_hide else Res.string.photo_tools_show
         )) { toolsVisible = !toolsVisible }

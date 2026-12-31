@@ -12,9 +12,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.SubcomposeAsyncImageContent
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -100,8 +102,9 @@ internal fun Media(url: String?, modifier: Modifier, description: String? = null
         val request = rememberTravelerImageRequest(url)
         if (request == null) Placeholder() else SubcomposeAsyncImage(request, description,
             modifier = Modifier.fillMaxSize(), contentScale = contentScale,
+            success = { SubcomposeAsyncImageContent(Modifier.fillMaxSize()) },
             onSuccess = { onImageReady(true) }, onError = { onImageReady(false) },
-            loading = { LoadingBlock(Modifier.fillMaxSize()) }, error = { Placeholder() })
+            loading = { LoadingBlock(Modifier.fillMaxSize(), shape = androidx.compose.ui.graphics.RectangleShape) }, error = { Placeholder() })
     }
 }
 
@@ -145,10 +148,52 @@ internal fun retrySecondsRemaining(deadline: Long): Int {
     return ((deadline - current + 999) / 1000).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
 }
 
+// Full-width pages only. Forms, sheets and list items already own their gutters.
+internal val PageErrorInset = Modifier.padding(horizontal = FloopelSpace.gutter, vertical = FloopelSpace.medium)
+
 @Composable
 internal fun ErrorPanel(failure: ReadFailure, retry: (() -> Unit)?) {
-    val remaining = retrySecondsRemaining(failure.retryAtMillis)
-    val message = when {
+    ReadErrors(failure, retry = retry)
+}
+
+/** Only combine reads owned by the same retry action. Never replay a write here. */
+@Composable
+internal fun ReadErrors(
+    vararg failures: ReadFailure?,
+    modifier: Modifier = Modifier,
+    retry: (() -> Unit)?,
+) {
+    val pending = failures.filterNotNull()
+    if (pending.isEmpty()) return
+    val remaining = retrySecondsRemaining(pending.maxOf { it.retryAtMillis })
+    val messages = pending.map { errorMessage(it, remaining) }.distinct()
+    ErrorNotice(messages.joinToString("\n"), modifier, remaining, retry)
+}
+
+@Composable
+internal fun ErrorNotice(
+    message: String,
+    modifier: Modifier = Modifier,
+    remaining: Int = 0,
+    retry: (() -> Unit)? = null,
+    retryModifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.fillMaxWidth().testTag("error-panel")
+            .background(MaterialTheme.colorScheme.errorContainer, FloopelShape.publicationCover)
+            .semantics { liveRegion = LiveRegionMode.Polite }.padding(FloopelSpace.large)) {
+            Text(message, Modifier.fillMaxWidth().testTag("error-message"), color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
+        }
+        if (retry != null) FloopelButton(s(Res.string.retry), retry, retryModifier.fillMaxWidth(),
+            enabled = remaining == 0, inset = false)
+    }
+}
+
+@Composable
+internal fun errorMessage(failure: ReadFailure, remaining: Int): String =
+    when {
         failure.code == "STARTUP_STORAGE" -> s(Res.string.startup_storage_error)
         failure.code == "EMPTY_ITINERARY" -> s(Res.string.publication_empty)
         failure.code == "TARGET_UNAVAILABLE" -> s(Res.string.notification_unavailable)
@@ -180,20 +225,30 @@ internal fun ErrorPanel(failure: ReadFailure, retry: (() -> Unit)?) {
         failure.status >= 500 -> s(Res.string.error_server)
         else -> s(Res.string.error_network)
     }
-    Column(Modifier.fillMaxWidth().clip(FloopelShape.card).background(MaterialTheme.colorScheme.errorContainer)
-        .padding(FloopelSpace.large).semantics { liveRegion = LiveRegionMode.Polite },
-        verticalArrangement = Arrangement.spacedBy(FloopelSpace.small)) {
-        Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        if (retry != null) FloopelButton(s(Res.string.retry), retry, enabled = remaining == 0, secondary = true)
-    }
-}
 
 @Composable
-internal fun <T> ReadContent(read: ReadState<T>, retry: () -> Unit, content: @Composable (T) -> Unit) {
+internal fun <T> ReadContent(
+    read: ReadState<T>, retry: () -> Unit,
+    loading: @Composable () -> Unit,
+    relatedFailure: ReadFailure? = null,
+    errorModifier: Modifier = Modifier,
+    content: @Composable (T) -> Unit,
+) {
     // Refreshing cached content must not insert a new row or change parent spacing.
-    read.failure?.let { ErrorPanel(it, retry) }
+    if (read.failure != null || relatedFailure != null)
+        ReadErrors(read.failure, relatedFailure, modifier = errorModifier, retry = retry)
+    if (read.value != null || relatedFailure == null) ReadValue(read, loading, content)
+}
+
+/** For a section whose failures are already handled by the shared retry panel. */
+@Composable
+internal fun <T> ReadValue(
+    read: ReadState<T>,
+    loading: @Composable () -> Unit,
+    content: @Composable (T) -> Unit,
+) {
     if (read.value != null) content(read.value)
-    else if (read.loading) LoadingRows()
+    else if (read.loading && read.failure == null) loading()
 }
 
 @Composable

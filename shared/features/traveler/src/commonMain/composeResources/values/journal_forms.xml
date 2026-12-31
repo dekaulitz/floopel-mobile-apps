@@ -60,6 +60,7 @@
     <string name="publication_save_as_draft">Simpan sebagai draf</string>
     <string name="applications_all">Semua permohonan</string>
     <string name="application_membership_ended">Disetujui · Keanggotaan berakhir</string>
+    <string name="application_row_accepted">Diterima</string>
     <string name="application_row_declined">Ditolak</string>
     <string name="application_withdrawn">Ditarik</string>
     <string name="recovery_complete_title">Pemulihan akun</string>

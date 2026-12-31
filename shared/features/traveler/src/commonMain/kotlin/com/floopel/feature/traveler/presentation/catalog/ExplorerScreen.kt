@@ -163,7 +163,8 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
             val selectedId = state.focusedSpot?.takeIf { id -> spotsOnMap.any { it.id == id } }
                 ?: previewSpot?.id?.takeIf { id -> spotsOnMap.any { it.id == id } }
                 ?: spotsOnMap.firstOrNull()?.id
-            val pins = spotsOnMap.map { TravelerMapPin(it.id, it.title, it.geo!!, selected = it.id == selectedId) }
+            val pins = spotsOnMap.map { TravelerMapPin(it.id, it.title, it.geo!!, selected = it.id == selectedId,
+                spotMarker = ExplorerSpotMarker(it.categorySlug, it.markerStyle)) }
                 .ifEmpty { listOfNotNull(location?.takeIf { it.geo?.validMapPoint() == true }?.let {
                     TravelerMapPin(it.id, it.title, it.geo!!, location = true)
                 }) }
@@ -174,7 +175,8 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
                 state.location.value == null && state.location.failure == null) {
                 Spacer(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow))
             } else TravelerMapContent(TravelerMapRequest(camera, pins, labels = true, bottomPaddingDp = with(density) { (height - top).toDp().value + 12f },
-                topPaddingDp = 156f, showUserLocation = locate != null), renderer,
+                // Search occupies 17 + 56 dp. Reserve the target row only when it is drawn.
+                topPaddingDp = if (location == null) 78f else 126f, showUserLocation = locate != null), renderer,
                 Modifier.fillMaxSize(), selected = { id ->
                     if (id == location?.id) location.let(navigation::openEntry)
                     else spotsOnMap.firstOrNull { it.id == id && it.kind == CatalogKind.SPOT }?.let { spot ->
@@ -194,7 +196,7 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
                     .size(48.dp).testTag("explorer-my-location"), shape = FloopelShape.pill,
                 color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp, enabled = !state.locating) {
                 Box(contentAlignment = Alignment.Center) {
-                    if (state.locating) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    if (state.locating) LoadingBlock(Modifier.size(24.dp), shape = androidx.compose.foundation.shape.CircleShape)
                     else Icon(FloopelIcons.MyLocation, s(Res.string.map_my_location), Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -233,11 +235,17 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
                     LazyColumn(Modifier.fillMaxSize().testTag("explorer-sheet-content"), state = list,
                         contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(if (expanded) 10.dp else 14.dp)) {
-                        if (state.location.loading || state.location.failure != null || state.locationUnavailable) item("location-status") {
+                        val failures = listOfNotNull(state.location.failure, state.markers.failure) +
+                            if (location == null) emptyList() else listOfNotNull(state.spots.failure,
+                                state.quests.failure, state.trips.failure, state.stories.failure, state.children.failure)
+                        if (failures.isNotEmpty()) item("read-errors") {
+                            ReadErrors(*failures.toTypedArray(), modifier = Modifier.padding(horizontal = FloopelSpace.gutter),
+                                retry = explorer::retry)
+                        }
+                        if (state.location.failure == null && (state.location.loading || state.locationUnavailable)) item("location-status") {
                             Column(Modifier.padding(horizontal = FloopelSpace.gutter)) {
-                                if (state.location.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                state.location.failure?.let { ErrorPanel(it, explorer::retry) }
-                                if (state.locationUnavailable) Body(s(Res.string.map_location_unavailable))
+                                if (state.location.loading) LoadingTextBlock(1)
+                                else Body(s(Res.string.map_location_unavailable))
                             }
                         }
                         if (state.zoomRequired || (state.markers.value?.truncated == true &&
@@ -252,7 +260,7 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
                         if (!state.zoomRequired && state.viewportOnly && state.location.failure == null && !state.location.loading && state.markers.failure == null) {
                             item("viewport-spots") {
                                 when {
-                                    state.markers.loading -> LoadingRows(1)
+                                    state.markers.loading && spotsOnMap.isEmpty() -> ExplorerSpotsLoading(spotWidth, expanded)
                                     spotsOnMap.isEmpty() && state.markers.value != null -> MapEmptyActions(
                                         state.camera.zoom, explorer::widenArea, openSearch)
                                     else -> ExplorerSpots(spotsOnMap, spotWidth, navigation::openEntry, expanded)
@@ -260,33 +268,33 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
                             }
                         }
                         if (location != null) {
-                            item("spots-${location.id}") {
-                                ReadContent(state.spots, explorer::retry) { spots ->
+                            if (state.spots.loading || state.spots.value != null) item("spots-${location.id}") {
+                                ReadValue(state.spots, loading = { ExplorerSpotsLoading(spotWidth, expanded) }) { spots ->
                                     if (spots.isNotEmpty()) ExplorerSpots(spots, spotWidth, navigation::openEntry, expanded, spotRow)
                                 }
                             }
-                            if (state.quests.loading || state.quests.failure != null || !state.quests.value?.items.isNullOrEmpty()) {
+                            if (state.quests.loading || !state.quests.value?.items.isNullOrEmpty()) {
                                 item("quests-${location.id}") {
-                                    ReadContent(state.quests, explorer::retry) { page ->
+                                    ReadValue(state.quests, loading = { ExplorerQuestsLoading() }) { page ->
                                         Spacer(Modifier.height(if (expanded) 5.dp else 6.dp))
                                         ExplorerQuestCarousel(page.items, questPager) { navigation.open(TravelerRoute(Destination.QUEST, it.slug)) }
                                     }
                                 }
                             }
-                            if (state.trips.loading || state.trips.failure != null || !state.trips.value?.items.isNullOrEmpty()) {
+                            if (state.trips.loading || !state.trips.value?.items.isNullOrEmpty()) {
                                 item("trips-${location.id}") {
-                                    ExplorerPreviewSection("trips", s(Res.string.open_trip), state.trips, explorer::retry,
+                                    ExplorerPreviewSection("trips", s(Res.string.open_trip), state.trips,
                                         { navigation.open(TravelerRoute(Destination.OPEN_TRIPS, location.id, mapArea = true)) },
-                                        { page -> page.items.distinctBy { it.id } }) { trip ->
+                                        { page -> page.items.distinctBy { it.id } }, loading = { ExplorerRowsLoading(trips = true) }) { trip ->
                                         ExplorerTripRow(trip) { navigation.openTrip(trip.id) }
                                     }
                                 }
                             }
-                            if (state.stories.loading || state.stories.failure != null || !state.stories.value?.items.isNullOrEmpty()) {
+                            if (state.stories.loading || !state.stories.value?.items.isNullOrEmpty()) {
                                 item("articles-${location.id}") {
-                                    ExplorerPreviewSection("articles", s(Res.string.location_articles), state.stories, explorer::retry,
+                                    ExplorerPreviewSection("articles", s(Res.string.location_articles), state.stories,
                                         { navigation.open(TravelerRoute(Destination.CATALOG, location.id, CatalogKind.STORY.name, mapArea = true)) },
-                                        { page -> page.items.distinctBy { it.id } }) { article ->
+                                        { page -> page.items.distinctBy { it.id } }, loading = { ExplorerRowsLoading(trips = false) }) { article ->
                                         ExplorerArticleRow(article) { navigation.openEntry(article) }
                                     }
                                 }
@@ -302,7 +310,6 @@ internal fun ExplorerScreen(explorer: ExplorerViewModel, navigation: TravelerVie
                                 }
                             }
                         }
-                        state.markers.failure?.let { failure -> item { Column(Modifier.padding(horizontal = 16.dp)) { ErrorPanel(failure, explorer::retry) } } }
                     }
                     }
                 }
@@ -432,6 +439,33 @@ private fun ExplorerTargets(location: CatalogEntry, navigation: TravelerViewMode
 }
 
 @Composable
+private fun ExplorerSpotsLoading(width: Dp, expanded: Boolean) {
+    LoadingLayout(Modifier.testTag("explorer-spots-loading")) { phase ->
+        Row(Modifier.fillMaxWidth().padding(start = FloopelSpace.gutter),
+            horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium)) {
+            repeat(2) {
+                Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(if (expanded) 8.dp else 6.dp)) {
+                    LoadingBlock(Modifier.fillMaxWidth().height(width / ExplorerPhotoRatio), phase, shape = FloopelShape.control)
+                    LoadingBlock(Modifier.fillMaxWidth(.86f).height(18.dp), phase)
+                    LoadingBlock(Modifier.fillMaxWidth(.54f).height(14.dp), phase)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExplorerQuestsLoading() {
+    LoadingLayout { phase ->
+        Row(Modifier.fillMaxWidth().padding(start = FloopelSpace.gutter),
+            horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium)) {
+            LoadingBlock(Modifier.weight(1f).height(78.dp), phase, shape = RoundedCornerShape(16.dp))
+            LoadingBlock(Modifier.width(60.dp - FloopelSpace.medium).height(78.dp), phase, shape = RoundedCornerShape(16.dp))
+        }
+    }
+}
+
+@Composable
 private fun ExplorerSpots(spots: List<CatalogEntry>, width: Dp, open: (CatalogEntry) -> Unit, expanded: Boolean,
     scroll: LazyListState = rememberLazyListState()) {
     LazyRow(Modifier.fillMaxWidth().testTag("explorer-spots"), state = scroll, contentPadding = PaddingValues(horizontal = FloopelSpace.gutter),
@@ -494,6 +528,8 @@ internal fun ExplorerMarkerSummary(state: TravelerState, model: TravelerViewMode
     renderer: TravelerMapRenderer?, nearby: List<CatalogEntry>) {
     val spot = state.detail.value?.takeIf { it.id == state.route.id && it.kind == CatalogKind.SPOT }
     val content = state.spotContent.takeIf { it.id == spot?.id }
+    val failures = listOfNotNull(state.detail.failure, content?.quests?.failure, content?.trips?.failure,
+        content?.articles?.failure)
     val sectionTitle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 22.sp,
         fontWeight = FontWeight.Bold, letterSpacing = (-0.45).sp)
     val gutter = Modifier.fillMaxWidth().padding(horizontal = FloopelSpace.gutter)
@@ -502,9 +538,19 @@ internal fun ExplorerMarkerSummary(state: TravelerState, model: TravelerViewMode
         LazyColumn(Modifier.fillMaxSize().testTag("marker-preview"),
             contentPadding = PaddingValues(top = 12.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            state.detail.failure?.let { item { Box(gutter) { ErrorPanel(it, model::refresh) } } }
+            if (failures.isNotEmpty()) item("read-errors") {
+                ReadErrors(*failures.toTypedArray(), modifier = gutter, retry = model::refresh)
+            }
             if (spot == null) {
-                if (state.detail.loading) item { Box(gutter) { LoadingRows(2) } }
+                if (state.detail.loading) item {
+                    LoadingLayout(gutter) { phase ->
+                        LoadingListItems(phase, 1)
+                        Spacer(Modifier.height(14.dp))
+                        LoadingBlock(Modifier.fillMaxWidth(.94f).height(16.dp), phase)
+                        Spacer(Modifier.height(8.dp))
+                        LoadingBlock(Modifier.fillMaxWidth(.6f).height(16.dp), phase)
+                    }
+                }
                 return@LazyColumn
             }
             val open = { model.openEntry(spot) }
@@ -526,13 +572,13 @@ internal fun ExplorerMarkerSummary(state: TravelerState, model: TravelerViewMode
             }
             if (content == null) return@LazyColumn
             item("marker-quests") {
-                ReadContent(content.quests, model::refresh) { page ->
+                ReadValue(content.quests, loading = { ExplorerQuestsLoading() }) { page ->
                     ExplorerQuestCarousel(page.items, markerPreview = true) { model.open(TravelerRoute(Destination.QUEST, it.slug)) }
                 }
             }
             item("marker-trips") {
                 Column(gutter) {
-                    ReadContent(content.trips, model::refresh) { page ->
+                    ReadValue(content.trips, loading = { ExplorerRowsLoading(trips = true, heading = true) }) { page ->
                         if (page.items.isNotEmpty()) {
                             Text(s(Res.string.open_trip), Modifier.padding(top = 10.dp, bottom = 22.5.dp).heightIn(min = 22.dp), style = sectionTitle)
                             page.items.take(2).forEachIndexed { index, trip ->
@@ -546,7 +592,7 @@ internal fun ExplorerMarkerSummary(state: TravelerState, model: TravelerViewMode
             }
             item("marker-articles") {
                 Column(gutter) {
-                    ReadContent(content.articles, model::refresh) { page ->
+                    ReadValue(content.articles, loading = { ExplorerRowsLoading(trips = false, heading = true) }) { page ->
                         if (page.items.isNotEmpty()) {
                             Text(s(Res.string.location_articles), Modifier.padding(top = 10.dp, bottom = 22.dp).heightIn(min = 22.dp), style = sectionTitle)
                             page.items.take(2).forEachIndexed { index, article ->
@@ -561,10 +607,15 @@ internal fun ExplorerMarkerSummary(state: TravelerState, model: TravelerViewMode
             val point = spot.geo?.takeIf { it.validMapPoint() }
             if (renderer != null && point != null && state.detail.failure == null && !state.detail.loading) {
                 item("marker-map") {
-                    val entries = (listOf(spot) + nearby).distinctBy { it.id }
+                    // Spot detail has no marker fields. Keep the style from this Spot's viewport.
+                    val marker = nearby.firstOrNull { it.kind == CatalogKind.SPOT && it.id == spot.id }
+                    val selected = if (marker == null) spot else spot.copy(
+                        categorySlug = marker.categorySlug, markerStyle = marker.markerStyle)
+                    val entries = (listOf(selected) + nearby).distinctBy { it.id }
                     val pins = entries.mapNotNull { entry ->
                         entry.geo?.takeIf { it.validMapPoint() }?.let {
-                            TravelerMapPin(entry.id, entry.title, it, selected = entry.id == spot.id)
+                            TravelerMapPin(entry.id, entry.title, it, selected = entry.id == spot.id,
+                                spotMarker = if (entry.kind == CatalogKind.SPOT) ExplorerSpotMarker(entry.categorySlug, entry.markerStyle) else null)
                         }
                     }
                     val camera = TravelerMapCamera("marker-${spot.id}", listOf(point), zoom = 15f)

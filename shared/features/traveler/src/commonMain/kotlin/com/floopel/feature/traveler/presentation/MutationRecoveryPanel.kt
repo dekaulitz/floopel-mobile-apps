@@ -18,12 +18,15 @@ internal data class MutationRecoveryLabels(val body: String, val review: String,
 @Composable
 internal fun MutationRecoveryPanel(read: ReadState<List<String>>, labels: MutationRecoveryLabels, prefix: String,
     busy: Boolean, review: () -> Unit, release: () -> Unit, dismiss: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("$prefix-mutation-recovery")
-        .semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().then(PageErrorInset).testTag("$prefix-mutation-recovery")
+        .semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Body(labels.body)
-        read.failure?.let { ErrorPanel(it, review) }
-        if (read.failure == null) FloopelButton(labels.review, review,
-            Modifier.testTag("$prefix-recovery-review"), secondary = true, enabled = !busy)
+        when {
+            read.loading -> LoadingTextRows(2)
+            read.failure != null -> ErrorPanel(read.failure, review)
+            else -> FloopelButton(labels.review, review,
+                Modifier.testTag("$prefix-recovery-review"), secondary = true, enabled = !busy)
+        }
     }
     MutationRecoveryDecision(read, labels, prefix, busy, release, dismiss)
 }
@@ -43,10 +46,10 @@ internal fun MutationRecoveryDecision(read: ReadState<List<String>>, labels: Mut
             }
         },
         confirmButton = {
-            TextButton(release, Modifier.testTag("$prefix-recovery-continue"), enabled = !busy && !read.loading) {
+            TextButton(afterSheetHide(release), Modifier.testTag("$prefix-recovery-continue"), enabled = !busy && !read.loading) {
                 Text(s(Res.string.mutation_recovery_continue))
             }
         },
-        dismissButton = { TextButton(dismiss, enabled = !busy) { Text(s(Res.string.back)) } },
+        dismissButton = { TextButton(afterSheetHide(dismiss), enabled = !busy) { Text(s(Res.string.back)) } },
     )
 }

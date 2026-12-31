@@ -1,5 +1,6 @@
 package com.floopel.feature.traveler.presentation.itinerary
 
+import com.floopel.feature.traveler.presentation.afterSheetHide
 import com.floopel.feature.traveler.presentation.ConfirmationSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ import com.floopel.feature.traveler.domain.model.ShareLinkAction
 import com.floopel.feature.traveler.presentation.Body
 import com.floopel.feature.traveler.presentation.Destination
 import com.floopel.feature.traveler.presentation.InfoCard
+import com.floopel.feature.traveler.presentation.LoadingSummary
 import com.floopel.feature.traveler.presentation.ReadContent
 import com.floopel.feature.traveler.presentation.TravelerState
 import com.floopel.feature.traveler.presentation.TravelerViewModel
@@ -130,8 +132,12 @@ internal fun ShareLinkScreen(state: TravelerState, model: TravelerViewModel, sha
             .testTag("private-link-screen"),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ReadContent(state.shareLink, model::refresh) { overview ->
-            if (state.shareLink.loading || state.shareLink.failure != null) return@ReadContent
+        ReadContent(state.shareLink, model::refresh, loading = { LoadingSummary() }) { overview ->
+            if (state.shareLink.failure != null) return@ReadContent
+            if (state.shareLink.loading) {
+                LoadingSummary()
+                return@ReadContent
+            }
             val link = overview.link
             val pending = overview.pending
             if (link?.active != true && pending == null && state.writeFailure?.status == 422)
@@ -233,7 +239,7 @@ internal fun ShareLinkScreen(state: TravelerState, model: TravelerViewModel, sha
             title = { Text(s(choice.title)) },
             text = { Text(s(choice.body)) },
             confirmButton = {
-                TextButton({
+                TextButton(afterSheetHide {
                     confirmation = null
                     when (choice) {
                         LinkConfirmation.CREATE, LinkConfirmation.ROTATE -> model.changeShareLink(ShareLinkAction.CREATE_OR_ROTATE)
@@ -243,7 +249,7 @@ internal fun ShareLinkScreen(state: TravelerState, model: TravelerViewModel, sha
                     }
                 }, Modifier.testTag("private-link-confirm"), enabled = enabled) { Text(s(Res.string.confirm)) }
             },
-            dismissButton = { TextButton({ confirmation = null }) { Text(s(Res.string.cancel)) } },
+            dismissButton = { TextButton(afterSheetHide { confirmation = null }) { Text(s(Res.string.cancel)) } },
         )
     }
 }

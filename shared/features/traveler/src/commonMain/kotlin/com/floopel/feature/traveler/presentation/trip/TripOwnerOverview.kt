@@ -140,8 +140,7 @@ internal fun OrganizerOverview(trip: TravelerTrip, state: TravelerState, model: 
                 FloopelButton(s(Res.string.trip_cancel), { model.requestTripLifecycle(TripLifecycleAction.CANCEL) },
                     Modifier.fillMaxWidth().testTag("trip-owner-cancel"), enabled = enabled, secondary = true, inset = false)
             }
-            state.plan.failure?.let { ErrorPanel(it, model::refresh) }
-            state.members.failure?.let { ErrorPanel(it, model::refresh) }
+            ReadErrors(state.plan.failure, state.members.failure, retry = model::refresh)
         }
     }
 }

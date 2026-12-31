@@ -49,7 +49,7 @@ internal fun ExplorerOverlayScreen(state: ExplorerState, model: ExplorerViewMode
                 FloopelFormTextField(state.query, model::query, Modifier.fillMaxWidth().focusRequester(requester).testTag("explorer-location-query"),
                     label = { Text(s(Res.string.map_location_field)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }))
-                if (state.results.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (state.results.loading) LoadingTextRows()
                 state.results.failure?.let { ErrorPanel(it, model::retry) }
             }
             val results = state.results.value.orEmpty()
@@ -88,7 +88,7 @@ internal fun ExplorerOverlayScreen(state: ExplorerState, model: ExplorerViewMode
                     }), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.55.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (state.overlay == ExplorerOverlay.DEVICE) {
                         FloopelButton(s(Res.string.map_enable_location), { locate?.let(model::locate) }, Modifier.fillMaxWidth(), enabled = locate != null && !state.locating)
-                        if (state.locating) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        if (state.locating) LoadingTextBlock(1)
                         FloopelButton(s(Res.string.map_search_manually), openSearch, Modifier.fillMaxWidth(), secondary = true, enabled = !state.locating)
                     } else if (state.overlay == ExplorerOverlay.UNAVAILABLE) FloopelButton(s(Res.string.location_search_title), openSearch, Modifier.fillMaxWidth())
                     else if (noResults) FloopelButton(s(Res.string.map_change_search), { requester.requestFocus() }, Modifier.fillMaxWidth())

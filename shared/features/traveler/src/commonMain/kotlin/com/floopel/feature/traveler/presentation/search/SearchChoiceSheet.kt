@@ -1,5 +1,8 @@
 package com.floopel.feature.traveler.presentation.search
 
+import com.floopel.feature.traveler.presentation.rememberSheetExit
+import com.floopel.feature.traveler.presentation.LocalSheetExit
+import com.floopel.feature.traveler.presentation.LoadingTextRows
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,9 +43,10 @@ internal fun SearchChoiceSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val exit = rememberSheetExit(dismiss)
     ModalBottomSheet(
-        onDismissRequest = dismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = exit::hidden,
+        sheetState = exit.state,
         containerColor = colors.surface,
         scrimColor = Color(0x52101025),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -64,10 +68,10 @@ internal fun SearchChoiceSheet(
                     Text(title, Modifier.weight(1f).semantics { heading() },
                         style = MaterialTheme.typography.titleLarge, fontSize = 20.sp, lineHeight = 26.sp,
                         fontWeight = FontWeight.Bold)
-                    IconButton(dismiss) { Icon(FloopelIcons.Close, s(Res.string.close)) }
+                    IconButton(exit::close) { Icon(FloopelIcons.Close, s(Res.string.close)) }
                 }
                 if (!compact) Spacer(Modifier.height(7.dp))
-                content()
+                androidx.compose.runtime.CompositionLocalProvider(LocalSheetExit provides exit) { content() }
                 if (!compact) Spacer(Modifier.height(7.dp))
             }
         }
@@ -85,9 +89,10 @@ internal fun CategoryPicker(
     val searching = query.isNotBlank()
     SearchChoiceSheet(s(Res.string.home_search_category), onClose, Modifier.testTag("home-search-category-sheet")) {
         val focus = androidx.compose.ui.platform.LocalFocusManager.current
+        val exit = LocalSheetExit.current
         fun choose(category: SpotCategory?) {
             focus.clearFocus()
-            onSelect(category)
+            if (exit == null) onSelect(category) else exit.finish { onSelect(category) }
         }
         if (all.size > 6) {
             Box(contentAlignment = Alignment.CenterEnd) {
@@ -125,7 +130,7 @@ internal fun CategoryPicker(
             if (!searching) item("all") {
                 SearchOption("home-search-category-all", s(Res.string.home_search_all_categories), selectedCategory == null) { choose(null) }
             }
-            if (options.loading) item { LoadingRows(2) }
+            if (options.loading) item { LoadingTextRows() }
             options.failure?.let { item { ErrorPanel(it, onRetry) } }
             if (options.value != null && matches.isEmpty()) item {
                 Body(s(Res.string.home_search_category_empty), Modifier.padding(vertical = 16.dp))

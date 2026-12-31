@@ -1,5 +1,6 @@
 package com.floopel.feature.traveler.presentation.account
 
+import com.floopel.feature.traveler.presentation.afterSheetHide
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -71,7 +72,7 @@ internal fun RegistrationConsent(
                 RichBody(document.contentHtml, MaterialTheme.typography.bodyLarge, legalHeadings = true)
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            FloopelButton(s(if (agreed) Res.string.account_consent_return else Res.string.account_consent_accept), {
+            FloopelButton(s(if (agreed) Res.string.account_consent_return else Res.string.account_consent_accept), afterSheetHide {
                 if (!agreed) {
                     if (isTerms) onTerms(true) else onPrivacy(true)
                 }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,8 +49,9 @@ private fun CompactButtonFace(label: String, modifier: Modifier, enabled: Boolea
         primary -> Modifier.background(if (enabled) colors.primary else colors.surfaceContainerLow, shape)
         else -> Modifier.background(colors.primaryContainer, shape)
     }
-    Box(modifier.heightIn(min = 48.dp)
-        .clip(shape).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    val source = remember { MutableInteractionSource() }
+    Box(modifier.heightIn(min = 48.dp).pressFeedback(source, enabled)
+        .clip(shape).clickable(enabled = enabled, role = Role.Button, interactionSource = source, onClick = onClick)
         .padding(vertical = 4.dp).then(decoration).padding(8.dp), contentAlignment = Alignment.Center) {
         Text(label, color = when {
                 !enabled -> colors.onSurfaceVariant

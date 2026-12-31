@@ -1,5 +1,6 @@
 package com.floopel.feature.traveler.presentation.account
 
+import com.floopel.feature.traveler.presentation.afterSheetHide
 import com.floopel.feature.traveler.presentation.travelerDate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,7 +64,7 @@ internal fun BirthDateField(value: String, today: LocalDate, enabled: Boolean, o
                 style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
                 color = if (adult) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
             )
-            FloopelButton(s(Res.string.account_birth_apply), { onChoose(draft); open = false },
+            FloopelButton(s(Res.string.account_birth_apply), afterSheetHide { onChoose(draft); open = false },
                 Modifier.fillMaxWidth().testTag("birthday-apply"), enabled = enabled && adult)
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {

@@ -1,6 +1,10 @@
 <resources>
     <string name="comment_report_heading">Report</string>
     <string name="comment_report_title">Report comment</string>
+    <string name="trip_report_message">Report message</string>
+    <string name="trip_report_instruction">Choose a reason for reporting this comment or reply.</string>
+    <string name="trip_report_harassment">Harassment</string>
+    <string name="trip_report_other">Other safety issue</string>
     <string name="comment_report_sending">Sending report…</string>
     <string name="comment_report_return">Back to discussion</string>
     <string name="comment_report_unavailable">This comment cannot be reported.</string>

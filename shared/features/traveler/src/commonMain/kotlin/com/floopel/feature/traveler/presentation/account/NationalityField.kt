@@ -1,5 +1,6 @@
 package com.floopel.feature.traveler.presentation.account
 
+import com.floopel.feature.traveler.presentation.afterSheetChoice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -64,10 +65,10 @@ internal fun NationalityField(
     )
     if (open) {
         AccountChoiceSheet(title, "nationality-sheet", { open = false }, tall = true, countryPicker = true) { compact ->
-            CountrySearch(options, selected, compact, enabled, phoneRegion, preferredRegion) { code ->
+            CountrySearch(options, selected, compact, enabled, phoneRegion, preferredRegion, afterSheetChoice { code ->
                 onSelect(code)
                 open = false
-            }
+            })
         }
     }
 }

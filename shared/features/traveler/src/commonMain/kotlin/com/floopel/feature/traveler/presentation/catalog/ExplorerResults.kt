@@ -155,7 +155,7 @@ private fun <T> AreaList(scroll: LazyListState, name: String?, type: String, rea
         item {
             when {
                 read.failure != null -> ErrorPanel(read.failure, model::refresh)
-                read.loading -> LoadingRows(if (rows.isEmpty()) 3 else 1)
+                read.loading -> if (rows.isEmpty()) LoadingRows() else LoadingRows(1)
                 more -> FloopelButton(s(Res.string.more), model::more, Modifier.fillMaxWidth().testTag("area-more"))
                 rows.isEmpty() && categoryActive -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Body(s(Res.string.area_category_no_results))

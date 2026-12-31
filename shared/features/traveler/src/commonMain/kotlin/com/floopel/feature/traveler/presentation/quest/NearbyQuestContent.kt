@@ -44,14 +44,16 @@ internal fun NearbyQuestContent(nearby: NearbyQuests, configured: Boolean, model
     Column(Modifier.fillMaxSize().testTag("nearby-content")) {
         JournalToolbar(s(title), model::back, showBackSurface = !options, neutralBack = options)
         if (read.loading && page == null) {
-            Column(Modifier.fillMaxWidth().padding(top = 84.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                ActionIndicator("profile_route", s(Res.string.near_waiting))
-                LoadingLayout { phase ->
-                    LoadingBlock(Modifier.align(Alignment.CenterHorizontally).width(190.dp).height(8.dp), phase)
-                    Spacer(Modifier.height(14.dp))
-                    LoadingBlock(Modifier.align(Alignment.CenterHorizontally).width(114.dp).height(8.dp), phase)
-                }
+            LoadingLayout(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { phase ->
+                LoadingBlock(Modifier.fillMaxWidth().aspectRatio(360f / 186f), phase)
+                Spacer(Modifier.height(7.dp))
+                LoadingBlock(Modifier.fillMaxWidth(.4f).height(16.dp), phase)
+                Spacer(Modifier.height(7.dp))
+                LoadingBlock(Modifier.fillMaxWidth(.81f).height(22.dp), phase)
+                Spacer(Modifier.height(7.dp))
+                LoadingBlock(Modifier.fillMaxWidth(.65f).height(20.dp), phase)
+                Spacer(Modifier.height(14.dp))
+                LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
             }
             return
         }

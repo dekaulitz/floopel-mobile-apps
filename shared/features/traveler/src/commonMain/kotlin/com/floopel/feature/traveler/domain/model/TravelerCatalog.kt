@@ -12,7 +12,16 @@ enum class CatalogKind { LOCATION, SPOT, COLLECTION, STORY, ITINERARY }
 
 /** Active Spot category. The stable slug is sent to Apps, the label follows the requested locale. */
 @kotlinx.serialization.Serializable
-data class SpotCategory(val slug: String, val label: String)
+data class SpotCategory(val slug: String, val label: String, val markerStyle: SpotMarkerStyle? = null)
+
+/** Effective category defaults from Apps. Older servers can omit either field. */
+@kotlinx.serialization.Serializable
+data class SpotMarkerStyle(val iconKey: String? = null, val color: String? = null) {
+    companion object {
+        private val rgb = Regex("#[0-9A-Fa-f]{6}")
+        fun validColor(value: String): Boolean = rgb.matches(value)
+    }
+}
 
 /** Global ranked previews; Spot archive pages use the same approved limit. */
 object TravelerDiscoveryLimits {
@@ -119,6 +128,7 @@ data class CatalogEntry(
     val itineraryStops: List<PublicItineraryStop> = emptyList(),
     val memberCount: Int? = null,
     val itineraryDayTitles: Map<Int, String> = emptyMap(),
+    val markerStyle: SpotMarkerStyle? = null,
 ) : CatalogSearchItem {
     val coverPhoto: CatalogPhoto? get() = coverUrl?.let { url -> photos.firstOrNull { it.url == url } ?: CatalogPhoto(url, title) }
 }

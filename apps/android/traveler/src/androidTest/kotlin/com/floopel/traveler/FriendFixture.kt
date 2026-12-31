@@ -29,6 +29,10 @@ internal class FriendFixture(private val localImage: (String) -> String?) : Trav
     val seen = mutableSetOf<String>()
     val storyReads = mutableListOf<String>()
     var beforeStoryRead: suspend (String) -> Unit = {}
+    var beforeAuthors: suspend () -> Unit = {}
+    var beforePeople: suspend () -> Unit = {}
+    var beforeSummary: suspend () -> Unit = {}
+    var beforeRelation: suspend () -> Unit = {}
     val operations = mutableListOf<FriendAction>()
     var publicFollowers: Int? = 128
     var profileUnavailable = false
@@ -89,8 +93,12 @@ internal class FriendFixture(private val localImage: (String) -> String?) : Trav
                 item.copy(details = "Buka 12/01/2027 09:00 WIB", badge = "Belum dibuka")
             else item
         }
-    override suspend fun totals() = CatalogResult.Ready(FollowStats(124 + followers.size, following.size, incoming.size, outgoing.size))
+    override suspend fun totals(): CatalogResult<FollowStats> {
+        beforeSummary()
+        return CatalogResult.Ready(FollowStats(124 + followers.size, following.size, incoming.size, outgoing.size))
+    }
     override suspend fun relation(username: String): CatalogResult<PublicFollow> {
+        beforeRelation()
         relationReads += username
         if (relationUnavailable) return CatalogResult.HttpError(503)
         val p = people.singleOrNull { it.username == username } ?: return CatalogResult.HttpError(404)
@@ -112,7 +120,7 @@ internal class FriendFixture(private val localImage: (String) -> String?) : Trav
         FriendList.BLOCKED -> blocked.toList()
         FriendList.SUSPENDED -> suspended.toList()
         else -> emptyList()
-    }))
+    })).also { beforePeople() }
     override suspend fun change(person: FriendAccount?, relationId: String?, action: FriendAction, operation: String): CatalogResult<Unit> {
         if (person == null) {
             val row = suspended.single { it.id == relationId }
@@ -155,10 +163,12 @@ internal class FriendFixture(private val localImage: (String) -> String?) : Trav
         val end = start + items.size
         return CatalogResult.Ready(FriendPage(items, if (end < matching.size) "next-$end" else null))
     }
-    override suspend fun storyAuthors(cursor: String?) = CatalogResult.Ready(FriendPage(
-        visible().groupBy { it.author.id }.values.map { group ->
+    override suspend fun storyAuthors(cursor: String?): CatalogResult<FriendPage<StoryAuthor>> {
+        beforeAuthors()
+        return CatalogResult.Ready(FriendPage(visible().groupBy { it.author.id }.values.map { group ->
             StoryAuthor(group.first().author, group.size, group.any { !it.seen }, group.maxOf { it.publishedAt })
         }))
+    }
     override suspend fun storyItems(authorRef: String, cursor: String?): CatalogResult<FriendPage<FriendPost>> {
         storyReads += authorRef
         beforeStoryRead(authorRef)

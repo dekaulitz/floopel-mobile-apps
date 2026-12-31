@@ -71,6 +71,18 @@ class ExplorerStateTest {
         assertEquals(0, attempts)
         assertEquals(f.spot.geo, m.state.value.camera.points.single())
         assertEquals(f.spot.id, m.state.value.focusedSpot)
+        assertTrue(m.state.value.camera.focusOnSpot)
+        val firstKey = m.state.value.camera.key
+        m.viewport(viewport())
+        advanceUntilIdle()
+        assertFalse(m.state.value.camera.focusOnSpot)
+        m.detach()
+        m.selectFromSearch(f.spot)
+        m.attach("id")
+        advanceUntilIdle()
+        assertNotEquals(firstKey, m.state.value.camera.key)
+        assertTrue(m.state.value.camera.focusOnSpot)
+        assertEquals(f.spot.geo, m.state.value.camera.points.single())
     }
 
     @Test fun rapidCameraMovesDebounceToTheLatestBoundsWithoutReloadingLocationRails() = runTest {
@@ -82,6 +94,28 @@ class ExplorerStateTest {
         assertEquals(listOf(f.spot.id), m.state.value.markers.value?.markers?.map { it.id })
         assertEquals(listOf(GeoPoint(-6.0, 107.0)), m.state.value.camera.points)
     }
+    @Test fun reenteringExplorerRefreshesMarkerHintsOnceWithoutRecenteringOrRefetchingDetails() = runTest {
+        val f = Fixture()
+        val m = model(f)
+        advanceUntilIdle()
+        var style: SpotMarkerStyle? = null
+        f.markers = { CatalogMapPage(listOf(f.spot.copy(categorySlug = "heritage", markerStyle = style)), false) }
+        m.viewport(viewport())
+        advanceUntilIdle()
+        val camera = m.state.value.camera
+        val detailReads = f.details.size
+        assertNull(m.previewSpots(f.spot.id, "id").single().markerStyle)
+        m.detach()
+        style = SpotMarkerStyle("museum", "#A95416")
+        m.attach("id")
+        m.viewport(viewport())
+        advanceUntilIdle()
+        assertEquals(style, m.previewSpots(f.spot.id, "id").single().markerStyle)
+        assertEquals(2, f.boxes.size)
+        assertEquals(camera, m.state.value.camera)
+        assertEquals(detailReads, f.details.size)
+    }
+
     @Test fun oversizedMapCancelsQueuedMarkersThenZoomingInRestoresThemAtTheAllowedLimit() = runTest {
         val f = Fixture(); val m = model(f); advanceUntilIdle()
         val limit = viewport(90.0, 130.0).copy(south = -20.0, north = 20.0)

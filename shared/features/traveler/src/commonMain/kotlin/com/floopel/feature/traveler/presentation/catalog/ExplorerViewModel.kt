@@ -62,7 +62,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
             lastViewport = null
             lastBoxes = emptyList()
             mutable.value = ExplorerState(focusedSpot = selection.id, viewportOnly = true,
-                camera = TravelerMapCamera("search-$cameraVersion", listOf(point), 16f))
+                camera = TravelerMapCamera("search-$cameraVersion", listOf(point), 16f, focusOnSpot = true))
             resolvePosition(point)
         } else if (selection != null) select(selection)
         else if (mutable.value.viewportOnly) {
@@ -74,7 +74,8 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
             listOf(mutable.value.children.loading, mutable.value.quests.loading, mutable.value.trips.loading, mutable.value.stories.loading).any { it })
             select(location, moveCamera = mutable.value.camera.key == "initial")
         if (mutable.value.query.isNotBlank()) query(mutable.value.query)
-        lastViewport?.let { viewport(it, force = mutable.value.markers.value == null || mutable.value.markers.loading) }
+        // Revalidate marker artwork and short-lived covers on return, even for a stationary camera.
+        if (retryAllowed(mutable.value.markers.failure)) lastViewport?.let { viewport(it, force = true) }
     }
 
     /** Reuse only the authorized map page that contained this selection. */
@@ -246,7 +247,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
         val boxes = value.boundingBoxes()
         if (boxes.isEmpty() || !value.center.validMapPoint() || !value.zoom.isFinite()) return
         lastViewport = value
-        mutable.update { it.copy(camera = it.camera.copy(points = listOf(value.center), zoom = value.zoom)) }
+        mutable.update { it.copy(camera = it.camera.copy(points = listOf(value.center), zoom = value.zoom, focusOnSpot = false)) }
         if (!force && boxes == lastBoxes) return
         lastBoxes = boxes; markerJob?.cancel(); val version = ++viewportVersion; val token = epoch
         if (value.exceedsMarkerLimit()) {

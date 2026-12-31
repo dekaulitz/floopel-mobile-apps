@@ -28,7 +28,10 @@ import com.floopel.feature.traveler.domain.model.CatalogEntry
 import com.floopel.feature.traveler.domain.model.OpenTrip
 import com.floopel.feature.traveler.domain.model.OpenTripSchedule
 import com.floopel.feature.traveler.presentation.Media
-import com.floopel.feature.traveler.presentation.ReadContent
+import com.floopel.feature.traveler.presentation.LoadingBlock
+import com.floopel.feature.traveler.presentation.LoadingLayout
+import com.floopel.feature.traveler.presentation.LoadingLines
+import com.floopel.feature.traveler.presentation.ReadValue
 import com.floopel.feature.traveler.presentation.ReadState
 import com.floopel.feature.traveler.presentation.home.JournalIcon
 import com.floopel.feature.traveler.presentation.s
@@ -39,8 +42,8 @@ import kotlinx.datetime.LocalDate
 /** Jurnal Jogja 2351:82373. The two public feeds share the same heading and row spacing. */
 @Composable
 internal fun <P, T> ExplorerPreviewSection(
-    key: String, title: String, read: ReadState<P>, retry: () -> Unit, all: () -> Unit,
-    entries: (P) -> List<T>, row: @Composable (T) -> Unit,
+    key: String, title: String, read: ReadState<P>, all: () -> Unit,
+    entries: (P) -> List<T>, loading: @Composable () -> Unit, row: @Composable (T) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = FloopelSpace.gutter).testTag("explorer-$key"),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -56,7 +59,7 @@ internal fun <P, T> ExplorerPreviewSection(
                 JournalIcon("chevron", 16.dp, MaterialTheme.colorScheme.primary)
             }
         }
-        ReadContent(read, retry) { page ->
+        ReadValue(read, loading = loading) { page ->
             entries(page).take(ExplorerPreviewCount).forEachIndexed { index, item ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 row(item)
@@ -131,4 +134,23 @@ internal fun ExplorerArticleRow(article: CatalogEntry, open: () -> Unit) {
     ExplorerPreviewRow("explorer-article-${article.id}", article.title, 76.dp, open, leading = {
         Media(article.coverUrl, Modifier.size(90.dp, 70.dp).testTag("explorer-article-cover-${article.id}").clip(RoundedCornerShape(12.dp)))
     }, subtitle = listOfNotNull(s(Res.string.article_story_label), minutes).joinToString(" · "))
+}
+
+@Composable
+internal fun ExplorerRowsLoading(trips: Boolean, heading: Boolean = false) {
+    LoadingLayout { phase ->
+        if (heading) LoadingBlock(Modifier.padding(top = 10.dp, bottom = 22.dp).width(124.dp).height(22.dp), phase)
+        repeat(2) { index ->
+            if (index > 0) HorizontalDivider(
+                Modifier.padding(vertical = if (heading) 14.dp else 0.dp),
+                color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth().height(if (trips) 78.dp else 76.dp),
+                horizontalArrangement = Arrangement.spacedBy(FloopelSpace.medium),
+                verticalAlignment = Alignment.CenterVertically) {
+                LoadingBlock(if (trips) Modifier.size(52.dp, 60.dp) else Modifier.size(90.dp, 70.dp), phase)
+                LoadingLines(phase, metadata = trips)
+                Spacer(Modifier.width(17.dp))
+            }
+        }
+    }
 }

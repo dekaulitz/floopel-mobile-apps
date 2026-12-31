@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -21,9 +23,12 @@ fun FloopelButton(label: String, onClick: () -> Unit, modifier: Modifier = Modif
     enabled: Boolean = true, secondary: Boolean = false, colors: ButtonColors? = null,
     leadingIcon: (@Composable () -> Unit)? = null, inset: Boolean = true,
     outlineColor: androidx.compose.ui.graphics.Color = LocalSecondaryButtonOutline.current.takeOrElse { MaterialTheme.colorScheme.outlineVariant },
+    horizontalContentPadding: Dp = 15.dp,
     trailingIcon: (@Composable () -> Unit)? = null) {
-    Button(onClick, modifier.heightIn(min = 48.dp).padding(vertical = if (inset) 4.dp else 0.dp), enabled = enabled,
-        shape = FloopelShape.action, contentPadding = PaddingValues(horizontal = 15.dp, vertical = 8.dp),
+    val source = remember { MutableInteractionSource() }
+    Button(onClick, modifier.heightIn(min = 48.dp).pressFeedback(source, enabled)
+        .padding(vertical = if (inset) 4.dp else 0.dp), enabled = enabled, interactionSource = source,
+        shape = FloopelShape.action, contentPadding = PaddingValues(horizontal = horizontalContentPadding, vertical = 8.dp),
         border = if (secondary && colors == null) androidx.compose.foundation.BorderStroke(1.dp, outlineColor) else null,
         colors = colors ?: ButtonDefaults.buttonColors(
             containerColor = if (secondary) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.primary,
@@ -56,7 +61,9 @@ fun FloopelAvatar(initials: String, size: Dp, modifier: Modifier = Modifier,
 fun FloopelFilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit,
     modifier: Modifier = Modifier, enabled: Boolean = true, showSelectionIcon: Boolean = false) {
     val labelHeight = with(LocalDensity.current) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
-    FilterChip(selected, onClick, label, modifier.heightIn(min = maxOf(32.dp, labelHeight + 12.dp)), enabled,
+    val source = remember { MutableInteractionSource() }
+    FilterChip(selected, onClick, label, modifier.heightIn(min = maxOf(32.dp, labelHeight + 12.dp))
+        .pressFeedback(source, enabled), enabled, interactionSource = source,
         shape = FloopelShape.pill,
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primary,

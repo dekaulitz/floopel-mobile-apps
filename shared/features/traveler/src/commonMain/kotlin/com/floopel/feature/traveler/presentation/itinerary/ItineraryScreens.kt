@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -65,7 +66,16 @@ internal fun ItineraryList(state: TravelerState, model: TravelerViewModel) {
             item { InfoCard(s(Res.string.pending_stop_body, pending.day)) }
             item { FloopelButton(s(Res.string.resume_action), { model.addSpot(pending.itineraryId, pending.spotId, pending.day, pending.arriveTime, pending.note) }, enabled = !state.busy) }
         }
-        if (read.loading && read.value == null) item { LoadingRows() }
+        if (read.loading && read.value == null) item {
+            LoadingLayout { phase ->
+                Column(Modifier.height(53.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                    LoadingBlock(Modifier.width(83.dp).height(18.dp), phase)
+                    LoadingBlock(Modifier.width(64.dp).height(12.dp), phase)
+                }
+                Spacer(Modifier.height(14.dp))
+                LoadingListItems(phase, 3)
+            }
+        }
         read.failure?.let { item { ErrorPanel(it, model::refresh) } }
         listOf(Res.string.trip_kind_private, Res.string.published, Res.string.private_link, Res.string.travel_mine, Res.string.journal_shared).forEach { label ->
             val group = grouped[label].orEmpty()
@@ -136,7 +146,7 @@ private fun CreatedItinerary(state: TravelerState, model: TravelerViewModel) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = FloopelSpace.gutter, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     read.failure?.let { ErrorPanel(it, model::refresh) }
-                    if (read.loading) LoadingRows()
+                    if (read.loading && read.value == null) LoadingRows()
                     plans()
                 }
             }
@@ -179,8 +189,8 @@ private fun AddedVisitSummary(state: TravelerState, model: TravelerViewModel, pl
     }
     if (removing) ConfirmationSheet({ removing = false }, title = { Text(s(Res.string.remove_spot)) },
         text = { Text(title) }, confirmButton = {
-            TextButton({ removing = false; model.removeStop(visit.id) }, enabled = enabled) { Text(s(Res.string.confirm)) }
-        }, dismissButton = { TextButton({ removing = false }) { Text(s(Res.string.cancel)) } })
+            TextButton(afterSheetHide { removing = false; model.removeStop(visit.id) }, enabled = enabled) { Text(s(Res.string.confirm)) }
+        }, dismissButton = { TextButton(afterSheetHide { removing = false }) { Text(s(Res.string.cancel)) } })
 }
 
 @Composable
@@ -323,8 +333,9 @@ internal fun ItineraryScreen(state: TravelerState, model: TravelerViewModel, bac
     BoxWithConstraints(Modifier.fillMaxSize().then(if (dayCards) Modifier.verticalScroll(scroll) else Modifier)) {
         val narrow = maxWidth <= 365.dp
         Column(if (dayCards) Modifier.fillMaxWidth() else Modifier.fillMaxSize().verticalScroll(scroll)) {
-            if (state.itinerary.value == null || state.itinerary.failure != null) Spacer(Modifier.height(76.dp))
-            ReadContent(state.itinerary, model::refresh) { detail ->
+            if (state.itinerary.failure != null) Spacer(Modifier.height(76.dp))
+            ReadContent(state.itinerary, model::refresh, errorModifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 14.dp),
+                loading = { EditorLoading(narrow) }) { detail ->
                 val itinerary = detail.itinerary
                 if (itinerary.id != state.route.id) return@ReadContent
                 val plan = remember(detail) { detail.schedule() }
@@ -354,7 +365,7 @@ internal fun ItineraryScreen(state: TravelerState, model: TravelerViewModel, bac
                         listOf(Color(0x5C171542), Color(0x87181637), Color(0xF011132F)))) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
                     Box(Modifier.matchParentSize().then(background))
                     val color = if (cover != null) Color.White else MaterialTheme.colorScheme.onSurface
-                    // Leave room for the back button. Longer titles and larger text may grow the header.
+                    // Reserve the top row for the independent back and owner edit controls.
                     val bottomInset = when {
                         coverlessEditor -> 22.dp
                         dayCards -> 24.dp
@@ -398,11 +409,25 @@ internal fun ItineraryScreen(state: TravelerState, model: TravelerViewModel, bac
                     }
                     if (dayCards) {
                         val label = s(Res.string.edit_info)
+                        val openEditor = { model.open(TravelerRoute(Destination.ITINERARY_FORM, itinerary.id)) }
                         Box(Modifier.matchParentSize().testTag("itinerary-edit-info")
                             .semantics { contentDescription = label }
-                            .clickable(enabled = editable, role = Role.Button, onClickLabel = s(Res.string.plan_open_editor)) {
-                                model.open(TravelerRoute(Destination.ITINERARY_FORM, itinerary.id))
-                            })
+                            .clickable(enabled = editable, role = Role.Button,
+                                onClickLabel = s(Res.string.plan_open_editor), onClick = openEditor))
+                        Surface(
+                            onClick = openEditor, enabled = editable, shape = FloopelShape.pill,
+                            color = Color.White, contentColor = Color(0xFF3730A3),
+                            modifier = Modifier.align(Alignment.TopEnd).padding(top = 15.dp, end = 20.dp)
+                                .testTag("itinerary-edit-button").semantics { role = Role.Button },
+                        ) {
+                            Row(Modifier.sizeIn(minWidth = 84.dp, minHeight = 48.dp).padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                                JournalIcon("plan_edit", 18.dp)
+                                Text(s(Res.string.plan_edit_button), fontSize = 14.sp, lineHeight = 20.sp,
+                                    fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(start = gutter, top = if (dayCards) 10.dp else 14.dp, end = gutter, bottom = 28.dp),
@@ -484,18 +509,19 @@ internal fun ItineraryScreen(state: TravelerState, model: TravelerViewModel, bac
                         }
                         ConfirmationSheet(model::cancelDayTitle, modifier = Modifier.testTag("day-title-editor"), title = { Text(s(Res.string.day_title)) }, text = {
                             Column(Modifier.verticalScroll(rememberScrollState())) {
-                                FloopelFormTextField(draft.value, model::dayTitleValue, Modifier.testTag("day-title-input"),
+                                FloopelFormTextField(draft.value, model::dayTitleValue, Modifier.fillMaxWidth().testTag("day-title-input"),
                                     enabled = !state.busy, label = { Text(s(Res.string.day, draft.day)) }, singleLine = true)
                                 if (state.unknownOutcome) InfoCard(s(Res.string.unknown_outcome))
-                                state.writeFailure?.let { ErrorPanel(it, model::saveDayTitle) }
+                                state.writeFailure?.let { ErrorPanel(it, retry = null) }
                             }
                         }, confirmButton = { TextButton(model::saveDayTitle, Modifier.testTag("day-title-save"), enabled = !state.busy && retryAllowed) { Text(s(Res.string.save)) } },
-                            dismissButton = { TextButton(model::cancelDayTitle, Modifier.testTag("day-title-cancel"), enabled = !state.busy) { Text(s(Res.string.cancel)) } })
+                            dismissButton = { TextButton(afterSheetHide(model::cancelDayTitle), Modifier.testTag("day-title-cancel"), enabled = !state.busy) { Text(s(Res.string.cancel)) } })
                     }
                 }
             }
         }
-        FloopelNavigationIconButton(model::back, Modifier.padding(horizontal = if (dayCards && !narrow) 20.dp else 15.dp, vertical = 14.dp).size(48.dp)
+        FloopelNavigationIconButton(model::back, Modifier.padding(horizontal = if (dayCards && !narrow) 20.dp else 15.dp,
+            vertical = if (dayCards) 15.dp else 14.dp).size(48.dp)
             .testTag("itinerary-back"), enabled = !state.busy, shape = FloopelShape.pill,
             color = if (dayCards) Color.White else MaterialTheme.colorScheme.surface,
             contentColor = if (dayCards) Color(0xFF3730A3) else MaterialTheme.colorScheme.primary) {
@@ -509,7 +535,26 @@ internal fun ItineraryForm(state: TravelerState, model: TravelerViewModel, selec
     if (state.route.id.isBlank() && state.route.extra.isNotBlank()) { CreatePlanWithSpot(state, model); return }
     val initial = state.itinerary.value?.itinerary
     val pending = state.itineraryDraft.value
-    if (state.route.id.isNotBlank() && initial == null) { ReadContent(state.itinerary, model::refresh) {}; return }
+    if (state.route.id.isNotBlank() && initial == null) {
+        TravelerFormLayout(footer = {
+            if (state.itinerary.loading) LoadingLayout { phase ->
+                LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
+            }
+        }) {
+            ReadContent(state.itinerary, model::refresh, loading = {
+                LoadingLayout { phase ->
+                    LoadingBlock(Modifier.fillMaxWidth().height(72.dp), phase)
+                    Spacer(Modifier.height(20.dp))
+                    LoadingBlock(Modifier.fillMaxWidth().height(96.dp), phase)
+                    Spacer(Modifier.height(20.dp))
+                    LoadingBlock(Modifier.fillMaxWidth().height(154.dp), phase)
+                    Spacer(Modifier.height(20.dp))
+                    LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
+                }
+            }) {}
+        }
+        return
+    }
     var title by rememberSaveable(state.route.id, initial?.id, pending) { mutableStateOf(initial?.title ?: pending?.title.orEmpty()) }
     var description by rememberSaveable(state.route.id, initial?.id, pending) { mutableStateOf(initial?.description ?: pending?.description.orEmpty()) }
     var submitted by remember { mutableStateOf(false) }
@@ -517,7 +562,8 @@ internal fun ItineraryForm(state: TravelerState, model: TravelerViewModel, selec
         FloopelButton(s(if (initial == null) Res.string.new_itinerary else Res.string.save), {
             submitted = true
             if (title.isNotBlank()) model.saveItinerary(pending ?: ItineraryDraft(title.trim(), description, initial?.coverMediaId))
-        }, Modifier.fillMaxWidth(), enabled = !state.busy && !state.itineraryDraft.loading && state.itineraryDraft.failure == null)
+        }, Modifier.fillMaxWidth(), inset = initial == null,
+            enabled = !state.busy && !state.itineraryDraft.loading && state.itineraryDraft.failure == null)
     }) {
         if (pending != null) InfoCard(s(Res.string.trip_frozen_draft))
         state.itineraryDraft.failure?.let { ErrorPanel(it, model::refresh) }
@@ -528,7 +574,7 @@ internal fun ItineraryForm(state: TravelerState, model: TravelerViewModel, selec
         if (initial == null) InfoCard(s(Res.string.journal_private_only))
         if (initial != null) {
             if (!initial.coverUrl.isNullOrBlank()) Media(initial.coverUrl, Modifier.fillMaxWidth().height(154.dp).testTag("itinerary-edit-cover"))
-            ImageEditor(state, selectPhoto, model::refresh) { model.uploadImage(it) }
+            ImageEditor(state, selectPhoto, model::refresh, editingItinerary = true) { model.uploadImage(it) }
         }
     }
 }
@@ -607,7 +653,21 @@ internal fun StopForm(state: TravelerState, model: TravelerViewModel, backHandle
     backHandler(positioning || remove, goBack)
     if (stop == null) {
         JournalToolbar(s(Res.string.journal_edit_place), goBack, !state.busy, showBackSurface = false)
-        ReadContent(state.itinerary, model::refresh) {}
+        ReadContent(state.itinerary, model::refresh, errorModifier = PageErrorInset, loading = {
+            LoadingLayout(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { phase ->
+                if (state.route.dayCopy == null) {
+                    LoadingListItems(phase, 1)
+                    Spacer(Modifier.height(14.dp))
+                }
+                repeat(2) {
+                    LoadingBlock(Modifier.fillMaxWidth().height(72.dp), phase)
+                    Spacer(Modifier.height(14.dp))
+                }
+                LoadingBlock(Modifier.fillMaxWidth(.7f).height(16.dp), phase)
+                Spacer(Modifier.height(14.dp))
+                LoadingBlock(Modifier.fillMaxWidth().height(96.dp), phase)
+            }
+        }) {}
         return
     }
     val originalOrder = detail.stops.count { it.day == stop.day && it.position < stop.position } + 1
@@ -722,13 +782,14 @@ private fun linkSubtitle(state: TravelerState, id: String): String? {
 @Composable
 internal fun ShareHub(state: TravelerState, model: TravelerViewModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ReadContent(state.distribution, model::refresh) { item ->
+        ReadContent(state.distribution, model::refresh, loading = { LoadingSummary() }) { item ->
             Text(item.title, style = MaterialTheme.typography.headlineMedium)
             Body(s(if (item.visibility == "public") Res.string.journal_published else Res.string.share_hub_body))
             FloopelButton(s(Res.string.private_link), { model.open(TravelerRoute(Destination.SHARE_LINK, item.id)) }, Modifier.fillMaxWidth())
             FloopelButton(s(Res.string.review_publication), { model.open(TravelerRoute(Destination.PUBLICATION, item.id)) },
                 Modifier.fillMaxWidth(), secondary = true,
                 enabled = state.publicationHasSpots ?: (item.stopCount?.let { it > 0 } == true))
+            HistoryEntry(state, model)
             FloopelButton(s(Res.string.back_to_plan), model::back, Modifier.fillMaxWidth(), secondary = true)
         }
     }
@@ -746,7 +807,7 @@ private fun PublicationManagement(state: TravelerState, model: TravelerViewModel
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp, 12.dp)
         .testTag("publication-management"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (state.distribution.loading || state.pendingPublication.loading) LoadingRows(1)
+        if (state.distribution.loading || state.pendingPublication.loading) LoadingTextBlock()
         (state.distribution.failure ?: state.pendingPublication.failure)?.let { ErrorPanel(it, model::refresh) }
         if (state.saved) InfoCard(s(Res.string.publication_done))
         val detail = state.itinerary.value?.takeIf { it.itinerary.id == item.id && it.stopsLoaded }
@@ -793,6 +854,7 @@ private fun PublicationManagement(state: TravelerState, model: TravelerViewModel
                     publicationView = PublicationView.VERSION, publicationReference = reference))
             },
             Modifier.fillMaxWidth().testTag("publication-open"), secondary = true, enabled = ready, inset = false)
+        HistoryEntry(state, model)
         FloopelButton(s(Res.string.journal_publish_again), { preview(item.allowClone) },
             Modifier.fillMaxWidth().testTag("publication-edit"), secondary = true, enabled = ready, inset = false)
         if (slug != null) {
@@ -803,26 +865,41 @@ private fun PublicationManagement(state: TravelerState, model: TravelerViewModel
     }
     if (unpublish) ConfirmationSheet({ unpublish = false },
         title = { Text(s(Res.string.unpublish)) }, text = { Text(s(Res.string.unpublish_body)) },
-        confirmButton = { TextButton({ if (ready) model.unpublish(); unpublish = false }, enabled = ready) { Text(s(Res.string.confirm)) } },
-        dismissButton = { TextButton({ unpublish = false }) { Text(s(Res.string.cancel)) } })
+        confirmButton = { TextButton(afterSheetHide { if (ready) model.unpublish(); unpublish = false }, enabled = ready) { Text(s(Res.string.confirm)) } },
+        dismissButton = { TextButton(afterSheetHide { unpublish = false }) { Text(s(Res.string.cancel)) } })
 }
 
 @Composable
 internal fun PublicationScreen(state: TravelerState, model: TravelerViewModel, selectPhoto: TravelerImageSelection?,
     privacyReview: Boolean, showReview: (Boolean) -> Unit) {
     val item = state.distribution.value
-    if (item == null) { ReadContent(state.distribution, model::refresh) {}; return }
+    if (item == null) {
+        ReadContent(state.distribution, model::refresh, errorModifier = PageErrorInset, loading = {
+            LoadingLayout(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { phase ->
+                LoadingBlock(Modifier.fillMaxWidth().aspectRatio(360f / 186f), phase)
+                Spacer(Modifier.height(7.dp))
+                LoadingBlock(Modifier.fillMaxWidth(.42f).height(16.dp), phase)
+                Spacer(Modifier.height(7.dp))
+                LoadingBlock(Modifier.fillMaxWidth(.76f).height(24.dp), phase)
+                repeat(3) {
+                    Spacer(Modifier.height(14.dp))
+                    LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
+                }
+            }
+        }) {}
+        return
+    }
     val hasSpots = state.publicationHasSpots == true
     val pending = state.pendingPublication.value
     val readyCover = state.media.value == CoverProcessing.READY && !state.media.loading && state.media.failure == null
     if (state.route.extra == "check-moderation" || item.distributionStatus == "moderation_hidden") {
         if (state.distribution.loading || state.pendingPublication.loading) {
-            LoadingRows(1)
+            LoadingTextBlock()
             return
         }
         val failure = state.distribution.failure ?: state.pendingPublication.failure
         if (failure != null || item.id != state.route.id) {
-            ErrorPanel(failure ?: ReadFailure(), model::refresh)
+            ReadErrors(failure ?: ReadFailure(), modifier = PageErrorInset, retry = model::refresh)
             return
         }
         // An old hide notice can outlive the publication. A private plan opens its editor.
@@ -830,7 +907,7 @@ internal fun PublicationScreen(state: TravelerState, model: TravelerViewModel, s
             LaunchedEffect(state.route, state.busy) {
                 if (!state.busy && model.state.value.route == state.route) model.returnToLinkedItinerary()
             }
-            LoadingRows(1)
+            LoadingTextBlock()
             return
         }
     }
@@ -841,7 +918,7 @@ internal fun PublicationScreen(state: TravelerState, model: TravelerViewModel, s
             state.stack.getOrNull(state.stack.lastIndex - 1)?.destination == Destination.OWNER_MODERATION
         StatusSummary(item.title, s(Res.string.publication_moderation_review), message,
             modifier = Modifier.testTag("publication-hidden")) {
-            if (state.ownerModeration.loading) LoadingRows(1)
+            if (state.ownerModeration.loading) LoadingTextBlock()
             if (decision?.appeal != null) {
                 val status = decision.statusText()
                 StatusMessage(s(status.first) + "\n" + s(status.second))
@@ -959,9 +1036,8 @@ internal fun PublicationScreen(state: TravelerState, model: TravelerViewModel, s
     }
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (state.distribution.loading) LoadingRows(1)
-        state.distribution.failure?.let { ErrorPanel(it, model::refresh) }
-        state.pendingPublication.failure?.let { ErrorPanel(it, model::refresh) }
+        if (state.distribution.loading && state.distribution.failure == null && state.pendingPublication.failure == null) LoadingTextBlock()
+        ReadErrors(state.distribution.failure, state.pendingPublication.failure, state.itinerary.failure, retry = model::refresh)
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             val pickCover = if (selectPhoto != null) Modifier.clickable(enabled = state.canChooseCover,
                 role = Role.Button, onClickLabel = s(Res.string.publication_upload_cover)) {
@@ -969,7 +1045,7 @@ internal fun PublicationScreen(state: TravelerState, model: TravelerViewModel, s
             } else Modifier
             Media(item.coverUrls.firstOrNull(), Modifier.fillMaxWidth().aspectRatio(360f / 186f)
                 .clip(FloopelShape.publicationCover).testTag("publication-cover").then(pickCover))
-            ReadContent(state.itinerary, model::refresh) { detail ->
+            ReadValue(state.itinerary, loading = { LoadingTextBlock(1) }) { detail ->
                 if (detail.itinerary.id == item.id && detail.stopsLoaded) {
                     Text((dayTotal(detail.itinerary.days) + "    /    " + placeCount(detail.stops.size, true)).uppercase(),
                         style = MaterialTheme.typography.labelMedium.copy(lineHeightStyle = itineraryLines),
@@ -1021,5 +1097,34 @@ internal fun PublicationScreen(state: TravelerState, model: TravelerViewModel, s
         Text(s(Res.string.publication_ack_hint), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.55.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (state.saved) InfoCard(s(Res.string.publication_done))
+        HistoryEntry(state, model)
+    }
+}
+
+@Composable
+internal fun EditorLoading(narrow: Boolean) {
+    val cards = if (narrow) DraftDayCards.COMPACT else DraftDayCards.REGULAR
+    LoadingLayout { phase ->
+        LoadingBlock(Modifier.fillMaxWidth().height(if (narrow) 242.dp else 292.dp), phase,
+            shape = androidx.compose.ui.graphics.RectangleShape)
+        Column(Modifier.padding(horizontal = cards.gutter).padding(top = 10.dp)) {
+            Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                LoadingBlock(Modifier.width(123.dp).height(16.dp), phase)
+                LoadingBlock(Modifier.width(82.dp).height(14.dp), phase)
+            }
+            Spacer(Modifier.height(3.dp))
+            LoadingBlock(Modifier.fillMaxWidth().height(cards.minHeight), phase)
+            Spacer(Modifier.height(14.dp))
+            repeat(2) { index ->
+                if (index > 0) Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().height(68.dp).padding(start = if (narrow) 45.dp else 49.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (narrow) 6.dp else 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    LoadingBlock(if (narrow) Modifier.size(36.dp, 40.dp) else Modifier.size(48.dp, 46.dp), phase)
+                    LoadingLines(phase)
+                }
+            }
+        }
     }
 }

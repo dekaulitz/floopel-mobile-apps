@@ -355,7 +355,9 @@ class TravelerHomeSearchTest {
         query("museum")
         show("Open Trip · Jalan pagi")
         click("home-search-more")
-        ui.onNodeWithTag("home-search-loading-more").assertExists()
+        ui.onNodeWithTag("home-search-loading-more").assertIsDisplayed()
+        ui.onNodeWithText("Open Trip · Jalan pagi").assertIsDisplayed()
+        ui.onNodeWithTag("action-progress", useUnmergedTree = true).assertDoesNotExist()
         pending.complete(Unit)
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-search-page-failure").fetchSemanticsNodes().isNotEmpty() }
         show("Quest · Keliling")
@@ -376,7 +378,9 @@ class TravelerHomeSearchTest {
         val pending = CompletableDeferred<Unit>()
         f.beforeSearch = { pending.await() }
         field().performTextReplacement("museum"); field().performImeAction()
-        ui.onNodeWithTag("home-search-loading").assertExists(); capture("loading")
+        ui.onNodeWithTag("home-search-loading").assertIsDisplayed()
+        ui.onNodeWithTag("action-progress", useUnmergedTree = true).assertDoesNotExist()
+        capture("loading")
         ui.onNodeWithTag("home-search-clear-query").performClick()
         pending.complete(Unit)
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("home-search-loading").fetchSemanticsNodes().isEmpty() }

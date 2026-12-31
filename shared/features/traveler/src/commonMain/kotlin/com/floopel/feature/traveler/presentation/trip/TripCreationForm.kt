@@ -62,11 +62,15 @@ private fun TripCreationForm(state: TravelerState, model: TravelerViewModel, sel
     val editor = remember(planner, state.route.operationKey) { planner.editor(state.route.operationKey) }
     val fresh = state.route.id.isBlank()
     if (!fresh && (source == null || !source.stopsLoaded || !source.itinerary.isOwner)) {
-        ReadContent(state.itinerary, model::refresh) { ErrorPanel(ReadFailure(409), model::refresh) }
+        if (state.itinerary.loading) TripFormLoading()
+        else ReadErrors(state.itinerary.failure ?: ReadFailure(409), modifier = PageErrorInset, retry = model::refresh)
         return
     }
     LaunchedEffect(editor, source?.itinerary?.id) { editor.start(source, state.route.extra == "public", state.tripTimezone) }
-    if (editor.start.isEmpty()) return
+    if (editor.start.isEmpty()) {
+        TripFormLoading()
+        return
+    }
     val schedule = editor.schedule
     val first = schedule.first
     val cards = state.stopCards + editor.cards
@@ -241,8 +245,7 @@ private fun TripCreationForm(state: TravelerState, model: TravelerViewModel, sel
 
     TravelerFormLayout(modifier = Modifier.testTag("trip-create-form"), contentSpacing = 12.dp,
         contentPadding = PaddingValues(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 28.dp)) {
-        state.tripRecovery.failure?.let { ErrorPanel(it, model::refresh) }
-        state.itinerary.failure?.let { ErrorPanel(it, model::refresh) }
+        ReadErrors(state.tripRecovery.failure, state.itinerary.failure, retry = model::refresh)
         if (state.writeFailureJournal == MutationJournal.ITINERARY && state.writeFailure != null)
             InfoCard(s(Res.string.travel_recover))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -301,7 +304,7 @@ private fun TripCreationForm(state: TravelerState, model: TravelerViewModel, sel
             Text(s(Res.string.travel_clock_error, schedule.invalidDay + 1), color = MaterialTheme.colorScheme.error)
         if (first != null && zone == null) {
             if (failedZone) ActionRow(s(Res.string.trip_timezone_missing), s(Res.string.retry), { retryZone++ })
-            else LoadingRows(1)
+            else LoadingTextBlock(1)
         }
         if (editor.isPublic) {
             TripRegistrationWindow(editor.opens, editor.closes, editor.end, zone, enabled && zone != null, false,
@@ -596,5 +599,31 @@ private fun TripPublicReview(state: TravelerState, draft: TripDraft, schedule: T
         }
         PublicInfoReview(draft.publicChanges)
         Body(s(Res.string.travel_review_visibility), Modifier.testTag("trip-review-visibility"))
+    }
+}
+
+@Composable
+private fun TripFormLoading() {
+    LoadingLayout(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { phase ->
+        repeat(2) { section ->
+            LoadingBlock(Modifier.width(136.dp).height(22.dp), phase)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(2) { LoadingBlock(Modifier.weight(1f).height(48.dp), phase) }
+            }
+            Spacer(Modifier.height(12.dp))
+            if (section == 0) {
+                Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    LoadingBlock(Modifier.size(48.dp), phase)
+                    LoadingLines(phase)
+                    LoadingBlock(Modifier.width(62.dp).height(14.dp), phase)
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+        LoadingBlock(Modifier.fillMaxWidth().height(56.dp), phase)
+        Spacer(Modifier.height(12.dp))
+        LoadingBlock(Modifier.fillMaxWidth().height(56.dp), phase)
     }
 }

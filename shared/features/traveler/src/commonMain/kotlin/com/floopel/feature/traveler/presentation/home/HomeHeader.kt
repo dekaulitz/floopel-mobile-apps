@@ -13,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -144,12 +146,16 @@ private fun HeaderAction(icon: String, label: String, onClick: () -> Unit) {
 private fun HomeLocation(device: DeviceLocationState, onClick: () -> Unit) {
     val label = device.location.value?.catalogLocation?.name?.takeIf(String::isNotBlank)
         ?: device.label?.takeIf(String::isNotBlank)
-        ?: s(if (device.locating) Res.string.home_location_loading else Res.string.quest_filter_choose_location)
+
     Row(Modifier.heightIn(min = FloopelControlSize.touchTarget).testTag("home-device-location")
         .clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         JournalIcon("location", 20.dp, Color.White)
-        Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium,
+        if (device.locating && label == null) {
+            val locatingLabel = s(Res.string.home_location_loading)
+            LoadingBlock(Modifier.weight(1f, fill = false).width(128.dp).height(20.dp)
+                .semantics { contentDescription = locatingLabel }, onDarkCover = true)
+        } else Text(label ?: s(Res.string.quest_filter_choose_location), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold, color = Color.White, fontSize = 18.sp, lineHeight = 24.sp)
         JournalIcon("chevron", 17.dp, Color.White)
     }

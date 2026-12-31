@@ -68,7 +68,9 @@ class TravelerVisitOrderTest {
         ui.onNodeWithTag("stop-save").performScrollTo().performClick()
         try {
             await("visit-day-loading")
-            ui.onNodeWithText("Memuat susunan hari pertama…").assertIsDisplayed()
+            ui.onNodeWithTag("write-progress").assertDoesNotExist()
+            ui.onNodeWithTag("loading-rows").assertIsDisplayed()
+            ui.onNodeWithTag("action-progress", useUnmergedTree = true).assertDoesNotExist()
             assertEquals("Draf kedua", f.base.plan.stops[1].note)
             assertEquals(f.initial.stops.first(), f.base.plan.stops.first())
         } finally { release.complete(Unit) }

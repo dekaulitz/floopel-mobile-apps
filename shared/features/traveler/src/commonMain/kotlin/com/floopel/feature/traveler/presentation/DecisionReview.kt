@@ -158,8 +158,10 @@ private fun DecisionReview.labels(state: TravelerState): DecisionText {
 @Composable
 internal fun DecisionReviewScreen(review: DecisionReview, state: TravelerState, cancel: () -> Unit, confirm: () -> Unit) {
     val text = review.labels(state)
-    JournalToolbar(text.toolbar, cancel)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+    val motion = rememberDialogMotion(review)
+    val dismiss = motion.exit(cancel)
+    JournalToolbar(text.toolbar, dismiss)
+    Column(motion.layer.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp).testTag("decision-review"),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         val application = state.application.value?.takeIf {
@@ -191,6 +193,6 @@ internal fun DecisionReviewScreen(review: DecisionReview, state: TravelerState, 
                 fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.24).sp, lineHeightStyle = lines))
         }
         FloopelButton(text.action, confirm, Modifier.fillMaxWidth().testTag("decision-submit"), inset = false)
-        FloopelButton(text.cancel, cancel, Modifier.fillMaxWidth().testTag("decision-cancel"), secondary = true, inset = false)
+        FloopelButton(text.cancel, dismiss, Modifier.fillMaxWidth().testTag("decision-cancel"), secondary = true, inset = false)
     }
 }

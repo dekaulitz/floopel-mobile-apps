@@ -40,12 +40,8 @@ internal fun ArticleScreen(state: TravelerState, model: TravelerViewModel) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().testTag("article-content"), contentPadding = PaddingValues(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (read.loading || read.failure != null) item {
-                Column(gutter.padding(top = 76.dp)) {
-                    if (read.loading) LoadingRows(1)
-                    read.failure?.let { ErrorPanel(it, model::refresh) }
-                }
-            }
+            if (read.loading && read.value == null) item { CatalogDetailLoading(264.dp, fullBleed = true) }
+            read.failure?.let { failure -> item { Box(gutter.padding(top = 76.dp)) { ErrorPanel(failure, model::refresh) } } }
             read.value?.let { entry ->
                 item("cover") { ArticleCover(entry) }
                 val story = entry.story

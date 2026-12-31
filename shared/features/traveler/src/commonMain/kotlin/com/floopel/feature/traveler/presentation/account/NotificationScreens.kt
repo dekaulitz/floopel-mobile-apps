@@ -53,8 +53,10 @@ internal fun NotificationScreen(state: TravelerState, model: TravelerViewModel, 
         return
     }
     if (state.route.checkingGroupInvitation && state.notification.failure == null) {
-        JournalProgress(s(Res.string.profile_invitation_hub), s(Res.string.notification_check_invitation),
-            model::back, tag = "notification-invitation-wait")
+        Column(Modifier.fillMaxSize().testTag("notification-invitation-wait")) {
+            JournalToolbar(s(Res.string.profile_invitation_hub), model::back)
+            Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { InvitationReaderLoading() }
+        }
         return
     }
     val deviceState = device?.state?.collectAsStateWithLifecycle()?.value ?: DeviceNotificationState()
@@ -244,7 +246,9 @@ private fun NotificationInbox(state: TravelerState, model: TravelerViewModel) {
                             contentColor = MaterialTheme.colorScheme.primary,
                         ) else null)
                 }
-                if (state.notifications.loading) item(key = "append-loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (state.notificationAppending && state.notifications.loading) item(key = "append-loading") {
+                    LoadingRows(1, avatar = true)
+                }
                 state.notifications.failure?.let { failure -> item(key = "append-error") {
                     Surface(shape = FloopelShape.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -257,7 +261,7 @@ private fun NotificationInbox(state: TravelerState, model: TravelerViewModel) {
                 } }
             }
         }
-        if (state.invitationLink.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.invitationLink.loading) LoadingTextBlock()
     }
 }
 
@@ -321,7 +325,7 @@ private fun TravelerNotification.invitationHeading() = s(when {
 @Composable
 private fun InvitationReadStatus(state: TravelerState, model: TravelerViewModel) {
     when {
-        state.invitationLink.loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.invitationLink.loading -> LoadingTextBlock()
         state.invitationLink.failure != null -> ErrorPanel(state.invitationLink.failure, model::refresh)
     }
 }
@@ -426,7 +430,7 @@ private fun NotificationDetail(state: TravelerState, model: TravelerViewModel) {
         letterSpacing = (-0.21).sp, lineHeightStyle = lines)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ReadContent(state.notification, model::refresh) { notice ->
+        ReadContent(state.notification, model::refresh, loading = { LoadingTextBlock(4) }) { notice ->
             Text(s(if (notice.classification == NotificationClass.SYSTEM) Res.string.filter_system else Res.string.filter_activity),
                 Modifier.heightIn(min = 20.dp).wrapContentHeight(), style = metadata, color = MaterialTheme.colorScheme.primary)
             Text(notice.title.ifBlank { s(Res.string.notification_unavailable_title) }, Modifier.heightIn(min = 34.dp).wrapContentHeight(),

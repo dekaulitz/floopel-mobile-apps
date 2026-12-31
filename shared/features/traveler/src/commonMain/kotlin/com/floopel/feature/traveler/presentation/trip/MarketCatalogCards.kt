@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,14 +98,85 @@ internal fun MarketFilters(solo: Boolean, enabled: Boolean, open: () -> Unit, ch
                 .semantics { selected = active }.clickable(enabled = enabled, role = Role.RadioButton) { change(onlySolo) },
                 contentAlignment = Alignment.Center) {
                 Surface(shape = FloopelShape.pill, border = if (active) null else BorderStroke(1.dp, colors.outlineVariant),
-                    color = if (active) colors.primary else colors.surface,
-                    contentColor = if (active) colors.onPrimary else colors.onSurfaceVariant) {
+                    color = selectionColor(if (active) colors.primary else colors.surface),
+                    contentColor = selectionColor(if (active) colors.onPrimary else colors.onSurfaceVariant)) {
                     Box(Modifier.heightIn(min = 38.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
                         Text(s(if (onlySolo) Res.string.market_public_solo else Res.string.market_public_all),
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp))
                     }
                 }
             }
+        }
+    }
+}
+
+private val marketCardShape = RoundedCornerShape(18.dp)
+
+@Composable
+internal fun marketDateStyle() = MaterialTheme.typography.titleMedium.copy(
+    fontSize = 20.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
+
+@Composable
+private fun marketTitleStyle() = MaterialTheme.typography.titleMedium.copy(
+    fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold)
+
+@Composable
+private fun marketRouteStyle() = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 19.sp)
+
+@Composable
+internal fun MarketLoadingCards(continuation: Boolean = false) {
+    // Match the trimmed line box, including the user's font scale and rounding to physical pixels.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    fun lineHeight(style: androidx.compose.ui.text.TextStyle) =
+        with(density) { measurer.measure("0", style).size.height.toDp() }
+    val dateHeight = lineHeight(marketDateStyle())
+    val titleHeight = lineHeight(marketTitleStyle())
+    val routeHeight = lineHeight(marketRouteStyle())
+    // The agenda already owns the horizontal gutter. Match its heading and card insets.
+    LoadingLayout { phase ->
+        if (!continuation) Row(Modifier.padding(top = 18.dp).height(dateHeight).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            LoadingBlock(Modifier.width(156.dp).height(19.dp), phase)
+            LoadingBlock(Modifier.width(42.dp).height(12.dp), phase)
+        }
+        repeat(if (continuation) 1 else 2) {
+            Column(Modifier.fillMaxWidth().padding(top = 16.dp).clip(marketCardShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, marketCardShape)) {
+                LoadingBlock(Modifier.fillMaxWidth().height(120.dp).testTag("market-loading-cover"), phase,
+                    shape = androidx.compose.ui.graphics.RectangleShape)
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
+                    Box(Modifier.height(titleHeight), contentAlignment = Alignment.CenterStart) {
+                        LoadingBlock(Modifier.fillMaxWidth(.68f).height(16.dp), phase)
+                    }
+                    Box(Modifier.padding(top = 4.dp).height(routeHeight), contentAlignment = Alignment.CenterStart) {
+                        LoadingBlock(Modifier.fillMaxWidth(.84f).height(12.dp), phase)
+                    }
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        LoadingBlock(Modifier.size(26.dp), phase, shape = androidx.compose.foundation.shape.CircleShape)
+                        LoadingBlock(Modifier.width(76.dp).height(12.dp), phase)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MarketDetailLoading() {
+    LoadingLayout { phase ->
+        LoadingBlock(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            .height(232.dp), phase, shape = androidx.compose.ui.graphics.RectangleShape)
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.height(58.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                LoadingBlock(Modifier.size(46.dp), phase, shape = androidx.compose.foundation.shape.CircleShape)
+                LoadingLines(phase)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LoadingListItems(phase, 3, avatar = true)
+            LoadingBlock(Modifier.fillMaxWidth().height(72.dp), phase, shape = marketCardShape)
         }
     }
 }
@@ -119,7 +191,7 @@ internal fun MarketTripRow(trip: OpenTrip, dates: String, open: () -> Unit) {
     val type = MaterialTheme.typography
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = marketCardShape
     val left = when (trip.remainingParticipants) {
         0 -> s(Res.string.trip_registration_full)
         1 -> s(Res.string.market_public_seat)
@@ -142,13 +214,13 @@ internal fun MarketTripRow(trip: OpenTrip, dates: String, open: () -> Unit) {
         }
         Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(trip.name, Modifier.weight(1f), style = type.titleMedium.copy(fontSize = 18.sp,
-                    lineHeight = 23.sp, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(trip.name, Modifier.weight(1f), style = marketTitleStyle(),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                 JournalIcon("chevron", 18.dp, color.primary)
             }
             if (trip.startsOn != trip.endsOn) Body(dates)
-            if (route.isNotBlank()) Text(route, Modifier.padding(top = 4.dp), style = type.bodyMedium.copy(fontSize = 14.sp,
-                lineHeight = 19.sp), color = color.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (route.isNotBlank()) Text(route, Modifier.padding(top = 4.dp), style = marketRouteStyle(),
+                color = color.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TravelerAvatar(profileInitials(name), 26.dp, trip.organizer.photoUrl ?: trip.organizer.appearance?.avatarUrl,

@@ -3,7 +3,6 @@ package com.floopel.core.designsystem.component
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,7 +21,13 @@ import kotlin.math.floor
 
 /** Offline, payload-keyed QR. Four white modules surround integer-aligned square pixels. */
 @Composable
-fun FloopelQrCode(payload: String, description: String, modifier: Modifier = Modifier, error: @Composable () -> Unit) {
+fun FloopelQrCode(
+    payload: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    loading: @Composable () -> Unit = {},
+    error: @Composable () -> Unit,
+) {
     val encoded by key(payload) {
         produceState<Result<QRCodeRawData>?>(null) {
             value = withContext(Dispatchers.Default) {
@@ -45,7 +50,7 @@ fun FloopelQrCode(payload: String, description: String, modifier: Modifier = Mod
                     drawRect(Color.Black, Offset(originX + x * cell, originY + y * cell), Size(cell, cell))
                 }
             }
-            encoded == null -> CircularProgressIndicator()
+            encoded == null -> loading()
             else -> error()
         }
     }

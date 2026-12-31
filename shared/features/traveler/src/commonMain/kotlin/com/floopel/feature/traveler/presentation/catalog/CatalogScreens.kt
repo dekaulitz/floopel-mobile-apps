@@ -89,7 +89,13 @@ internal fun CatalogScreen(state: TravelerState, model: TravelerViewModel, onSea
                         enabled = !state.busy && !state.catalog.loading && state.catalog.failure == null)
                 } else CatalogCard(entry, { model.openEntry(entry) })
             }
-            if (page.page < page.totalPages) item { NextPage(page.page, state.catalog, model::more) }
+            if (page.page < page.totalPages) item { NextPage(page.page, state.catalog, model::more) {
+                    when {
+                        collectionArchive -> DirectoryLoading(CatalogKind.COLLECTION, continuation = true)
+                        adding -> DirectoryLoading(CatalogKind.SPOT, continuation = true)
+                        else -> LoadingRows(1)
+                    }
+                } }
         }
     }
 }
@@ -97,7 +103,7 @@ internal fun CatalogScreen(state: TravelerState, model: TravelerViewModel, onSea
 @Composable
 internal fun CatalogDetail(state: TravelerState, model: TravelerViewModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ReadContent(state.detail, model::refresh) { entry ->
+        ReadContent(state.detail, model::refresh, errorModifier = PageErrorInset, loading = { CatalogDetailLoading(240.dp, fullBleed = true) }) { entry ->
             var selectedPhoto by remember(entry.id) { mutableStateOf<String?>(null) }
             Media(selectedPhoto ?: entry.coverUrl, Modifier.fillMaxWidth().height(240.dp))
             if (entry.photos.size > 1) LazyRow(contentPadding = PaddingValues(20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

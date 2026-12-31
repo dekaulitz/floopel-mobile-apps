@@ -98,7 +98,7 @@ internal fun CatalogItineraryScreen(state: TravelerState, model: TravelerViewMod
         LazyColumn(Modifier.fillMaxSize().testTag("catalog-itinerary-content"),
             contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (plan == null) item {
-                if (read.loading) CatalogDetailLoading(284.dp) else Spacer(Modifier.height(64.dp))
+                if (read.loading) CatalogDetailLoading(284.dp, fullBleed = true) else Spacer(Modifier.height(64.dp))
             }
             if (plan != null) item(key = "cover") {
                 ItineraryCover(plan.title, plan.coverUrl, plan.locations, plan.itineraryDays, plan.itineraryStops.size,

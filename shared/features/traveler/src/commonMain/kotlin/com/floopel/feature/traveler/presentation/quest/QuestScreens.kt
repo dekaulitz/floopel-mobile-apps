@@ -86,7 +86,7 @@ internal fun QuestProgress(state: TravelerState, model: TravelerViewModel, reduc
                     }
                 }
             }
-        } else if (state.identity.busy) Text(s(Res.string.loading))
+        } else if (state.identity.busy) LoadingFormFields(2)
         if (state.identity.completed) FloopelButton(s(Res.string.passport), { model.open(TravelerRoute(Destination.PASSPORT)) }, Modifier.fillMaxWidth())
     }
 }
@@ -180,7 +180,7 @@ internal fun QuestActivity(state: TravelerState, model: TravelerViewModel, reduc
         .padding(top = if (quiz) 12.dp else 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(if (quiz) 14.dp else 16.dp)) {
         if (question == null) {
-            if (state.identity.busy) Text(s(Res.string.loading))
+            if (state.identity.busy) LoadingSummary()
             else FloopelButton(s(Res.string.retry), model::refresh, Modifier.testTag("quest-activity-retry"))
             return@Column
         }

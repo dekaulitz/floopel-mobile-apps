@@ -26,7 +26,11 @@ internal fun TravelerMapContent(request: TravelerMapRequest, renderer: TravelerM
             renderer(request, Modifier.fillMaxSize().testTag("traveler-map"),
                 TravelerMapEvents(selected, viewport) { status = it })
         }
-        if (renderer != null && status == TravelerMapStatus.LOADING) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (renderer != null && status == TravelerMapStatus.LOADING) {
+            LoadingLayout(Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(16.dp)) { phase ->
+                LoadingBlock(Modifier.width(112.dp).height(14.dp), phase)
+            }
+        }
         if (renderer == null || status == TravelerMapStatus.UNAVAILABLE) Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(s(Res.string.maps_unavailable), style = MaterialTheme.typography.bodySmall)

@@ -32,7 +32,7 @@ internal fun LazyListScope.travelerResults(state: HomeSearchState, open: (String
     val collapsed = !state.expandedTravelers && !state.query.trimStart().startsWith('@') && rows.size > 3
     items(if (collapsed) rows.take(3) else rows, key = { "traveler-row-" + it.username }) { person -> TravelerResult(person, open) }
     when {
-        people.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        people.loading -> item { LoadingRows(if (rows.isEmpty()) 3 else 1, avatar = true) }
         people.failure != null -> item {
             Text(s(Res.string.home_search_travelers_failed))
             TextButton(onClick = more) { Text(s(Res.string.retry)) }

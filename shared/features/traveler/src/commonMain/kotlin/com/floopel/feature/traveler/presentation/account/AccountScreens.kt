@@ -180,7 +180,14 @@ internal val accountUsernamePattern = Regex("[a-z0-9_]{3,20}")
 internal fun RegistrationScreen(state: TravelerState, model: TravelerViewModel, review: Boolean, setReview: (Boolean) -> Unit) {
     val refs = state.references.value
     if (refs == null) {
-        ReadContent(state.references, model::refresh) {}
+        ReadContent(state.references, model::refresh, loading = {
+            LoadingLayout(Modifier.padding(horizontal = FloopelSpace.gutter, vertical = 12.dp)) { phase ->
+                repeat(5) {
+                    if (it > 0) Spacer(Modifier.height(14.dp))
+                    LoadingBlock(Modifier.fillMaxWidth().height(72.dp), phase)
+                }
+            }
+        }) {}
         return
     }
     val google = state.identity.googleOnboardingRequired && state.route.extra != "email"
@@ -264,7 +271,7 @@ private fun RegistrationForm(
     Column(Modifier.fillMaxSize().verticalScroll(if (reviewing) reviewScroll else scroll)
         .padding(horizontal = FloopelSpace.gutter, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (state.references.failure != null || state.references.loading) ReadContent(state.references, model::refresh) {}
+        state.references.failure?.let { ErrorPanel(it, model::refresh) }
         if (reviewing) {
             val country = refs.nationalities.first { it.code == nationality }.label
             val date = LocalDate.parse(dob).travelerDate()

@@ -61,7 +61,7 @@ internal fun QuestGroupPicker(state: TravelerState, model: TravelerViewModel) {
             }
             val page = result.value
             val options = page?.items.orEmpty().filter { it.card.mode == "group" && it.availability == "active" }
-            if (result.loading) item { LoadingRows() }
+            if (result.loading && page == null) item { LoadingRows(avatar = true) }
             result.failure?.let { failure -> item {
                 ErrorPanel(failure, if (page == null) model::refresh else model::more)
             } }
@@ -112,8 +112,8 @@ internal fun QuestGroupPicker(state: TravelerState, model: TravelerViewModel) {
                         }
                     }
                 }
-                if (page.page < page.totalPages) item { NextPage(page.page, result, model::more) }
             }
+            if (page != null && page.page < page.totalPages) item { NextPage(page.page, result, model::more) { LoadingRows(1, avatar = true) } }
         }
     }
 }
@@ -152,7 +152,7 @@ internal fun QuestGroupList(state: TravelerState, model: TravelerViewModel) {
         val hasHistory = !history.value?.items.isNullOrEmpty() ||
             (history.failure != null && history.failure.status !in setOf(401, 403, 404))
         if (inbox.loading || (!showInbox && history.loading && !hasHistory)) {
-            LoadingRows()
+            LoadingRows(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp), avatar = true)
         } else if (!showInbox && !hasHistory) {
             StatusSummary(s(Res.string.group_list_empty), s(Res.string.group_empty_guidance)) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -203,7 +203,7 @@ internal fun QuestGroupList(state: TravelerState, model: TravelerViewModel) {
         state.groups.failure?.let { error -> item { ErrorPanel(error, model::refresh) } }
         val batch = state.groups.value
         if (batch == null) {
-            if (state.groups.loading) item { LoadingRows() }
+            if (state.groups.loading && state.groups.value == null) item { LoadingRows(avatar = true) }
         } else {
             if (batch.items.isEmpty()) item {
                 if (state.route.id.isBlank()) EmptyContent(s(Res.string.journal_no_group), s(Res.string.journal_group_body))
@@ -220,7 +220,7 @@ internal fun QuestGroupList(state: TravelerState, model: TravelerViewModel) {
                 FloopelButton(s(Res.string.quest_group_create), model::createGroup,
                     Modifier.fillMaxWidth(), enabled = !state.busy, inset = false)
             }
-            if (batch.page < batch.totalPages) item { NextPage(batch.page, state.groups, model::more) }
+            if (batch.page < batch.totalPages) item { NextPage(batch.page, state.groups, model::more) { LoadingRows(1, avatar = true) } }
             item {
                 Box(Modifier.fillMaxWidth().heightIn(min = 68.dp), contentAlignment = Alignment.CenterStart) {
                     Text(s(Res.string.quest_group_note), style = MaterialTheme.typography.bodyMedium.copy(
@@ -312,7 +312,7 @@ private fun LazyListScope.completedGroups(state: TravelerState, model: TravelerV
             }
         }
         if (page.page < page.totalPages) item("group-history-more") {
-            NextPage(page.page, read, model::moreGroupHistory)
+            NextPage(page.page, read, model::moreGroupHistory) { LoadingRows(1, avatar = true) }
         }
     }
     read.failure?.let { failure ->
@@ -353,7 +353,7 @@ internal fun QuestGroupInvitations(state: TravelerState, model: TravelerViewMode
                 color = MaterialTheme.colorScheme.primary)
         }
         if (batch == null || batch.items.isEmpty() || state.groupInvitations.failure != null) item {
-            ReadContent(state.groupInvitations, model::refresh) {
+            ReadContent(state.groupInvitations, model::refresh, loading = { LoadingRows(avatar = true) }) {
                 if (it.items.isEmpty()) EmptyContent(s(Res.string.journal_no_invites), s(Res.string.journal_no_invites_body))
             }
         }
@@ -380,7 +380,7 @@ internal fun QuestGroupInvitations(state: TravelerState, model: TravelerViewMode
         if (batch != null && batch.page < batch.totalPages) item(key = "next-page") {
             Box(Modifier.fillMaxWidth().testTag("quest-group-invitations-next")) {
                 state.groupInvitationsAppendFailure?.let { ErrorPanel(it, model::more) }
-                    ?: LinearProgressIndicator(Modifier.fillMaxWidth())
+                    ?: LoadingRows(1, avatar = true)
             }
         }
     }

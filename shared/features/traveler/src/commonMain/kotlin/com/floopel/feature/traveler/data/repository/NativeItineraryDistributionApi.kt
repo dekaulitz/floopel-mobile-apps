@@ -19,7 +19,10 @@ import kotlin.time.Clock
 private val ShareLinkDefiniteRejections = setOf(400, 401, 403, 404, 422, 429)
 private val ShareLinkPath = Regex("/(?:id|en)/shared-itineraries/[A-Za-z0-9_-]{32,256}")
 
-/** Existing publication/share/media contracts. All owner writes are single attempts. */
+private val DraftToken = Regex("[0-9a-f]{64}")
+private val OperationKey = Regex("[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+
+/** Owner-only publication, sharing, media and history. Writes require an explicit action. */
 internal class NativeItineraryDistributionApi(private val rest: FloopelRestClient, private val session: TravelerSession,
     private val recovery: TripRecoveryStore? = null,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
@@ -41,6 +44,66 @@ internal class NativeItineraryDistributionApi(private val rest: FloopelRestClien
         }.getOrElse { CatalogResult.InvalidResponse }
     }
     override suspend fun read(id: String) = request(RestMethod.GET, path(id), decode = ::distribution)
+
+    override suspend fun versions(id: String, page: Int): CatalogResult<PublicVersionPage> {
+        if (page <= 0 || id.isBlank()) return CatalogResult.HttpError(422)
+        val route = "/api/apps/v1" + path(id) + "/versions?page=$page&per_page=20"
+        return decode(http.execute(RestMethod.GET, route, expectedGeneration = session.identityGeneration),
+            setOf(200), "ITINERARY_VERSIONS", envelopeReader = true) { envelope ->
+            val obj = envelope.jsonObject
+            val pagination = obj.getValue("meta").jsonObject.getValue("pagination").jsonObject
+            val count = requireNotNull(pagination.number("total")).also { require(it >= 0) }
+            val pages = requireNotNull(pagination.number("total_pages")).also { require(it >= 0) }
+            require(pagination.number("page") == page && pagination.number("per_page") == 20)
+            val items = obj.getValue("data").jsonArray.map { it.jsonObject.versionRow(id) }
+            require(items.size <= minOf(count, 20) && items.distinctBy { it.publicationId }.size == items.size)
+            require(if (count == 0) items.isEmpty() && page == 1 else pages >= page && items.isNotEmpty())
+            PublicVersionPage(items, page, count, pages)
+        }
+    }
+
+    private fun JsonObject.versionRow(id: String) = PublicVersion(
+        id, text("publication_id").also { require(it.isNotBlank()) },
+        requireNotNull(number("publication_version")).also { require(it > 0) },
+        kotlin.time.Instant.parse(text("published_at")), text("title"),
+        requireNotNull(number("stop_count")).also { require(it >= 0) }, flag("is_current"),
+    )
+
+    private fun versionPath(id: String, publicationId: String) =
+        "/api/apps/v1" + path(id) + "/versions/" + publicationId.encodeURLPathPart()
+
+    override suspend fun version(id: String, publicationId: String): CatalogResult<PublicVersionPreview> {
+        if (id.isBlank() || publicationId.isBlank() || publicationId in setOf(".", "..")) return CatalogResult.HttpError(422)
+        return decode(http.execute(RestMethod.GET, versionPath(id, publicationId), expectedGeneration = session.identityGeneration),
+            setOf(200), "ITINERARY_VERSION") { element ->
+            val obj = element.jsonObject
+            val item = obj.versionRow(id)
+            require(item.publicationId == publicationId)
+            val days = obj.getValue("days").jsonArray.map { day ->
+                val row = day.jsonObject
+                requireNotNull(row.number("day")).also { require(it > 0) } to row.text("title")
+            }
+            val stops = obj.publicStops()
+            require(days.distinctBy { it.first }.size == days.size && stops.size == item.stopCount)
+            require(stops.distinctBy { it.id }.size == stops.size)
+            val token = obj.text("draft_token").also { require(DraftToken.matches(it)) }
+            PublicVersionPreview(item, obj.text("description"), days.toMap(), stops, token)
+        }
+    }
+
+    override suspend fun restoreVersion(preview: PublicVersionPreview, key: String): CatalogResult<ItineraryDistribution> {
+        val source = preview.version
+        if (!DraftToken.matches(preview.draftToken) || !OperationKey.matches(key) || source.itineraryId.isBlank() ||
+            source.publicationId.isBlank() || source.publicationId in setOf(".", "..")) return CatalogResult.HttpError(422)
+        val body = buildJsonObject { put("confirm", true); put("draft_token", preview.draftToken) }
+        // The confirmation is bound to this exact draft. Never persist its token or replay it on sign-in.
+        val outcome = http.execute(RestMethod.POST, versionPath(source.itineraryId, source.publicationId) + "/restore",
+            body.toString(), mapOf("Idempotency-Key" to key), expectedGeneration = session.identityGeneration)
+        return decode(outcome, setOf(200), "ITINERARY_VERSION_RESTORED") {
+            require(it.jsonObject["is_owner"] == null || it.jsonObject.flag("is_owner"))
+            distribution(it).also { restored -> require(restored.id == source.itineraryId) }
+        }
+    }
     override suspend fun publish(id: String, review: ItineraryPublicationReview, key: String): CatalogResult<ItineraryDistribution> {
         if (!review.notesReviewed || !review.piiAcknowledged || review.expectedUpdatedAt.isBlank()) return CatalogResult.HttpError(422)
         return request(RestMethod.POST, path(id) + "/publish", buildJsonObject {
@@ -171,10 +234,10 @@ internal class NativeItineraryDistributionApi(private val rest: FloopelRestClien
         if (key != null && key.isBlank()) return CatalogResult.HttpError(422)
         if (method == RestMethod.GET || journal == null)
             return decode(http.execute(method, "/api/apps/v1$path", body, key?.let { mapOf("Idempotency-Key" to it) }
-                ?: emptyMap()), expectedStatuses, decode)
+                ?: emptyMap()), expectedStatuses, mapper = decode)
         val send: suspend (String, Long) -> CatalogResult<T> = { frozen, epoch ->
             decode(http.execute(method, "/api/apps/v1$path", body, mapOf("Idempotency-Key" to frozen),
-                expectedGeneration = epoch), expectedStatuses, decode)
+                expectedGeneration = epoch), expectedStatuses, mapper = decode)
         }
         return if (path.endsWith("/share-link")) journal.execute(method, path, body, key.orEmpty(), ShareLinkDefiniteRejections, send)
         else journal.execute(method, path, body, key.orEmpty(), send = send)
@@ -184,13 +247,15 @@ internal class NativeItineraryDistributionApi(private val rest: FloopelRestClien
         it.jsonObject.getValue("profile").jsonObject.text("id")
     }
     private fun <T> decode(result: ApiOutcome, expectedStatuses: Set<Int>? = null,
+        metaCode: String? = null, envelopeReader: Boolean = false,
         mapper: (JsonElement) -> T): CatalogResult<T> = when (result) {
         is ApiOutcome.Success -> runCatching {
             require(expectedStatuses == null || result.status in expectedStatuses)
             if (result.status == 204) CatalogResult.Ready(mapper(JsonNull)) else {
                 val envelope = json.parseToJsonElement(result.responseBody).jsonObject
                 require(envelope.isAppsSuccessEnvelope() && envelope["meta"]!!.jsonObject.text("code").isNotBlank())
-                CatalogResult.Ready(mapper(envelope["data"] ?: error("Missing data")))
+                if (metaCode != null) require(envelope.getValue("meta").jsonObject.text("code") == metaCode)
+                CatalogResult.Ready(mapper(if (envelopeReader) envelope else envelope.getValue("data")))
             }
         }.getOrElse { CatalogResult.InvalidResponse }
         is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds,

@@ -55,7 +55,8 @@ internal fun QuestGroupRecoveryScreen(state: TravelerState, model: TravelerViewM
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
         if (read.failure != null) ErrorPanel(read.failure, model::reviewQuestGroupMutation)
-        else if (!read.loading) FloopelButton(s(Res.string.quest_group_recovery_review), model::reviewQuestGroupMutation,
+        else if (read.loading) LoadingRows(2, avatar = true)
+        else FloopelButton(s(Res.string.quest_group_recovery_review), model::reviewQuestGroupMutation,
             Modifier.fillMaxWidth().testTag("quest-group-recovery-review"), enabled = !state.busy)
     }
     val review = read.value
@@ -97,7 +98,8 @@ private fun RecoveryArtwork() {
 @Composable
 private fun GroupStatusReview(rows: List<String>, enabled: Boolean, release: () -> Unit, dismiss: () -> Unit) {
     val title = s(Res.string.quest_group_recovery_title)
-    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    val exit = rememberSheetExit(dismiss)
+    ModalBottomSheet(onDismissRequest = exit::hidden, sheetState = exit.state,
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = { Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.Center) {
             Spacer(Modifier.size(36.dp, 4.dp).background(MaterialTheme.colorScheme.outlineVariant, CircleShape))
@@ -118,8 +120,8 @@ private fun GroupStatusReview(rows: List<String>, enabled: Boolean, release: () 
             }
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically) {
-                TextButton(dismiss, Modifier.weight(1f, fill = false).widthIn(min = 113.dp)) { Text(s(Res.string.back)) }
-                TextButton(release, Modifier.weight(1.6f, fill = false).widthIn(min = 189.dp)
+                TextButton(exit::close, Modifier.weight(1f, fill = false).widthIn(min = 113.dp)) { Text(s(Res.string.back)) }
+                TextButton({ exit.finish(release) }, Modifier.weight(1.6f, fill = false).widthIn(min = 189.dp)
                     .testTag("quest-group-recovery-continue"), enabled = enabled) { Text(s(Res.string.mutation_recovery_continue)) }
             }
         }

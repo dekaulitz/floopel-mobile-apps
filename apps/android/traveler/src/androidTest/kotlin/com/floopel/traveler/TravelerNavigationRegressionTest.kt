@@ -186,6 +186,49 @@ class TravelerNavigationRegressionTest {
         assertEquals(f.base.inboxId, f.base.lastAcknowledged); assertEquals(1, f.base.ackCalls.get()); assertEquals(0, f.unexpectedWrites.get())
         back(); ui.onNodeWithTag("notification-inbox").assertExists()
     }
+    @Test fun publicSpotCountsAlignAcrossNamedAndUnnamedDays() = checkDayCounts("public", "en")
+    @Test fun privateSpotCountsAlignAcrossNamedAndUnnamedDays() = checkDayCounts("private", "id")
+
+    private fun checkDayCounts(visibility: String, locale: String) {
+        val english = locale == "en"
+        val stops = listOf(5, 6, 0).flatMapIndexed { day, total ->
+            List(total) { index ->
+                val id = "visit-$day-$index"
+                OwnedStop(id, "spot-$id", "Spot ${index + 1}", day + 1, index)
+            }
+        }
+        f.base.plan = OwnedItineraryDetail(
+            f.base.plan.itinerary.copy(title = "Rencana baru", visibility = visibility, days = 3, stops = stops.size),
+            stops, dayTitles = mapOf(1 to "Pesisir", 3 to "Free time"))
+        launch(locale, dark = !english)
+        ui.onNodeWithTag("navigation-profile").performClick()
+        ui.onNodeWithText(if (english) "My itineraries" else "Itinerary saya").performScrollTo().performClick()
+        ui.onNodeWithTag("owned-plan-${f.base.planId}").performScrollTo().performClick()
+        ui.waitUntil(12_000) { ui.onAllNodesWithTag("travel-day-1").fetchSemanticsNodes().isNotEmpty() }
+        fun top(day: Int, text: String): Float = ui.onNode(
+            hasAnyAncestor(hasTestTag("travel-day-$day")) and hasText(text), useUnmergedTree = true
+        ).getUnclippedBoundsInRoot().top.value
+        fun checkPair(first: Int, a: Int, b: Int) {
+            val label = if (english) "Day" else "Hari"
+            val unit = if (english) "Spots" else "Spot"
+            assertEquals(top(first, "$label $first"), top(first + 1, "$label ${first + 1}"), .01f)
+            assertEquals(top(first, "$a $unit"), top(first + 1, "$b $unit"), .01f)
+        }
+        checkPair(1, 5, 6)
+        ui.onAllNodesWithTag("itinerary-stop").assertCountEquals(5)
+        capture("counts-$visibility-1")
+        ui.onNodeWithTag("travel-day-2").performClick().assertIsSelected()
+        ui.onAllNodesWithTag("itinerary-stop").assertCountEquals(6)
+        checkPair(1, 5, 6)
+        capture("counts-$visibility-2")
+        ui.onNodeWithTag("travel-days").performScrollToIndex(2)
+        ui.onNodeWithTag("travel-day-3").performClick().assertIsSelected()
+        checkPair(2, 6, 0)
+        ui.onAllNodesWithTag("itinerary-stop").assertCountEquals(0)
+        capture("counts-$visibility-3")
+        assertEquals(0, f.unexpectedWrites.get())
+    }
+
     @Test fun publishedOwnerUsesCardsForAllDaysWithoutRevealingWorkingNotes() {
         val photos = ui.activity.getExternalFilesDir("draft-bali")
         val urls = listOf("pasir", "kawi", "kait").mapNotNull { key ->
@@ -213,6 +256,7 @@ class TravelerNavigationRegressionTest {
         ui.onNodeWithText("Catatan draf pemilik", substring = true).assertDoesNotExist()
         ui.onNodeWithText("Deskripsi di editor").assertDoesNotExist()
         ui.onNodeWithTag("itinerary-edit-info").assertIsEnabled()
+        ui.onNodeWithTag("itinerary-edit-button").assertIsDisplayed().assertTextEquals("Edit").assertHasClickAction()
         ui.onNodeWithTag("travel-day-1").assertIsSelected().assert(hasText("7 Spot"))
         ui.onNodeWithTag("travel-day-2").assert(hasText("6 Spot"))
         ui.onAllNodesWithTag("itinerary-stop").assertCountEquals(7)
@@ -223,7 +267,10 @@ class TravelerNavigationRegressionTest {
         ui.onRoot().captureToImage()
         capture("published-owner")
         ui.onNodeWithTag("travel-day-1").performClick()
-        ui.onNodeWithTag("day-title-input").assertTextContains("Pesisir")
+        val field = ui.onNodeWithTag("day-title-input").assertTextContains("Pesisir").getUnclippedBoundsInRoot()
+        val sheet = ui.onNodeWithTag("day-title-editor").getUnclippedBoundsInRoot()
+        assertEquals(20f, (field.left - sheet.left).value, 0.5f)
+        assertEquals(20f, (sheet.right - field.right).value, 0.5f)
         capture("published-rename")
         ui.onNodeWithTag("day-title-cancel").performClick()
         ui.onNodeWithTag("travel-day-2").performClick().assertIsSelected()
@@ -243,7 +290,7 @@ class TravelerNavigationRegressionTest {
         ui.onNodeWithText("Nama hari perjalanan").assertDoesNotExist()
         ui.onRoot().captureToImage()
         capture("published-actions")
-        ui.onNodeWithTag("itinerary-edit-info").performScrollTo().performClick()
+        ui.onNodeWithTag("itinerary-edit-button").performScrollTo().performClick()
         ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction() and hasText("Deskripsi di editor")).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(hasSetTextAction() and hasText("Rencana baru")).assertExists()
         capture("published-editor")
@@ -304,7 +351,10 @@ class TravelerNavigationRegressionTest {
         ui.onNodeWithText("Judul, deskripsi & sampul").assertDoesNotExist()
         ui.onNodeWithText("Nama hari perjalanan").assertDoesNotExist()
         ui.onNodeWithTag("itinerary-edit-info").assertHasClickAction()
-        ui.onNodeWithTag("itinerary-back").assertIsNotDisplayed()
+        // A compact, coverless plan may already fit. Both controls scroll with the header.
+        assertEquals(ui.onNodeWithTag("itinerary-back").isDisplayed(),
+            ui.onNodeWithTag("itinerary-edit-button").isDisplayed())
+        if (urls.isNotEmpty()) ui.onNodeWithTag("itinerary-back").assertIsNotDisplayed()
         capture("private-one-day-actions")
         ui.onNodeWithTag("itinerary-back").performScrollTo().performClick()
         ui.onNodeWithTag("itinerary-list").assertExists()

@@ -246,6 +246,12 @@ class TravelerCompletenessDesignTest {
         try {
             home.performTouchInput { swipeDown() }
             ui.waitUntil(5_000) { profiles.get() == 2 }
+            ui.onNodeWithTag("refresh-skeleton").assertDoesNotExist()
+            ui.onNodeWithTag("content-refresh-indicator").assertDoesNotExist()
+            ui.onNodeWithTag("action-progress").assertDoesNotExist()
+            ui.onNodeWithTag("action-spinner").assertDoesNotExist()
+            home.assertIsDisplayed()
+            capture("home-refresh-content")
             home.performTouchInput { swipeDown() }
             assertEquals(2, profiles.get())
         } finally { gate.complete(Unit) }

@@ -28,3 +28,15 @@ data class ItineraryShareLinkStatus(val link: ItineraryShareLink?, val pending: 
 enum class ShareLinkAction { CREATE_OR_ROTATE, REVOKE }
 
 data class PendingShareLinkAction(val action: ShareLinkAction, val expired: Boolean)
+
+/** A version belongs to this itinerary. No private working fields are projected into history. */
+data class PublicVersion(val itineraryId: String, val publicationId: String, val version: Int,
+    val publishedAt: kotlin.time.Instant, val title: String, val stopCount: Int, val current: Boolean)
+
+data class PublicVersionPage(val items: List<PublicVersion>, val page: Int, val total: Int, val totalPages: Int)
+
+data class PublicVersionPreview(val version: PublicVersion, val description: String,
+    val days: Map<Int, String>, val stops: List<PublicItineraryStop>, val draftToken: String) {
+    override fun toString() = "PublicVersionPreview(version=${version.version}, stops=${stops.size})"
+    fun matches(previous: PublicVersionPreview) = version == previous.version && draftToken == previous.draftToken
+}

@@ -107,7 +107,7 @@ internal fun DailyTripSchedule(planner: TripPlanner, working: RouteEditor, exist
                 val candidates = options.value?.items.orEmpty().filter { entry ->
                     entry.kind == CatalogKind.SPOT && schedule.stops.none { it.spotId == entry.id }
                 }.distinctBy { it.id }.take(2)
-                if (options.loading) LoadingRows(1)
+                if (options.loading) LoadingTextRows(2)
                 options.failure?.let { ErrorPanel(it, { retry++ }) }
                 if (candidates.isEmpty() && !options.loading) {
                     FloopelButton(s(Res.string.spot_search), { choosing = -1 },

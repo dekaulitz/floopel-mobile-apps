@@ -10,11 +10,14 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Typeface
 import android.graphics.RectF
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.SystemClock
 import android.content.Context
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.savedstate.compose.LocalSavedStateRegistryOwner
@@ -22,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
@@ -64,14 +68,21 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
     val onPrimary = MaterialTheme.colorScheme.onPrimary.toArgb()
     val foreground = MaterialTheme.colorScheme.onSurface.toArgb()
     val density = LocalDensity.current.density
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val face = LocalFontFamilyResolver.current.resolve(labelStyle.fontFamily, requireNotNull(labelStyle.fontWeight)).value as Typeface
+    val spotLabel = SpotLabel(face, with(LocalDensity.current) { labelStyle.fontSize.toPx() })
     var map by remember { mutableStateOf<GoogleMap?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val view = remember(context) { GestureMapView(context, GoogleMapOptions().mapType(GoogleMap.MAP_TYPE_NORMAL)
         .compassEnabled(false).mapToolbarEnabled(false).zoomControlsEnabled(false).tiltGesturesEnabled(false).rotateGesturesEnabled(false)) }
     var cameraKey by remember { mutableStateOf<String?>(null) }
+    // Viewport callbacks replace camera.points with the SDK centre. Preserve the requested
+    // Spot while the sheet settles, but release it as soon as the user moves the map.
+    var focusTarget by remember { mutableStateOf<GeoPoint?>(null) }
     var renderedPins by remember { mutableStateOf<List<TravelerMapPin>?>(null) }
     var renderedLabels by remember { mutableStateOf<Boolean?>(null) }
+    var renderedLabelStyle by remember { mutableStateOf<SpotLabel?>(null) }
     var renderedColors by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val markers = remember { mutableMapOf<String, Marker>() }
     val icons = remember { linkedMapOf<Pair<TravelerMapPin, Boolean>, BitmapDescriptor>() }
@@ -79,24 +90,36 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
     // when an item leaves this bounded cache; Coil owns reusable decoded/network media.
     val photoIcons = remember(density) { linkedMapOf<String, BitmapDescriptor>() }
     val assignedPhotos = remember { mutableMapOf<String, String>() }
+    val visibleSpots = remember(view) { mutableListOf<SpotTarget>() }
     val latestPins by rememberUpdatedState(request.pins)
     val latestLabels by rememberUpdatedState(request.labels)
     val latestPadding by rememberUpdatedState(request.bottomPaddingDp)
     val latestTop by rememberUpdatedState(request.topPaddingDp)
     // Keep the selected label readable in dense streets. Omitted labels return on zoom.
     fun layoutLabels(google: GoogleMap) {
+        visibleSpots.clear()
         if (!latestLabels || latestPins.any { it.imageUrl != null }) return
         val projection = google.projection
         val used = mutableListOf<RectF>()
-        val font = pinText(density)
+        val font = pinText(density, null)
+        val spotFont = pinText(density, spotLabel)
         for (pin in latestPins.sortedByDescending { it.selected }) {
             val marker = markers[pin.id] ?: continue
             val point = projection.toScreenLocation(marker.position)
-            val half = (minOf(font.measureText(pin.title), 146 * density) + LABEL_SIDE_SPACE * density) / 2f
-            val box = RectF(point.x - half, point.y - LABEL_DOT_Y * density, point.x + half, point.y + 7 * density)
-            val fits = box.right <= view.width && box.left >= 0 && box.top >= (latestTop - 30f).coerceAtLeast(0f) * density &&
+            val paint = if (pin.spotMarker != null && !pin.location) spotFont else font
+            val label = paint.fitLabel(pin.title, density)
+            val bounds = pin.labelBounds(paint.measureText(label) / density)
+            val half = bounds.width * density / 2f
+            val box = RectF(point.x - half, point.y - bounds.anchor * density, point.x + half,
+                point.y + (bounds.height - bounds.anchor) * density)
+            val fits = box.right <= view.width && box.left >= 0 && box.top >= latestTop * density &&
                 box.bottom <= view.height - latestPadding * density && used.none { RectF.intersects(it, box) }
-            if (fits) used += box
+            if (fits) {
+                used += box
+                if (pin.spotMarker != null && !pin.location) {
+                    visibleSpots += SpotTarget(pin.id, point.x / density, box.top / density, bounds.width, pin.selected)
+                }
+            }
             if (marker.isVisible != fits) marker.isVisible = fits
         }
     }
@@ -127,11 +150,21 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
             } }
         }
     }
-    LaunchedEffect(map, size, request.topPaddingDp, request.bottomPaddingDp, request.pins, loaded) {
+    LaunchedEffect(map, size, request.topPaddingDp, request.bottomPaddingDp, request.pins, loaded, focusTarget) {
         if (request.labels) {
             // Read projection after the SDK has applied insets and the IME has finished resizing.
             delay(120)
-            map?.let(::layoutLabels)
+            val google = map ?: return@LaunchedEffect
+            // The previous viewport can exclude the requested Spot entirely. Waiting for a
+            // pin in that response would leave the map empty until a manual pan.
+            val target = focusTarget
+            if (target != null && cameraKey == request.camera.key) {
+                val tip = google.projection.toScreenLocation(LatLng(target.latitude, target.longitude))
+                val shift = categoryBounds(0f, selected = true).verticalCorrection(
+                    tip.y / density, request.topPaddingDp, size.height / density - request.bottomPaddingDp)
+                if (shift != 0f) google.moveCamera(CameraUpdateFactory.scrollBy(0f, shift * density))
+            }
+            layoutLabels(google)
         }
     }
     DisposableEffect(view, lifecycle, registry) {
@@ -168,8 +201,21 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
                 google.uiSettings.isMyLocationButtonEnabled = false
                 // Basic basemap only. The application owns every discoverable Spot and location.
                 google.setMapStyle(MapStyleOptions("""[{"featureType":"poi","stylers":[{"visibility":"off"}]},{"featureType":"transit","stylers":[{"visibility":"off"}]}]"""))
-                google.setOnMarkerClickListener { marker -> (marker.tag as? String)?.let(latestEvents.selected); true }
+                // Maps gives the highest z-index priority even when its transparent touch padding
+                // overlaps another pin. Resolve the visible shape first, only on completed SDK taps.
+                fun tappedSpot(): String? = view.takeTap()?.let { tap ->
+                    visibleSpots.spotAt(tap.x / density, tap.y / density)
+                }
+                google.setOnMarkerClickListener { marker ->
+                    (tappedSpot() ?: marker.tag as? String)?.let(latestEvents.selected)
+                    true
+                }
+                google.setOnMapClickListener { tappedSpot()?.let(latestEvents.selected) }
                 google.setOnMapLoadedCallback { if (!disposed) { loaded = true; latestEvents.status(TravelerMapStatus.READY) } }
+                google.setOnCameraMoveStartedListener { reason ->
+                    visibleSpots.clear()
+                    if (reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE) focusTarget = null
+                }
                 google.setOnCameraIdleListener {
                     if (!disposed && cameraKey != null) {
                         layoutLabels(google)
@@ -189,7 +235,8 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
             registry.unregisterSavedStateProvider(savedStateKey)
             map?.apply {
                 showUserPosition(context, false)
-                setOnCameraIdleListener(null); setOnMarkerClickListener(null); setOnMapLoadedCallback(null)
+                setOnCameraMoveStartedListener(null); setOnCameraIdleListener(null); setOnMarkerClickListener(null); setOnMapLoadedCallback(null)
+                setOnMapClickListener(null)
             }
             if (resumed) view.onPause()
             if (started) view.onStop()
@@ -204,12 +251,12 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
     AndroidView(factory = { view }, modifier = modifier.onSizeChanged { size = it }, update = {
         val google = map ?: return@AndroidView
         google.showUserPosition(context, request.showUserLocation && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-        val budget = (view.height - 96 * density).toInt().coerceAtLeast(0)
+        val budget = (size.height - 96 * density).toInt().coerceAtLeast(0)
         val bottom = (request.bottomPaddingDp * density).toInt().coerceIn(0, budget)
-        val top = (request.topPaddingDp * density).toInt().coerceIn(0, budget - bottom)
+        val top = (request.cameraTopInset() * density).toInt().coerceIn(0, budget - bottom)
         google.setPadding(0, top, 0, bottom)
-        if (renderedPins != request.pins || renderedLabels != request.labels || renderedColors != (primary to foreground)) {
-            val sameStyle = renderedLabels == request.labels && renderedColors == (primary to foreground)
+        val sameStyle = renderedLabels == request.labels && renderedColors == (primary to foreground) && renderedLabelStyle == spotLabel
+        if (renderedPins != request.pins || !sameStyle) {
             if (!sameStyle) icons.clear()
             val old = if (sameStyle) renderedPins.orEmpty().associateBy { it.id } else emptyMap()
             val incoming = request.pins.map { it.id }.toSet()
@@ -220,18 +267,20 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
                     val cachedPhoto = pin.imageUrl?.let(photoIcons::get)
                     val keepPhoto = existing != null && pin.imageUrl != null && assignedPhotos[pin.id] == pin.imageUrl
                     val icon = cachedPhoto ?: if (keepPhoto) null else icons.getOrPut(pin to request.labels) {
-                        BitmapDescriptorFactory.fromBitmap(pinBitmap(pin, request.labels, density, primary, foreground, labelSurface, onPrimary))
+                        BitmapDescriptorFactory.fromBitmap(pinBitmap(pin, request.labels, density, primary, foreground, labelSurface, onPrimary, spotLabel))
                     }
                     while (icons.size > 128) icons.remove(icons.keys.first())
                     val z = if (pin.selected) 2f else if (pin.location) 1f else 0f
                     if (existing == null) google.addMarker(MarkerOptions().position(LatLng(pin.point.latitude, pin.point.longitude)).title(pin.title)
                         .anchor(.5f, .5f).zIndex(z).icon(icon))?.let { it.tag = pin.id; markers[pin.id] = it }
                     else { existing.position = LatLng(pin.point.latitude, pin.point.longitude); existing.title = pin.title; existing.zIndex = z; if (icon != null) existing.setIcon(icon) }
-                    markers[pin.id]?.setAnchor(.5f, if (request.labels && pin.imageUrl == null) LABEL_DOT_Y / LABEL_HEIGHT else .5f)
+                    val anchor = if (request.labels && pin.imageUrl == null) pin.labelBounds(0f).anchorRatio else .5f
+                    markers[pin.id]?.setAnchor(.5f, anchor)
                     if (cachedPhoto != null) assignedPhotos[pin.id] = pin.imageUrl!! else if (!keepPhoto) assignedPhotos.remove(pin.id)
                 }
             }
             layoutLabels(google)
+            renderedLabelStyle = spotLabel
             renderedPins = request.pins; renderedLabels = request.labels; renderedColors = primary to foreground
         }
         if (cameraKey != request.camera.key && size.width > 0 && size.height > 0 && request.camera.points.isNotEmpty()) {
@@ -239,6 +288,7 @@ fun AndroidTravelerMap(request: TravelerMapRequest, modifier: Modifier, events: 
             val update = if (points.size == 1) CameraUpdateFactory.newLatLngZoom(LatLng(points[0].latitude, points[0].longitude), request.camera.zoom)
             else CameraUpdateFactory.newLatLngBounds(LatLngBounds.builder().apply { points.forEach { include(LatLng(it.latitude, it.longitude)) } }.build(), (32 * density).toInt())
             cameraKey = request.camera.key
+            focusTarget = points.singleOrNull()?.takeIf { request.camera.focusOnSpot }
             google.moveCamera(update)
         }
     })
@@ -260,28 +310,109 @@ private fun GoogleMap.showUserPosition(context: Context, requested: Boolean) {
     uiSettings.isMyLocationButtonEnabled = false
 }
 
+/** Map-local dp, with the same label and icon geometry used by pinBitmap. */
+internal data class SpotTarget(val id: String, val centerX: Float, val top: Float, val width: Float, val selected: Boolean)
+
+internal fun List<SpotTarget>.spotAt(x: Float, y: Float): String? {
+    var expanded: String? = null
+    for (spot in this) {
+        val dx = kotlin.math.abs(x - spot.centerX)
+        val dy = y - spot.top
+        val radius = categoryMarkerSize(spot.selected) / 2f
+        val iconY = kotlin.math.abs(dy - CATEGORY_TOP - radius)
+        if ((dy in 3f..51f && dx <= spot.width / 2f - 4f) || (dx <= radius && iconY <= radius)) return spot.id
+        if (expanded == null && dx <= 24f && iconY <= 24f) expanded = spot.id
+    }
+    return expanded
+}
+
+private data class MapTap(val x: Float, val y: Float, val time: Long)
+
 private class GestureMapView(context: Context, options: GoogleMapOptions) : MapView(context, options) {
     constructor(context: Context) : this(context, GoogleMapOptions())
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private var tap: MapTap? = null
+    private var down: MapTap? = null
+
+    fun takeTap(): MapTap? {
+        val last = tap
+        tap = null
+        return last?.takeIf { SystemClock.uptimeMillis() - it.time <= ViewConfiguration.getDoubleTapTimeout() + 100L }
+    }
+
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) parent?.requestDisallowInterceptTouchEvent(true)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                parent?.requestDisallowInterceptTouchEvent(true)
+                tap = null
+                down = MapTap(event.x, event.y, event.eventTime)
+            }
+            MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> down?.let {
+                if (kotlin.math.hypot(event.x - it.x, event.y - it.y) > slop) down = null
+                if (event.actionMasked == MotionEvent.ACTION_UP) {
+                    if (down != null && event.eventTime - it.time < ViewConfiguration.getLongPressTimeout()) {
+                        tap = MapTap(event.x, event.y, event.eventTime)
+                    }
+                    down = null
+                }
+            }
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> { down = null; tap = null }
+        }
         val handled = super.dispatchTouchEvent(event)
         if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) parent?.requestDisallowInterceptTouchEvent(false)
         return handled
     }
 }
 
-// Bitmap dimensions include the shadow gutter. The marker anchors at the center of the dot.
-private const val LABEL_SIDE_SPACE = 70f
-private const val LABEL_DOT_Y = 64f
-private const val LABEL_HEIGHT = 72f
+// Drawing, collision detection and Google Maps anchors must use the same dimensions.
+private const val CATEGORY_TOP = 55f
 
-private fun pinText(density: Float) = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-    textSize = 15 * density
-    typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+// Google centers the tip, not the whole bitmap. Bias the camera so the label and the tip
+// share the visible map between search and the sheet, even before the first viewport read.
+internal fun TravelerMapRequest.cameraTopInset(): Float {
+    if (!labels || topPaddingDp <= 0f) return topPaddingDp
+    return topPaddingDp + CATEGORY_TOP + categoryMarkerSize(selected = true) - 2f
 }
 
-private fun pinBitmap(pin: TravelerMapPin, showLabels: Boolean, density: Float, primary: Int, foreground: Int,
-    surface: Int, onPrimary: Int): Bitmap {
+// Transparent shadow gutters are outside the hit/collision box. Keep the tip at its map coordinate.
+private const val SHADOW_TOP = 14f
+private const val SHADOW_SIDE = 16f
+internal data class MarkerBounds(val width: Float, val height: Float, val anchor: Float, val topGutter: Float = 0f) {
+    val anchorRatio get() = (anchor + topGutter) / (height + topGutter)
+
+    /** Camera scroll in dp. Leave a visible marker alone, including when the sheet collapses. */
+    fun verticalCorrection(tip: Float, top: Float, bottom: Float): Float {
+        val minTip = top + anchor
+        val maxTip = bottom - (height - anchor)
+        if (maxTip <= minTip || tip in minTip..maxTip) return 0f
+        return tip - (minTip + maxTip) / 2f
+    }
+}
+
+internal fun TravelerMapPin.labelBounds(textWidth: Float): MarkerBounds {
+    if (spotMarker == null || location || imageUrl != null) return MarkerBounds(textWidth + 70f, 72f, 64f)
+    return categoryBounds(textWidth, selected)
+}
+
+private fun categoryBounds(textWidth: Float, selected: Boolean): MarkerBounds {
+    val size = categoryMarkerSize(selected)
+    val height = CATEGORY_TOP + size
+    return MarkerBounds(maxOf(textWidth + 38f, size + 8f), height, height - 1f, SHADOW_TOP)
+}
+
+internal data class SpotLabel(val face: Typeface, val textSizePx: Float)
+
+private fun pinText(density: Float, style: SpotLabel?) = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    textSize = style?.textSizePx ?: (15 * density)
+    typeface = style?.face ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    if (style != null) letterSpacing = -.01f
+}
+
+private fun android.text.TextPaint.fitLabel(title: String, density: Float): String =
+    android.text.TextUtils.ellipsize(title, this, 146 * density, android.text.TextUtils.TruncateAt.END).toString()
+
+internal fun pinBitmap(pin: TravelerMapPin, showLabels: Boolean, density: Float, primary: Int, foreground: Int,
+    surface: Int, onPrimary: Int, spotLabel: SpotLabel): Bitmap {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = primary }
     if (!showLabels || pin.imageUrl != null) {
         val diameter = (if (pin.selected || pin.imageUrl != null) 38 else 20) * density
@@ -295,20 +426,41 @@ private fun pinBitmap(pin: TravelerMapPin, showLabels: Boolean, density: Float, 
         canvas.drawCircle(r, r, r - 1.5f * density, paint)
         return bitmap
     }
-    val text = pinText(density)
-    val label = android.text.TextUtils.ellipsize(pin.title, text, 146 * density, android.text.TextUtils.TruncateAt.END).toString()
-    val width = text.measureText(label) / density + LABEL_SIDE_SPACE
-    val bitmap = createBitmap((width * density).toInt(), (LABEL_HEIGHT * density).toInt())
+    val spot = pin.spotMarker?.takeUnless { pin.location }
+    val text = pinText(density, spot?.let { spotLabel })
+    val label = text.fitLabel(pin.title, density)
+    val bounds = pin.labelBounds(text.measureText(label) / density)
+    val width = bounds.width
+    val side = if (spot != null) SHADOW_SIDE else 0f
+    val bitmap = createBitmap(((width + 2 * side) * density).toInt(), ((bounds.height + bounds.topGutter) * density).toInt())
     val canvas = Canvas(bitmap)
-    canvas.scale(density, density)
+    canvas.translate(side * density, bounds.topGutter * density)
     paint.color = if (pin.selected) primary else surface
-    paint.setShadowLayer(3f, 0f, 2f, 0x40000000)
-    canvas.drawRoundRect(4f, 3f, width - 4, 51f, 16f, 16f, paint)
+    if (spot != null) {
+        // Figma blur 14 dp corresponds to sigma 7 dp. Paint takes a blur radius in pixels.
+        paint.setShadowLayer((7f * density - .5f) / .57735f, 0f, 4f * density, 0x2617183A)
+        canvas.drawRoundRect(4f * density, 3f * density, (width - 4) * density, 51f * density,
+            16f * density, 16f * density, paint)
+        canvas.scale(density, density)
+    } else {
+        canvas.scale(density, density)
+        paint.setShadowLayer(3f, 0f, 2f, 0x40000000)
+        canvas.drawRoundRect(4f, 3f, width - 4, 51f, 16f, 16f, paint)
+    }
     paint.clearShadowLayer()
+    text.textSize /= density
+    text.color = if (pin.selected) onPrimary else foreground
+    val baseline = 27f - (text.ascent() + text.descent()) / 2
+    if (spot != null) {
+        text.textAlign = Paint.Align.CENTER
+        canvas.drawText(label, width / 2, baseline, text)
+        canvas.drawCategoryMarker(width / 2, CATEGORY_TOP, spot, pin.selected)
+        return bitmap
+    }
     paint.color = Color.WHITE
-    canvas.drawCircle(width / 2, LABEL_DOT_Y, 7f, paint)
+    canvas.drawCircle(width / 2, bounds.anchor, 7f, paint)
     paint.color = primary
-    canvas.drawCircle(width / 2, LABEL_DOT_Y, 6f, paint)
+    canvas.drawCircle(width / 2, bounds.anchor, 6f, paint)
     canvas.translate(7f, 0f)
     paint.color = if (pin.selected) onPrimary else primary
     paint.style = Paint.Style.STROKE
@@ -321,9 +473,7 @@ private fun pinBitmap(pin: TravelerMapPin, showLabels: Boolean, density: Float, 
         close()
     }, paint)
     canvas.drawCircle(24f, 25.5f, 2f, paint)
-    text.textSize = 15f
-    text.color = if (pin.selected) onPrimary else foreground
-    canvas.drawText(label, 37f, 27f - (text.ascent() + text.descent()) / 2, text)
+    canvas.drawText(label, 37f, baseline, text)
     return bitmap
 }
 

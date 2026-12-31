@@ -31,7 +31,11 @@ class TravelerPublicationFixture {
             return CatalogResult.Ready(base.plan.copy(itinerary = base.plan.itinerary.copy(id = id)))
         }
     }
+    var history: TravelerItineraryDistributionRepository = base.distribution
     val distribution = object : TravelerItineraryDistributionRepository by base.distribution {
+        override suspend fun versions(id: String, page: Int) = history.versions(id, page)
+        override suspend fun version(id: String, publicationId: String) = history.version(id, publicationId)
+        override suspend fun restoreVersion(preview: PublicVersionPreview, key: String) = history.restoreVersion(preview, key)
         override suspend fun read(id: String): CatalogResult<ItineraryDistribution> {
             ownerReads.incrementAndGet(); beforeOwnerRead()
             return if (failOwnerRead) CatalogResult.NetworkError else CatalogResult.Ready(owner(id))
@@ -48,9 +52,11 @@ class TravelerPublicationFixture {
             return CatalogResult.Ready(owner(id).copy(updatedAt = null, stopCount = null))
         }
     }
+    var snapshot = base.publicSnapshot
     private val feed = object : TravelerPublicRepository by base.runtime.publicContent {
+        override suspend fun itinerary(slug: String) = CatalogResult.Ready(snapshot)
         override suspend fun searchItineraries(query: String, locationId: String?, page: Int, filter: FeedFilter): CatalogResult<PublicFeedPage> {
-            val own = base.publicPlan.copy(id = base.planId, slug = publishedSlug ?: base.publicPlan.slug)
+            val own = base.publicPlan.copy(id = base.planId, slug = publishedSlug ?: base.publicPlan.slug, publishedAt = snapshot.publishedAt)
             return CatalogResult.Ready(PublicFeedPage(listOf(own), 1, 1))
         }
     }

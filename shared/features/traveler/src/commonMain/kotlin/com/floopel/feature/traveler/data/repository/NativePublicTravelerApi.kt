@@ -185,22 +185,13 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
             val value = element.jsonObject
             require(value.text("visibility") == "public" && value.text("distribution_status") == "active")
             val owner = value.getValue("owner_public_profile").jsonObject
-            val stops = value.getValue("stops").jsonArray.map { stopElement ->
-                val stop = stopElement.jsonObject; val spot = stop.getValue("spot").jsonObject
-                require(spot.text("id") == stop.text("spot_id"))
-                val geo = (spot["geo"] as? JsonObject)?.let { point ->
-                    val lat = point["lat"]?.jsonPrimitive?.doubleOrNull; val lng = point["lng"]?.jsonPrimitive?.doubleOrNull
-                    if (lat != null && lng != null && lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0) GeoPoint(lat, lng) else null
-                }
-                PublicItineraryStop(stop.text("id"), CatalogEntry(spot.text("id"), spot.text("slug"), spot.text("name"), null, CatalogKind.SPOT, null, geo = geo),
-                    stop.number("day")!!.also { require(it >= 1) }, stop.number("position")!!.also { require(it >= 0) }, stop.optional("public_note"), stop.optional("public_tips"),
-                    stop.number("duration_minutes")?.also { require(it >= 0) }, stop.optional("arrive_time"), stop.optional("public_travel_note"))
-            }.sortedWith(compareBy(PublicItineraryStop::day, PublicItineraryStop::position))
+            val stops = value.publicStops()
             require(stops.isNotEmpty())
             PublicItinerarySnapshot(value.text("id"), value.text("slug").also { require(it == slug) }, value.text("title"), value.text("description"), media(value["cover_image"]),
                 value.flag("allow_clone"), value.text("publication_id"), value.number("publication_version")!!.also { require(it >= 1) }, owner.text("username"), owner.text("display_name"), stops, coverPhoto = catalogMediaPhoto(value["cover_image"], rest, value.text("title")), locations = value.readLocations(),
                 dayCount = value.number("day_count")?.also { require(it >= stops.maxOf(PublicItineraryStop::day)) },
-                publishedAt = value.optional("published_at")?.let(kotlin.time.Instant::parse))
+                publishedAt = value.firstPublicDate(),
+                lastPublishedAt = value.optional("last_published_at")?.let(kotlin.time.Instant::parse))
         }
         if (result !is CatalogResult.Ready) return result
         val enriched = AppsTravelerCatalog(rest).publicSpotCards(result.value.stops.map { it.spot },locale).associateBy { it.id }
@@ -219,7 +210,7 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
             previewPhotos = (it["preview_images"] as? JsonArray)?.mapNotNull { asset -> catalogMediaPhoto(asset, rest, it.text("title")) }?.distinctBy { it.url }?.take(4).orEmpty(), previewUrls = (it["preview_images"] as? JsonArray)?.mapNotNull(::media)?.distinct()?.take(4).orEmpty(),
             ownerDisplayName = it.optional("owner_display_name")?.takeIf(String::isNotBlank),
             dayCount = it.number("day_count")?.also { days -> require(days >= 0) },
-            publishedAt = it.optional("published_at")?.let(kotlin.time.Instant::parse), allowClone = it["allow_clone"]?.takeUnless { value -> value is JsonNull }?.let { _ -> it.flag("allow_clone") })
+            publishedAt = it.firstPublicDate(), allowClone = it["allow_clone"]?.takeUnless { value -> value is JsonNull }?.let { _ -> it.flag("allow_clone") })
     }
     private fun media(element: JsonElement?): String? {
         return catalogMediaPhoto(element, rest, "")?.url
@@ -246,3 +237,19 @@ private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.also { re
 private fun JsonObject.optional(key: String) = get(key)?.takeUnless { it is JsonNull }?.let { text(key) }
 private fun JsonObject.number(key: String) = get(key)?.takeUnless { it is JsonNull }?.jsonPrimitive?.also { require(!it.isString) }?.int
 private fun JsonObject.flag(key: String) = getValue(key).jsonPrimitive.also { require(!it.isString) }.boolean
+
+// Older contracts only expose published_at. Never substitute updated_at or a private-link date.
+private fun JsonObject.firstPublicDate() =
+    optional(if ("first_published_at" in this) "first_published_at" else "published_at")?.let(kotlin.time.Instant::parse)
+
+internal fun JsonObject.publicStops() = getValue("stops").jsonArray.map { stopElement ->
+        val stop = stopElement.jsonObject; val spot = stop.getValue("spot").jsonObject
+        require(spot.text("id") == stop.text("spot_id"))
+        val geo = (spot["geo"] as? JsonObject)?.let { point ->
+            val lat = point["lat"]?.jsonPrimitive?.doubleOrNull; val lng = point["lng"]?.jsonPrimitive?.doubleOrNull
+            if (lat != null && lng != null && lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0) GeoPoint(lat, lng) else null
+        }
+        PublicItineraryStop(stop.text("id"), CatalogEntry(spot.text("id"), spot.text("slug"), spot.text("name"), null, CatalogKind.SPOT, null, geo = geo),
+            stop.number("day")!!.also { require(it >= 1) }, stop.number("position")!!.also { require(it >= 0) }, stop.optional("public_note"), stop.optional("public_tips"),
+            stop.number("duration_minutes")?.also { require(it >= 0) }, stop.optional("arrive_time"), stop.optional("public_travel_note"))
+    }.sortedWith(compareBy(PublicItineraryStop::day, PublicItineraryStop::position))

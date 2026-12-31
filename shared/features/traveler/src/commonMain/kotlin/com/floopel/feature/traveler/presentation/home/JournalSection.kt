@@ -16,7 +16,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.floopel.core.designsystem.component.FloopelButton
 import com.floopel.core.designsystem.theme.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.resources.*
@@ -54,16 +53,15 @@ internal fun <T> JournalSection(
                 }
             }
         }
-        if (read.loading && read.value == null) JournalLoadingCard(tag)
-        read.failure?.let { failure ->
-            Column(JournalGutter, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                val remaining = retrySecondsRemaining(failure.retryAtMillis)
-                ErrorPanel(failure, retry = null)
-                FloopelButton(s(Res.string.retry), retry, Modifier.fillMaxWidth().testTag("home-retry-$tag"),
-                    enabled = remaining == 0, inset = false)
+        when {
+            read.loading && read.value == null -> JournalLoadingCard(tag)
+            !read.loading && read.failure != null -> {
+                val remaining = retrySecondsRemaining(read.failure.retryAtMillis)
+                ErrorNotice(errorMessage(read.failure, remaining), JournalGutter, remaining, retry,
+                    Modifier.testTag("home-retry-$tag"))
             }
+            read.value != null -> content(read.value)
         }
-        if (read.value != null && read.failure == null) content(read.value)
     }
 }
 

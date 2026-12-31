@@ -60,6 +60,7 @@
     <string name="publication_save_as_draft">Save as draft</string>
     <string name="applications_all">All applications</string>
     <string name="application_membership_ended">Approved · Membership ended</string>
+    <string name="application_row_accepted">Accepted</string>
     <string name="application_row_declined">Rejected</string>
     <string name="application_withdrawn">Withdrawn</string>
     <string name="recovery_complete_title">Account recovery</string>

@@ -383,11 +383,14 @@ internal class TravelerViewModel(
             questSpots = if (route.destination == Destination.QUEST) emptyMap() else it.questSpots, itinerary = ReadState(),
             reloadingVisitDay = null, confirmedPublication = null, editingRegistration = false,
             distribution = ReadState(), shareLink = ReadState(), linkIndicator = ReadState(),
+            versionHistory = VersionHistoryState(page = if (route.isVersionHistory && it.route.isVersionHistory &&
+                route.id == it.route.id) it.versionHistory.page else 1),
             trip = ReadState(invitedTrip?.access?.takeIf { invitedTrip.offer == null && it.role == TripCallerRole.INVITEE }),
             plan = ReadState(), members = ReadState(),
             openTrip = invitedTrip?.offer?.let { offer -> ReadState(offer) } ?: it.openTrip.takeIf { previous -> route.destination == Destination.APPLICATION &&
                 it.route.destination == Destination.APPLY && previous.value?.applicationId == route.id } ?: ReadState(),
             openTripStops = ReadState(), application = ReadState(), notice = ReadState(), notification = ReadState(), noticeDocument = ReadState(), ownerModeration = ReadState(), appealDraft = appeal, appealReceiptId = null, tripTimezone = null,
+            applicationOffers = ReadState(),
             applications = if (route.destination == Destination.APPLICATIONS || route.destination == Destination.TRIP_APPLICATIONS)
                 ReadState() else it.applications,
             tripRecovery = ReadState(), tripFormBanner = null, tripAction = null, createdOpenTripId = null, applicationStatusTripId = null,
@@ -602,6 +605,8 @@ internal class TravelerViewModel(
                 writeFailure = null, saved = false, feedback = null) }
         } else if (current.stack.size > 1) mutable.update { it.copy(stack = it.stack.dropLast(1), createdOpenTripId = null, writeFailure = null, saved = false, feedback = null,
             applicationEditor = if (current.route.destination == Destination.APPLY) ApplicationEditor() else it.applicationEditor,
+            versionHistory = if (current.route.isVersionHistory) VersionHistoryState(
+                page = if (previous?.isVersionHistory == true) current.versionHistory.page else 1) else it.versionHistory,
             shareLink = if (current.route.destination == Destination.SHARE_LINK) ReadState() else it.shareLink) }
         else if (current.followingFromProfile && current.tab == Destination.COMMUNITY && current.communityTab == FollowingTab) {
             tab(Destination.PROFILE)
@@ -861,7 +866,9 @@ internal class TravelerViewModel(
                     fetch("itineraryDraft", { it.itineraryDraft }, { s, r -> s.copy(itineraryDraft = r) }) { runtime.itineraries.pendingDraft() }
                     if (route.extra.isNotBlank()) loadPlanSpot(route.extra, route.slug)
                 }
-            Destination.SHARE, Destination.PUBLICATION -> {
+            Destination.SHARE, Destination.PUBLICATION -> if (route.isVersionHistory) {
+                loadVersionHistory()
+            } else {
                 loadItinerary(route.id)
                 if (route.destination == Destination.PUBLICATION) {
                     loadMedia(false)
@@ -1004,7 +1011,16 @@ internal class TravelerViewModel(
                     fetch("trip", { it.trip }, { s, r -> s.copy(trip = r) }) { runtime.trips.detail(route.id) }
                 }
                 fetch("applications", { it.applications }, { s, r -> s.copy(applications = r,
-                    applicationsForOrganizer = route.destination == Destination.TRIP_APPLICATIONS) }) {
+                    applicationsForOrganizer = route.destination == Destination.TRIP_APPLICATIONS) }, ready = { page ->
+                    // The Profile shortcut can bypass the market entirely. One public batch, no per-trip requests.
+                    val market = state.value.openTrips
+                    if (route.destination == Destination.APPLICATIONS && page.items.isNotEmpty() &&
+                        (market.loading || market.failure != null || market.value == null)) {
+                        fetch("application-offers", { ReadState() }, { s, r -> s.copy(applicationOffers = r) }) {
+                            runtime.trips.openTrips(OpenTripQuery(limit = 20))
+                        }
+                    }
+                }) {
                     if (route.destination == Destination.APPLICATIONS) runtime.trips.myTripApplications() else runtime.trips.tripApplications(route.id)
                 }
             }
@@ -3456,6 +3472,104 @@ internal class TravelerViewModel(
         }
     }
 
+    fun openVersionHistory() {
+        val current = state.value
+        if (current.canOpenVersionHistory) open(TravelerRoute(Destination.PUBLICATION, current.route.id, VersionHistory))
+    }
+
+    fun selectVersion(row: PublicVersion) {
+        val current = state.value
+        val route = current.route
+        val list = current.versionHistory.versions
+        if (!route.isVersionHistory || route.publicationReference != null || route.id != row.itineraryId ||
+            list.loading || list.failure != null || list.value?.items?.contains(row) != true) return
+        open(route.copy(publicationReference = PublicationReference(row.publicationId, row.version)))
+    }
+
+    fun changeVersionPage(step: Int) {
+        val current = state.value
+        val page = current.versionHistory.versions
+        val index = current.versionHistory.page + step
+        if (!current.route.isVersionHistory || current.route.publicationReference != null || page.loading ||
+            step !in setOf(-1, 1) || index !in 1..(page.value?.totalPages ?: 0)) return
+        loadVersionHistory(index)
+    }
+
+    private fun loadVersionHistory(page: Int = state.value.versionHistory.page, check: PublicVersionPreview? = null) {
+        val current = state.value
+        val route = current.route
+        if (!current.identity.signedIn || !route.isVersionHistory || current.busy || route.id.isBlank()) return
+        val selected = route.publicationReference
+        if (selected == null) {
+            mutable.update { it.copy(versionHistory = VersionHistoryState(page = page)) }
+            fetch("public-history", { it.versionHistory.versions },
+                { s, rows -> s.copy(versionHistory = s.versionHistory.copy(versions = rows)) }) {
+                runtime.distribution.versions(route.id, page)
+            }
+        } else {
+            mutable.update { it.copy(versionHistory = VersionHistoryState(page = page)) }
+            fetch("public-version", { it.versionHistory.preview },
+                { s, read -> s.copy(versionHistory = s.versionHistory.copy(preview = read)) },
+                ready = { fresh ->
+                    if (check != null) {
+                        val matched = fresh.matches(check)
+                        mutable.update { it.copy(versionHistory = it.versionHistory.copy(
+                            confirming = matched, notice = if (matched) null else RestoreNotice.CHANGED)) }
+                    }
+                }) {
+                val result = runtime.distribution.version(route.id, selected.id)
+                if (result is CatalogResult.Ready && result.value.version.run {
+                    itineraryId != route.id || publicationId != selected.id || version != selected.version
+                }) CatalogResult.InvalidResponse else result
+            }
+        }
+    }
+
+    fun reviewVersionRestore() {
+        val current = state.value
+        val history = current.versionHistory
+        if (history.confirming || history.preview.loading || history.preview.failure != null || history.notice != null) return
+        val selected = current.route.publicationReference ?: return
+        val preview = history.preview.value ?: return
+        if (preview.version.publicationId == selected.id && preview.version.itineraryId == current.route.id)
+            loadVersionHistory(check = preview)
+    }
+
+    fun dismissVersionRestore() {
+        mutable.update { it.copy(versionHistory = it.versionHistory.copy(confirming = false)) }
+    }
+
+    fun restoreVersion() {
+        val current = state.value
+        val history = current.versionHistory
+        val preview = history.preview.value ?: return
+        val source = preview.version
+        val route = current.route
+        if (!route.isVersionHistory || !history.confirming || current.busy || current.unknownOutcome ||
+            !current.identity.signedIn || history.preview.loading || history.preview.failure != null ||
+            history.notice != null || source.itineraryId != route.id ||
+            route.publicationReference != PublicationReference(source.publicationId, source.version)) return
+        dismissVersionRestore()
+        val key = runtime.newOperationKey()
+        write(call = { runtime.distribution.restoreVersion(preview, key) }, handleFailure = { result ->
+            val notice = when {
+                result is CatalogResult.HttpError && result.status == 409 -> RestoreNotice.CHANGED
+                result is CatalogResult.HttpError && result.status in setOf(403, 404, 410) -> RestoreNotice.UNAVAILABLE
+                result.uncertainWriteResult() -> RestoreNotice.UNKNOWN
+                else -> RestoreNotice.ERROR
+            }
+            mutable.update { if (it.route == route) it.copy(versionHistory = VersionHistoryState(
+                page = history.page, notice = notice)) else it }
+            true
+        }) { restored ->
+            if (state.value.route == route && restored.id == route.id) {
+                mutable.update { it.copy(versionHistory = VersionHistoryState(), itinerary = ReadState(), distribution = ReadState(),
+                    media = ReadState(), itineraries = ReadState()) }
+                returnToLinkedItinerary()
+            }
+        }
+    }
+
     fun publish(allowClone: Boolean, notes: Boolean, pii: Boolean) {
         if (state.value.unknownOutcome && state.value.pendingPublication.value == null) return
         val route = state.value.route
@@ -4619,13 +4733,14 @@ internal class TravelerViewModel(
                         mutable.update { it.copy(writeFailure = ReadState<Unit>().result(pending.failure(), now()).failure) }; return@launch
                     }
                     if (pending.value.isNotEmpty()) {
-                        mutable.update { it.copy(busy = false, foregroundWrite = null, legal = ReadState(pending.value), stack = it.stack + TravelerRoute(Destination.LEGAL)) }
+                        mutable.update { it.copy(busy = false, submittingWrite = false, foregroundWrite = null, legal = ReadState(pending.value), stack = it.stack + TravelerRoute(Destination.LEGAL)) }
                         return@launch
                     }
                 }
+                mutable.update { it.copy(submittingWrite = true) }
                 val result = withContext(worker) { call() }
                 if (runtime.identity.generation != epoch) return@launch
-                mutable.update { it.copy(busy = false, foregroundWrite = null) }
+                mutable.update { it.copy(busy = false, submittingWrite = false, foregroundWrite = null) }
                 if (result is CatalogResult.Ready) { mutable.update { it.copy(unknownOutcome = false, writeFailureJournal = null,
                     tripMutationRecovery = if (journal == MutationJournal.TRIP) TripMutationRecoveryState() else it.tripMutationRecovery,
                     itineraryMutationRecovery = if (journal == MutationJournal.ITINERARY) ItineraryMutationRecoveryState() else it.itineraryMutationRecovery,
@@ -4678,7 +4793,7 @@ internal class TravelerViewModel(
                 tripMutationRecovery = if (journal == MutationJournal.TRIP) TripMutationRecoveryState(true) else it.tripMutationRecovery,
                 itineraryMutationRecovery = if (journal == MutationJournal.ITINERARY) ItineraryMutationRecoveryState(true) else it.itineraryMutationRecovery,
                 questGroupMutationRecovery = if (journal == MutationJournal.QUEST_GROUP) it.questGroupMutationRecovery.copy(required = true) else it.questGroupMutationRecovery) } }
-            finally { if (runtime.identity.generation == epoch) mutable.update { it.copy(busy = false, foregroundWrite = null) } }
+            finally { if (runtime.identity.generation == epoch) mutable.update { it.copy(busy = false, submittingWrite = false, foregroundWrite = null) } }
         }
     }
 }

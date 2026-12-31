@@ -46,6 +46,9 @@ class TravelerCatalogTransitionTest {
             }
         }
         val catalog = object : TravelerCatalog by r.catalog {
+            override suspend fun spotCategories(locale: String) = CatalogResult.Ready(listOf(
+                SpotCategory("heritage", "Warisan budaya"), SpotCategory("museum", "Museum")
+            ))
             override suspend fun browse(kind: CatalogKind, locale: String, page: Int, storyType: StoryType?, locationId: String?, parentId: String?): CatalogResult<CatalogPage> {
                 if (hold) browse.await()
                 val rows = when (kind) {

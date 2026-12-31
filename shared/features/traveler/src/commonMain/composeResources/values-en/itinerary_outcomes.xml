@@ -15,6 +15,7 @@
     <string name="plan_suggestion_area">Suggested in %1$s</string>
     <string name="plan_back_to_map">Back to map</string>
     <string name="plan_open_editor">Edit itinerary</string>
+    <string name="plan_edit_button">Edit</string>
     <string name="copy_owner">Draft by %1$s</string>
     <string name="copy_from_floopel">From Floopel</string>
     <string name="copy_only_changes">Changes here apply only to your copy.</string>

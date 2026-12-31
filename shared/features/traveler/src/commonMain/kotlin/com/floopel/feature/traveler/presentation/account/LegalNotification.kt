@@ -22,7 +22,7 @@ private val noticeLines = LineHeightStyle(LineHeightStyle.Alignment.Center, Line
 private fun NoticeStatus(read: ReadState<*>, model: TravelerViewModel) {
     val failure = read.failure
     when {
-        read.loading -> LoadingRows()
+        read.loading -> LoadingTextBlock(3, Modifier.padding(horizontal = 20.dp))
         failure?.status in setOf(403, 404) || failure == null ->
             UnavailableNotice(null, failure?.status == 403, model::returnToNotifications)
         else -> ErrorPanel(failure, model::refresh)

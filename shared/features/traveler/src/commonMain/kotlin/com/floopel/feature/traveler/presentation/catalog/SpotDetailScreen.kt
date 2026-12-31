@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.Color
 import com.floopel.feature.traveler.presentation.home.JournalIcon
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.floopel.feature.traveler.presentation.home.*
 import androidx.compose.foundation.clickable
@@ -39,13 +38,12 @@ import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.presentation.*
 import com.floopel.feature.traveler.presentation.trip.tripCatalogDate
 import com.floopel.feature.traveler.resources.*
-import com.floopel.feature.traveler.links.*
 import com.floopel.feature.traveler.TravelerMapRenderer
 
 /** Jurnal Jogja Spot 2278:71360 and 2311:80628 share the same public content. */
 @Composable
-internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, share: (String) -> Unit, commentsSupported: Boolean,
-    mapRenderer: TravelerMapRenderer? = null, publicLinks: TravelerPublicLinks, language: String) {
+internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, commentsSupported: Boolean,
+    mapRenderer: TravelerMapRenderer? = null) {
     if (state.spotContent.report.open) { SpotReportScreen(state, model); return }
     val entry = state.detail.value?.takeIf { it.id == state.route.id }
     val lines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
@@ -60,19 +58,18 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
         (listOfNotNull(entry?.coverPhoto) + entry?.photos.orEmpty()).filter { it.url.isNotBlank() }
             .distinctBy { it.assetId ?: it.url }.distinctBy { it.url }
     }
-    var menu by remember(entry?.id) { mutableStateOf(false) }
     var collections by remember(entry?.id) { mutableStateOf(false) }
     val saved = state.isSpotSaved.value
     val saveDescription = s(if (saved == true) Res.string.unsave_spot else Res.string.save_spot)
-    val sharedText = entry?.let { publicLinks.text(TravelerPublicTarget.Spot(it.slug.ifBlank { it.id }), language,
-        s(Res.string.spot_share_text, it.title, it.locationName.orEmpty())) }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().testTag("spot-detail-content"), contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (entry == null) item {
-                if (state.detail.loading) LoadingBlock(Modifier.fillMaxWidth().height(345.dp)) else Spacer(Modifier.height(74.dp))
+                if (state.detail.loading) CatalogDetailLoading(345.dp, fullBleed = true) else Spacer(Modifier.height(74.dp))
             }
-            state.detail.failure?.let { item { Box(gutter) { ErrorPanel(it, model::refresh) } } }
+            if (entry == null && state.detail.failure != null) item("error") {
+                ReadErrors(state.detail.failure, modifier = gutter, retry = model::refresh)
+            }
             if (entry != null) {
                 val cover = photos.firstOrNull()
                 val gallery = photos.takeIf { it.size > 1 }.orEmpty()
@@ -81,6 +78,11 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
                         { photo = cover }, {
                             entry.locationId?.let { id -> model.open(TravelerRoute(Destination.DETAIL, id, CatalogKind.LOCATION.name)) }
                         })
+                }
+                val failures = listOfNotNull(state.detail.failure, content.quests.failure, content.trips.failure,
+                    content.articles.failure)
+                if (failures.isNotEmpty()) item("error") {
+                    ReadErrors(*failures.toTypedArray(), modifier = gutter, retry = model::refresh)
                 }
                 val summary = entry.subtitle?.takeIf { it.isNotBlank() }
                 val story = entry.bodyHtml?.takeIf { it.isNotBlank() && it != summary }
@@ -130,27 +132,16 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
                     } }
                 }
                 item("discussion") {
-                    Column(gutter) {
-                        Box(Modifier.testTag("spot-comments-open")) {
-                            SpotLink(s(Res.string.journal_discussion), entry.commentCount?.takeIf { it >= 0 }?.let {
-                                s(Res.string.spot_view_comment_count, catalogCount(it, s(Res.string.catalog_decimal_separator)))
-                            } ?: s(Res.string.journal_replies),
-                                "settings_chat", commentsSupported, model::openSpotComments)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(Modifier.weight(1f))
-                            IconButton({ sharedText?.let(share) }, Modifier.testTag("spot-share"), enabled = sharedText != null && !state.busy) {
-                                Icon(FloopelIcons.Share, s(Res.string.share_trip))
-                            }
-                            IconButton({ menu = true }, enabled = !state.busy) {
-                                Icon(FloopelIcons.MoreVert, s(Res.string.spot_content_options))
-                            }
-                        }
+                    Box(gutter.testTag("spot-comments-open")) {
+                        SpotLink(s(Res.string.journal_discussion), entry.commentCount?.takeIf { it >= 0 }?.let {
+                            s(Res.string.spot_view_comment_count, catalogCount(it, s(Res.string.catalog_decimal_separator)))
+                        } ?: s(Res.string.journal_replies),
+                            "settings_chat", commentsSupported, model::openSpotComments)
                     }
                 }
-                item("quests") {
+                if (content.quests.loading || content.quests.value?.items?.isNotEmpty() == true) item("quests") {
                     Column(gutter) {
-                        ReadContent(content.quests, model::refresh) { page ->
+                        ReadValue(content.quests, loading = { LoadingRows(2, avatar = true) }) { page ->
                             page.items.forEach { quest ->
                                 SpotLink(quest.title, listOf(s(Res.string.quests), s(Res.string.quest_awarded_xp, quest.xp)).joinToString(" · "),
                                     "cup") { model.open(TravelerRoute(Destination.QUEST, quest.slug)) }
@@ -175,26 +166,35 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
                     SpotSection(s(Res.string.about_spot)) { RichBody(story, MaterialTheme.typography.bodyLarge) }
                 } }
                 item("map") { CatalogMapPreview(entry, listOfNotNull(content.location.value), entry.related, mapRenderer, model::openEntry) }
-                item("trips") {
+                if (content.trips.loading || content.trips.value?.items?.isNotEmpty() == true) item("trips") {
                     Column(gutter) {
-                        ReadContent(content.trips, model::refresh) { page ->
+                        ReadValue(content.trips, loading = { SpotTripsLoading() }) { page ->
                             if (page.items.isNotEmpty()) SpotSection(s(Res.string.spot_trips_title)) {
                                 page.items.forEach { trip -> SpotOpenTrip(trip, entry.title, model) }
-                                if (page.nextCursor != null) NextPage(page.nextCursor, content.trips, model::moreSpotTrips)
+                                if (page.nextCursor != null) NextPage(page.nextCursor, content.trips, model::moreSpotTrips) { SpotTripsLoading(append = true) }
                                 FloopelButton(s(Res.string.spot_trip_catalog), { model.open(TravelerRoute(Destination.OPEN_TRIPS)) },
                                     Modifier.fillMaxWidth(), secondary = true)
                             }
                         }
                     }
                 }
-                item("articles") {
+                if (content.articles.loading || content.articles.value?.items?.isNotEmpty() == true) item("articles") {
                     Column(gutter) {
-                        ReadContent(content.articles, model::refresh) { page ->
+                        ReadValue(content.articles, loading = { ExplorerRowsLoading(trips = false, heading = true) }) { page ->
                             if (page.items.isNotEmpty()) SpotSection(s(Res.string.spot_articles_title)) {
                                 page.items.forEach { article -> ExplorerArticleRow(article) { model.openEntry(article) } }
                             }
                         }
                     }
+                }
+                item("all-spots") {
+                    FloopelButton(s(Res.string.spot_all), {
+                        model.open(TravelerRoute(Destination.CATALOG, extra = CatalogKind.SPOT.name))
+                    }, gutter.testTag("spot-all"), enabled = !state.busy, secondary = true, inset = false)
+                }
+                item("report") {
+                    FloopelButton(s(Res.string.spot_report), model::openSpotReport,
+                        gutter.testTag("spot-report-open"), enabled = !state.busy, secondary = true, inset = false)
                 }
             }
         }
@@ -212,19 +212,16 @@ internal fun SpotDetailScreen(state: TravelerState, model: TravelerViewModel, sh
             }
         }
     }
-    if (menu) TravelerSheet(s(Res.string.spot_content_options), { menu = false }) {
-        ActionRow(s(Res.string.spot_report), onClick = { menu = false; model.openSpotReport() })
-    }
     if (collections && entry != null) TravelerSheet(s(Res.string.journal_collections), { collections = false }) {
         entry.collections.forEach { collection ->
-            ActionRow(collection.title, onClick = { collections = false; model.openEntry(collection) },
+            ActionRow(collection.title, onClick = afterSheetHide { collections = false; model.openEntry(collection) },
                 leading = { Media(collection.coverUrl, Modifier.size(48.dp).clip(FloopelShape.media)) })
         }
     }
     if (entry != null && photos.isNotEmpty()) photo?.let { image ->
         val index = photos.indexOfFirst { it.url == image.url }
-        if (index >= 0) Dialog(onDismissRequest = { photo = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            key(entry.id, photos) { SpotPhotoViewer(entry.title, photos, index) { photo = null } }
+        if (index >= 0) TravelerDialog(onDismissRequest = { photo = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) { dismiss ->
+            key(entry.id, photos) { SpotPhotoViewer(entry.title, photos, index, dismiss) }
         }
     }
 }
@@ -301,6 +298,23 @@ private fun NearbySpotCard(spot: CatalogEntry, open: () -> Unit) {
         SpotPhoto(spot, Modifier.height(122.dp).testTag("nearby-spot-image-${spot.id}"))
         Text(spot.title, style = FloopelCatalogTypography.compactTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
         spot.nearestAreaName()?.let { RegionLine(it) }
+    }
+}
+
+@Composable
+private fun SpotTripsLoading(append: Boolean = false) {
+    LoadingLayout { phase ->
+        if (!append) {
+            LoadingBlock(Modifier.fillMaxWidth(.6f).height(20.dp), phase)
+            Spacer(Modifier.height(12.dp))
+        }
+        repeat(if (append) 1 else 2) {
+            if (it > 0) Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LoadingBlock(Modifier.size(72.dp, 96.dp), phase, shape = FloopelShape.media)
+                LoadingLines(phase, metadata = true)
+            }
+        }
     }
 }
 

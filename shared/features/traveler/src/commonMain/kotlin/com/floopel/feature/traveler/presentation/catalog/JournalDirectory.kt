@@ -31,20 +31,32 @@ private fun directoryImage(kind: CatalogKind, saved: Boolean = false) = when {
     else -> Modifier.size(88.dp, 82.dp)
 }
 
+// Keep the image centered in its reserved slot. A fourth text line (comments) can
+// use the inner margin before the row needs to grow for wrapping or larger fonts.
+private fun directoryFrame(kind: CatalogKind, saved: Boolean = false, suggestion: Boolean = false) = when {
+    saved -> Modifier
+    suggestion -> Modifier.heightIn(min = 114.dp).padding(vertical = 8.dp)
+    kind == CatalogKind.COLLECTION -> Modifier.heightIn(min = 118.dp).padding(vertical = 12.dp)
+    kind == CatalogKind.SPOT -> Modifier.heightIn(min = 110.dp).padding(vertical = 8.dp)
+    else -> Modifier.padding(vertical = 14.dp)
+}
+
 @Composable
-internal fun DirectoryLoading(kind: CatalogKind, heading: Boolean = true) {
+internal fun DirectoryLoading(kind: CatalogKind, heading: Boolean = true, belowFilters: Boolean = false,
+    continuation: Boolean = false, rows: Int = 4) {
     LoadingLayout { phase ->
-        if (heading) Row(Modifier.fillMaxWidth().padding(top = 14.dp).height(48.dp),
+        if (heading && !continuation) Row(Modifier.fillMaxWidth().padding(top = if (belowFilters) 3.dp else 14.dp).height(48.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             LoadingBlock(Modifier.width(100.dp).height(19.dp), phase)
             LoadingBlock(Modifier.width(60.dp).height(14.dp), phase)
         }
-        if (kind == CatalogKind.LOCATION) LoadingBlock(Modifier.padding(vertical = 12.dp).width(112.dp).height(16.dp), phase)
-        repeat(4) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
+        if (!continuation && kind == CatalogKind.LOCATION) LoadingBlock(Modifier.padding(vertical = 12.dp).width(112.dp).height(16.dp), phase)
+        repeat(if (continuation) 1 else rows) {
+            Row(Modifier.fillMaxWidth().then(directoryFrame(kind)), horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                LoadingBlock(directoryImage(kind).clip(FloopelShape.publicationCover).testTag("directory-loading-media"), phase)
-                LoadingLines(phase, metadata = kind != CatalogKind.LOCATION, footer = kind == CatalogKind.SPOT)
+                LoadingBlock(directoryImage(kind).testTag("directory-loading-media"), phase,
+                    shape = if (kind == CatalogKind.COLLECTION) FloopelShape.publicationCover else RoundedCornerShape(15.dp))
+                LoadingLines(phase, metadata = kind != CatalogKind.LOCATION)
                 Spacer(Modifier.size(18.dp))
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -53,16 +65,18 @@ internal fun DirectoryLoading(kind: CatalogKind, heading: Boolean = true) {
 }
 
 @Composable
-internal fun CatalogDetailLoading(height: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
-    LoadingLayout(modifier) { phase ->
-        LoadingBlock(Modifier.fillMaxWidth().height(height).clip(FloopelShape.card), phase)
-        Spacer(Modifier.height(16.dp))
-        LoadingBlock(Modifier.fillMaxWidth(.4f).height(15.dp), phase)
-        Spacer(Modifier.height(12.dp))
-        LoadingBlock(Modifier.fillMaxWidth(.8f).height(24.dp), phase)
-        Spacer(Modifier.height(16.dp))
-        repeat(3) { line ->
-            LoadingBlock(Modifier.padding(bottom = 8.dp).fillMaxWidth(if (line == 2) .66f else 1f).height(15.dp), phase)
+internal fun CatalogDetailLoading(height: androidx.compose.ui.unit.Dp, fullBleed: Boolean = false) {
+    LoadingLayout { phase ->
+        LoadingBlock(Modifier.fillMaxWidth().height(height), phase,
+            shape = if (fullBleed) androidx.compose.ui.graphics.RectangleShape else FloopelShape.card)
+        val inset = if (fullBleed) 20.dp else 0.dp
+        Column(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LoadingBlock(Modifier.fillMaxWidth(.4f).height(15.dp), phase)
+            LoadingBlock(Modifier.fillMaxWidth(.8f).height(24.dp), phase)
+            repeat(3) { line ->
+                LoadingBlock(Modifier.fillMaxWidth(if (line == 2) .66f else 1f).height(14.dp), phase)
+            }
         }
     }
 }
@@ -112,18 +126,7 @@ internal fun DirectoryRow(entry: CatalogEntry, modifier: Modifier = Modifier, sa
     val location = entry.kind == CatalogKind.LOCATION
     val colors = MaterialTheme.colorScheme
     Surface(open, modifier.fillMaxWidth()) {
-        // Center the 90 dp mosaic and let a two-line title use the row's inner margins.
-        val minimumHeight = when {
-            suggestion -> 114.dp
-            collection -> 118.dp
-            else -> 0.dp
-        }
-        Row(Modifier.heightIn(min = minimumHeight).padding(vertical = when {
-                saved -> 0.dp
-                suggestion -> 8.dp
-                collection -> 12.dp
-                else -> 14.dp
-            }),
+        Row(directoryFrame(entry.kind, saved, suggestion),
             horizontalArrangement = Arrangement.spacedBy(if (suggestion || saved) 12.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (collection) CollectionMosaic(entry, directoryImage(entry.kind), showCount = false)

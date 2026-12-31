@@ -68,7 +68,8 @@ internal fun CommunityOptions(state: TravelerState, model: TravelerViewModel, cl
         else listOf(FeedOrder.DEFAULT to s(Res.string.journal_newest), FeedOrder.SHORTEST to s(Res.string.journal_shortest),
             FeedOrder.STOPS to s(Res.string.journal_most))
     val density = androidx.compose.ui.platform.LocalDensity.current
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    val exit = rememberSheetExit(close)
+    ModalBottomSheet(onDismissRequest = exit::hidden, sheetState = exit.state,
         dragHandle = null, containerColor = MaterialTheme.colorScheme.surface,
         scrimColor = if (MaterialTheme.colorScheme.surface.luminance() > .5f)
             MaterialTheme.colorScheme.onSurface.copy(alpha = .44f) else BottomSheetDefaults.ScrimColor) {
@@ -77,7 +78,7 @@ internal fun CommunityOptions(state: TravelerState, model: TravelerViewModel, cl
             .padding(top = 8.dp, bottom = 12.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(s(Res.string.journal_sort), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                FloopelNavigationIconButton(close, Modifier.testTag("feed-close")) {
+                FloopelNavigationIconButton(exit::close, Modifier.testTag("feed-close")) {
                     Icon(FloopelIcons.Close, s(Res.string.close), Modifier.size(20.dp))
                 }
             }
@@ -120,16 +121,23 @@ internal fun CommunityOptions(state: TravelerState, model: TravelerViewModel, cl
                             fontWeight = FontWeight.SemiBold, letterSpacing = (-.21).sp))
                 }
                 val count = preview.value
+                if (count == null && preview.failure == null) {
+                    LoadingLayout(Modifier.weight(252f)) { phase ->
+                        LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
+                    }
+                    return@Row
+                }
                 val label = when {
                     count == 1 -> s(if (curated) Res.string.feed_apply_one_curated else Res.string.feed_apply_one_public)
                     count != null -> s(if (curated) Res.string.feed_apply_curated else Res.string.feed_apply_public, count)
-                    preview.failure != null -> s(Res.string.retry)
-                    else -> s(Res.string.loading)
+                    else -> s(Res.string.retry)
                 }
                 FloopelButton(label, {
                     if (count != null) {
-                        model.applyFeed(draft)
-                        close()
+                        exit.finish {
+                            model.applyFeed(draft)
+                            close()
+                        }
                     } else attempt++
                 }, Modifier.weight(252f).testTag("feed-confirm"), enabled = !preview.loading)
             }
@@ -156,7 +164,7 @@ private fun LocationLookup(model: TravelerViewModel, choose: (CatalogEntry) -> U
     }
     when {
         read.failure != null -> TextButton({ attempt++ }) { Text(s(Res.string.retry)) }
-        read.loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        read.loading -> LoadingTextRows()
         read.value.isNullOrEmpty() -> Text(s(Res.string.empty_title))
         else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             read.value.forEach { entry -> TextButton({ choose(entry) }) { Text(entry.title) } }
@@ -177,12 +185,12 @@ private fun <T> FeedChoices(title: String, options: List<Pair<T, String>>, curre
                 val colors = MaterialTheme.colorScheme
                 Box(Modifier.heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton) { select(value) }
                     .padding(vertical = 6.dp).clip(FloopelShape.pill)
-                    .background(if (selected) colors.primary else Color.Transparent)
+                    .background(selectionColor(if (selected) colors.primary else Color.Transparent))
                     .heightIn(min = 36.dp).padding(horizontal = 13.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center) {
                     Text(label, style = MaterialTheme.typography.labelLarge, fontSize = 13.5.sp, lineHeight = 18.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) colors.onPrimary else colors.primary)
+                        color = selectionColor(if (selected) colors.onPrimary else colors.primary))
                 }
             }
             trailing()

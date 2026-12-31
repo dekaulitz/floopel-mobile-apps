@@ -415,14 +415,14 @@ internal fun QuestFilterScreen(state: TravelerState, model: TravelerViewModel) {
     if (state.questBrowse.pickerOpen) TravelerSheet(s(Res.string.quest_filter_choose_location), model::closeQuestLocationPicker) {
         Column(Modifier.heightIn(max = 440.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FloopelSearchField(state.questBrowse.pickerQuery, model::questLocationQuery, s(Res.string.quest_filter_search_location), Modifier.fillMaxWidth())
-            ReadContent(state.questBrowse.pickerRows, model::loadQuestPickerLocations) { rows ->
+            ReadContent(state.questBrowse.pickerRows, model::loadQuestPickerLocations, loading = { LoadingTextRows() }) { rows ->
                 LazyColumn(Modifier.weight(1f, fill = false)) {
-                    items(rows, key = { it.id }) { location -> ActionRow(location.title, location.ancestors.joinToString(" \u00B7 ") { it.name }, { model.selectQuestFilterLocation(location) }) }
+                    items(rows, key = { it.id }) { location -> ActionRow(location.title, location.ancestors.joinToString(" \u00B7 ") { it.name }, afterSheetHide { model.selectQuestFilterLocation(location) }) }
                     if (rows.isEmpty()) item { EmptyContent() }
                 }
             }
         }
-        TextButton({ model.selectQuestFilterLocation(null) }) { Text(s(Res.string.quest_filter_remove_location)) }
+        TextButton(afterSheetHide { model.selectQuestFilterLocation(null) }) { Text(s(Res.string.quest_filter_remove_location)) }
     }
 }
 

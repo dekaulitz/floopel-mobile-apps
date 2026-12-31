@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.floopel.feature.traveler.TravelerApp
@@ -50,7 +51,7 @@ class TravelerTripInboxDesignTest {
         Locale.setDefault(Locale.forLanguageTag(language))
         ui.setContent {
             val density = LocalDensity.current.density; val context = LocalContext.current; val configuration = LocalConfiguration.current
-            val localizedConfig = remember(configuration, language) { Configuration(configuration).apply { setLocales(LocaleList.forLanguageTags(language)); fontScale = scale } }
+            val localizedConfig = remember(configuration, language) { Configuration(configuration).apply { setLocales(LocaleList.forLanguageTags(language)); fontScale = scale; publicationTestTheme() } }
             val localized = remember(context, localizedConfig) { context.createConfigurationContext(localizedConfig) }
             CompositionLocalProvider(LocalDensity provides Density(density, scale), LocalContext provides localized, LocalConfiguration provides localizedConfig) {
                 TravelerApp(f.runtime, {}, language = language, backHandler = { enabled, back -> BackHandler(enabled, back) })
@@ -226,6 +227,59 @@ class TravelerTripInboxDesignTest {
         ui.onNodeWithTag("market-applications").performClick()
     }
 
+    @Test fun mixedApplicationCoversUseTheMatchingTripAndEqualFrames() = checkApplicationRows(false)
+
+    @Test fun profileShortcutLoadsOneBatchOfCovers() = checkApplicationRows(true)
+
+    private fun checkApplicationRows(fromProfile: Boolean) {
+        val f = TravelerTripInboxFixture()
+        val first = f.application.copy(tripName = "Pagi di Malioboro", startsOn = "2027-01-04",
+            endsOn = "2027-01-04", status = TripApplicationStatus.REJECTED, canWithdraw = false)
+        val next = first.copy(id = "request-b", tripId = "unavailable", tripName = "Tur gerbang kerajaan",
+            startsOn = "2027-01-11", endsOn = "2027-01-11", status = TripApplicationStatus.PENDING)
+        val last = next.copy(id = "request-c", tripId = "another",
+            tripName = "Menyusuri jejak sejarah di kawasan Kota Lama", status = TripApplicationStatus.WITHDRAWN)
+        val approved = next.copy(id = "request-d", tripId = "fourth", tripName = "Jelajah Sumur Gumuling",
+            status = TripApplicationStatus.APPROVED, currentMember = true)
+        f.application = first
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val cover = if ("malioboro-local.jpg" in assets.list("").orEmpty()) {
+            val file = File.createTempFile("application-cover-", ".jpg", ui.activity.cacheDir)
+            files += file
+            assets.open("malioboro-local.jpg").use { input -> file.outputStream().use { input.copyTo(it) } }
+            CatalogPhoto(file.toURI().toString(), first.tripName)
+        } else banner()
+        val trip = f.publicTrip.copy(id = first.tripId, name = first.tripName,
+            startsOn = first.startsOn, endsOn = first.endsOn, banner = cover)
+        f.marketPage = { OpenTripPage(listOf(trip), null) }
+        f.applicationPage = { TripApplicationPage(listOf(first, next, last, approved), null) }
+        launch(f)
+        if (fromProfile) {
+            ui.onNodeWithTag("navigation-profile").performClick()
+            ui.onNodeWithText("Permohonan").performScrollTo().performClick()
+        } else {
+            ui.onNodeWithTag("navigation-open_trips").performClick()
+            ui.waitUntil(10_000) { ui.onAllNodesWithText(first.tripName, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithTag("market-applications").performClick()
+        }
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("application-photo-${first.id}", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        if (fromProfile) {
+            // The Home weekend rail loads its own dated query before Profile is opened.
+            assertEquals(listOf(OpenTripQuery(limit = 20)), f.marketRequests.filter { it.fromDate == null })
+        }
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("applications-count").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("applications-count").assertTextEquals("4")
+        ui.onNodeWithTag("my-application-${first.id}").assert(hasText("Ditolak · 4 Jan 2027", substring = true))
+        listOf("application-photo-${first.id}", "application-route-${next.id}", "application-route-${last.id}").forEach {
+            ui.onNodeWithTag(it, useUnmergedTree = true).assertWidthIsEqualTo(82.dp).assertHeightIsEqualTo(76.dp)
+        }
+        capturePublicationProof(if (fromProfile) "applications-profile" else "applications")
+        ui.onNodeWithTag("my-application-${first.id}").performClick()
+        ui.waitUntil(8_000) { ui.onAllNodesWithTag("application-history").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(first.tripName).assertIsDisplayed()
+        noDecisions(f)
+    }
+
     @Test fun applicationsOpenTheSelectedRequestAndExploreWithoutSending() {
         val f = TravelerTripInboxFixture()
         openMyApplications(f)
@@ -257,7 +311,8 @@ class TravelerTripInboxDesignTest {
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("applications-count").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("applications-count").assertTextEquals("2")
         ui.onNodeWithTag("my-application-${past.id}").assert(hasText("Keanggotaan berakhir", substring = true))
-        ui.onNodeWithTag("my-application-${active.id}").assert(hasText("Anggota aktif", substring = true))
+        ui.onNodeWithTag("my-application-${active.id}").assert(hasText("Diterima", substring = true))
+            .assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Anggota aktif"))
         noDecisions(f)
     }
 
@@ -606,6 +661,8 @@ class TravelerTripInboxDesignTest {
         ui.onNodeWithTag("invitation-decline").assertDoesNotExist()
         f.invitations = listOf(item.copy(status = "declined"))
         back()
+        waitForInvitation("trip-invitation-list")
+        ui.onNodeWithTag("invitation-others").assertDoesNotExist()
         ui.waitUntil(8_000) { ui.onAllNodesWithTag("trip-invitation-${item.id}").fetchSemanticsNodes().isNotEmpty() }
         openInvitation(item)
         ui.onNodeWithTag("invitation-others").assertExists()

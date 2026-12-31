@@ -89,7 +89,7 @@ internal fun LegalReviewScreen(runtime: TravelerRuntime, language: String, fromS
         Column(Modifier.fillMaxSize()) {
             if (state.submitting) {
                 SystemChecking(s(Res.string.legal_saving), s(Res.string.journal_legal_checking),
-                    topPadding = 26.dp, progressGap = 24.dp) {
+                    topPadding = 26.dp, progressGap = 24.dp, submitting = true) {
                     JournalIcon("consent_shield", 48.dp, MaterialTheme.colorScheme.primary)
                 }
                 return@Column
@@ -179,7 +179,7 @@ internal fun LegalReviewScreen(runtime: TravelerRuntime, language: String, fromS
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp,
                                 fontWeight = FontWeight.Normal, letterSpacing = (-0.15).sp, lineHeightStyle = documentLines))
                     }
-                    if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("legal-loading"))
+                    if (state.loading) LoadingTextBlock(4, Modifier.testTag("legal-loading"))
                     if (!state.loading) state.documents.forEach { document ->
                         val title = s(if (document.type == "terms") Res.string.legal_terms_label else Res.string.legal_privacy_label)
                         val locale = documentLanguage(document.locale)

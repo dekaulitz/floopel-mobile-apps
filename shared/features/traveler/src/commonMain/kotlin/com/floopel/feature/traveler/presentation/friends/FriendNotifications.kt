@@ -30,6 +30,18 @@ internal fun FriendPreferences(state: TravelerState, model: TravelerViewModel) {
     Column(Modifier.fillMaxWidth()) {
         Text(s(Res.string.friend_notice).uppercase(), Modifier.padding(vertical = 8.dp),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        if (ui.loading && ui.preferences == null) {
+            LoadingLayout(Modifier.testTag("friend-settings-loading")) { phase ->
+                repeat(4) {
+                    Row(Modifier.fillMaxWidth().height(66.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        LoadingBlock(Modifier.fillMaxWidth(.62f).height(16.dp), phase)
+                        LoadingBlock(Modifier.size(52.dp, 32.dp), phase, shape = CircleShape)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
+        }
         ui.preferences?.let { prefs ->
             @Composable fun setting(label: String, on: Boolean, change: (Boolean) -> FriendPush) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 66.dp), contentAlignment = Alignment.CenterStart) {

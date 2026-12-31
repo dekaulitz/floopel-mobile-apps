@@ -38,9 +38,9 @@ class TravelerCommunityResultsTest {
     private val output get() = requireNotNull(ui.activity.getExternalFilesDir("community-results"))
 
     private val bantul = LocationReference("bantul", "Kabupaten Bantul", "bantul", "city")
-    private fun launch(english: Boolean, coastal: Boolean = false, dark: Boolean = false) {
+    private fun launch(english: Boolean, coastal: Boolean = false, dark: Boolean = false, reduce: Boolean = true, cover: String? = null) {
         val base = f.runtime
-        val image = ui.activity.getExternalFilesDir("visual577")?.resolve("media/fort-local.jpg")
+        val image = cover ?: ui.activity.getExternalFilesDir("visual577")?.resolve("media/fort-local.jpg")
             ?.takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
         fun media(name: String) = ui.activity.getExternalFilesDir("visual577")?.resolve("media/$name")
             ?.takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
@@ -84,7 +84,7 @@ class TravelerCommunityResultsTest {
                     .map { it.copy(locations = regionLabels(it.locations, locationId)) }
                 return CatalogResult.Ready(PublicFeedPage(rows, rows.size, 1))
             }
-            override suspend fun itinerary(slug: String) = CatalogResult.Ready(f.publicSnapshot.copy(slug = slug, title = title))
+            override suspend fun itinerary(slug: String) = CatalogResult.Ready(f.publicSnapshot.copy(slug = slug, title = title, coverUrl = image))
         }
         val runtime = TravelerRuntime(base.identity, catalog, base.itineraries, base.distribution, base.trips,
             base.notifications, base.account, base.legal, base.registration, public, base.savedSpots, base.questGroups,
@@ -98,7 +98,7 @@ class TravelerCommunityResultsTest {
                 if (dark) uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
             } }
             CompositionLocalProvider(LocalConfiguration provides local) {
-                TravelerApp(runtime, {}, language = if (english) "en" else "id",
+                TravelerApp(runtime, {}, reduceMotion = reduce, language = if (english) "en" else "id",
                     backHandler = { enabled, back -> BackHandler(enabled, back) })
             }
         }
@@ -122,6 +122,76 @@ class TravelerCommunityResultsTest {
         } else ui.onRoot().captureToImage().asAndroidBitmap()
         val width = ui.activity.resources.configuration.screenWidthDp
         output.resolve("$key-$width.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
+
+    @Test fun detailPhotoFillsTheHeaderFromItsFirstVisibleFrame() = checkCoverMotion(false)
+    @Test fun reducedMotionOpensTheSameCoverWithoutMovement() = checkCoverMotion(true)
+
+    private fun checkCoverMotion(reduce: Boolean) {
+        // Solid blue lets us test the painted photo, not the stationary layout around it.
+        val image = ui.activity.cacheDir.resolve("motion-cover.jpg")
+        val sample = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888)
+        sample.eraseColor(android.graphics.Color.BLUE)
+        image.outputStream().use { check(sample.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
+        sample.recycle()
+        launch(english = false, reduce = reduce, cover = Uri.fromFile(image).toString())
+        waitTag("public-plan-action")
+        ui.waitForIdle()
+        ui.mainClock.autoAdvance = false
+        try {
+            ui.onAllNodesWithTag("public-plan-action")[0].performClick()
+            val cover = ui.onNodeWithTag("itinerary-cover")
+            fun painted(): Boolean {
+                val frame = cover.captureToImage().asAndroidBitmap()
+                fun blue(x: Int, y: Int): Int {
+                    val pixel = frame.getPixel(frame.width * x / 100, frame.height * y / 100)
+                    return android.graphics.Color.blue(pixel) - android.graphics.Color.red(pixel)
+                }
+                val points = listOf(blue(14, 37), blue(50, 37), blue(86, 37), blue(50, 55))
+                // Allow the existing scrim and crossfade to darken the lower sample.
+                if (points.max() <= 100) return false
+                assertTrue("A partially translated photo was visible: $points", points.min() > 36)
+                return true
+            }
+            ui.waitUntil(8_000) {
+                ui.mainClock.advanceTimeByFrame()
+                ui.onAllNodesWithTag("itinerary-cover").fetchSemanticsNodes().isNotEmpty() && painted()
+            }
+            repeat(4) {
+                ui.mainClock.advanceTimeBy(80)
+                assertTrue(painted())
+            }
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
+        ui.onNodeWithTag("public-itinerary-content").assertIsDisplayed()
+        back()
+        waitTag("community-feed")
+    }
+
+    @Test fun applyingFilterWaitsForSheetToCloseAndNavigatesOnce() {
+        launch(english = false, coastal = true, reduce = false)
+        waitText("Dari gang kota ke pesisir")
+        ui.onNodeWithTag("community-filter").performClick()
+        ui.onNode(hasText(bantul.name) and isSelectable()).performScrollTo().performClick()
+        waitText("Tampilkan 2 itinerary")
+        ui.waitForIdle()
+        ui.mainClock.autoAdvance = false
+        try {
+            repeat(2) { ui.onNodeWithTag("feed-confirm").performClick() }
+            ui.mainClock.advanceTimeByFrame()
+            ui.onNodeWithTag("community-results").assertDoesNotExist()
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
+        waitTag("community-results")
+        back()
+        waitTag("feed-close")
+        ui.onNodeWithTag("feed-close").performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("feed-close").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithTag("community-results").assertIsDisplayed()
+        ui.onNodeWithTag("community-results-reset").performClick()
+        waitTag("community-feed")
     }
 
     @Test fun removingOneOfTwoAppliedFiltersKeepsTheOther() {
@@ -273,7 +343,7 @@ class TravelerCommunityResultsTest {
         ui.onNodeWithText(bandung.name).assertIsDisplayed()
         val tag = ui.onNodeWithTag("community-results-reset")
         tag.assertHasClickAction()
-        val summary = (label("1 hari", "1 day") + if (curated) "" else " · 1 Spot").replace("1 ", "1\u00a0")
+        val summary = (label("1 hari", "1 day") + if (curated) "" else " Ã‚Â· 1 Spot").replace("1 ", "1\u00a0")
         ui.onNodeWithText(summary, substring = true).assertExists()
         ui.onNodeWithText(title).assertExists()
         val edit = ui.onNodeWithTag("community-filter")

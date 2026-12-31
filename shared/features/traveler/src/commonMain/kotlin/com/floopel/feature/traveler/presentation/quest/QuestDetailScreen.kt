@@ -135,7 +135,24 @@ internal fun QuestDetail(state: TravelerState, model: TravelerViewModel, share: 
         LazyColumn(Modifier.fillMaxSize().testTag("quest-detail"),
             contentPadding = PaddingValues(top = when { gpsStart || sequence != null -> 12.dp; cover == null -> 16.dp; else -> 0.dp }, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(when { sequence != null -> 14.dp; gpsStart -> 10.dp; cover == null -> gap; else -> 16.dp })) {
-            if (state.quest.loading && quest == null) questSection("loading") { LoadingRows() }
+            if (state.quest.loading && quest == null) questSection("loading") {
+                LoadingLayout { phase ->
+                    LoadingBlock(Modifier.fillMaxWidth(.52f).height(14.dp), phase)
+                    Spacer(Modifier.height(14.dp))
+                    LoadingBlock(Modifier.fillMaxWidth(.82f).height(28.dp), phase)
+                    Spacer(Modifier.height(14.dp))
+                    LoadingBlock(Modifier.fillMaxWidth(.68f).height(18.dp), phase)
+                    Spacer(Modifier.height(24.dp))
+                    repeat(3) {
+                        LoadingBlock(Modifier.fillMaxWidth(if (it == 2) .58f else 1f).height(15.dp), phase)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    LoadingListItems(phase, 1, avatar = true)
+                    Spacer(Modifier.height(14.dp))
+                    LoadingBlock(Modifier.fillMaxWidth().height(48.dp), phase)
+                }
+            }
             if (quest != null) {
                 if (sequence != null) questSection("heading") { SequencePreview(quest, sequence, state, model) }
                 else if (gpsStart) questSection("heading") { CheckInHeading(quest, cover, openLocation, compactStep) }
@@ -472,7 +489,7 @@ private fun QuestCheckpoint(step: QuestStep, quest: QuestReader, state: Traveler
                 color = if (status == "completed") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             step.spotId?.let { id ->
                 val read = state.questSpots[id]
-                if (read?.loading == true) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (read?.loading == true) LoadingRows(1)
                 read?.failure?.let { ErrorPanel(it, { model.loadQuestSpot(id) }) }
                 read?.value?.let { spot ->
                     Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { model.openEntry(spot) }.testTag("quest-checkpoint-spot-$id"),

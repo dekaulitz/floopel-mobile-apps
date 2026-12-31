@@ -6,6 +6,10 @@ import com.floopel.feature.traveler.domain.model.*
 interface TravelerItineraryDistributionRepository {
     suspend fun pendingPublication(id: String): CatalogResult<ItineraryPublicationReview?> = CatalogResult.Ready(null)
     suspend fun read(id: String): CatalogResult<ItineraryDistribution>
+    suspend fun versions(id: String, page: Int): CatalogResult<PublicVersionPage> = CatalogResult.HttpError(404)
+    suspend fun version(id: String, publicationId: String): CatalogResult<PublicVersionPreview> = CatalogResult.HttpError(404)
+    suspend fun restoreVersion(preview: PublicVersionPreview, key: String): CatalogResult<ItineraryDistribution> =
+        CatalogResult.HttpError(404)
     suspend fun publish(id: String, review: ItineraryPublicationReview, key: String): CatalogResult<ItineraryDistribution>
     suspend fun unpublish(id: String, key: String): CatalogResult<ItineraryDistribution>
     suspend fun clonePolicy(id: String, allow: Boolean, key: String): CatalogResult<ItineraryDistribution>

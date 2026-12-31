@@ -255,11 +255,13 @@ class TravelerAccountDesignTest {
         back(); assertEquals(public.top, ui.onNodeWithTag("traveler-top-bar").fetchSemanticsNode().boundsInRoot.top, 1f)
     }
     @Test fun languageAndErasureMenusOpenRealFlowsWithoutSubmittingAnything() {
-        launch(); settings(); ui.onNodeWithText("Bahasa").performScrollTo().performClick()
+        launch(); settings(); ui.onNodeWithText("Bahasa aplikasi").performScrollTo().performClick()
         ui.onNodeWithTag("language-screen").assertExists(); capture("language-id")
         ui.onNodeWithText("English").performClick(); ui.runOnIdle { assertEquals("en", selected) }
         ui.onNode(hasText("English") and isSelected()).assertExists()
-        ui.onNodeWithText("Bahasa Indonesia").performClick(); ui.onNodeWithText("Tutup").performClick()
+        ui.onNodeWithText("Bahasa Indonesia").performClick()
+        ui.runOnIdle { assertEquals("id", selected) }
+        back()
         ui.onNodeWithText("Penghapusan akun").performScrollTo().performClick()
         ui.onNodeWithTag("account-erasure").assertExists(); ui.onNodeWithTag("traveler-navigation").assertDoesNotExist()
         capture("erasure-verification-empty"); assertEquals(0, writes.get())
@@ -350,9 +352,12 @@ class TravelerAccountDesignTest {
         ui.waitUntil(5_000) { f.savedWrites.get() == 1 }
         ui.onNodeWithTag("spot-save").assertIsOff()
         capture("spot-new-gallery-actions")
-        ui.onNodeWithTag("spot-detail-content").performScrollToNode(hasTestTag("spot-share"))
-        ui.onNodeWithTag("spot-share").assertIsDisplayed()
-        ui.onNodeWithContentDescription("Opsi konten").performClick(); ui.onNodeWithText("Laporkan Spot").performClick()
+        ui.onNodeWithTag("spot-detail-content").performScrollToNode(hasTestTag("spot-comments-open"))
+        ui.onNodeWithTag("spot-share").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Opsi konten").assertDoesNotExist()
+        ui.onNodeWithTag("spot-detail-content").performScrollToNode(hasTestTag("spot-report-open"))
+        ui.onNodeWithTag("spot-all").assertIsDisplayed()
+        ui.onNodeWithText("Laporkan Spot").assertIsDisplayed().performClick()
         ui.onNodeWithTag("spot-report").assertExists()
         ui.onNodeWithTag("report-reason").performScrollTo().performClick()
         ui.onNodeWithText("Informasi tidak tepat").performClick()

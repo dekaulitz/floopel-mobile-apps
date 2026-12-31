@@ -1,7 +1,6 @@
 package com.floopel.feature.traveler.presentation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
@@ -49,6 +48,8 @@ internal fun TravelerContentBox(
             onRefresh()
         } finally {
             refreshing = false
+            // Do not flash the drag arrow again when the read finishes.
+            pull.snapTo(0f)
         }
     }
     val gesture = if (enabled || refreshing) Modifier.pullToRefresh(
@@ -57,8 +58,9 @@ internal fun TravelerContentBox(
     ) else Modifier
     Box(modifier.then(gesture)) {
         content()
-        if (enabled || refreshing) {
-            PullToRefreshDefaults.Indicator(state = pull, isRefreshing = refreshing,
+        if (!refreshing && enabled && pull.distanceFraction > 0f) {
+            // Only the drag affordance. Never delegate a pending read to the Material spinner.
+            PullToRefreshDefaults.Indicator(state = pull, isRefreshing = false,
                 modifier = Modifier.align(Alignment.TopCenter).testTag("content-refresh-indicator"))
         }
     }

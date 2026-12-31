@@ -1,6 +1,7 @@
 package com.floopel.feature.traveler.presentation.friends
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
@@ -12,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -51,7 +53,26 @@ internal fun FriendSectionHeader(title: String, all: () -> Unit, compact: Boolea
 internal fun FollowingPreview(state: TravelerState, model: TravelerViewModel) {
     val controller = model.friends?.takeIf { it.activityAvailable } ?: return
     val ui = controller.visible(state)
-    if (ui.loading || ui.unavailable || ui.source?.destination != Destination.PROFILE) return
+    if (ui.unavailable || state.route.destination != Destination.PROFILE) return
+    if (ui.loading && ui.posts.isEmpty()) {
+        Column {
+            FriendSectionHeader(s(Res.string.friend_preview), model::followingFeed)
+            LoadingLayout(Modifier.testTag("profile-preview-loading")) { phase ->
+                repeat(3) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 68.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LoadingBlock(Modifier.size(44.dp).clip(CircleShape), phase)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            LoadingBlock(Modifier.fillMaxWidth(.86f).height(16.dp), phase)
+                            LoadingBlock(Modifier.fillMaxWidth(.68f).height(13.dp), phase)
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+    if (ui.source?.destination != Destination.PROFILE) return
     // A failed summary already has its own retry next to the follow counts.
     if (ui.failed && ui.posts.isEmpty()) return
     Column {
@@ -71,26 +92,31 @@ internal fun FollowingPreview(state: TravelerState, model: TravelerViewModel) {
                 }
             }
         }
-        ui.posts.forEach { post ->
+        val ring = Brush.linearGradient(listOf(Color(0xFF4B65FF), Color(0xFF6334DC), Color(0xFFE26185)))
+        ui.posts.take(3).forEach { post ->
             val author = post.author
             val trip = post.kind == FeedKind.OPEN_TRIP
             val kind = s(if (trip) Res.string.friend_trip else Res.string.friend_public_plan)
-            val metadata = listOfNotNull(post.place, post.localTripDate(), post.badge)
-                .filter(String::isNotBlank).joinToString(" · ")
-            Row(Modifier.fillMaxWidth().testTag("friend-preview-${post.key}")
-                .clickable(role = Role.Button, onClickLabel = s(if (trip) Res.string.friend_see_trip else Res.string.friend_see_plan)) {
-                    model.openPost(post)
-                }.padding(vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Media(post.cover, Modifier.testTag("friend-preview-cover-${post.key}").size(64.dp).clip(RoundedCornerShape(12.dp)))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(post.title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
+            val openAuthor = { model.open(TravelerRoute(Destination.PUBLIC_PROFILE, author.username)) }
+            val openPost = { model.openPost(post) }
+            val profileLabel = s(Res.string.public_profile)
+            Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).testTag("friend-preview-${post.key}")
+                .clickable(role = Role.Button, onClickLabel = s(if (trip) Res.string.friend_see_trip else Res.string.friend_see_plan),
+                    onClick = openPost).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                TravelerAvatar(profileInitials(author.name), 38.dp, author.avatar,
+                    Modifier.size(44.dp).testTag("friend-preview-avatar-${post.key}").clip(CircleShape)
+                        .semantics { contentDescription = author.name }
+                        .clickable(role = Role.Button, onClickLabel = profileLabel, onClick = openAuthor)
+                        .border(1.5.dp, ring, CircleShape).padding(3.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    // An explicit hit inside the title wins over the author's expanded touch target.
+                    // The parent row exposes this same action to accessibility services.
+                    Text(post.title, Modifier.fillMaxWidth().pointerInput(model, post) { detectTapGestures { openPost() } },
+                        fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-.2).sp, fontWeight = FontWeight.Bold)
                     Text("${author.name} · $kind", Modifier.testTag("friend-preview-author-${post.key}")
-                        .clickable(role = Role.Button, onClickLabel = s(Res.string.public_profile)) {
-                        model.open(TravelerRoute(Destination.PUBLIC_PROFILE, author.username))
-                    }, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                    if (metadata.isNotBlank()) Text(metadata, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(post.publishedAt.travelerTimestamp(), fontSize = 13.sp, lineHeight = 18.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        .clickable(role = Role.Button, onClickLabel = profileLabel, onClick = openAuthor),
+                        fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = (-.2).sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -116,12 +142,12 @@ internal fun FollowingFeed(state: TravelerState, model: TravelerViewModel, heigh
                     val active = ui.filter == kind
                     Box(Modifier.widthIn(min = width).heightIn(min = 36.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+                        .background(selectionColor(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow))
                         .testTag("feed-filter-${kind?.name ?: "all"}").semantics { selected = active }
                         .clickable(role = Role.Button) { controller.filter(kind) }
                         .padding(horizontal = if (compact) 12.dp else 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                         Text(s(name), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 19.sp,
-                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = selectionColor(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                 }
             }
@@ -147,14 +173,7 @@ internal fun FollowingFeed(state: TravelerState, model: TravelerViewModel, heigh
             LazyColumn(Modifier.fillMaxWidth().height(viewport).testTag("friend-feed"), state = list) {
                 if (ui.posts.isEmpty() && ui.loading) item {
                     LoadingLayout(Modifier.fillMaxWidth().testTag("friend-feed-loading")) { phase ->
-                        repeat(2) {
-                            Row(Modifier.fillMaxWidth().height(70.dp), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                LoadingBlock(Modifier.size(40.dp).clip(CircleShape), phase)
-                                LoadingBlock(Modifier.fillMaxWidth(.52f).height(18.dp), phase)
-                            }
-                            LoadingBlock(Modifier.fillMaxWidth().height(184.dp).clip(RoundedCornerShape(16.dp)), phase)
-                        }
+                        repeat(2) { PublicationLoadingCard(phase) }
                     }
                 }
                 if (ui.posts.isEmpty() && !ui.loading && !ui.failed) item {
@@ -170,14 +189,19 @@ internal fun FollowingFeed(state: TravelerState, model: TravelerViewModel, heigh
                     }
                 }
                 items(ui.posts, key = { it.key }) { post ->
-                    FeedCard(post, model) {
-                        val first = list.firstVisibleItemIndex
-                        val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: first
-                        controller.returnPosition = FriendController.Position(state.identity.generation,
-                            ui.filter, first, list.firstVisibleItemScrollOffset, minOf(ui.posts.size, last + 1))
-                    }
+                      Column(resultMotion()) {
+                      FeedCard(post, model) {
+                            val first = list.firstVisibleItemIndex
+                            val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: first
+                            controller.returnPosition = FriendController.Position(state.identity.generation,
+                                ui.filter, first, list.firstVisibleItemScrollOffset, minOf(ui.posts.size, last + 1))
+                        }
+                          }
+              }
+                if (ui.loading && ui.posts.isNotEmpty()) item {
+                    LoadingLayout { phase -> PublicationLoadingCard(phase) }
                 }
-                if (!ui.loading || ui.posts.isNotEmpty()) item { FriendFeedback(ui, controller) }
+                item { FriendFeedback(ui, controller) }
                 if (!ui.locked && ui.next != null) item {
                     TextButton(controller::more, Modifier.testTag("feed-more")) { Text(s(Res.string.friend_more)) }
                 }
