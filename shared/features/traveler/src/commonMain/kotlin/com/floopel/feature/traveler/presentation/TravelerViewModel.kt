@@ -1256,13 +1256,14 @@ internal class TravelerViewModel(
             fetch("trips", { it.trips }, { s, r ->
                 val trip = r.value?.ongoingTrip()
                 val details = s.home.ongoingDetails.takeIf {
-                    trip?.capabilities?.visibility == TripVisibility.PUBLIC && trip.id == s.trips.value?.ongoingTrip()?.id
+                    trip?.capabilities?.visibility == TripVisibility.PUBLIC && trip.bannerPhoto?.url.isNullOrBlank() &&
+                        trip.id == s.trips.value?.ongoingTrip()?.id
                 } ?: ReadState()
                 s.copy(trips = r, home = s.home.copy(ongoingDetails = details))
             }, ready = { items ->
-                // Only the single public Trip shown on Home can need a preview. Never read private plans for a thumbnail.
+                // Revalidate the public preview even when the same Trip is still in progress.
                 val trip = items.ongoingTrip()
-                if (trip?.capabilities?.visibility == TripVisibility.PUBLIC && state.value.home.ongoingPhoto(trip) == null) {
+                if (trip?.capabilities?.visibility == TripVisibility.PUBLIC && trip.bannerPhoto?.url.isNullOrBlank()) {
                     fetch("homeTripCover", { it.home.ongoingDetails }, { s, r ->
                         s.copy(home = s.home.copy(ongoingDetails = r))
                     }) { runtime.trips.openTrip(trip.id) }

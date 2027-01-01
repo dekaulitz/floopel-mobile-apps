@@ -190,8 +190,10 @@ internal fun HomeState.ongoingPhoto(trip: TravelerTrip): String? {
     trip.bannerPhoto?.url?.takeIf { it.isNotBlank() }?.let { return it }
     if (trip.capabilities?.visibility != TripVisibility.PUBLIC) return null
     fun OpenTrip.photo() = banner?.url?.takeIf { it.isNotBlank() } ?: previewSpot?.spot?.coverUrl?.takeIf { it.isNotBlank() }
-    return ongoingDetails.value?.takeIf { it.id == trip.id && ongoingDetails.failure == null }?.photo()
-        ?: weekend.value?.items?.firstOrNull { it.id == trip.id && weekend.failure == null }?.photo()
+    // A stale weekend card must not bring back a removed or inaccessible photo.
+    if (ongoingDetails.failure?.status in setOf(401, 403, 404)) return null
+    ongoingDetails.value?.takeIf { it.id == trip.id && ongoingDetails.failure == null }?.let { return it.photo() }
+    return weekend.value?.items?.firstOrNull { it.id == trip.id && weekend.failure == null }?.photo()
 }
 
 internal data class DeviceLocationState(val status: TravelerMapLocationStatus = TravelerMapLocationStatus.UNAVAILABLE,

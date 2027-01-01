@@ -70,7 +70,7 @@ class TravelerAuditFixStateTest {
             TripStatus.ACTIVE, TripCallerRole.PARTICIPANT, 1, capabilities = caps)
         val stop = OpenTripStop(fixture.spot.copy(coverUrl = "preview"), LocationReference("1", "City", "city", "city"), 1, 1)
         val detail = fixture.openTrip.copy(id = trip.id, banner = null, previewSpot = stop)
-        val home = HomeState(ongoingDetails = ReadState(detail))
+        val home = HomeState(ongoingDetails = ReadState(detail), weekend = ReadState(OpenTripPage(listOf(detail), null)))
         assertEquals(trip, listOf(trip).ongoingTrip())
         assertEquals("preview", home.ongoingPhoto(trip))
         assertEquals("banner", home.ongoingPhoto(trip.copy(bannerPhoto = CatalogPhoto("banner", ""))))
@@ -78,6 +78,40 @@ class TravelerAuditFixStateTest {
         assertNull(home.ongoingPhoto(trip.copy(capabilities = caps.copy(visibility = TripVisibility.PRIVATE))))
         assertNull(home.copy(ongoingDetails = ReadState(detail.copy(previewSpot = null))).ongoingPhoto(trip))
         assertNull(home.copy(ongoingDetails = ReadState(detail, failure = ReadFailure(403))).ongoingPhoto(trip))
+        assertNull(home.copy(ongoingDetails = ReadState(failure = ReadFailure(404))).ongoingPhoto(trip))
+    }
+
+    @Test fun homeRefreshRevalidatesOnlyThePublicOngoingTripWithoutABanner() = runTest {
+        val f = TravelerFixture()
+        val caps = TripMemberCapabilities(TripVisibility.PUBLIC, null, null, 5, 5, false, null, false,
+            schedule = OpenTripSchedule.ONGOING)
+        f.trip = f.trip.copy(capabilities = caps, status = TripStatus.ACTIVE, bannerPhoto = null)
+        val reads = mutableListOf<String>()
+        var photo: String? = "old"
+        val api = object : TravelerTripRepository by f.runtime.trips {
+            override suspend fun mine() = CatalogResult.Ready(listOf(f.trip))
+            override suspend fun openTrip(id: String): CatalogResult<OpenTrip> {
+                reads += id
+                val stop = photo?.let { OpenTripStop(f.spot.copy(coverUrl = it), LocationReference("1", "City", "city", "city"), 1, 1) }
+                return CatalogResult.Ready(f.openTrip.copy(id = id, banner = null, previewSpot = stop))
+            }
+        }
+        val m = model(runtime(f, trips = api))
+        advanceUntilIdle()
+        assertEquals("old", m.state.value.home.ongoingPhoto(f.trip))
+        photo = "new"
+        m.refreshContent()
+        assertEquals("new", m.state.value.home.ongoingPhoto(f.trip))
+        photo = null
+        m.refreshContent()
+        assertNull(m.state.value.home.ongoingPhoto(f.trip))
+        f.trip = f.trip.copy(bannerPhoto = CatalogPhoto("banner", ""))
+        m.refreshContent()
+        assertEquals("banner", m.state.value.home.ongoingPhoto(f.trip))
+        f.trip = f.trip.copy(bannerPhoto = null, capabilities = caps.copy(visibility = TripVisibility.PRIVATE))
+        m.refreshContent()
+        assertNull(m.state.value.home.ongoingPhoto(f.trip))
+        assertEquals(List(3) { f.trip.id }, reads)
     }
 
     @Test fun theOpenTripReceiptIsBoundToANewlyCreatedActivePublicTripAndItsOrganizer() {

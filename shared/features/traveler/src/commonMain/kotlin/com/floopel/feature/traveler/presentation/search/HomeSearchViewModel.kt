@@ -18,6 +18,9 @@ internal enum class HomeSearchType(val kind: CatalogKind?) {
     ALL(null), LOCATION(CatalogKind.LOCATION), SPOT(CatalogKind.SPOT), COLLECTION(CatalogKind.COLLECTION)
 }
 
+// A refresh keeps the last complete page set visible, but must retry from the first page.
+internal enum class SearchLoad { REPLACE, REFRESH, APPEND }
+
 internal data class HomeSearchState(
     val query: String = "",
     val type: HomeSearchType = HomeSearchType.ALL,
@@ -38,6 +41,8 @@ internal data class HomeSearchState(
     val grouped: Boolean = false,
     val consumedCursors: Set<String> = emptySet(),
     val consumedTravelerCursors: Set<String> = emptySet(),
+    val catalogLoad: SearchLoad = SearchLoad.REPLACE,
+    val directoryLoad: SearchLoad = SearchLoad.REPLACE,
     val travelers: ReadState<TravelerHits>? = null,
     val hasDirectory: Boolean = false,
     val expandedTravelers: Boolean = false,
@@ -46,7 +51,7 @@ internal data class HomeSearchState(
     val showResults get() = submitted || expandedTravelers
     val groupedResults get() = showResults && !expandedTravelers && grouped && results.value?.isNotEmpty() == true
     val continuation get() = nextCursor ?: nextCategoryPage
-    val appending get() = continuation != null && results.loading
+    val appending get() = catalogLoad == SearchLoad.APPEND && results.loading
     val fullDirectory get() = expandedTravelers || query.trimStart().startsWith('@') ||
         showResults && !results.loading && results.value.isNullOrEmpty()
     // A rate limit on a later page must not hide results that are already readable.
@@ -117,8 +122,9 @@ internal class HomeSearchViewModel(
         active = true
         mutable.update { it.copy(hasDirectory = directory != null) }
         val current = state.value
-        if (current.canSubmit && current.results.value == null && current.results.failure == null) search()
-        else if (current.travelers == null) findTravelers()
+        // Either request may have finished before navigation interrupted the other.
+        if (current.canSubmit && current.results.value == null && current.results.failure == null) searchCatalog()
+        if (current.travelers == null) findTravelers()
         if (current.areaPickerOpen) searchAreas()
     }
 
@@ -181,18 +187,18 @@ internal class HomeSearchViewModel(
     fun moreTravelers() {
         val current = state.value.travelers ?: return
         if (!current.loading && current.failure == null && current.value?.nextCursor != null &&
-            state.value.fullDirectory) findTravelers(append = true)
+            state.value.fullDirectory) findTravelers(load = SearchLoad.APPEND)
     }
 
     fun retryTravelers() {
         val current = state.value.travelers ?: return
         val failure = current.failure ?: return
         if (!current.loading && now() >= failure.retryAtMillis) {
-            findTravelers(append = current.value?.nextCursor != null && !failure.restartSearch)
+            findTravelers(load = if (failure.restartSearch || current.value == null) SearchLoad.REPLACE else state.value.directoryLoad)
         }
     }
 
-    private fun findTravelers(debounce: Boolean = false, append: Boolean = false) {
+    private fun findTravelers(debounce: Boolean = false, load: SearchLoad = SearchLoad.REPLACE) {
         val repo = directory ?: return
         val snapshot = state.value
         val query = snapshot.query.trim()
@@ -203,10 +209,10 @@ internal class HomeSearchViewModel(
             mutable.update { it.copy(travelers = null, consumedTravelerCursors = emptySet()) }
             return
         }
-        val previous = snapshot.travelers?.value.takeIf { append }
-        val cursor = previous?.nextCursor
+        val previous = snapshot.travelers?.value.takeUnless { load == SearchLoad.REPLACE }
+        val cursor = previous?.nextCursor.takeIf { load == SearchLoad.APPEND }
         val consumed = if (cursor == null) emptySet() else snapshot.consumedTravelerCursors + cursor
-        mutable.update { it.copy(travelers = ReadState(previous, loading = true)) }
+        mutable.update { it.copy(travelers = ReadState(previous, loading = true), directoryLoad = load) }
         peopleJob = viewModelScope.launch {
             if (debounce) delay(300)
             val response = read { repo.find(query, cursor) }
@@ -214,7 +220,8 @@ internal class HomeSearchViewModel(
             if (!active || generation != identity.generation || query != state.value.query.trim()) return@launch
             val failure = response.failure
             val next = response.value?.let { result ->
-                result.copy(items = (previous?.items.orEmpty() + result.items).distinctBy { it.username.lowercase() },
+                val prefix = previous?.items.takeIf { load == SearchLoad.APPEND }.orEmpty()
+                result.copy(items = (prefix + result.items).distinctBy { it.username.lowercase() },
                     nextCursor = result.nextCursor?.takeUnless { it in consumed })
             }
             val retained = previous.takeUnless { failure?.status in setOf(401, 403, 404) }
@@ -233,7 +240,7 @@ internal class HomeSearchViewModel(
     fun submit() {
         if (!active || !signedIn || !state.value.canSubmit) return
         mutable.update { it.copy(submitted = true) }
-        if (state.value.results.value == null && !state.value.results.loading && state.value.results.failure == null) search()
+        if (state.value.results.value == null && !state.value.results.loading && state.value.results.failure == null) searchCatalog()
     }
 
     fun backFromResults() {
@@ -331,18 +338,24 @@ internal class HomeSearchViewModel(
         val current = state.value
         val failure = current.results.failure ?: return
         if (!current.results.loading && now() >= failure.retryAtMillis) {
-            searchCatalog(append = current.continuation != null && !failure.restartSearch)
+            searchCatalog(load = if (failure.restartSearch || current.results.value == null) SearchLoad.REPLACE else current.catalogLoad)
         }
     }
 
     suspend fun refreshResults() {
         val current = state.value
-        if (!active || !signedIn || !current.showResults || current.results.loading ||
-            now() < (current.results.failure?.retryAtMillis ?: 0)) return
-        if (current.travelers?.loading == true || now() < (current.travelers?.failure?.retryAtMillis ?: 0)) return
-        if (current.expandedTravelers) findTravelers() else search(keepResults = true)
-        searchJob?.join()
-        peopleJob?.join()
+        if (!active || !signedIn || !current.showResults) return
+        val time = now()
+        val catalogRefresh = if (!current.expandedTravelers && !current.results.loading &&
+            time >= (current.results.failure?.retryAtMillis ?: 0)) {
+            searchCatalog(load = SearchLoad.REFRESH)
+            searchJob
+        } else null
+        if (current.travelers?.loading != true && time >= (current.travelers?.failure?.retryAtMillis ?: 0)) {
+            findTravelers(load = SearchLoad.REFRESH)
+            peopleJob?.join()
+        }
+        catalogRefresh?.join()
     }
 
     fun retryAreas() {
@@ -352,16 +365,16 @@ internal class HomeSearchViewModel(
     fun more() {
         val current = state.value
         if (current.continuation != null && current.showResults && !current.results.loading &&
-            current.results.failure == null && !current.expandedTravelers) searchCatalog(append = true)
+            current.results.failure == null && !current.expandedTravelers) searchCatalog(load = SearchLoad.APPEND)
     }
 
-    private fun search(debounce: Boolean = false, keepResults: Boolean = false) {
+    private fun search(debounce: Boolean = false) {
         findTravelers(debounce)
-        searchCatalog(debounce, keepResults)
+        searchCatalog(debounce)
     }
 
     // Continuing or restarting the catalog must not reset the independent directory read.
-    private fun searchCatalog(debounce: Boolean = false, keepResults: Boolean = false, append: Boolean = false) {
+    private fun searchCatalog(debounce: Boolean = false, load: SearchLoad = SearchLoad.REPLACE) {
         if (!active || !signedIn || owner != identity.generation) return
         searchJob?.cancel()
         val token = ++version
@@ -372,15 +385,15 @@ internal class HomeSearchViewModel(
         val peopleOnly = directory != null && request.type == HomeSearchType.ALL && query.startsWith('@')
         val category = request.spotFilter?.slug
         val ready = !peopleOnly && request.canSubmit && (!request.categoryOnly || request.showResults)
+        val append = load == SearchLoad.APPEND
+        val retain = load != SearchLoad.REPLACE
         val cursor = request.nextCursor.takeIf { append }
         val consumed = if (cursor == null) emptySet() else request.consumedCursors + cursor
         mutable.update {
-            it.copy(results = ReadState(value = if (peopleOnly) emptyList() else it.results.value.takeIf { keepResults || append },
-                    loading = ready),
-                nextCursor = cursor, nextCategoryPage = it.nextCategoryPage.takeIf { append },
-                totalSpots = it.totalSpots.takeIf { keepResults || append },
-                grouped = (keepResults || append) && it.grouped,
-                consumedCursors = if (append) it.consumedCursors else emptySet())
+            if (retain) it.copy(results = ReadState(it.results.value, loading = ready), catalogLoad = load)
+            else it.copy(results = ReadState(value = if (peopleOnly) emptyList() else null, loading = ready),
+                catalogLoad = load, nextCursor = null, nextCategoryPage = null,
+                totalSpots = null, grouped = false, consumedCursors = emptySet())
         }
         if (!ready) return
         searchJob = viewModelScope.launch {
@@ -400,14 +413,14 @@ internal class HomeSearchViewModel(
             if (!active || token != version || generation != identity.generation) return@launch
             mutable.update { current ->
                 val data = result.value
-                val previous = request.results.value.takeIf { append && result.failure?.status !in setOf(401, 403, 404) }
-                if (data == null) return@update current.copy(
-                    results = ReadState(previous, failure = result.failure),
-                    nextCursor = cursor.takeIf { previous != null },
-                    nextCategoryPage = request.nextCategoryPage.takeIf { previous != null },
-                    totalSpots = request.totalSpots.takeIf { previous != null },
-                    grouped = previous != null && request.grouped)
-                val items = (previous.orEmpty() + data.items).distinctBy { it.searchKey }
+                if (data == null) {
+                    if (result.failure?.status in setOf(401, 403, 404)) return@update current.copy(
+                        results = ReadState(failure = result.failure), nextCursor = null, nextCategoryPage = null,
+                        totalSpots = null, grouped = false, consumedCursors = emptySet())
+                    return@update current.copy(results = ReadState(current.results.value, failure = result.failure))
+                }
+                val prefix = request.results.value.takeIf { append }.orEmpty()
+                val items = (prefix + data.items).distinctBy { it.searchKey }
                 val grouped = request.type == HomeSearchType.ALL && (
                     append && request.grouped || data.nextCursor != null ||
                     items.any { it !is CatalogEntry || it.kind == CatalogKind.STORY } ||

@@ -68,6 +68,8 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     private var markerJob: Job? = null
     private var panAreaJob: Job? = null
     private var pendingPan = false
+    // The camera can settle before the city lookup finishes. Keep its target across interruptions.
+    private var pendingAreaCenter: GeoPoint? = null
     private var searchJob: Job? = null
     private var locationJob: Job? = null
     private var pendingLookup: GeoPoint? = null
@@ -81,12 +83,16 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
         val reset = locale != language || owner != identity.generation
         detach()
         owner = identity.generation; locale = language; active = true
-        if (reset) { pendingLookup = null; mutable.value = ExplorerState(); lastViewport = null; lastBoxes = emptyList() }
+        if (reset) {
+            pendingAreaCenter = null; pendingLookup = null
+            mutable.value = ExplorerState(); lastViewport = null; lastBoxes = emptyList()
+        }
         val selection = searchSelection?.takeIf { it.first == owner }?.second
         searchSelection = null
         val location = mutable.value.location.value
         if (selection?.kind == CatalogKind.SPOT && selection.geo?.validMapPoint() == true) {
             val point = selection.geo
+            pendingAreaCenter = null
             cameraVersion++
             lastViewport = null
             lastBoxes = emptyList()
@@ -105,6 +111,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
         if (mutable.value.query.isNotBlank()) query(mutable.value.query)
         // Revalidate marker artwork and short-lived covers on return, even for a stationary camera.
         if (retryAllowed(mutable.value.markers.failure)) lastViewport?.let { viewport(it, force = true) }
+        resumePanArea()
     }
 
     /** Reuse only the authorized map page that contained this selection. */
@@ -158,7 +165,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     private fun loadArea(location: CatalogEntry, moveCamera: Boolean, refreshing: Boolean) {
         if (!active || location.kind != CatalogKind.LOCATION) return
         if (moveCamera) {
-            panAreaJob?.cancel(); pendingPan = false
+            panAreaJob?.cancel(); pendingPan = false; pendingAreaCenter = null
             markerJob?.cancel(); viewportVersion++
             lastBoxes = emptyList(); lastViewport = null
             mutable.update { it.copy(markers = ReadState(), zoomRequired = false, fallbackMarkerId = null) }
@@ -276,6 +283,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     fun closeOverlay() {
         searchJob?.cancel(); locationJob?.cancel(); searchVersion++; locationVersion++
         mutable.update { it.copy(overlay = ExplorerOverlay.NONE, query = "", results = ReadState(), locating = false) }
+        resumePanArea()
     }
 
     // The SDK reports the next bounds only after the camera stops. Invalidate the previous
@@ -300,7 +308,8 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
         lastViewport = value
         mutable.update { it.copy(camera = it.camera.copy(points = listOf(value.center), zoom = value.zoom, focusOnSpot = false),
             focusedSpot = if (moved) null else it.focusedSpot) }
-        if (moved && !value.exceedsMarkerLimit()) updatePanArea(value.center)
+        if (moved) pendingAreaCenter = value.center
+        if (value.exceedsMarkerLimit()) panAreaJob?.cancel() else resumePanArea()
         if (!force && boxes == lastBoxes) return
         lastBoxes = boxes; markerJob?.cancel(); val version = ++viewportVersion; val token = epoch
         if (value.exceedsMarkerLimit()) {
@@ -328,16 +337,19 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     }
 
     // Do not refetch the whole city on every map idle or recenter on its centroid.
-    private fun updatePanArea(center: GeoPoint) {
+    private fun resumePanArea() {
+        val center = pendingAreaCenter ?: return
+        if (!active || pendingPan || panAreaJob?.isActive == true || lastViewport?.exceedsMarkerLimit() != false ||
+            state.value.overlay != ExplorerOverlay.NONE || state.value.locating) return
         val token = epoch
-        val version = contextVersion
-        panAreaJob?.cancel()
         panAreaJob = viewModelScope.launch(worker) {
             delay(450)
-            if (!valid(token) || version != contextVersion || state.value.overlay != ExplorerOverlay.NONE) return@launch
+            if (!valid(token) || pendingAreaCenter != center || state.value.overlay != ExplorerOverlay.NONE) return@launch
             val result = read { catalog.nearestLocation(center) }
-            if (!valid(token) || version != contextVersion || result.failure != null ||
+            if (!valid(token) || pendingAreaCenter != center ||
                 state.value.overlay != ExplorerOverlay.NONE || state.value.locating) return@launch
+            pendingAreaCenter = null
+            if (result.failure != null) return@launch
             val area = result.value?.takeIf { it.locationLevel !in setOf("country", "region") }
             val current = state.value
             if (area != null) {
@@ -367,6 +379,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
             if (point == null) { mutable.update { it.copy(locating = false, locationUnavailable = true,
                 overlay = if (fromPrompt) ExplorerOverlay.UNAVAILABLE else it.overlay) }; return@launch }
             cameraVersion++
+            pendingAreaCenter = null
             contextJob?.cancel()
             contextVersion++
             markerJob?.cancel()
@@ -379,7 +392,10 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
             }
             resolvePosition(point)
             } finally {
-                if (valid(token) && version == locationVersion) mutable.update { it.copy(locating = false) }
+                if (valid(token) && version == locationVersion) {
+                    mutable.update { it.copy(locating = false) }
+                    resumePanArea()
+                }
             }
         }
     }

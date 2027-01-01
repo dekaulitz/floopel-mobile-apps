@@ -41,6 +41,87 @@ class HomeSearchViewModelTest {
         assertFalse(vm.state.value.showResults, "Back should restore the input screen from which the directory opened")
     }
 
+    @Test fun returningWhileCatalogIsLoadingKeepsTravelerPagesAndRetryDeadline() = runTest {
+        val f = TravelerHomeSearchFixture()
+        f.pagedSearch = { awaitCancellation() }
+        val calls = mutableListOf<String?>()
+        val first = TravelerHit("ayu", "Ayu", null, 0)
+        val second = TravelerHit("bayu", "Bayu", null, 0)
+        val vm = model(f, TravelerDirectory { _, cursor ->
+            calls += cursor
+            when (cursor) {
+                null -> CatalogResult.Ready(TravelerHits(listOf(first), "second"))
+                "second" -> CatalogResult.Ready(TravelerHits(listOf(second), "third"))
+                else -> CatalogResult.HttpError(429, retryAfterSeconds = 120L)
+            }
+        }, now = { 1_000L })
+        runCurrent()
+        vm.query("museum"); vm.submit(); advanceUntilIdle()
+        assertTrue(vm.state.value.results.loading)
+        vm.showAllTravelers()
+        vm.moreTravelers(); advanceUntilIdle()
+        vm.detach(); vm.attach("id"); runCurrent()
+        assertEquals(listOf(first, second), vm.state.value.travelers?.value?.items)
+        assertTrue(vm.state.value.expandedTravelers)
+        vm.moreTravelers(); advanceUntilIdle()
+        vm.detach(); vm.attach("id"); runCurrent()
+        vm.retryTravelers(); runCurrent()
+        assertEquals(121_000L, vm.state.value.travelers?.failure?.retryAtMillis)
+        assertEquals(listOf(first, second), vm.state.value.travelers?.value?.items)
+        assertEquals(listOf(null, "second", "third"), calls)
+        vm.detach()
+    }
+
+    @Test fun interruptedRefreshKeepsBothContinuationsUsable() = runTest {
+        val f = TravelerHomeSearchFixture()
+        val calls = mutableListOf<String?>()
+        var blockRefresh = false
+        f.pagedSearch = { cursor ->
+            if (blockRefresh) awaitCancellation()
+            val item = f.base.spot.copy(id = cursor ?: "first")
+            CatalogResult.Ready(CatalogSearchPage(listOf(item), "catalog-next".takeIf { cursor == null }))
+        }
+        val vm = model(f, TravelerDirectory { _, cursor ->
+            calls += cursor
+            if (blockRefresh) awaitCancellation()
+            val person = TravelerHit(cursor ?: "ayu", "Traveler", null, 0)
+            CatalogResult.Ready(TravelerHits(listOf(person), "bayu".takeIf { cursor == null }))
+        })
+        runCurrent()
+        vm.query("museum"); vm.submit(); advanceUntilIdle()
+        blockRefresh = true
+        launch { vm.refreshResults() }; runCurrent()
+        assertTrue(vm.state.value.results.loading)
+        assertFalse(vm.state.value.appending)
+        assertTrue(vm.state.value.travelers?.loading == true)
+        vm.detach(); vm.attach("id"); runCurrent()
+        blockRefresh = false
+        vm.more(); advanceUntilIdle()
+        vm.showAllTravelers(); vm.moreTravelers(); advanceUntilIdle()
+        assertEquals(listOf(null, null, "catalog-next"), f.requests.map { it.cursor })
+        assertEquals(listOf("first", "catalog-next"), vm.state.value.results.value?.map { it.id })
+        assertEquals(listOf(null, null, "bayu"), calls)
+        assertEquals(listOf("ayu", "bayu"), vm.state.value.travelers?.value?.items?.map { it.username })
+    }
+
+    @Test fun refreshRetriesFromStartAndReplacesOldResultsOnlyOnSuccess() = runTest {
+        val f = TravelerHomeSearchFixture()
+        f.pagedSearch = { CatalogResult.Ready(CatalogSearchPage(listOf(f.base.spot), "next")) }
+        val vm = model(f)
+        runCurrent()
+        vm.query("museum"); vm.submit(); advanceUntilIdle()
+        f.pagedSearch = { CatalogResult.NetworkError }
+        vm.refreshResults()
+        assertEquals(listOf(f.base.spot), vm.state.value.results.value)
+        assertNotNull(vm.state.value.results.failure)
+        val replacement = f.base.spot.copy(id = "replacement")
+        f.pagedSearch = { CatalogResult.Ready(CatalogSearchPage(listOf(replacement), null)) }
+        vm.retry(); advanceUntilIdle()
+        assertTrue(f.requests.all { it.cursor == null })
+        assertEquals(listOf(replacement), vm.state.value.results.value)
+        assertNull(vm.state.value.continuation)
+    }
+
     @Test fun staleCatalogRetryHonorsIndependentDirectoryCooldown() = runTest {
         val f = TravelerHomeSearchFixture()
         var directoryCalls = 0

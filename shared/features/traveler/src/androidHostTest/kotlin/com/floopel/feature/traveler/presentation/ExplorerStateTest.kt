@@ -237,6 +237,63 @@ class ExplorerStateTest {
         assertEquals(ExplorerOverlay.SEARCH, m.state.value.overlay)
         assertEquals(f.a.id, m.state.value.location.value?.id)
         assertEquals(listOf<String?>(f.a.id), f.spotScopes)
+        m.closeOverlay()
+        advanceUntilIdle()
+        assertEquals(f.b.id, m.state.value.location.value?.id)
+        assertEquals(listOf<String?>(f.a.id, f.b.id), f.spotScopes)
+    }
+
+    @Test fun cityAndNearbyStayInSyncAfterZoomOrAQuickVisitToDetails() = runTest {
+        for (returnFromDetail in listOf(false, true)) {
+            val f = Fixture()
+            val m = model(f)
+            advanceUntilIdle()
+            m.viewport(viewport())
+            advanceUntilIdle()
+            val target = TravelerMapViewport(requireNotNull(f.b.geo), 14f, 107.9, -7.1, 108.1, -6.9)
+            val spot = f.spot.copy(id = "spot-b", geo = target.center)
+            f.markers = { CatalogMapPage(listOf(spot), false) }
+            m.gestureStarted()
+            m.viewport(target)
+            advanceTimeBy(350)
+            assertEquals(spot, m.state.value.nearbySpots().single())
+            assertEquals(f.a.id, m.state.value.location.value?.id)
+            if (returnFromDetail) {
+                m.detach()
+                advanceUntilIdle()
+                m.attach("id")
+            } else {
+                m.gestureStarted()
+                m.viewport(target.copy(zoom = 15f, west = 107.95, east = 108.05))
+            }
+            advanceUntilIdle()
+            assertEquals(spot, m.state.value.nearbySpots().single())
+            assertEquals(f.b.id, m.state.value.location.value?.id)
+            assertEquals(listOf<String?>(f.a.id, f.b.id), f.spotScopes)
+            assertEquals(target.center, m.state.value.camera.points.single())
+        }
+    }
+
+    @Test fun explicitLocationOrSessionChangeReplacesAPausedPan() = runTest {
+        for (changeSession in listOf(false, true)) {
+            val f = Fixture()
+            val m = model(f)
+            advanceUntilIdle()
+            m.gestureStarted()
+            m.viewport(viewport().copy(center = requireNotNull(f.b.geo)))
+            m.openSearch()
+            advanceUntilIdle()
+            if (changeSession) {
+                m.detach()
+                f.base.identityState.value = f.base.identityState.value.copy(generation = 2)
+                m.attach("id")
+            } else m.select(f.a)
+            advanceUntilIdle()
+            m.viewport(viewport())
+            advanceUntilIdle()
+            assertEquals(f.a.id, m.state.value.location.value?.id)
+            assertFalse(f.b.id in f.spotScopes)
+        }
     }
 
     @Test fun aCancelledOldViewportCannotOverwriteTheNewViewport() = runTest {
