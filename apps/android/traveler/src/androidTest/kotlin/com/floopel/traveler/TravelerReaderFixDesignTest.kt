@@ -48,7 +48,7 @@ class TravelerReaderFixDesignTest {
         override suspend fun stories(locale: String, type: StoryType?, perPage: Int) = CatalogResult.Ready(listOf(article))
     }
     private val comments = object : TravelerCommentRepository by requireNotNull(f.runtime.comments) {
-        override suspend fun create(target: CommentTarget, id: String, body: String, parentId: String?): CatalogResult<TravelerComment> {
+        override suspend fun create(target: CommentTarget, id: String, body: String, parentId: String?): OperationResult<TravelerComment> {
             assertEquals(CommentTarget.ITINERARY, target)
             assertEquals(f.base.publicSnapshot.id, id)
             postedParents += parentId
