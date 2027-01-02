@@ -5,6 +5,7 @@ import com.floopel.feature.traveler.data.remote.NativeApi
 import com.floopel.feature.traveler.domain.model.CatalogResult
 import com.floopel.feature.traveler.domain.model.CommentReportReason
 import com.floopel.feature.traveler.domain.model.CommentTarget
+import com.floopel.feature.traveler.domain.model.OperationResult
 import com.floopel.feature.traveler.domain.repository.*
 import com.floopel.feature.traveler.travelerRuntime
 import io.ktor.client.HttpClient
@@ -36,7 +37,7 @@ class RuntimeCommentConsentTest {
             } finally {
                 release.complete(Unit)
             }
-            val expected = CatalogResult.HttpError(409, code = "LEGAL_CONSENT_REQUIRED")
+            val expected = OperationResult.NotSent(CatalogResult.HttpError(409, code = "LEGAL_CONSENT_REQUIRED"))
             assertEquals(expected, create.await())
             assertEquals(expected, like.await())
             assertEquals(expected, comments.report(commentId, CommentReportReason.SPAM, "", key))
@@ -67,7 +68,7 @@ class RuntimeCommentConsentTest {
             } finally {
                 release.complete(Unit)
             }
-            assertEquals(CatalogResult.HttpError(401), old.await())
+            assertEquals(OperationResult.NotSent(CatalogResult.HttpError(401)), old.await())
             assertTrue(writes.isEmpty())
             assertIs<CatalogResult.Ready<*>>(comments.like(commentId, true, key))
             assertEquals("Bearer second", writes.single().headers[HttpHeaders.Authorization])
@@ -78,7 +79,7 @@ class RuntimeCommentConsentTest {
         withRuntime {
             pending = true
             servedVersion = "3.0"
-            assertEquals(CatalogResult.InvalidResponse, comments.like(commentId, true, key))
+            assertEquals(OperationResult.NotSent(CatalogResult.InvalidResponse), comments.like(commentId, true, key))
             assertTrue(writes.isEmpty())
         }
     }
@@ -108,11 +109,12 @@ class RuntimeCommentConsentTest {
     }
 }
 
-private class CommentFixture {
+internal class CommentFixture {
     val commentId = "00000000-0000-4000-8000-000000000001"
     val key = "00000000-0000-4000-8000-000000000002"
     var pending = false
     var servedVersion = "2.0"
+    var createConflict: String? = null
     var edition: suspend () -> Unit = {}
     private var account = "first"
     private val engine = MockEngine { request ->
@@ -125,6 +127,14 @@ private class CommentFixture {
             }
             "/api/apps/v1/comments/$commentId/like" -> """{"comment_id":"$commentId","like_count":1,"liked":true}"""
             else -> when {
+                path.startsWith("/api/apps/v1/comment-threads/") && request.method == HttpMethod.Post -> {
+                    createConflict?.let { code ->
+                        return@MockEngine respond(
+                            """{"type":"about:blank","title":"Conflict","status":409,"code":"$code"}""",
+                            HttpStatusCode.Conflict, headersOf(HttpHeaders.ContentType, "application/problem+json"))
+                    }
+                    """{"id":"$commentId","author":{"username":"fixture"},"body":"Hello","status":"visible","like_count":0,"liked":false,"created_at":"2026-01-01T00:00:00Z"}"""
+                }
                 path.endsWith("/login") -> {
                     val token = account
                     account = "second"

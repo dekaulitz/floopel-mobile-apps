@@ -150,12 +150,16 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     suspend fun refreshContent() {
         val current = state.value
         if (!active || owner != identity.generation || current.locating || current.overlay != ExplorerOverlay.NONE) return
-        if (!current.viewportOnly && listOf(current.location, current.children, current.spots, current.quests,
+        if (pendingAreaCenter != null) {
+            resumePanArea(retryFailure = true)
+        } else if (!current.viewportOnly && listOf(current.location, current.children, current.spots, current.quests,
                 current.trips, current.stories).all { retryAllowed(it.failure) }) {
             if (current.location.value != null) loadArea(current.location.value, moveCamera = false, refreshing = true)
             else if (!current.location.loading) initial()
         }
         if (retryAllowed(current.markers.failure)) lastViewport?.let { viewport(it, force = true) }
+        // Resolving the center can start a new city read. Wait for that job, not the previous city's.
+        panAreaJob?.join()
         listOfNotNull(contextJob, markerJob).joinAll()
     }
 
@@ -309,7 +313,7 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
         mutable.update { it.copy(camera = it.camera.copy(points = listOf(value.center), zoom = value.zoom, focusOnSpot = false),
             focusedSpot = if (moved) null else it.focusedSpot) }
         if (moved) pendingAreaCenter = value.center
-        if (value.exceedsMarkerLimit()) panAreaJob?.cancel() else resumePanArea()
+        if (value.exceedsMarkerLimit()) panAreaJob?.cancel() else resumePanArea(retryFailure = moved)
         if (!force && boxes == lastBoxes) return
         lastBoxes = boxes; markerJob?.cancel(); val version = ++viewportVersion; val token = epoch
         if (value.exceedsMarkerLimit()) {
@@ -337,10 +341,13 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     }
 
     // Do not refetch the whole city on every map idle or recenter on its centroid.
-    private fun resumePanArea() {
+    private fun resumePanArea(retryFailure: Boolean = false) {
         val center = pendingAreaCenter ?: return
-        if (!active || pendingPan || panAreaJob?.isActive == true || lastViewport?.exceedsMarkerLimit() != false ||
+        if (!valid(epoch) || pendingPan || panAreaJob?.isActive == true || lastViewport?.exceedsMarkerLimit() != false ||
             state.value.overlay != ExplorerOverlay.NONE || state.value.locating) return
+        // Repeated camera-idle callbacks must not automatically replay a failed lookup.
+        val failure = state.value.location.failure
+        if (state.value.viewportOnly && failure != null && (!retryFailure || !retryAllowed(failure))) return
         val token = epoch
         panAreaJob = viewModelScope.launch(worker) {
             delay(450)
@@ -348,15 +355,15 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
             val result = read { catalog.nearestLocation(center) }
             if (!valid(token) || pendingAreaCenter != center ||
                 state.value.overlay != ExplorerOverlay.NONE || state.value.locating) return@launch
-            pendingAreaCenter = null
-            if (result.failure != null) return@launch
+            if (result.failure == null) pendingAreaCenter = null
             val area = result.value?.takeIf { it.locationLevel !in setOf("country", "region") }
             val current = state.value
             if (area != null) {
                 if (current.viewportOnly || area.id != current.location.value?.id) select(area, moveCamera = false)
-            } else if (!current.viewportOnly || current.location.loading) {
+            } else {
+                // Keep viewport pins available, but never pair them with rails for a stale city.
                 contextJob?.cancel(); contextVersion++; pendingLookup = null
-                mutable.update { it.copy(viewportOnly = true, location = ReadState(), children = ReadState(),
+                mutable.update { it.copy(viewportOnly = true, location = ReadState(failure = result.failure), children = ReadState(),
                     spots = ReadState(), quests = ReadState(), trips = ReadState(), stories = ReadState()) }
             }
         }
@@ -430,10 +437,12 @@ internal class ExplorerViewModel(private val catalog: TravelerCatalog, private v
     }
 
     fun retry() {
-        if (!active) return
+        if (!valid(epoch)) return
         val current = mutable.value
         if (current.query.isNotBlank()) { if (retryAllowed(current.results.failure)) query(current.query); return }
-        if (current.location.failure != null && retryAllowed(current.location.failure)) {
+        if (pendingAreaCenter != null) {
+            resumePanArea(retryFailure = true)
+        } else if (current.location.failure != null && retryAllowed(current.location.failure)) {
             pendingLookup?.let(::resolvePosition) ?: current.location.value?.let(::select) ?: initial()
         }
         else if (listOf(current.spots.failure, current.children.failure, current.quests.failure, current.trips.failure, current.stories.failure).any { it != null && retryAllowed(it) }) current.location.value?.let(::select)

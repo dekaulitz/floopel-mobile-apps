@@ -295,6 +295,30 @@ class TravelerFigmaStateTest {
             assertEquals(1, f.commentCreates.get()); assertEquals("Pengiriman simulasi tidak pasti", m.state.value.spotContent.comments.draft)
         }
     }
+    @Test fun commentReportConsentKeepsTheReportOpenWithoutReportingOrReplaying() = runTest {
+        val f = TravelerFigmaFixture()
+        val m = model(f)
+        advanceUntilIdle()
+        spot(m, f)
+        advanceUntilIdle()
+        m.openSpotComments()
+        advanceUntilIdle()
+        m.openCommentReport(f.comment)
+        m.editCommentReport(details = "Contoh laporan")
+        f.reportComment = { _, _, _, _ -> CatalogResult.HttpError(409, code = "LEGAL_CONSENT_REQUIRED") }
+        m.submitCommentReport()
+        advanceUntilIdle()
+        assertEquals(Destination.LEGAL, m.state.value.route.destination)
+        m.back()
+        advanceUntilIdle()
+        val discussion = m.state.value.spotContent.comments
+        val report = assertNotNull(discussion.report)
+        assertEquals("Contoh laporan", report.details)
+        assertNull(report.failure)
+        assertFalse(report.sent)
+        assertTrue(discussion.reportedIds.isEmpty())
+        assertEquals(1, f.commentReports.get())
+    }
     @Test fun aReplyLikeUpdatesTheLoadedReplyThreadFromTheServerResponse() = runTest {
         val f = TravelerFigmaFixture(); val m = model(f); advanceUntilIdle(); spot(m, f); advanceUntilIdle(); m.openSpotComments(); advanceUntilIdle()
         m.spotCommentReplies(f.comment.id); advanceUntilIdle(); m.likeSpotComment(f.reply); advanceUntilIdle()

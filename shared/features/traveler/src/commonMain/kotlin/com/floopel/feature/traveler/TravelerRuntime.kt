@@ -60,7 +60,7 @@ internal fun travelerRuntime(api: NativeApi, refreshStore: RefreshCredentialStor
     val commentConsent = object : TravelerConsentGate {
         override suspend fun ensure(): CatalogResult<Unit> {
             return when (val result = legal.pending(session.currentLanguage)) {
-                is CatalogResult.Ready -> if (result.value.isEmpty()) CatalogResult.Ready(Unit) else CatalogResult.HttpError(409, code = "LEGAL_CONSENT_REQUIRED")
+                is CatalogResult.Ready -> if (result.value.isEmpty()) CatalogResult.Ready(Unit) else CatalogResult.HttpError(409, code = ConsentRequiredCode)
                 is CatalogResult.HttpError -> result
                 is CatalogResult.Maintenance -> result
                 CatalogResult.NetworkError -> CatalogResult.NetworkError

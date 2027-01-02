@@ -144,7 +144,12 @@ data class CatalogMapPage(val markers: List<CatalogEntry>, val truncated: Boolea
 /** Server-owned page boundaries for a traveler's Saved Spots. */
 data class SavedSpotPage(val spots: List<CatalogEntry>, val page: Int, val totalPages: Int, val total: Int? = null)
 
-sealed interface CatalogResult<out T> {
+/** A failed prerequisite guarantees that no mutation was dispatched, even on a timeout. */
+sealed interface OperationResult<out T> {
+    data class NotSent(val failure: CatalogResult<Nothing>) : OperationResult<Nothing>
+}
+
+sealed interface CatalogResult<out T> : OperationResult<T> {
     data class Ready<T>(val value: T) : CatalogResult<T>
     /** Preserves canonical business identity separately from HTTP and retry timing. */
     data class HttpError(val status: Int, val retryAfterSeconds: Long? = null, val code: String? = null,

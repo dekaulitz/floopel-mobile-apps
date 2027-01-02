@@ -8,6 +8,7 @@ import com.floopel.feature.traveler.TravelerRuntime
 import com.floopel.feature.traveler.TravelerMapLocationStatus
 import com.floopel.feature.traveler.links.*
 import com.floopel.feature.traveler.domain.model.*
+import com.floopel.feature.traveler.domain.repository.ConsentRequiredCode
 import com.floopel.feature.traveler.domain.repository.TravelerIntroProgress
 import com.floopel.feature.traveler.domain.repository.TravelerTripRepository
 import com.floopel.feature.traveler.domain.repository.TravelerItineraryRepository
@@ -568,7 +569,8 @@ internal class TravelerViewModel(
         }
         if (state.value.spotContent.report.open) { closeSpotReport(); return }
         if (state.value.questBrowse.pickerOpen) { closeQuestLocationPicker(); return }
-        if (state.value.spotContent.comments.open && !state.value.busy) { dismissDiscussion(); return }
+        val discussion = state.value.spotContent.comments
+        if (discussion.open && discussion.scope?.route == state.value.route && !state.value.busy) { dismissDiscussion(); return }
         if (state.value.busy) return
         reads.remove("invitation-target")?.cancel()
         if (state.value.invitationLink != ReadState<InvitationReader>()) mutable.update { it.copy(invitationLink = ReadState()) }
@@ -2099,20 +2101,19 @@ internal class TravelerViewModel(
         if (s.route != scope.route || s.busy || !comments.canSubmit) return
         val parent = comments.replyParentId
         val body = comments.draft.trim()
-        write(action = if (parent == null) ForegroundWrite.COMMENT else ForegroundWrite.REPLY,
-            call = { (try { repository.create(scope.target, scope.id, body, parent) }
+        write(action = if (parent == null) ForegroundWrite.COMMENT else ForegroundWrite.REPLY, call = {
+            try { repository.create(scope.target, scope.id, body, parent) }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { CatalogResult.NetworkError }).also { result ->
-            if (result !is CatalogResult.Ready) mutable.update { current ->
-                if (current.spotContent.comments.scope == scope && runtime.identity.generation == s.identity.generation)
-                    current.copy(spotContent = current.spotContent.copy(comments = current.spotContent.comments.copy(writeFailure = ReadState<Unit>().result(result.failure(), now()).failure))) else current
+            catch (_: Exception) { CatalogResult.NetworkError }
+        }, handleFailure = { result ->
+            val failure = ReadState<TravelerComment>().result(result, now()).failure
+            updateDiscussion { live ->
+                if (live.scope != scope) return@updateDiscussion live
+                val failed = live.copy(writeFailure = failure)
+                if (result.uncertainWriteResult()) failed.unconfirmed(parent, body) else failed
             }
-            if (result == CatalogResult.NetworkError || result == CatalogResult.InvalidResponse || result is CatalogResult.Maintenance ||
-                result is CatalogResult.HttpError && result.status >= 500) mutable.update { current ->
-                if (current.spotContent.comments.scope == scope && runtime.identity.generation == s.identity.generation)
-                    current.copy(spotContent = current.spotContent.copy(comments = current.spotContent.comments.unconfirmed(parent, body))) else current
-            }
-        } }) {
+            false
+        }) {
             mutable.update { it.copy(spotContent = it.spotContent.copy(comments = it.spotContent.comments.submitted())) }
             if (comments.focusId != null) showAllTripComments() else loadSpotComments()
             if (parent != null && parent in comments.replyPages) spotCommentReplies(parent)
@@ -4725,12 +4726,30 @@ internal class TravelerViewModel(
             }
         }
     }
-    private fun <T> write(call: suspend () -> CatalogResult<T>, checkConsent: Boolean = true, journal: MutationJournal? = null,
+    private fun reviewConsent() = mutable.update { current ->
+        if (current.route.destination == Destination.LEGAL) current
+        else current.copy(busy = false, submittingWrite = false, foregroundWrite = null,
+            stack = current.stack + TravelerRoute(Destination.LEGAL))
+    }
+
+    private fun blockedWrite(reason: CatalogResult<Nothing>, action: ForegroundWrite?) {
+        if (reason.requiresConsent()) return reviewConsent()
+        val failure = ReadState<Unit>().result(reason, now()).failure
+        mutable.update { it.copy(writeFailure = failure, writeFailureJournal = null, unknownOutcome = false) }
+        if (action == ForegroundWrite.COMMENT || action == ForegroundWrite.REPLY) {
+            updateDiscussion { it.copy(writeFailure = failure) }
+        }
+    }
+
+    private fun <T> write(call: suspend () -> OperationResult<T>, checkConsent: Boolean = true, journal: MutationJournal? = null,
         action: ForegroundWrite? = null, visitDay: Int? = null,
         handleFailure: (CatalogResult<T>) -> Boolean = { false }, success: suspend (T) -> Unit) {
         if (checkConsent && !state.value.identity.signedIn) { requireLogin(); return }
         if (state.value.busy || writeJob?.isActive == true || (state.value.writeFailure?.retryAtMillis ?: 0) > now()) return
         val epoch = runtime.identity.generation
+        if (action == ForegroundWrite.COMMENT || action == ForegroundWrite.REPLY) {
+            updateDiscussion { it.copy(writeFailure = null) }
+        }
         val spotReview = when (action) {
             ForegroundWrite.SAVE_SPOT -> SpotSaveReview(state.value.route.id, true)
             ForegroundWrite.UNSAVE_SPOT -> SpotSaveReview(state.value.route.id, false)
@@ -4744,19 +4763,21 @@ internal class TravelerViewModel(
         writeJob = viewModelScope.launch {
             try {
                 if (checkConsent) {
-                    val pending = withContext(worker) { runtime.legal.pending(language) }
+                    val pending = try { withContext(worker) { runtime.legal.pending(language) } }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { CatalogResult.NetworkError }
                     if (runtime.identity.generation != epoch) return@launch
-                    if (pending !is CatalogResult.Ready) {
-                        mutable.update { it.copy(writeFailure = ReadState<Unit>().result(pending.failure(), now()).failure) }; return@launch
-                    }
-                    if (pending.value.isNotEmpty()) {
-                        mutable.update { it.copy(busy = false, submittingWrite = false, foregroundWrite = null, stack = it.stack + TravelerRoute(Destination.LEGAL)) }
-                        return@launch
-                    }
+                    if (pending !is CatalogResult.Ready) return@launch blockedWrite(pending.failure(), action)
+                    if (pending.value.isNotEmpty()) return@launch reviewConsent()
                 }
                 mutable.update { it.copy(submittingWrite = true) }
-                val result = withContext(worker) { call() }
+                val outcome = withContext(worker) { call() }
                 if (runtime.identity.generation != epoch) return@launch
+                val result = when (outcome) {
+                    is OperationResult.NotSent -> return@launch blockedWrite(outcome.failure, action)
+                    is CatalogResult -> outcome
+                }
+                if (checkConsent && result.requiresConsent()) return@launch reviewConsent()
                 mutable.update { it.copy(busy = false, submittingWrite = false, foregroundWrite = null) }
                 if (result is CatalogResult.Ready) { mutable.update { it.copy(unknownOutcome = false, writeFailureJournal = null,
                     tripMutationRecovery = if (journal == MutationJournal.TRIP) TripMutationRecoveryState() else it.tripMutationRecovery,
@@ -4814,6 +4835,8 @@ internal class TravelerViewModel(
         }
     }
 }
+
+private fun CatalogResult<*>.requiresConsent() = this is CatalogResult.HttpError && status == 409 && code == ConsentRequiredCode
 
 private fun CatalogResult<*>.uncertainWriteResult() = this is CatalogResult.NetworkError || this is CatalogResult.InvalidResponse ||
     this is CatalogResult.Maintenance || this is CatalogResult.HttpError && status >= 500

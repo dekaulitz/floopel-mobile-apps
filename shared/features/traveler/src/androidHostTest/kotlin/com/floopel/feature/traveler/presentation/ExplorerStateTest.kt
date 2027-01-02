@@ -226,6 +226,70 @@ class ExplorerStateTest {
         assertEquals(listOf(f.spot), m.state.value.nearbySpots())
     }
 
+    @Test fun failedPanKeepsThePinsAndRecoversTheCityOnRetryOrRefresh() = runTest {
+        for (refresh in listOf(false, true)) {
+            val f = Fixture()
+            val m = model(f)
+            advanceUntilIdle()
+            m.viewport(viewport())
+            advanceUntilIdle()
+            val point = GeoPoint(-6.9, 108.05)
+            val target = viewport().copy(center = point, west = 107.9, east = 108.2)
+            val spot = f.spot.copy(id = "spot-b", geo = point)
+            f.markers = { CatalogMapPage(listOf(spot), false) }
+            f.lookup = { CatalogResult.NetworkError }
+            m.gestureStarted()
+            m.viewport(target)
+            advanceUntilIdle()
+            val failed = m.state.value
+            assertEquals(listOf(spot), failed.nearbySpots())
+            assertTrue(failed.viewportOnly)
+            assertNotNull(failed.location.failure)
+            assertNull(failed.location.value)
+            assertNull(failed.quests.value)
+            assertNull(failed.trips.value)
+            assertNull(failed.stories.value)
+            f.lookup = { CatalogResult.Ready(f.b) }
+            m.viewport(target)
+            advanceUntilIdle()
+            assertEquals(listOf(point), f.lookups)
+            if (refresh) m.refreshContent() else m.retry()
+            advanceUntilIdle()
+            assertEquals(listOf(point, point), f.lookups)
+            assertEquals(listOf<String?>(f.a.id, f.b.id), f.spotScopes)
+            assertEquals(f.b.id, m.state.value.location.value?.id)
+            assertNull(m.state.value.location.failure)
+            assertEquals(failed.camera, m.state.value.camera)
+        }
+    }
+
+    @Test fun panRetryRespectsRateLimitAndUsesOnlyTheLatestCenter() = runTest {
+        val f = Fixture()
+        var now = 0L
+        val m = model(f) { now }
+        advanceUntilIdle()
+        f.lookup = { CatalogResult.HttpError(429, 2) }
+        val first = GeoPoint(-6.8, 107.9)
+        val last = GeoPoint(-6.9, 108.0)
+        m.gestureStarted()
+        m.viewport(viewport().copy(center = first))
+        advanceUntilIdle()
+        f.lookup = { CatalogResult.Ready(f.b) }
+        m.gestureStarted()
+        m.viewport(viewport().copy(center = last))
+        m.retry()
+        m.refreshContent()
+        advanceUntilIdle()
+        assertEquals(listOf(first), f.lookups)
+        now = 2_000
+        m.retry()
+        m.retry()
+        advanceUntilIdle()
+        assertEquals(listOf(first, last), f.lookups)
+        assertEquals(f.b.id, m.state.value.location.value?.id)
+        assertEquals(listOf(last), m.state.value.camera.points)
+    }
+
     @Test fun pendingPanDoesNotDismissNewSearchOrLoadItsOldCity() = runTest {
         val f = Fixture()
         val m = model(f)
@@ -487,6 +551,8 @@ class ExplorerStateTest {
         val b = a.copy(id = "location-b", slug = "b", title = "Location B", geo = GeoPoint(-7.0, 108.0))
         val spot = base.spot.copy(geo = GeoPoint(-6.1, 107.1))
         var nearest: CatalogEntry? = b
+        val lookups = mutableListOf<GeoPoint>()
+        var lookup: suspend (GeoPoint) -> CatalogResult<CatalogEntry?> = { CatalogResult.Ready(nearest) }
         val boxes = mutableListOf<String>(); val details = mutableListOf<String>(); val spotScopes = mutableListOf<String?>()
         var topCalls = 0; var topFailure = false
         var beforeDetail: suspend (CatalogEntry) -> Unit = {}
@@ -505,7 +571,10 @@ class ExplorerStateTest {
             }
             override suspend fun mapMarkers(bbox: String): CatalogResult<CatalogMapPage> { boxes += bbox; return CatalogResult.Ready(markers(bbox)) }
             override suspend fun searchLocations(query: String, locale: String) = CatalogResult.Ready(search(query))
-            override suspend fun nearestLocation(point: GeoPoint) = CatalogResult.Ready(nearest)
+            override suspend fun nearestLocation(point: GeoPoint): CatalogResult<CatalogEntry?> {
+                lookups += point
+                return lookup(point)
+            }
         }
     }
 }

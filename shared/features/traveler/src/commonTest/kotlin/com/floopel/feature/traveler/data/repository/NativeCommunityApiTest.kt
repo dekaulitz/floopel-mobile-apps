@@ -155,7 +155,7 @@ class NativeCommunityApiTest {
         try {
             f.login()
             f.allowed = false
-            assertEquals(CatalogResult.HttpError(409), f.comments.create(CommentTarget.SPOT, "spot", "Hello", null))
+            assertEquals(OperationResult.NotSent(CatalogResult.HttpError(409)), f.comments.create(CommentTarget.SPOT, "spot", "Hello", null))
             assertEquals(0, f.writes)
             f.allowed = true; f.status = HttpStatusCode.ServiceUnavailable
             assertEquals(CatalogResult.Maintenance(), f.comments.create(CommentTarget.SPOT, "spot", "Hello", null))

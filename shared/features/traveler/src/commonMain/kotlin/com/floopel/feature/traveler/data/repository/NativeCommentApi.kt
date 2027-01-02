@@ -1,5 +1,6 @@
 package com.floopel.feature.traveler.data.repository
 
+import com.floopel.feature.traveler.data.remote.canonicalAppsFailureCode
 import com.floopel.feature.traveler.data.remote.isAppsSuccessEnvelope
 
 import com.floopel.feature.traveler.core.network.*
@@ -10,6 +11,7 @@ import com.floopel.feature.traveler.domain.repository.*
 import com.floopel.feature.traveler.feature.auth.TravelerSession
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.encodeURLPathPart
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
 
 /** Cursor-scoped comment engine; UGC is always plain text and replies have one level only. */
@@ -43,11 +45,10 @@ internal class NativeCommentApi(private val rest: FloopelRestClient, private val
         it.jsonObject.getValue("total_comments").jsonPrimitive.also { value -> require(!value.isString) }.long.also { count -> require(count >= 0) }
     }
     /** A confirmed comment reuses the current owner's Passport level without another write or metadata request. */
-    override suspend fun create(target: CommentTarget, id: String, body: String, parentId: String?): CatalogResult<TravelerComment> {
+    override suspend fun create(target: CommentTarget, id: String, body: String, parentId: String?): OperationResult<TravelerComment> {
         if (visibleCharacterCount(body) !in 1..100 || id.isBlank()) return CatalogResult.HttpError(422)
         val epoch = session.identityGeneration
-        val decision = consent.ensure()
-        if (decision !is CatalogResult.Ready) return decision.failure()
+        consentFailure()?.let { return it }
         val payload = buildJsonObject { put("body", body.trim()); parentId?.let { put("parent_comment_id", it) } }
         return request(RestMethod.POST, path(target, id), payload.toString(), epoch = epoch) {
             comment(it, target, id, parentId)
@@ -55,14 +56,13 @@ internal class NativeCommentApi(private val rest: FloopelRestClient, private val
         }
     }
     @OptIn(kotlin.uuid.ExperimentalUuidApi::class)
-    override suspend fun report(id: String, reason: CommentReportReason, details: String, key: String): CatalogResult<ReportReceipt> {
+    override suspend fun report(id: String, reason: CommentReportReason, details: String, key: String): OperationResult<ReportReceipt> {
         if (codePointCount(details) > 1000 || runCatching {
                 kotlin.uuid.Uuid.parse(id)
                 kotlin.uuid.Uuid.parse(key)
             }.isFailure) return CatalogResult.HttpError(422)
         val epoch = session.identityGeneration
-        val decision = consent.ensure()
-        if (decision !is CatalogResult.Ready) return decision.failure()
+        consentFailure()?.let { return it }
         val payload = buildJsonObject {
             put("reason_code", reason.wire)
             if (details.isNotBlank()) put("details", details.trim())
@@ -76,16 +76,22 @@ internal class NativeCommentApi(private val rest: FloopelRestClient, private val
         }
     }
 
-    override suspend fun like(id: String, liked: Boolean, key: String): CatalogResult<CommentLike> {
+    override suspend fun like(id: String, liked: Boolean, key: String): OperationResult<CommentLike> {
         if (id.isBlank() || key.isBlank()) return CatalogResult.HttpError(422)
         val epoch = session.identityGeneration
-        val decision = consent.ensure()
-        if (decision !is CatalogResult.Ready) return decision.failure()
+        consentFailure()?.let { return it }
         return request(if (liked) RestMethod.POST else RestMethod.DELETE, "/comments/${id.encodeURLPathPart()}/like", key = key, epoch = epoch) {
             val value = it.jsonObject
             CommentLike(value.text("comment_id").also { commentId -> require(commentId == id) }, value.integer("like_count").also { count -> require(count >= 0) }, value.flag("liked"))
         }
     }
+    private suspend fun consentFailure(): OperationResult.NotSent? {
+        val result = try { consent.ensure() }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { CatalogResult.NetworkError }
+        return if (result is CatalogResult.Ready) null else OperationResult.NotSent(result.failure())
+    }
+
     private fun path(target: CommentTarget, id: String) = "/comment-threads/${target.wire}/${id.encodeURLPathPart()}"
     private suspend fun <T> request(method: RestMethod, path: String, body: String? = null, key: String? = null, epoch: Long? = null,
         expectedStatus: Int? = null, expectedCode: String? = null, decode: (JsonElement) -> T): CatalogResult<T> {
@@ -97,7 +103,8 @@ internal class NativeCommentApi(private val rest: FloopelRestClient, private val
                 require(code.isNotBlank() && (expectedCode == null || code == expectedCode))
                 CatalogResult.Ready(decode(envelope["data"] ?: error("Missing data")))
             }.getOrElse { CatalogResult.InvalidResponse }
-            is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds)
+            is ApiOutcome.HttpFailure -> CatalogResult.HttpError(result.status, result.retryAfterSeconds,
+                result.code ?: canonicalAppsFailureCode(result.jsonErrorBody, result.status))
             is ApiOutcome.Unavailable -> CatalogResult.Maintenance(result.retryAfterSeconds)
             ApiOutcome.NetworkFailure -> CatalogResult.NetworkError
         }

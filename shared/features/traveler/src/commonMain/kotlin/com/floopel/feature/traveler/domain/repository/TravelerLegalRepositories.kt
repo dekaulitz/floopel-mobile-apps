@@ -2,6 +2,8 @@ package com.floopel.feature.traveler.domain.repository
 
 import com.floopel.feature.traveler.domain.model.*
 
+internal const val ConsentRequiredCode = "LEGAL_CONSENT_REQUIRED"
+
 interface TravelerLegalRepository {
     suspend fun pending(locale: String): CatalogResult<List<LegalDocument>>
     suspend fun accept(document: LegalDocument, key: String, identityGeneration: Long): CatalogResult<Unit>
