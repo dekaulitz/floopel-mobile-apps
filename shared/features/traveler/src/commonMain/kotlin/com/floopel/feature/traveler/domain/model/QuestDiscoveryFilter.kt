@@ -15,6 +15,4 @@ data class QuestDiscoveryFilter(
         require(participationMode == null || participationMode in setOf("personal", "group"))
         require(availability == null || availability in setOf("active", "upcoming", "ended"))
     }
-    val activeCount: Int get() = (if (minXP != null || maxXP != null) 1 else 0) + (if (locationId != null) 1 else 0) +
-        (if (excludeTaken) 1 else 0) + (if (availability != null) 1 else 0)
 }

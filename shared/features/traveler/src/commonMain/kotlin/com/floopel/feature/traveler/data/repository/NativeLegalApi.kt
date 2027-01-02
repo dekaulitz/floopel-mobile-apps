@@ -12,7 +12,7 @@ import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.json.*
 
 /** Resolves each exact pending legal version and echoes its actual served locale/hash. */
-internal class NativeLegalApi(private val rest: FloopelRestClient, session: TravelerSession) : TravelerLegalRepository, TravelerLegalDocumentRepository {
+internal class NativeLegalApi(private val rest: FloopelRestClient, private val session: TravelerSession) : TravelerLegalRepository, TravelerLegalDocumentRepository {
     private val owner = NativeAuthorizedRequests(rest, session)
     private val json = Json { ignoreUnknownKeys = true }
     override suspend fun current(type: String, locale: String): CatalogResult<LegalDocument> {
@@ -47,7 +47,8 @@ internal class NativeLegalApi(private val rest: FloopelRestClient, session: Trav
 
     override suspend fun pending(locale: String): CatalogResult<List<LegalDocument>> {
         if (locale !in setOf("id", "en")) return CatalogResult.HttpError(422)
-        val result = owner.execute(RestMethod.GET, "/api/apps/v1/me")
+        val generation = session.identityGeneration
+        val result = owner.execute(RestMethod.GET, "/api/apps/v1/me", expectedGeneration = generation)
         if (result !is ApiOutcome.Success) return result.failure()
         val pending = runCatching { envelope(result.responseBody).jsonObject["pending_reconsent"]!!.jsonArray }.getOrNull()
             ?: return CatalogResult.InvalidResponse
@@ -56,7 +57,10 @@ internal class NativeLegalApi(private val rest: FloopelRestClient, session: Trav
             val target = runCatching { item.jsonObject.text("doc_type") to item.jsonObject.text("version") }.getOrNull()
                 ?: return CatalogResult.InvalidResponse
             if (target.first !in setOf("terms", "privacy")) return CatalogResult.InvalidResponse
-            when (val document = readEdition(target.first, target.second, locale)) {
+            // The edition is public, but the list of versions requiring consent belongs to the original account.
+            val document = readEdition(target.first, target.second, locale)
+            if (session.identityGeneration != generation) return CatalogResult.HttpError(401)
+            when (document) {
                 is CatalogResult.Ready -> documents.add(document.value)
                 is CatalogResult.HttpError -> return document
                 is CatalogResult.Maintenance -> return document

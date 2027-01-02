@@ -46,7 +46,6 @@
 
     <string name="startup_storage_error">Pengaturan awal belum dapat disimpan. Coba lagi.</string>
 
-    <string name="saving">Menyimpan…</string>
 
     <string name="save">Simpan</string>
 
@@ -56,7 +55,6 @@
 
     <string name="continue_label">Lanjut</string>
 
-    <string name="done">Selesai</string>
 
     <string name="see_all">Lihat semua</string>
 
@@ -88,7 +86,6 @@
 
     <string name="saved">Perubahan tersimpan.</string>
 
-    <string name="required">Wajib diisi</string>
 
     <string name="confirm">Konfirmasi</string>
 
@@ -172,7 +169,6 @@
 
     <string name="xp">%1$d XP</string>
 
-    <string name="total_xp">Total XP</string>
 
     <string name="badges">Lencana</string>
 
@@ -188,13 +184,10 @@
 
     <string name="notifications">Notifikasi</string>
 
-    <string name="unread">Belum dibaca</string>
 
-    <string name="read">Sudah dibaca</string>
 
     <string name="notification_unavailable">Tujuan notifikasi belum tersedia. Notifikasi belum ditandai dibaca.</string>
 
-    <string name="trips">Perjalanan</string>
 
     <string name="account">Akun</string>
 
@@ -218,9 +211,7 @@
 
     <string name="last_name">Nama belakang</string>
 
-    <string name="username">Username</string>
 
-    <string name="dob">Tanggal lahir (YYYY-MM-DD)</string>
 
     <string name="nationality">Kewarganegaraan</string>
 
@@ -253,9 +244,7 @@
 
     <string name="legal_saving">Menyimpan persetujuan…</string>
 
-    <string name="terms">Syarat dan ketentuan</string>
 
-    <string name="privacy">Kebijakan privasi</string>
 
 
 
@@ -268,7 +257,6 @@
     <string name="verify_email">Verifikasi email</string>
 
 
-    <string name="otp">Kode verifikasi</string>
 
     <string name="verify">Verifikasi kode</string>
 
@@ -343,7 +331,6 @@
 
     <string name="edit_info">Judul, deskripsi &amp; sampul</string>
 
-    <string name="edit">Ubah</string>
 
     <string name="day">Hari %1$d</string>
 
@@ -365,7 +352,6 @@
 
     <string name="itinerary_empty_body">Tambahkan setidaknya satu Spot sebelum membuat Trip atau meninjau publikasi.</string>
 
-    <string name="itinerary_summary">%1$d hari · %2$d Spot</string>
 
     <string name="stop_settings">Atur Spot</string>
 
@@ -405,9 +391,7 @@
 
     <string name="publication_pii">Saya memahami konten ini akan terbuka untuk publik.</string>
 
-    <string name="allow_clone">Izinkan Traveler menyalin publikasi</string>
 
-    <string name="publish">Publikasikan</string>
 
     <string name="publication_done">Publikasi dikonfirmasi oleh server.</string>
 
@@ -423,7 +407,6 @@
 
     <string name="trip">Trip</string>
 
-    <string name="trip_name">Nama Trip</string>
 
 
 
@@ -489,7 +472,6 @@
 
     <string name="approve">Setujui</string>
 
-    <string name="reject">Tolak</string>
 
     <string name="withdraw">Tarik pengajuan</string>
 
@@ -593,7 +575,6 @@
 
 
 
-    <string name="gallery">Galeri Spot</string>
 
     <string name="location_detail">Detail lokasi</string>
 
@@ -656,7 +637,6 @@
     </string-array>
 
 
-    <string name="date">Tanggal</string>
 
     <string name="maps_unavailable">Peta tidak dapat dimuat. Pencarian dan katalog tetap dapat digunakan.</string>
 
@@ -736,7 +716,6 @@
 
     <string name="hide_password">Sembunyikan kata sandi</string>
 
-    <string name="or">atau</string>
 
     <string name="google_continue">Lanjutkan dengan Google</string>
 
@@ -749,7 +728,6 @@
 
     <string name="manage_publication">Kelola publikasi</string>
 
-    <string name="saved_spots">Tempat tersimpan</string>
 
     <string name="save_spot">Simpan Spot</string>
 
@@ -1059,7 +1037,6 @@
 
     <string name="profile_product_updates">Pembaruan produk</string>
 
-    <string name="profile_discoverable">Profil dapat ditemukan</string>
 
     <string name="profile_language_id">Bahasa Indonesia</string>
 

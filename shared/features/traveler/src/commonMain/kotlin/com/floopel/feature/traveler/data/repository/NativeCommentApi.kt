@@ -128,7 +128,7 @@ private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.also { re
 private fun JsonObject.integer(key: String) = getValue(key).jsonPrimitive.also { require(!it.isString) }.int
 private fun JsonObject.flag(key: String) = getValue(key).jsonPrimitive.also { require(!it.isString) }.boolean
 private fun CatalogResult<*>.failure(): CatalogResult<Nothing> = when (this) {
-    is CatalogResult.HttpError -> CatalogResult.HttpError(status, retryAfterSeconds)
+    is CatalogResult.HttpError -> this
     is CatalogResult.Maintenance -> this
     CatalogResult.NetworkError -> CatalogResult.NetworkError
     else -> CatalogResult.InvalidResponse

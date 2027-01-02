@@ -46,7 +46,6 @@
 
     <string name="startup_storage_error">Your initial settings could not be saved. Try again.</string>
 
-    <string name="saving">Saving…</string>
 
     <string name="save">Save</string>
 
@@ -56,7 +55,6 @@
 
     <string name="continue_label">Continue</string>
 
-    <string name="done">Done</string>
 
     <string name="see_all">Browse all</string>
 
@@ -88,7 +86,6 @@
 
     <string name="saved">Changes saved.</string>
 
-    <string name="required">Required</string>
 
     <string name="confirm">Confirm</string>
 
@@ -172,7 +169,6 @@
 
     <string name="xp">%1$d XP</string>
 
-    <string name="total_xp">Total XP</string>
 
     <string name="badges">Badges</string>
 
@@ -188,13 +184,10 @@
 
     <string name="notifications">Notifications</string>
 
-    <string name="unread">Unread</string>
 
-    <string name="read">Read</string>
 
     <string name="notification_unavailable">The notification destination is unavailable. The notification has not been marked as read.</string>
 
-    <string name="trips">Trips</string>
 
     <string name="account">Account</string>
 
@@ -218,9 +211,7 @@
 
     <string name="last_name">Last name</string>
 
-    <string name="username">Username</string>
 
-    <string name="dob">Date of birth (YYYY-MM-DD)</string>
 
     <string name="nationality">Nationality</string>
 
@@ -253,9 +244,7 @@
 
     <string name="legal_saving">Saving consent…</string>
 
-    <string name="terms">Terms and conditions</string>
 
-    <string name="privacy">Privacy policy</string>
 
 
 
@@ -268,7 +257,6 @@
     <string name="verify_email">Verify email</string>
 
 
-    <string name="otp">Verification code</string>
 
     <string name="verify">Verify code</string>
 
@@ -343,7 +331,6 @@
 
     <string name="edit_info">Title, description &amp; cover</string>
 
-    <string name="edit">Edit</string>
 
     <string name="day">Day %1$d</string>
 
@@ -365,7 +352,6 @@
 
     <string name="itinerary_empty_body">Add at least one Spot before creating a Trip or reviewing publication.</string>
 
-    <string name="itinerary_summary">%1$d days · %2$d spots</string>
 
     <string name="stop_settings">Spot settings</string>
 
@@ -405,9 +391,7 @@
 
     <string name="publication_pii">I understand this content will be public.</string>
 
-    <string name="allow_clone">Allow Travelers to copy this publication</string>
 
-    <string name="publish">Publish</string>
 
     <string name="publication_done">Publication confirmed by the server.</string>
 
@@ -423,7 +407,6 @@
 
     <string name="trip">Trip</string>
 
-    <string name="trip_name">Trip name</string>
 
 
 
@@ -489,7 +472,6 @@
 
     <string name="approve">Approve</string>
 
-    <string name="reject">Decline</string>
 
     <string name="withdraw">Withdraw application</string>
 
@@ -593,7 +575,6 @@
 
 
 
-    <string name="gallery">Spot gallery</string>
 
     <string name="location_detail">Location details</string>
 
@@ -676,7 +657,6 @@
     </string-array>
 
 
-    <string name="date">Dates</string>
 
     <string name="maps_unavailable">The map is unavailable. You can still use search and the catalog.</string>
 
@@ -756,7 +736,6 @@
 
     <string name="hide_password">Hide password</string>
 
-    <string name="or">or</string>
 
     <string name="google_continue">Continue with Google</string>
 
@@ -769,7 +748,6 @@
 
     <string name="manage_publication">Manage publication</string>
 
-    <string name="saved_spots">Saved places</string>
 
     <string name="save_spot">Save spot</string>
 
@@ -1079,7 +1057,6 @@
 
     <string name="profile_product_updates">Product updates</string>
 
-    <string name="profile_discoverable">Discoverable profile</string>
 
     <string name="profile_language_id">Bahasa Indonesia</string>
 

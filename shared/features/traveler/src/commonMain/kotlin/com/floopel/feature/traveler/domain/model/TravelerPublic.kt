@@ -6,7 +6,6 @@ data class TravelerPublicProfile(val username: String, val displayName: String?,
 
 data class PublicGalleryPage<T>(val items: List<T>, val page: Int, val total: Int, val totalPages: Int)
 
-data class PublicCompletedQuest(val questId: String, val slug: String, val title: String, val completedAt: String)
 data class PublicProfileBadge(val id: String, val code: String, val name: String, val image: CatalogPhoto)
 data class PublicAchievementPage<T>(val items: List<T>, val page: Int, val total: Int, val totalPages: Int)
 /** Publication coverage remains snapshot-owned; absent identity level never implies level one. */

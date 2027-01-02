@@ -9,7 +9,6 @@ interface TravelerPublicRepository {
     suspend fun profile(username: String): CatalogResult<TravelerPublicProfile>
     suspend fun profileItineraries(username: String, page: Int = 1): CatalogResult<PublicGalleryPage<PublicItinerarySummary>>
     suspend fun profileSpots(username: String, page: Int = 1): CatalogResult<PublicGalleryPage<CatalogEntry>>
-    suspend fun completedQuests(username: String, locale: String, page: Int): CatalogResult<PublicAchievementPage<PublicCompletedQuest>>
     suspend fun badges(username: String, locale: String, page: Int): CatalogResult<PublicAchievementPage<PublicProfileBadge>>
     suspend fun itineraries(page: Int): CatalogResult<List<PublicItinerarySummary>>
     /** Searches the complete public publication catalog before pagination. */

@@ -107,11 +107,6 @@ internal class NativePublicTravelerApi(private val rest: FloopelRestClient, priv
         return CatalogResult.Ready(result.value.copy(items = result.value.items.map { it.copy(level = identities[it.username]?.level,
             avatarUrl = identities[it.username]?.avatarUrl) }))
     }
-    override suspend fun completedQuests(username: String, locale: String, page: Int) = achievementPage(username, "completed-quests", locale, page) {
-        val value = it.jsonObject
-        PublicCompletedQuest(value.text("quest_id"), value.text("slug"), value.text("title"),
-            value.text("completed_at").also { date -> kotlin.time.Instant.parse(date) })
-    }
     override suspend fun badges(username: String, locale: String, page: Int) = achievementPage(username, "badges", locale, page) {
         val value = it.jsonObject
         val image = value.getValue("image").jsonObject

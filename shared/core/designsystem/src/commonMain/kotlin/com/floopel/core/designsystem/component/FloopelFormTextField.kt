@@ -34,7 +34,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.floopel.core.designsystem.theme.FloopelControlSize
 import com.floopel.core.designsystem.theme.FloopelShape
 import com.floopel.core.designsystem.theme.FloopelSpace
@@ -161,31 +160,4 @@ fun FloopelInsetField(
         visualTransformation = visualTransformation, trailingIcon = trailingIcon,
         shape = FloopelShape.publicationCover, contentPadding = contentPadding,
         colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant))
-}
-
-/** Outlined multiline input for a form with a separate, visible label. */
-@Composable
-fun FloopelMultilineField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    placeholder: String? = null,
-    enabled: Boolean = true,
-    isError: Boolean = false,
-    minHeight: androidx.compose.ui.unit.Dp = 112.dp,
-) {
-    FloopelFormTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().heightIn(min = minHeight).semantics { contentDescription = label },
-        enabled = enabled,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.6.sp),
-        placeholder = placeholder?.let { hint -> { Text(hint) } },
-        minLines = 3,
-        isError = isError,
-        shape = FloopelShape.thumbnail,
-        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant),
-        contentPadding = PaddingValues(horizontal = FloopelSpace.large, vertical = 14.dp),
-    )
 }

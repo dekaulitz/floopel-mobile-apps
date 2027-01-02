@@ -437,7 +437,6 @@ internal data class TravelerState(
     val appealReceiptId: String? = null,
     val notificationAppending: Boolean = false,
     val noticeDocument: ReadState<LegalDocument> = ReadState(),
-    val legal: ReadState<List<LegalDocument>> = ReadState(),
     val references: ReadState<RegistrationReferences> = ReadState(),
     val busy: Boolean = false,
     val foregroundWrite: ForegroundWrite? = null,

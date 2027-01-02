@@ -9,9 +9,7 @@ import com.floopel.feature.traveler.data.dto.*
 import com.floopel.feature.traveler.data.remote.*
 import com.floopel.feature.traveler.domain.model.*
 import com.floopel.feature.traveler.domain.repository.*
-import com.floopel.feature.traveler.domain.repository.*
 import com.floopel.feature.traveler.feature.auth.*
-import com.floopel.feature.traveler.feature.legal.*
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*

@@ -40,11 +40,5 @@ object ProfilePhotoPolicy {
 object ProfilePhotoCodes {
     const val Validation = "VALIDATION"
     const val PayloadTooLarge = "PAYLOAD_TOO_LARGE"
-    const val Unauthorized = "UNAUTHORIZED"
-    const val Forbidden = "FORBIDDEN"
-    const val NotFound = "NOT_FOUND"
-    const val RateLimited = "RATE_LIMITED"
     const val ChangeLimited = "PROFILE_PHOTO_CHANGE_LIMITED"
-    const val Conflict = "CONFLICT"
-    const val Internal = "INTERNAL"
 }

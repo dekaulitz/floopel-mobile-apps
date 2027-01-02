@@ -180,7 +180,7 @@ internal class TravelerViewModel(
             quests = ReadState(), quest = ReadState(), groupChoices = ReadState(), groupInboxPreview = ReadState(),
             questBrowse = it.questBrowse.copy(activities = emptyMap()),
             questSpots = emptyMap(), publicBadges = ReadState(),
-            notifications = ReadState(), notification = ReadState(), noticeDocument = ReadState(), ownerModeration = ReadState(), appealDraft = null, appealReceiptId = null, legal = ReadState(), references = ReadState(),
+            notifications = ReadState(), notification = ReadState(), noticeDocument = ReadState(), ownerModeration = ReadState(), appealDraft = null, appealReceiptId = null, references = ReadState(),
             group = ReadState(), groupInvitations = ReadState(), groupInvitation = ReadState()) }
         refresh()
     }
@@ -4745,11 +4745,12 @@ internal class TravelerViewModel(
             try {
                 if (checkConsent) {
                     val pending = withContext(worker) { runtime.legal.pending(language) }
+                    if (runtime.identity.generation != epoch) return@launch
                     if (pending !is CatalogResult.Ready) {
                         mutable.update { it.copy(writeFailure = ReadState<Unit>().result(pending.failure(), now()).failure) }; return@launch
                     }
                     if (pending.value.isNotEmpty()) {
-                        mutable.update { it.copy(busy = false, submittingWrite = false, foregroundWrite = null, legal = ReadState(pending.value), stack = it.stack + TravelerRoute(Destination.LEGAL)) }
+                        mutable.update { it.copy(busy = false, submittingWrite = false, foregroundWrite = null, stack = it.stack + TravelerRoute(Destination.LEGAL)) }
                         return@launch
                     }
                 }
