@@ -1,0 +1,1840 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+
+    <string name="app_name">Floopel</string>
+
+    <string name="home">Home</string>
+
+    <string name="community">Community</string>
+
+    <string name="explorer">Explorer</string>
+
+    <string name="open_trip">Open Trip</string>
+
+    <string name="profile">Profile</string>
+
+    <string name="back">Back</string>
+
+    <string name="retry">Try again</string>
+
+    <string name="refresh">Refresh</string>
+
+    <string name="loading">Loading…</string>
+
+    <string name="intro_title_1">Travel with more meaning</string>
+
+    <string name="intro_title_2">Find the story behind each place</string>
+
+    <string name="intro_title_3">Plan a journey. Go together.</string>
+
+    <string name="intro_title_4">Turn exploring into an adventure</string>
+
+    <string name="intro_body_1">Welcome to Floopel. Discover the places, cultures, and stories that make each journey different.</string>
+
+    <string name="intro_body_2">Find interesting places and the stories behind them.</string>
+
+    <string name="intro_body_3">Save your favorite places, build an itinerary, and manage Trips with your travel companions.</string>
+
+    <string name="intro_body_4">Play Quests, collect XP and Badges, and see your achievements in your Floopel Passport. Sign in to start exploring.</string>
+
+    <string name="intro_continue_login">Continue to sign in</string>
+
+    <string name="intro_next">Next</string>
+
+    <string name="intro_progress">Step %1$d of %2$d</string>
+
+    <string name="startup_storage_error">Your initial settings could not be saved. Try again.</string>
+
+
+    <string name="save">Save</string>
+
+    <string name="cancel">Cancel</string>
+
+    <string name="close">Close</string>
+
+    <string name="continue_label">Continue</string>
+
+
+    <string name="see_all">Browse all</string>
+
+    <string name="more">Load more</string>
+
+    <string name="search">Search places, trips, or stories</string>
+
+    <string name="empty_title">No results yet</string>
+
+    <string name="empty_body">Try another keyword or check again later.</string>
+
+    <string name="error_network">No connection available. Check your internet and try again.</string>
+
+    <string name="error_unavailable">This page is unavailable or your access has changed.</string>
+
+    <string name="error_session">Sign in again to continue.</string>
+
+    <string name="error_validation">Check your entries.</string>
+
+    <string name="error_conflict">The data has changed. Load the latest information before continuing.</string>
+
+    <string name="error_server">The service is unavailable. Try again later.</string>
+
+    <string name="error_contract">The response could not be read. Refresh to try again.</string>
+
+    <string name="error_rate">Too many requests. Try again in %1$d seconds.</string>
+
+    <string name="unknown_outcome">The result could not be confirmed. Check the latest information before submitting again.</string>
+
+    <string name="saved">Changes saved.</string>
+
+
+    <string name="confirm">Confirm</string>
+
+    <string name="sign_in">Sign in</string>
+
+    <string name="sign_up">Create account</string>
+
+    <string name="sign_out">Sign out</string>
+
+
+    <string name="greeting">Hi, %1$s</string>
+
+    <string name="greeting_guest">Hello, explorer</string>
+
+
+
+    <string name="continue_trip">Continue trip</string>
+
+    <string name="quests">Quests</string>
+
+    <string name="public_itinerary">Public itineraries</string>
+
+    <string name="collections">Selected Collections</string>
+
+    <string name="stories">Travel story</string>
+
+    <string name="passport">Passport</string>
+
+    <string name="passport_brand">FLOOPEL / PASSPORT</string>
+
+    <string name="passport_finished">Completed</string>
+
+    <string name="passport_xp_total">%1$s XP</string>
+
+    <string name="passport_level_only">Level %1$d</string>
+
+    <string name="passport_qr_description">Passport barcode for %1$s, level %2$d, %3$s XP</string>
+
+    <string name="passport_qr_unavailable">The barcode is unavailable.</string>
+
+    <string name="passport_return">Back to Passport</string>
+
+    <string name="passport_failed">Passport could not be loaded</string>
+
+    <string name="passport_failed_body">Check your connection, then try again.</string>
+
+    <string name="passport_identity_failed">Identity could not be loaded</string>
+
+    <string name="passport_identity_failed_body">Reload your identity to display the QR code.</string>
+    <string name="passport_identity_missing">Complete your identity</string>
+    <string name="passport_identity_hidden">The QR code is hidden until your username, level and total XP are available.</string>
+    <string name="passport_check_profile">Check profile</string>
+    <string name="passport_history_title">Quest history</string>
+    <string name="passport_open_quest">Open Quest</string>
+    <string name="passport_view_result">View Quest result</string>
+    <string name="passport_return_quest">Back to Quests</string>
+    <string name="passport_revoked_history">History · %1$s completed. Reward revoked.</string>
+    <string name="passport_reward_preview">Reward %1$d XP</string>
+
+    <string name="passport_identity_retry">Reload identity</string>
+
+    <string name="passport_continue_heading">Continue exploring</string>
+
+    <string name="passport_completed_meta">Completed · recorded in Passport</string>
+
+    <string name="passport_share">Share achievement</string>
+
+    <string name="passport_share_text">Quest completed: %1$s</string>
+
+    <string name="passport_awarded">Earned</string>
+
+    <string name="passport_badge_body">A badge you have already earned.</string>
+
+    <string name="passport_recorded">Recorded in Passport</string>
+
+    <string name="passport_all_badges">View all badges</string>
+
+    <string name="passport_no_completed">You have no completed Quests.</string>
+
+    <string name="level">Level %1$d · %2$s</string>
+
+    <string name="xp">%1$d XP</string>
+
+
+    <string name="badges">Badges</string>
+
+    <string name="photo_unavailable">Photo unavailable</string>
+
+    <string name="trip_yours">My trips</string>
+
+    <string name="itinerary_yours">My itineraries</string>
+
+    <string name="invitations">Trip invitations</string>
+
+    <string name="applications_yours">My applications</string>
+
+    <string name="notifications">Notifications</string>
+
+
+
+    <string name="notification_unavailable">The notification destination is unavailable. The notification has not been marked as read.</string>
+
+
+    <string name="account">Account</string>
+
+    <string name="email">Email</string>
+
+    <string name="password">Password</string>
+
+    <string name="forgot_password">Forgot password?</string>
+
+    <string name="login_restoring">Restoring session…</string>
+    <string name="login_rejected_title">Unable to sign in</string>
+    <string name="login_rejected_help">Check your email and password.</string>
+    <string name="login_rejected_message">The email or password is incorrect.</string>
+    <string name="login_check_again">Check again</string>
+    <string name="login_recover">Forgot password</string>
+    <string name="login_title">Welcome back</string>
+
+
+
+    <string name="first_name">First name</string>
+
+    <string name="last_name">Last name</string>
+
+
+
+    <string name="nationality">Nationality</string>
+
+
+    <string name="legal_title">Review consent</string>
+
+    <string name="legal_terms_label">Terms and Conditions</string>
+
+    <string name="legal_privacy_label">Privacy Policy</string>
+
+    <string name="legal_review_heading">Review document updates</string>
+
+    <string name="legal_documents_heading">Account documents</string>
+
+    <string name="legal_review_body">Read and accept the updated document to continue.</string>
+
+    <string name="legal_read_only">No updates need your consent. You can still read the active documents.</string>
+
+    <string name="legal_version_locale">Version %1$s · %2$s</string>
+
+    <string name="legal_changed_heading">A new version needs your review</string>
+
+    <string name="legal_changed_body">The documents changed during your review. Read the latest version and give your consent again.</string>
+
+    <string name="legal_load_failed">The documents could not be loaded. Check your connection and try again.</string>
+
+    <string name="legal_save_failed">Your consent has not been saved. Check your connection and try again.</string>
+
+    <string name="legal_save_unknown">The save result is unknown. Check the status before trying again.</string>
+
+    <string name="legal_saving">Saving consent…</string>
+
+
+
+
+
+    <string name="accept_continue">Accept and continue</string>
+
+    <string name="registration_password_hint">12–128 characters, including letters and numbers; maximum 72 bytes.</string>
+
+    <string name="registration_invalid">Complete your details. Travelers must be at least 18 and the password must meet the requirements.</string>
+
+    <string name="verify_email">Verify email</string>
+
+
+
+    <string name="verify">Verify code</string>
+
+    <string name="send_recovery">Send instructions</string>
+
+    <string name="journal_startup_tagline">Discover culture with every step.</string>
+    <string name="recovery_check_inbox">Check your inbox</string>
+    <string name="recovery_sent">If the address is registered, you will receive recovery instructions.</string>
+
+    <string name="account_recovery">This account requires recovery. Complete account recovery before signing in.</string>
+
+    <string name="quest_detail">Quest details</string>
+
+    <string name="quest_progress">Quest progress</string>
+
+    <string name="quest_activity">Quest activity</string>
+
+
+
+
+    <string name="quest_travelers">Travelers who have taken this Quest</string>
+
+
+    <string name="quest_how">How to complete</string>
+
+    <string name="quest_steps">Activities (%1$d)</string>
+
+    <string name="quest_taken">Continue Quest</string>
+
+    <string name="quest_progress_title">Your journey trail</string>
+
+    <string name="quest_progress_body">Follow the available activities and instructions.</string>
+
+    <string name="quest_progress_count">%1$d of %2$d activities completed</string>
+
+    <string name="quest_locked">Locked · complete the previous activity</string>
+
+    <string name="quest_ready">Ready to start</string>
+
+    <string name="quest_pending">Awaiting verification</string>
+
+    <string name="quest_provider_missing">Device verification is unavailable in this version. You can still read Quests.</string>
+
+    <string name="quest_group_note">Joining a group does not start the Quest. Progress and rewards belong to each traveler.</string>
+
+    <string name="quest_complete_title">Quest completed</string>
+
+    <string name="quest_complete_body">Progress confirmed. Rewards follow the server verification result.</string>
+
+    <string name="quest_submit">Submit answer</string>
+
+
+
+
+    <string name="quest_gps_collecting">Checking location…</string>
+
+    <string name="quest_owner_snapshot">These details follow your participation. New public content does not replace the revision you have taken.</string>
+
+    <string name="quest_result_correct">Answer accepted</string>
+
+    <string name="quest_result_incorrect">The answer is not correct yet. Read the instructions and try again.</string>
+
+    <string name="new_itinerary">Create itinerary</string>
+
+    <string name="itinerary">Itinerary</string>
+
+    <string name="itinerary_title">Itinerary title</string>
+
+    <string name="description">Description</string>
+
+    <string name="private_plan">Private plan</string>
+
+    <string name="edit_info">Title, description &amp; cover</string>
+
+
+    <string name="day">Day %1$d</string>
+
+
+    <string name="day_title">Trip day name</string>
+
+    <string name="add_spot">Add Spot</string>
+
+    <string name="add_to_plan">Add to plan</string>
+
+    <string name="choose_plan">Choose a plan</string>
+
+
+    <string name="create_trip">Create Trip from itinerary</string>
+
+    <string name="review_publication">Review publication</string>
+
+    <string name="itinerary_empty">This plan has no Spots yet</string>
+
+    <string name="itinerary_empty_body">Add at least one Spot before creating a Trip or reviewing publication.</string>
+
+
+    <string name="stop_settings">Spot settings</string>
+
+    <string name="stop_order">Position</string>
+
+    <string name="arrival_time">Arrival time</string>
+
+    <string name="duration">Duration (minutes)</string>
+
+    <string name="notes">Note</string>
+
+    <string name="tips">Tips</string>
+
+    <string name="travel_notes">Travel notes</string>
+
+    <string name="remove_spot">Remove Spot</string>
+
+    <string name="stop_validation">Use day/order starting at 1, a valid HH:mm time, and a whole duration of at least 0, or leave it blank.</string>
+
+    <string name="spot_added">Spot added to %1$s · Day %2$d</string>
+
+    <string name="open_plan">Open plan</string>
+
+    <string name="keep_exploring">Keep exploring</string>
+
+    <string name="share_hub_title">Share plan</string>
+
+    <string name="share_hub_body">Your private plan is not in the catalog. Share it through a link or publication.</string>
+
+    <string name="private_link">Private link</string>
+
+    <string name="back_to_plan">Back to plan</string>
+
+    <string name="publication_body">Review the description, images and route before publishing. Private notes and tips are not shared.</string>
+
+    <string name="publication_notes">I have reviewed the notes for public viewing.</string>
+
+    <string name="publication_pii">I understand this content will be public.</string>
+
+
+
+    <string name="publication_done">Publication confirmed by the server.</string>
+
+    <string name="publication_empty">An empty plan cannot be published. Add a Spot first.</string>
+
+    <string name="link_body">The link appears after the server responds. Access follows the current plan status and policy.</string>
+
+
+    <string name="share_link">Share link</string>
+
+    <string name="revoke_link">Revoke link</string>
+
+
+    <string name="trip">Trip</string>
+
+
+
+
+    <string name="trip_timezone_missing">The first Spot's time zone is unavailable. Refresh the plan before creating a Trip.</string>
+
+
+
+
+
+    <string name="trip_capacity">%1$d of %2$d participants + %3$d organizer</string>
+
+
+    <string name="trip_admission_body">Applying does not guarantee a place. A pending application is not membership and does not reserve a slot.</string>
+
+
+    <string name="manage_members">Manage members</string>
+
+    <string name="manage_invitations">Manage invitations</string>
+
+    <string name="manage_applications">Manage applications</string>
+
+    <string name="trip_joined_people">Joined participants</string>
+    <string name="trip_no_participants">No one has joined yet.</string>
+    <string name="trip_organizer">Manager</string>
+
+    <string name="trip_participant">Participant</string>
+
+    <string name="trip_invitee">Invitee</string>
+
+    <string name="trip_active">Active</string>
+
+    <string name="trip_cancelled">Cancelled</string>
+
+    <string name="trip_completed">Done</string>
+
+    <string name="trip_complete">Complete Trip</string>
+
+    <string name="trip_cancel">Cancel Trip</string>
+
+    <string name="trip_leave">Leave Trip</string>
+
+
+    <string name="trip_apply">Apply to join</string>
+
+    <string name="trip_apply_pending">Awaiting organizer decision</string>
+
+    <string name="trip_apply_approved">Application approved</string>
+
+    <string name="trip_apply_rejected">Application rejected</string>
+
+    <string name="trip_apply_withdrawn">Application withdrawn</string>
+
+    <string name="trip_apply_closed">Application closed</string>
+
+    <string name="trip_apply_unavailable">The application is unavailable. Information follows the server status.</string>
+
+    <string name="trip_application">Application status</string>
+
+    <string name="trip_application_history">Previous approval does not automatically reactivate membership.</string>
+
+
+    <string name="trip_open">Open Trip</string>
+
+    <string name="approve">Approve</string>
+
+
+    <string name="withdraw">Withdraw application</string>
+
+    <string name="invite">Invite traveler</string>
+
+    <string name="invite_recipient">Username or email</string>
+    <string name="invite_recipient_username">Username</string>
+    <string name="trip_invite_processing">Your invitation is being processed.</string>
+
+    <string name="invitation_accept">Accept invitation</string>
+
+    <string name="invitation_decline">Decline invitation</string>
+
+    <string name="notice_application_approved">Application approved</string>
+    <string name="notice_membership_ended">Membership has ended.</string>
+    <string name="notice_membership">Membership status</string>
+    <string name="notice_access_ended">Member access is no longer available.</string>
+    <string name="notice_back_open_trip">Back to Open Trip</string>
+    <string name="trip_notice">Trip status</string>
+
+    <string name="notice_removed">Your membership has ended</string>
+
+    <string name="notice_cancelled">Trip cancelled</string>
+
+    <string name="notice_schedule">Trip schedule updated</string>
+
+    <string name="notice_own_only">This status is only for you. This history does not grant access to the Trip plan or participant list.</string>
+
+    <string name="spot_detail">Spot details</string>
+
+    <string name="spot_location_named">View %1$s location details</string>
+
+    <string name="spot_add_to_plan">Add to itinerary</string>
+
+    <string name="about_spot">About this Spot</string>
+
+    <string name="nearby">Nearby spots</string>
+
+    <string name="reference_rating">AI reference: %1$s</string>
+
+    <string name="comments_count">%1$d comments</string>
+
+    <string name="catalog_decimal_separator">.</string>
+
+    <string name="catalog_comments_label">%1$s comments</string>
+
+    <string name="location_search">Search countries, regions, or cities</string>
+
+    <string name="location_search_title">Find a location</string>
+
+    <string name="location_results">Location results</string>
+
+    <string name="location_search_body">Search directly across locations.</string>
+
+    <string name="location_all">All locations</string>
+
+    <string name="location_choose_country">Choose a country</string>
+
+    <string name="location_country_search">Search countries</string>
+
+    <string name="location_country_body">Explore the provinces and regions in the country you choose.</string>
+
+    <string name="location_country_change">Selected country · Change country</string>
+
+    <string name="location_country_selected">Country · Selected</string>
+
+    <string name="location_country_explore">Country · Explore regions</string>
+
+    <string name="location_country">Country</string>
+
+    <string name="location_region">Province/Region</string>
+
+    <string name="location_city">City/Regency</string>
+
+    <string name="location_district">District</string>
+
+    <string name="location_village">Village</string>
+
+    <string name="location_regions">Provinces and regions</string>
+
+    <string name="location_regions_body">Choose a region to explore its cities and districts.</string>
+
+    <string name="location_region_explore">Region · Explore cities and districts</string>
+
+    <string name="location_cities">Cities and districts</string>
+
+    <string name="location_cities_body">%1$s · Select a place to view its details.</string>
+
+
+
+
+    <string name="location_activity_count">%1$d activities</string>
+
+
+
+    <string name="location_seats">%1$d seats available</string>
+
+
+    <string name="location_articles">Related articles</string>
+
+
+
+
+
+    <string name="location_detail">Location details</string>
+
+    <string name="story_detail">Travel story</string>
+
+    <string name="collection_detail">Collection</string>
+
+    <string name="trip_recovery_body">The previous Trip action needs review. Check the latest status before starting another action.</string>
+
+    <string name="trip_recovery_review">Review Trip status</string>
+
+    <string name="trip_recovery_title">Latest Trip status</string>
+
+    <string name="trip_recovery_confirm_body">Check the previous action against this list. Continue only if you want to start a new action. The previous action will not be sent again.</string>
+
+    <string name="mutation_recovery_continue">Start a new action</string>
+
+    <string name="itinerary_recovery_body">The previous itinerary action needs review. Check the saved itineraries before starting another action.</string>
+
+    <string name="itinerary_recovery_review">Review itineraries</string>
+
+    <string name="itinerary_recovery_title">Latest itineraries</string>
+
+    <string name="itinerary_recovery_confirm_body">Check whether the previous action was saved. Start a new action only after reviewing the outcome. The previous action will not be sent again.</string>
+
+    <string name="collection_error_header">Content has not loaded</string>
+
+    <string name="collection_unavailable_header">Content unavailable</string>
+
+    <string name="collection_empty_title">No Collections available yet</string>
+
+    <string name="collection_empty_body">Explore Spots or come back later.</string>
+
+    <string name="collection_explore_spots">Explore Spots</string>
+
+    <string name="collection_retry_title">Try loading again</string>
+
+    <string name="collection_retry_body">Check your connection, then try again.</string>
+
+    <string name="collection_unavailable_title">This Collection cannot be opened yet</string>
+
+    <string name="collection_unavailable_body">This Collection may no longer be publicly available.</string>
+
+    <string name="collection_back_community">Back to Community</string>
+
+    <string name="view_public_itinerary">View itinerary</string>
+
+    <string name="view_open_trip">View Open Trip</string>
+
+    <string name="share_trip">Share</string>
+
+    <string name="curated_body">Routes selected and planned by the Floopel team.</string>
+
+    <string-array name="calendar_months_short">
+
+        <item>Jan</item>
+
+        <item>Feb</item>
+
+        <item>Mar</item>
+
+        <item>Apr</item>
+
+        <item>May</item>
+
+        <item>Jun</item>
+
+        <item>Jul</item>
+
+        <item>Aug</item>
+
+        <item>Sep</item>
+
+        <item>Oct</item>
+
+        <item>Nov</item>
+
+        <item>Dec</item>
+
+    </string-array>
+
+
+
+    <string name="maps_unavailable">The map is unavailable. You can still use search and the catalog.</string>
+
+    <string name="map_location_nearby">Location map &amp; nearby Spots</string>
+
+    <string name="map_coordinates_unavailable">Location coordinates are not available yet.</string>
+
+    <string name="map_my_location">My location</string>
+
+    <string name="map_expand_sheet">Expand location information</string>
+
+    <string name="map_collapse_sheet">Collapse location information</string>
+
+    <string name="map_location_unavailable">Device location is unavailable. You can still search for a location.</string>
+
+
+    <string name="map_subregions">Areas in this location</string>
+
+
+
+    <string name="map_named_area">Map of %1$s</string>
+    <string name="map_limit_title">Zoom in</string>
+    <string name="map_limit_help">Some results are not shown.</string>
+    <string name="map_open_spot">Open %1$s</string>
+    <string name="map_smaller_area">Load a smaller area</string>
+    <string name="map_places">List of places</string>
+    <string name="map_zoom_required">Zoom in to see Spots in this area.</string>
+    <string name="map_zoom_for_spots">Zoom in to see more Spots.</string>
+
+    <string name="map_device_location">Device location</string>
+
+    <string name="map_access_unavailable">Location access not allowed</string>
+
+    <string name="map_search_no_results_title">Location not found</string>
+
+    <string name="map_search_results_title">Location search results</string>
+
+    <string name="map_location_field">Location</string>
+
+    <string name="map_use_location">Use your location</string>
+
+    <string name="map_choose_manually">Choose a location manually</string>
+
+    <string name="map_no_matching_location">No matching location yet</string>
+
+    <string name="map_find_location">Find a location</string>
+
+    <string name="map_permission_body">Allow location access to find places around you.</string>
+
+    <string name="map_manual_body">You can still explore the map. Location access can be changed in device settings.</string>
+
+    <string name="map_no_matching_body">Check the spelling or use a broader region name.</string>
+
+    <string name="map_find_location_body">Search for a country, province, or city you want to explore.</string>
+
+    <string name="map_enable_location">Enable location</string>
+
+    <string name="map_search_manually">Search for a location manually</string>
+
+    <string name="map_change_search">Change search</string>
+
+    <string name="search_short">Enter at least 3 characters.</string>
+
+
+    <string name="published">Public</string>
+
+    <string name="private">Private</string>
+
+
+    <string name="filter_activity">Activity</string>
+
+    <string name="filter_system">System</string>
+
+    <string name="all">All</string>
+
+    <string name="show_password">Show password</string>
+
+    <string name="hide_password">Hide password</string>
+
+
+    <string name="google_continue">Continue with Google</string>
+
+    <string name="google_unavailable">Google sign-in is unavailable in this version. Continue with email.</string>
+    <string name="google_sign_in_interrupted">Couldn’t sign in with Google. Try again or sign in with email.</string>
+
+    <string name="save_copy">Save a copy</string>
+
+    <string name="public_profile">Public profile</string>
+
+    <string name="manage_publication">Manage publication</string>
+
+
+    <string name="save_spot">Save spot</string>
+
+    <string name="unsave_spot">Remove from saved places</string>
+
+    <string name="quest_groups">Quest group</string>
+
+    <string name="quest_group_received_label">RECEIVED</string>
+    <string name="quest_group_sent_label">SENT</string>
+    <string name="quest_group_invitations">Group invitations</string>
+
+    <string name="quest_group_create">Create group</string>
+    <string name="group_list_empty">No groups yet</string>
+    <string name="group_one_activity">1 activity</string>
+    <string name="group_capacity">Up to %1$d members</string>
+    <string name="group_history_title">My groups</string>
+
+    <string name="quest_group_leave">Leave group</string>
+
+    <string name="quest_group_disband">Disband group</string>
+
+    <string name="quest_group_invite">Invite traveler</string>
+
+    <string name="quest_group_empty">You are not in a group for this Quest. Create a group or accept an invitation.</string>
+
+
+    <string name="quest_group_kind">Group Quest</string>
+
+    <string name="quest_group_unavailable">Unavailable</string>
+
+    <string name="quest_group_recovery_unknown">The outcome is not yet known</string>
+
+    <string name="quest_group_recovery_unknown_body">The request may have been processed. Check the group status before repeating an action.</string>
+
+    <string name="quest_group_recovery_checking">Checking the group</string>
+
+    <string name="quest_group_recovery_checking_body">We are checking roles, members, invitations and the latest status.</string>
+
+    <string name="quest_group_recovery_review">Check status</string>
+
+    <string name="quest_group_recovery_title">Latest group status</string>
+
+    <string name="quest_group_recovery_confirm_body">Check the previous action on this list. Start a new action only after reviewing the outcome. The previous action will not be sent again.</string>
+
+    <string name="quest_group_invitation_pending">Awaiting response</string>
+
+    <string name="quest_group_invitation_accepted">Accepted</string>
+
+    <string name="quest_group_invitation_declined">Declined</string>
+
+    <string name="quest_group_invitation_cancelled">Cancelled</string>
+
+    <string name="quest_group_inviter_heading">%1$s invited you</string>
+
+    <string name="quest_group_invitation_heading">Group invitation</string>
+
+    <string name="quest_group_invitation_note">Joining the group does not automatically start your personal Quest.</string>
+
+    <string name="quest_group_manage">Manage group</string>
+
+    <string name="quest_group_count">%1$d of %2$d members · Private</string>
+
+    <string name="quest_group_manager_note">You manage this group. Transfer the role or disband the group before leaving.</string>
+
+    <string name="quest_group_member_note_named">%1$s manages the group. Each member has their own progress and rewards.</string>
+
+    <string name="quest_group_member_note">Each member has their own progress and rewards.</string>
+
+    <string name="quest_group_manager_role">Manager</string>
+
+    <string name="quest_group_member_role">Member</string>
+
+    <string name="quest_group_you">You</string>
+
+    <string name="quest_group_not_started">Quest not started</string>
+
+    <string name="quest_group_progress_expired">Quest time has ended</string>
+
+    <string name="quest_group_members_unavailable">The member list is not available yet.</string>
+
+    <string name="quest_group_manage_note">Unaccepted invitations do not reduce group capacity. Only the active manager can invite travelers or change roles.</string>
+
+    <string name="quest_group_receiver_username">Recipient username</string>
+
+    <string name="quest_group_username_help">Enter the Floopel username without @.</string>
+
+    <string name="quest_group_sent_invitations">Sent invitations</string>
+
+    <string name="quest_group_transfer_action">Transfer manager</string>
+
+    <string name="quest_group_manage_unavailable">Management is available only to the active manager.</string>
+
+    <string name="quest_group_member_progress">%1$d of %2$d activities</string>
+
+    <string name="quest_group_transfer_empty">There is no other member to receive the manager role yet.</string>
+
+    <string name="quest_gps_pending">The submission result is unknown. Check the activity status before submitting again.</string>
+
+    <string name="quest_gps_verified">Location verified.</string>
+
+    <string name="quest_gps_rejected">The location does not meet the activity requirements.</string>
+
+    <string name="choose_image">Choose cover photo</string>
+
+    <string name="choose_trip_banner">Choose Trip banner (optional)</string>
+
+    <string name="check_image">Check photo status</string>
+
+    <string name="image_requirements">JPG, PNG, or WebP, maximum 5 MB. The new photo appears after processing.</string>
+
+    <string name="image_processing">The photo is processing. The previous cover is still used.</string>
+
+    <string name="image_ready">Photo ready to use.</string>
+
+    <string name="image_failed">The photo could not be processed. Choose a photo to upload again.</string>
+
+    <string name="image_unavailable">The photo could not be read. Choose JPG, PNG, or WebP up to 5 MB.</string>
+
+    <string name="image_selected">Photo selected. It will be uploaded after the Trip is created.</string>
+
+    <string name="remove_image">Clear selected photo</string>
+
+    <string name="publication_cover_required">Add a ready-to-use cover before publishing the plan.</string>
+
+    <string name="pending_operation">An operation has an unknown result. Check its status; to repeat an upload, choose the same photo.</string>
+
+    <string name="expired_operation">The recovery period has expired. Check the server result before starting a new action.</string>
+
+    <string name="trip_banner_partial">Trip created. The banner is unconfirmed; check photo status or upload again from this Trip.</string>
+
+    <string name="trip_resume_created">Open the created Trip</string>
+
+    <string name="trip_already_created">This Trip has already been created. Continue without creating a second Trip.</string>
+
+    <string name="trip_frozen_draft">This draft is retained to recover the previous request result.</string>
+
+
+    <string name="trip_dates_invalid">Check the trip dates. The end date must be on or after the start date.</string>
+
+    <string name="trip_end_date_past">The Trip end date cannot be before today in the Trip time zone. Choose new travel dates.</string>
+
+
+    <string name="pending_stop_body">Adding the Spot to day %1$d is unconfirmed. Continue with the same plan and Spot.</string>
+
+    <string name="resume_action">Resume previous operation</string>
+
+    <string name="unpublish">Unpublish</string>
+
+    <string name="unpublish_body">The plan will no longer appear in the public catalog. Review private link settings separately.</string>
+
+    <string name="rotate_link">Replace private link</string>
+
+    <string name="link_rotation_body">The old link will stop working. Only the latest active link can be shared.</string>
+
+
+    <string name="notification_device">Device notifications</string>
+
+    <string name="notification_device_unavailable">Device notifications unavailable</string>
+
+    <string name="notification_device_unavailable_body">Device notifications are unavailable. You can still read updates in the app.</string>
+
+    <string name="notification_return">Back to notifications</string>
+
+    <string name="notification_open_invitation">Open invitation</string>
+    <string name="notification_detail">Notification detail</string>
+
+    <string name="notification_opening">Opening notification</string>
+
+    <string name="notification_unavailable_title">Notification unavailable</string>
+
+    <string name="notification_unavailable_body">This notification was not found or is no longer accessible. Return to your inbox to see other updates.</string>
+
+    <string name="notification_home">Back to Home</string>
+
+    <string name="notification_load_error">Notifications could not be loaded</string>
+
+    <string name="notification_load_error_body">Check your connection and try again. Read status and notification count are unknown.</string>
+
+    <string name="notification_append_error">More updates could not be loaded</string>
+
+    <string name="notification_append_error_body">Previous notifications remain available. Load more updates to continue.</string>
+
+    <string name="notification_unread">Unread</string>
+
+    <string name="notification_read">Read</string>
+
+
+
+
+
+
+
+    <string name="profile_badges_title">Public badges</string>
+
+
+
+    <string name="spot_all">All Spots</string>
+
+    <string name="spot_search">Search Spots</string>
+
+    <string name="spot_selected_location">Selected location</string>
+
+    <string name="spot_all_locations_filter">All locations</string>
+
+    <string name="spot_total">%1$d Spots</string>
+
+    <string name="spot_location_empty">No Spots for this location yet.</string>
+
+
+
+
+
+
+    <string name="spot_comments_close">Close comments</string>
+
+    <string name="spot_comment_placeholder">Write a comment…</string>
+
+    <string name="spot_comment_send">Post comment</string>
+
+    <string name="spot_comment_like">Like comment</string>
+
+    <string name="spot_comment_reply">Reply</string>
+
+    <string name="spot_comment_replies">View %1$d replies</string>
+
+    <string name="spot_replying_to">Replying to @%1$s</string>
+
+    <string name="spot_reply_cancel">Cancel reply</string>
+
+    <string name="spot_comment_limit">Comments can contain up to 100 characters.</string>
+
+    <string name="spot_trips_title">Included in Open Trips</string>
+
+    <string name="spot_trip_catalog">View Open Trip catalog</string>
+
+    <string name="spot_trip_route">Route: %1$s</string>
+
+    <string name="spot_articles_title">Related articles</string>
+
+    <string name="profile_settings">Settings</string>
+
+    <string name="profile_edit">Edit profile</string>
+
+    <string name="profile_nationality_hint">Nationality does not change your profile location.</string>
+
+    <string name="profile_save">Save profile</string>
+
+    <string name="profile_saved">Changes saved.</string>
+
+
+    <string name="profile_trip_invites">Trip invitations</string>
+
+    <string name="profile_interests">Travel interests</string>
+
+    <string name="profile_interests_body">Choose at least 3 interests for more relevant recommendations.</string>
+
+    <string name="profile_interests_save">Save interests</string>
+
+    <string name="profile_security">Account security</string>
+
+    <string name="profile_emergency">Emergency contact</string>
+
+    <string name="profile_contact_name">Contact name</string>
+
+    <string name="profile_contact_relationship">Relationship</string>
+
+    <string name="profile_contact_region">Country / calling code</string>
+
+    <string name="profile_contact_phone">Phone number</string>
+
+    <string name="profile_contact_phone_hint">Enter the national number without the country code.</string>
+
+    <string name="profile_emergency_save">Save emergency contact</string>
+
+    <string name="profile_password_change">Change password</string>
+
+    <string name="profile_password_current">Current password</string>
+
+    <string name="profile_password_new">New password</string>
+
+    <string name="profile_password_confirm">Repeat new password</string>
+
+    <string name="password_change_success_title">Password updated</string>
+    <string name="password_change_saved">Password saved</string>
+    <string name="password_change_sign_in">Sign in with your new password.</string>
+    <string name="profile_password_save">Change password</string>
+
+    <string name="profile_google_connected">Account connected to Google</string>
+
+    <string name="profile_password_missing">This account has no password yet.</string>
+
+    <string name="profile_password_setup">Set up password</string>
+
+    <string name="profile_password_setup_body">Request a link to create a password by email.</string>
+
+    <string name="profile_password_setup_send">Send password setup link</string>
+
+    <string name="profile_password_setup_sent">Check your email after the request is accepted.</string>
+
+    <string name="profile_preferences">Notifications &amp; privacy</string>
+
+    <string name="profile_preferences_notifications_body">Information about your trips.</string>
+
+    <string name="profile_trip_updates">Trip updates</string>
+
+    <string name="profile_marketing">Marketing</string>
+
+    <string name="profile_product_updates">Product updates</string>
+
+
+    <string name="profile_language_id">Bahasa Indonesia</string>
+
+    <string name="profile_erasure">Account deletion</string>
+
+    <string name="profile_password_heading">Keep your account secure</string>
+
+    <string name="profile_password_hint">Use at least 12 characters, including letters and numbers.</string>
+
+    <string name="profile_password_different">Use a different password from before.</string>
+
+    <string name="profile_password_relogin">After changing your password, sign in again.</string>
+
+    <string name="notification_unread_summary">unread</string>
+
+    <string name="quest_catalog_available">Available</string>
+
+    <string name="quest_catalog_taken">Taken</string>
+
+    <string name="quest_catalog_personal">Personal</string>
+
+    <string name="quest_catalog_badge">Badge %1$s</string>
+
+    <string name="quest_catalog_empty">No Quests yet</string>
+
+    <string name="quest_catalog_group_empty">No group Quests yet</string>
+
+    <string name="quest_catalog_personal_empty">No personal Quests yet</string>
+
+    <string name="quest_catalog_empty_body">There are no results for this selection. Try all Quest types.</string>
+
+    <string name="quest_catalog_all_kinds">See all types</string>
+
+    <string name="quest_mode_personal_detail">PERSONAL</string>
+
+    <string name="quest_mode_group_upper">GROUP</string>
+
+    <string name="quest_filter_title">Filter quests</string>
+
+    <string name="quest_filter_location">Location</string>
+
+    <string name="quest_filter_choose_location">Choose location</string>
+
+    <string name="quest_filter_search_location">Find a location</string>
+
+    <string name="quest_filter_remove_location">Remove location</string>
+
+    <string name="quest_filter_invalid">Use whole numbers of zero or more. Maximum XP must be at least the minimum.</string>
+
+    <string name="quest_filter_reset">Reset filters</string>
+
+    <string name="quest_filter_remove">Clear filters</string>
+
+    <string name="quest_filter_min_summary">Minimum %1$d XP</string>
+
+    <string name="quest_filter_max_summary">Maximum %1$d XP</string>
+
+    <string name="quest_detail_title">Quest details</string>
+
+    <string name="quest_detail_quota">%1$d of %2$d places available</string>
+
+    <string name="quest_in_progress">In progress</string>
+
+    <string name="quest_checkpoint_complete">Done</string>
+
+    <string name="quest_checkpoint_incomplete">Incomplete</string>
+
+    <string name="quest_progress_unavailable">Progress unavailable</string>
+
+    <string name="quest_status_active">Active</string>
+
+    <string name="quest_status_upcoming">Upcoming</string>
+
+    <string name="quest_status_ended">Ended</string>
+
+    <string name="quest_status_unavailable">Unavailable</string>
+
+    <string name="quest_share">Share Quest</string>
+
+    <string name="quest_share_text">%1$s\n%2$s</string>
+
+    <string name="language_english">English</string>
+
+    <string name="erasure_verify_title">Verify account deletion</string>
+
+    <string name="erasure_pending_title">Deletion pending</string>
+
+    <string name="erasure_verify_heading">Verify your identity again</string>
+
+    <string name="erasure_verify_body">Enter the account to request for deletion.</string>
+
+    <string name="erasure_confirm_cancel">Confirm cancellation</string>
+    <string name="erasure_review_verified">Account verified. If your request is accepted, access will be restricted and you will be signed out.</string>
+    <string name="erasure_review_question">Request account deletion?</string>
+    <string name="erasure_review_timing">You can cancel before the deadline as long as deletion has not started.</string>
+    <string name="erasure_submit">Request deletion</string>
+
+    <string name="erasure_acknowledgement">I understand the consequences and want to request account deletion.</string>
+
+    <string name="erasure_acknowledgement_hint">Select the statement after reading the consequences.</string>
+
+    <string name="erasure_pending_heading">Deletion pending</string>
+
+    <string name="erasure_pending_unknown_deadline">Your account is scheduled for deletion. The deadline could not be loaded; check the status to see whether cancellation is still available.</string>
+
+
+    <string name="erasure_deadline">Cancellation deadline</string>
+
+    <string name="erasure_check_status">Check status</string>
+
+    <string name="erasure_cancel">Cancel deletion</string>
+
+    <string name="erasure_running_heading">Deletion in progress</string>
+
+    <string name="erasure_running_body">Account deletion is in progress and cannot be cancelled.</string>
+
+    <string name="erasure_active_heading">Deletion cancelled</string>
+
+    <string name="erasure_sign_in_again">Sign in again to access your account.</string>
+
+
+    <string name="spot_rating_unknown">—</string>
+
+    <string name="spot_rating_unavailable">Rating and comment count unavailable</string>
+
+    <string name="spot_report">Report Spot</string>
+
+    <string name="report_title">Report</string>
+
+    <string name="report_safety">Travel safety</string>
+
+    <string name="report_information">Incorrect information</string>
+
+    <string name="report_location">Incorrect location</string>
+
+    <string name="report_closed">Closed or unavailable</string>
+
+    <string name="report_photo">Incorrect photo</string>
+
+    <string name="report_duplicate">Duplicate</string>
+
+    <string name="report_other">Other</string>
+
+    <string name="report_required">Details are required, 3–1,000 characters.</string>
+
+    <string name="report_details">Report details</string>
+
+    <string name="report_privacy">Avoid unnecessary sensitive information. Only authorized reviewers can view these details.</string>
+
+    <string name="report_submit">Send report</string>
+
+    <string name="report_received">Report received</string>
+
+    <string name="report_received_body">Your report has been recorded for review. Reporting does not automatically hide content.</string>
+
+    <string name="report_return">Return to content</string>
+
+    <string name="erasure_pending_can_cancel">Your account is scheduled for deletion. The deadline could not be loaded; you can still cancel now.</string>
+
+    <string name="spot_view_comment_count">View all %1$s comments</string>
+
+
+    <string name="erasure_blocked_heading">Request unavailable</string>
+
+    <string name="erasure_not_scheduled">Your account is not scheduled for deletion.</string>
+
+    <string name="erasure_cancel_verify_title">Verify cancellation</string>
+
+    <string name="erasure_cancel_verify_heading">Verify to cancel</string>
+
+    <string name="erasure_cancel_verify_body">This verification is only for cancelling deletion, not for signing back into the app.</string>
+
+    <string name="erasure_verifying_title">Verifying identity</string>
+
+    <string name="erasure_cancel_verifying_title">Verifying cancellation</string>
+
+    <string name="erasure_verifying_heading">Verifying…</string>
+
+    <string name="erasure_verifying_body">Wait for the verification result.</string>
+
+    <string name="erasure_requesting_title">Requesting deletion</string>
+
+    <string name="erasure_requesting_heading">Submitting…</string>
+
+    <string name="erasure_requesting_body">Wait for confirmation before closing this page.</string>
+
+    <string name="erasure_cancelling_title">Cancelling deletion</string>
+
+    <string name="erasure_cancelling_heading">Cancelling…</string>
+
+    <string name="erasure_cancelling_body">Wait for confirmation of the result.</string>
+
+    <string name="erasure_reading_title">Checking account status</string>
+
+    <string name="erasure_reading_heading">Checking status…</string>
+
+    <string name="erasure_reading_body">Retrieving the latest deletion status.</string>
+
+    <string name="erasure_verify_failed_title">Verification unsuccessful</string>
+    <string name="erasure_identity_heading">Confirm identity</string>
+    <string name="erasure_password_failed">Verification failed</string>
+    <string name="erasure_password_check">Check your password before trying again.</string>
+
+    <string name="erasure_verify_failed_heading">Identity not verified</string>
+
+    <string name="erasure_verify_failed_body">Check your email and password. You have not requested deletion.</string>
+
+    <string name="erasure_cancel_verify_failed_body">Check your email and password. Cancellation has not been submitted.</string>
+
+    <string name="erasure_request_failed">Request unsuccessful</string>
+
+    <string name="erasure_request_failed_body">Your account has not been confirmed as scheduled for deletion. Check the status before trying again.</string>
+
+    <string name="erasure_unknown_title">Result uncertain</string>
+
+    <string name="erasure_unknown_heading">Check deletion status</string>
+
+    <string name="erasure_unknown_body">Do not create a new request before the previous action result is known.</string>
+
+    <string name="erasure_expired_title">Verification expired</string>
+
+    <string name="erasure_expired_heading">Verification required again</string>
+
+    <string name="erasure_expired_body">The account status is still checked. Verify again before continuing the action.</string>
+
+    <string name="erasure_verify_again">Verify again</string>
+
+    <string name="erasure_cancel_failed_title">Cancellation unsuccessful</string>
+
+    <string name="erasure_cancel_failed_heading">Cancellation not confirmed</string>
+
+    <string name="erasure_cancel_failed_body">The account status is unknown. Check the status to continue.</string>
+
+    <string name="erasure_pending_known_body">Account access is restricted. You can still cancel if the status and deadline allow it.</string>
+
+    <string name="erasure_pending_timing">Processing may begin earlier. Once deletion starts, cancellation is unavailable.</string>
+
+    <string name="erasure_cancel_acknowledgement">I want to cancel deletion of this account.</string>
+
+    <string name="moderation_empty">No moderation updates yet</string>
+
+    <string name="moderation_changes">Changes needed</string>
+
+    <string name="moderation_changes_body">Review the plan information before sharing it again.</string>
+
+    <string name="moderation_hidden">Publication hidden</string>
+
+    <string name="moderation_hidden_body">This plan is temporarily hidden from the public. Your private plan remains available.</string>
+
+    <string name="moderation_restored">Distribution restored</string>
+
+    <string name="moderation_restored_body">Distribution again follows the status allowed by the service.</string>
+
+    <string name="appeal_title">Appeal</string>
+    <string name="appeal_start">Appeal decision</string>
+    <string name="appeal_receipt_settings">Open settings</string>
+    <string name="appeal_receipt_body">Check your inbox for the next decision.</string>
+    <string name="appeal_send">Submit appeal</string>
+    <string name="appeal_reason">Reason for appeal</string>
+    <string name="appeal_limits">Enter a reason between 10 and 2,000 characters long.</string>
+    <string name="moderation_submitted">Appeal submitted</string>
+
+    <string name="moderation_submitted_body">Your appeal was recorded. A decision has not been made yet.</string>
+
+    <string name="moderation_review">Appeal under review</string>
+
+    <string name="moderation_review_body">The review is still in progress. You do not need to submit the same appeal again.</string>
+
+    <string name="moderation_upheld">Decision upheld</string>
+
+    <string name="moderation_upheld_body">The moderation decision remains in effect. Your private plan and appeal history remain available.</string>
+
+    <string name="moderation_appeal_changes">Appeal needs changes</string>
+
+    <string name="moderation_reason">Reason category: %1$s. Reporter identity and internal notes are not shown.</string>
+
+    <string name="moderation_reason_privacy">Privacy</string>
+
+    <string name="moderation_reason_unsafe">Unsafe guidance</string>
+
+    <string name="moderation_reason_abuse">Harassment, hate, or exploitation</string>
+
+    <string name="moderation_reason_fraud">Fraud or scams</string>
+
+    <string name="moderation_reason_spam">Spam or misleading information</string>
+
+    <string name="moderation_reason_ip">Intellectual property</string>
+
+    <string name="moderation_reason_other">Other</string>
+
+    <string name="moderation_open_plan">Open plan</string>
+
+    <string name="moderation_check">Check status</string>
+
+    <string name="publication_copy_own">This plan belongs to you. Open the original from My itineraries.</string>
+
+    <string name="photo_processing_retry">Choose another photo and try again.</string>
+    <string name="progress_trip_banner">Banner</string>
+    <string name="progress_processing_banner">Processing banner…</string>
+    <string name="photo_select_title">Choose photo</string>
+    <string name="photo_reselect">Choose again</string>
+    <string name="erasure_pending_cancel">Checking cancellation…</string>
+    <string name="photo_title">Profile photo</string>
+
+    <string name="photo_current">Current profile photo</string>
+
+    <string name="photo_limits">JPG, PNG, or WebP · Up to %1$d MB</string>
+
+    <string name="photo_choose">Choose a photo from your device</string>
+
+    <string name="photo_choose_hint">You can change your photo once every 7 days. Adjust the crop before uploading.</string>
+
+    <string name="photo_crop_title">Adjust profile photo</string>
+
+    <string name="photo_crop_hint">Adjust the area that will appear on your profile.</string>
+
+    <string name="photo_preview">Photo preview</string>
+
+    <string name="photo_tools_show">Show rotation tool and upload instructions</string>
+    <string name="photo_tools_hide">Hide rotation tool and upload instructions</string>
+    <string name="photo_rotate">Rotate 90°</string>
+
+    <string name="photo_crop_done">Use cropped photo</string>
+
+    <string name="photo_crop_upload_hint">Choosing Use cropped photo uploads your photo.</string>
+
+    <string name="photo_upload_heading">Uploading new photo…</string>
+
+    <string name="photo_old_kept">Your previous photo stays in use until the new one is ready.</string>
+
+    <string name="photo_processing_heading">Processing your photo. Waiting for results…</string>
+
+    <string name="photo_check_title">Checking profile photo</string>
+
+    <string name="photo_check_body">The new photo appears after its ready status is received.</string>
+
+    <string name="photo_review_title">Check profile photo</string>
+
+    <string name="photo_not_ready">Photo is not ready yet</string>
+
+    <string name="photo_review_body">Check its status again. You do not need to upload the same photo again.</string>
+
+    <string name="photo_check">Check photo status</string>
+
+    <string name="photo_failed_title">Profile photo failed</string>
+
+    <string name="photo_failed_heading">Photo could not be updated</string>
+
+    <string name="photo_failed_body">Upload failed. Choose a photo again when a connection is available.</string>
+    <string name="photo_processing_failed">The photo could not be processed. Choose another photo and try again.</string>
+
+    <string name="photo_choose_again">Choose another photo</string>
+
+    <string name="photo_ready_title">Photo ready</string>
+    <string name="photo_open_profile">Open profile</string>
+
+    <string name="photo_ready_body">The new photo is ready to use.</string>
+
+    <string name="photo_return">Back to profile</string>
+
+    <string name="photo_source_large">The selected file exceeds %1$d MB. Choose a smaller file.</string>
+
+    <string name="photo_resource_limited">This photo is too large to process on this device. Choose a photo with smaller dimensions.</string>
+
+    <string name="photo_invalid">The photo could not be read. Choose a valid JPEG, PNG, or WebP file.</string>
+
+    <string name="photo_change_limited">Your profile photo can be changed once every 7 days. Try again when the change is allowed.</string>
+
+    <string name="photo_too_large">The cropped photo exceeds 5 MB. Choose a smaller photo.</string>
+
+    <string name="photo_throttled">Too many requests. Wait before trying again.</string>
+
+    <string name="photo_zoom_in">Zoom in</string>
+
+    <string name="photo_zoom_out">Zoom out</string>
+
+    <string name="photo_pan_left">Pan photo left</string>
+
+    <string name="photo_pan_right">Pan photo right</string>
+
+    <string name="photo_pan_up">Pan photo up</string>
+
+    <string name="photo_pan_down">Pan photo down</string>
+
+    <string name="trip_application_check">Check status</string>
+
+    <string name="trip_application_catalog">Back to catalog</string>
+
+    <string name="spot_create_and_add">Create plan and add</string>
+
+    <string name="spot_append_day_hint">The Spot will be added after the last Spot on day %1$d.</string>
+
+    <string name="spot_plan_default_title">Plan for %1$s</string>
+
+    <string name="verification_heading">Check your email</string>
+
+    <string name="verification_sent_to">Enter the six-digit code for %1$s.</string>
+
+    <string name="verification_context_missing">Open verification from registration or sign in again with your email.</string>
+
+    <string name="verification_code_label">Verification code</string>
+
+    <string name="verification_resent">A new verification code has been sent.</string>
+
+    <string name="verification_resend_countdown">Wait %1$d seconds…</string>
+
+    <string name="verification_resend">Resend code</string>
+
+    <string name="verification_back_login">Back to login</string>
+
+    <string name="home_location_loading">Finding your location…</string>
+
+    <string name="itinerary_duration_minutes">%1$d minutes</string>
+
+    <string name="itinerary_find_inspiration">Find Floopel inspiration</string>
+
+    <string name="trip_list_participants">%1$d participants</string>
+
+    <string name="trip_list_invitation_hint">View invitations waiting for your response</string>
+
+    <string name="trip_list_invitation_count">%1$d trip invitations</string>
+    <string name="pending_invite_total">%1$d awaiting a response</string>
+    <string name="trip_incoming_total">%1$d incoming applications</string>
+    <string name="application_history_total">%1$d in history</string>
+    <string name="trip_waiting_total">%1$d pending · %2$s</string>
+    <string name="journey_archive_heading">Trip history</string>
+    <string name="journey_ended_label">Ended</string>
+    <string name="all_received_invitations">All invitations</string>
+    <string name="market_invitation_title">Trip invitations</string>
+    <string name="market_invitation_from">Invitation from %1$s</string>
+    <string name="market_invitation_waiting">Awaiting your response</string>
+
+    <string name="trip_you">You</string>
+
+    <string name="article_title">Article</string>
+
+    <string name="article_spots">Spots in this story</string>
+
+    <string name="article_locations">Related locations</string>
+
+    <string name="trip_your_role">You are the %1$s</string>
+
+    <string name="trip_registration_not_open">Registration has not opened</string>
+
+    <string name="trip_registration_closed">Registration closed</string>
+
+    <string name="trip_registration_full">Participant capacity reached</string>
+    <string name="trip_registration_full_title">Trip full</string>
+    <string name="trip_registration_all_taken">All places are taken (%1$d).</string>
+
+    <string name="trip_registration_pending">Application under review</string>
+
+    <string name="trip_registration_unavailable">Registration unavailable</string>
+
+    <string name="trip_registration_open">Registration open</string>
+
+    <string name="trip_registration_heading">Trip registration</string>
+
+    <string name="itinerary_report_details">Report details (optional)</string>
+
+    <string name="itinerary_report_privacy">Privacy</string>
+
+    <string name="itinerary_report_unsafe">Unsafe guidance</string>
+
+    <string name="itinerary_report_harassment">Harassment, hate or exploitation</string>
+
+    <string name="itinerary_report_fraud">Fraud or scam</string>
+
+    <string name="itinerary_report_spam">Spam or misleading information</string>
+
+    <string name="itinerary_report_ip">Intellectual property</string>
+
+    <string name="itinerary_report_other">Other safety concerns</string>
+
+    <string name="itinerary_report_action">Report itinerary</string>
+
+    <string name="reader_options">Content options</string>
+
+    <string name="discovery_all_locations">All locations</string>
+
+    <string name="discovery_selected_location">Selected location</string>
+
+    <string name="discovery_all_dates">All dates</string>
+
+    <string name="discovery_clear_dates">Clear date filter</string>
+
+    <string name="trip_choose_dates">Choose start and end dates</string>
+
+    <string name="trip_use_dates">Use dates</string>
+
+
+
+    <string name="trip_select_date">Choose date</string>
+
+    <string name="trip_select_time">Choose time</string>
+
+    <string name="trip_registration_start_label">Registration opens</string>
+
+    <string name="trip_registration_end_label">Registration closes</string>
+
+    <string name="community_no_public">No public itineraries yet.</string>
+
+    <string name="community_no_curated">No Curated Trips yet.</string>
+
+    <string name="community_network_retry">Check your internet connection and try again.</string>
+
+    <string-array name="calendar_months_long">
+
+        <item>January</item>
+
+        <item>February</item>
+
+        <item>March</item>
+
+        <item>April</item>
+
+        <item>May</item>
+
+        <item>June</item>
+
+        <item>July</item>
+
+        <item>August</item>
+
+        <item>September</item>
+
+        <item>October</item>
+
+        <item>November</item>
+
+        <item>December</item>
+
+    </string-array>
+
+    <string-array name="calendar_weekdays_short">
+
+        <item>Mon</item>
+
+        <item>Tue</item>
+
+        <item>Wed</item>
+
+        <item>Thu</item>
+
+        <item>Fri</item>
+
+        <item>Sat</item>
+
+        <item>Sun</item>
+
+    </string-array>
+
+    <string name="discovery_location_label">Location</string>
+
+    <string name="discovery_location_hint">Search for the country, province or city you want to explore.</string>
+
+    <string name="itinerary_report_privacy_hint">Avoid unnecessary sensitive data. Details are only used for authorized review.</string>
+
+    <string name="trip_scheduled">Scheduled</string>
+
+    <string name="trip_ongoing">In progress</string>
+
+    <string name="trip_awaiting_completion">Awaiting completion</string>
+
+    <string name="trip_schedule_unavailable">Schedule unavailable</string>
+
+    <string name="trip_upcoming_heading">Upcoming trip</string>
+
+    <string name="trip_ongoing_heading">Trip in progress</string>
+
+    <string name="trip_pending_heading">Trip awaiting completion</string>
+
+    <string name="trip_current_heading">My trip</string>
+
+    <string name="banner_selection_title">Adjust banner</string>
+    <string name="banner_preview_private">Private Trip cover preview.</string>
+    <string name="banner_preview_trip">Trip cover preview.</string>
+
+    <string name="invitation_trips_hint">View trips you manage</string>
+    <string name="banner_show_tools">Show crop guides and rotation controls</string>
+    <string name="banner_hide_tools">Hide crop guides and rotation controls</string>
+    <string name="banner_crop_hint">Drag and pinch the photo. Only the area inside the guides will be used.</string>
+
+    <string name="banner_crop_preview">Trip banner crop preview</string>
+
+    <string name="banner_crop_error">The photo could not be processed. Try again or choose another photo.</string>
+
+    <string name="banner_use">Use photo</string>
+
+    <string name="banner_selection_save_hint">Your banner selection is saved with the trip changes.</string>
+
+    <string name="registration_choose_birth_date">Choose birth date</string>
+
+    <string name="registration_choose_nationality">Choose nationality</string>
+
+    <string name="registration_adult_hint">You must be at least 18 years old.</string>
+
+    <string name="profile_save_failed">Changes have not been saved</string>
+
+    <string name="profile_save_failed_body">Your entries are preserved. Check your connection and try again.</string>
+
+    <string name="profile_saved_body">Your changes have been saved.</string>
+
+    <string name="profile_interests_saved">Travel interests updated</string>
+
+    <string name="profile_emergency_saved">Emergency contact updated</string>
+
+    <string name="profile_back_settings">Back to settings</string>
+
+    <string name="profile_back_form">Back to form</string>
+
+    <string name="profile_save_retry">Try saving again</string>
+
+    <string name="save_changes">Save changes</string>
+    <string name="trip_edit">Edit Trip</string>
+    <string name="trip_action_continue">Continue</string>
+    <string name="trip_banner">Trip banner</string>
+    <string name="trip_change_banner">Change banner</string>
+    <string name="trip_gallery">Choose from gallery</string>
+    <string name="trip_edit_confirm">Save Trip changes?</string>
+    <string name="trip_edit_saved">Trip changes saved</string>
+    <string name="trip_edit_confirm_body">The trip name, dates and banner will be updated for all participants.</string>
+    <string name="trip_edit_banner_partial">Trip changes were saved, but the banner upload did not finish. Open the Trip to retry the banner.</string>
+    <string name="trip_edit_banner_unknown">Trip changes were saved. The banner upload status is uncertain; check the outcome before uploading again.</string>
+    <string name="trip_transfer_done">%1$s is now the organizer</string>
+    <string name="trip_transfer_confirm">Transfer to %1$s?</string>
+    <string name="trip_transfer_body">You will become a regular member.</string>
+    <string name="trip_transfer_named">Make %1$s the organizer</string>
+    <string name="trip_remove_named">Remove %1$s from participants</string>
+    <string name="trip_cancel_confirm">Cancel Trip?</string>
+    <string name="trip_cancel_done">Trip cancelled</string>
+    <string name="trip_cancel_body">%1$s will be cancelled for all members and cannot continue.</string>
+    <string name="trip_complete_ended">The end date has passed. You can mark this Trip as complete.</string>
+    <string name="trip_complete_confirm">Complete Trip?</string>
+    <string name="trip_complete_done">Trip marked complete</string>
+    <string name="trip_complete_body">%1$s will be marked complete after confirmation succeeds.</string>
+    <string name="trip_complete_unavailable">Trip cannot be completed yet</string>
+    <string name="trip_complete_unavailable_body">The organizer can complete the trip from the first day of travel.</string>
+    <string name="trip_leave_confirm">Leave Trip?</string>
+    <string name="trip_leave_done">You have left the Trip</string>
+    <string name="trip_leave_body">You lose participant access to %1$s.</string>
+    <string name="maintenance_heading">Floopel is under maintenance</string>
+    <string name="maintenance_body">We are updating the service. Your session and entries are preserved.</string>
+    <string name="maintenance_countdown">Try again in %1$d seconds</string>
+    <string name="maintenance_footer">You can continue when the service is available.</string>
+    <string name="maintenance_checking">Checking service…</string>
+    <string name="maintenance_checking_body">Your current screen and entries are preserved.</string>
+    <string name="notification_permission_denied_body">Allow Floopel notifications in your device settings. Updates remain available in the app.</string>
+    <string name="notification_registering">Preparing device notifications…</string>
+    <string name="notification_open_settings">Open device settings</string>
+    <string name="publication_upload_cover">Upload cover</string>
+    <string name="publication_ready_summary">%1$d days · %2$d Spots · Cover available</string>
+    <string name="publication_ack_hint">Confirm both statements to continue.</string>
+    <string name="profile_save_unknown">Save status is uncertain</string>
+    <string name="update_checking">Checking version…</string>
+    <string name="update_checking_body">Checking that the latest version is installed.</string>
+    <string name="update_required_heading">Update Floopel</string>
+    <string name="update_version_names">Version %1$s → %2$s</string>
+    <string name="update_required_body">This app version is no longer supported. Update to continue your journey.</string>
+    <string name="update_google_play">Open Google Play</string>
+    <string name="update_required_footer">Reopen Floopel after updating.</string>
+    <string name="update_store_failed">Google Play did not open</string>
+    <string name="update_store_failed_body">Check your connection and try again.</string>
+    <string name="quest_replay_animation">Replay animation</string>
+    <string name="quest_celebration_title">Tada! Quest complete!</string>
+    <string name="quest_xp_only">This Quest rewards XP only.</string>
+    <string name="quest_celebration_single">One activity. One journey full of stories.</string>
+    <string name="quest_celebration_four">Four activities. One journey full of stories.</string>
+    <string name="quest_celebration_count">%1$d activities. One journey full of stories.</string>
+    <string name="quest_awarded_xp">+%1$d XP</string>
+    <string name="quest_new_badge">NEW BADGE</string>
+    <string name="quest_owned_badge">BADGE ALREADY OWNED</string>
+    <string name="quest_view_summary">View summary</string>
+    <string name="quest_explore_others">Explore more Quests</string>
+    <string name="quest_activity_ordinal">ACTIVITY %1$s OF %2$d</string>
+    <string name="quest_location_required">Location required</string>
+    <string name="quest_location_required_body">Allow precise location and stay at the Spot with the app open throughout the process.</string>
+    <string name="quest_start_verification">Start location verification</string>
+    <string name="stop_spot_fallback">Spot</string>
+    <string name="trip_create_heading">Create Trip</string>
+    <string name="trip_private_confirm_title">Create Trip?</string>
+    <string name="trip_private_confirm_body">%1$s · %2$s. This Trip uses %3$s, %4$d days and %5$d Spots.</string>
+    <string name="trip_kind_title">Trip type</string>
+    <string name="trip_kind_private">Private</string>
+    <string name="trip_kind_public">Public</string>
+    <string name="trip_kind_private_summary">Private · Invitation only</string>
+    <string name="trip_kind_public_summary">Public · Requests to join</string>
+    <string name="trip_kind_unknown">Trip type unavailable</string>
+    <string name="trip_kind_travel_dates">Travel dates</string>
+    <string name="trip_kind_schedule_zone">%1$s · %2$s</string>
+    <string name="trip_kind_registration_summary">Registration: %1$s</string>
+    <string name="trip_kind_registration_rules">Registration can open before or during the Trip and must close by the end of its local schedule. The dates are locked once registration first opens.</string>
+    <string name="trip_kind_registration_order">Registration must close after it opens.</string>
+    <string name="trip_kind_registration_after_trip">Registration must close by the end of the Trip schedule.</string>
+    <string name="trip_public_description_changed">The description changed. Review the latest version and approve it again.</string>
+    <string name="trip_profile_required">Your profile is restricted</string>
+    <string name="trip_profile_required_body">Open Trips require a public profile.</string>
+    <string name="trip_profile_setup">Open privacy settings</string>
+    <string name="trip_profile_confirm">Make your profile public?</string>
+    <string name="trip_profile_confirm_body">Travelers can see your name and username. Your profile must stay public while you organize the Trip, until it ends or is canceled.</string>
+    <string name="trip_profile_make_public">Make profile public</string>
+    <string name="trip_profile_updating">Making your profile public</string>
+    <string name="trip_profile_updating_body">Your profile is being made public. The Trip is still a draft.</string>
+    <string name="trip_profile_success">Your profile is now public</string>
+    <string name="trip_profile_success_body">Review the Trip again before creating it.</string>
+    <string name="trip_profile_return">Return to Trip review</string>
+    <string name="trip_profile_failed">Profile update failed</string>
+    <string name="trip_profile_failed_body">Try making your profile public again. The Trip is still a draft.</string>
+    <string name="trip_profile_unknown">Profile update status unknown</string>
+    <string name="trip_profile_unknown_body">The connection dropped before the result arrived. Check your profile status before trying the update again.</string>
+    <string name="trip_profile_check">Check status</string>
+    <string name="trip_profile_checking">Checking your profile</string>
+    <string name="trip_profile_checking_body">Checking your latest privacy settings. The Trip is still a draft.</string>
+    <string name="trip_profile_wait">Wait for result</string>
+    <string name="ios_startup_config_missing">Traveler service configuration is unavailable.</string>
+    <string name="logout_unconfirmed">Sign-out is incomplete. Try again to secure this session.</string>
+    <string name="google_challenge_expired">The Google sign-in attempt expired. Start again with Google.</string>
+    <string name="google_link_requires_account_sign_in">A Floopel account already uses this email. Sign in with your Floopel email and password, then link Google in Account security.</string>
+    <string name="google_link_verification_failed">Google could not verify this account. Try again.</string>
+    <string name="google_link_password_invalid">Your Floopel password is incorrect. Enter your account password again.</string>
+    <string name="google_link_conflict">Google could not be linked. Make sure your Google and Floopel email addresses match.</string>
+    <string name="google_link_challenge_expired">The Google linking attempt expired. Start a new attempt.</string>
+    <string name="google_link_check_pending">The link could not be confirmed. Check Google status before trying again.</string>
+    <string name="google_link_check_status">Check Google status</string>
+    <string name="google_link_not_confirmed">Your Google account is still unlinked. Start a new attempt to try again.</string>
+    <string name="trip_invite_expired">Expired</string>
+    <string name="profile_public_badge_count">Badges · %1$d</string>
+    <string name="profile_no_public_badges">No public badges yet</string>
+    <string name="legal_agree_document">I agree to %1$s</string>
+    <string name="travel_no_rating">No rating yet</string>
+    <string name="public_profile_missing">Profile unavailable</string>
+    <string name="public_profile_restricted">This profile is restricted or no longer available.</string>
+    <string name="public_plans_empty">No public itineraries yet.</string>
+    <string name="public_spots_empty">No Spots to show yet.</string>
+    <string name="article_story_label">Floopel story</string>
+    <string name="article_by_anonymous">Anonymous author</string>
+    <string name="article_published">Published %1$s</string>
+    <string name="feed_edit_filter">Edit filters</string>
+    <string name="feed_sort_filter">Sort and filter</string>
+    <string name="feed_curated_routes">%1$d selected routes</string>
+    <string name="quest_incorrect_heading">Not quite</string>
+    <string name="quest_your_answer">Your answer</string>
+    <string name="quest_progress_unchanged">Your progress is unchanged. No XP has been added.</string>
+    <string name="application_declined">Application declined</string>
+    <string name="application_declined_body">Your application for %1$s was declined. You can explore other trips.</string>
+    <string name="application_find_other">Find another trip</string>
+    <string name="article_source_collection">Explore collection</string>
+    <string name="article_view_target">View %1$s</string>
+    <string name="verify_invalid">Incorrect code</string>
+    <string name="verify_expired">Code expired</string>
+    <string name="verify_request">Resend</string>
+    <string name="verify_new">Send a new code?</string>
+    <string name="verify_check">Enter the latest code</string>
+    <string name="verify_replace">Request a new code</string>
+    <string name="verify_new_body">The previous code will stop working.</string>
+    <string name="verify_check_body">Check the six digits in your email.</string>
+    <string name="verify_expired_body">The previous code is no longer valid.</string>
+    <string name="verify_existing">Use the existing code</string>
+    <string name="verify_correct">Correct email</string>
+    <string name="home_paused_title">Quest suspended</string>
+    <string name="map_area">Map area</string>
+    <string name="map_empty_title">No Spots yet</string>
+    <string name="map_empty_explainer">There are no markers in this area.</string>
+    <string name="map_widen">Widen area</string>
+    <string name="map_denied">Location permission denied</string>
+    <string name="map_denied_body">Choose a city manually to continue exploring.</string>
+    <string name="session_expired_title">Session expired</string>
+    <string name="session_login_again">Sign in again</string>
+    <string name="session_expired_body">Your session expired. Sign in to access your private data.</string>
+    <string name="session_login_continue">Sign in and continue</string>
+    <string name="session_trips_expired">Your session expired before My Trips opened. Sign in again to view your trips.</string>
+    <string name="trip_review_dates">Check dates</string>
+    <string name="trip_end_early">End date is too early</string>
+    <string name="trip_end_early_help">Choose %1$s or a later date. For a day trip, select just the departure date.</string>
+    <string name="trip_use_day">Use %1$s</string>
+    <string name="quest_view_activity_spot">View Spot</string>
+    <string name="group_pending_membership">The invitation is pending. The recipient has not joined the group yet.</string>
+    <string name="group_return">Back to group</string>
+    <string name="group_cancel_invite">Cancel invitation</string>
+    <string name="publication_replace_cover_hint">The new cover is saved to your draft. Republish for visitors to see it.</string>
+</resources>

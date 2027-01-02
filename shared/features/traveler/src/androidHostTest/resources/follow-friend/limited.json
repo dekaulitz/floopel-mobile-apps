@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Too Many Requests",
+  "status": 429,
+  "request_id": "00000000-0000-4000-8000-000000000211",
+  "timestamp": 1798761611000,
+  "code": "RATE_LIMITED"
+}

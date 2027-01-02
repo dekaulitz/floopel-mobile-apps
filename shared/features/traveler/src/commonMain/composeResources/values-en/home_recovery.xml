@@ -1,0 +1,23 @@
+<resources>
+    <string name="home_collections_error">Collections could not be loaded.</string>
+    <string name="home_recovery_stories">Stories and articles</string>
+    <string name="home_recovery_picks">Featured collections</string>
+    <string name="home_recovery_schedule">Trip schedule</string>
+    <string name="home_recovery_agenda">View Trip schedule</string>
+    <string name="home_recovery_both">Recommendations and collections are unavailable.</string>
+    <string name="home_recovery_spots">Recommendations are unavailable.</string>
+    <string name="home_recovery_collections">Collections are unavailable.</string>
+    <string name="home_recovery_offline">Still unable to connect to collections.</string>
+    <string name="home_recovery_load_spots">Load recommendations</string>
+    <string name="home_recovery_load_collections">Load collections</string>
+    <string name="home_recovery_retry_collections">Reload collections</string>
+    <string name="home_recovery_news_quests">Stories, Quests, and the schedule could not be loaded.</string>
+    <string name="home_recovery_news">Stories and the schedule could not be loaded.</string>
+    <string name="home_recovery_story_down">Stories could not be loaded.</string>
+    <string name="home_recovery_trip_down">The schedule could not be loaded.</string>
+    <string name="home_recovery_retry_news">Reload stories</string>
+    <string name="home_recovery_quests">Check Quests</string>
+    <string name="home_recovery_trips">Load schedule</string>
+    <string name="home_recovery_complete">All sections loaded successfully.</string>
+    <string name="home_recovery_remaining">Check the remaining sections on Home.</string>
+</resources>

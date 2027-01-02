@@ -1,0 +1,20 @@
+<resources>
+    <string name="one_place">1 place</string>
+    <string name="one_spot">1 Spot</string>
+    <string name="journal_applicant">Applicant</string>
+    <string name="journal_applicants">Review applicant</string>
+    <string name="journal_members">Open Trip members</string>
+    <string name="journal_allow_copy">Copy to my itineraries</string>
+    <string name="journal_no_matches">No matches on the loaded pages.</string>
+    <string name="journal_review">View discussion</string>
+    <string name="journal_where">Location</string>
+    <string name="journal_plan_discussion">Discussion</string>
+    <string name="journal_no_comments">No comments yet</string>
+    <string name="journal_comment_unavailable">Comment unavailable.</string>
+    <string name="journal_like_comment">Like</string>
+    <string name="discussion_empty_prompt">Be the first to start the discussion.</string>
+    <string name="journal_all_curated">All curated itineraries</string>
+    <string name="discussion_sending">Sending comment…</string>
+    <string name="discussion_replying">Sending reply…</string>
+    <string name="discussion_reply_parent">replying to @%1$s</string>
+</resources>

@@ -1,0 +1,22 @@
+<resources>
+    <string name="version_history">Riwayat versi</string>
+    <string name="version_preview">Pratinjau versi</string>
+    <string name="version_published">Dipublikasikan %1$s</string>
+    <string name="version_updated">Diperbarui %1$s</string>
+    <string name="version_empty">Belum ada versi yang pernah dipublikasikan.</string>
+    <string name="version_number">Versi %1$d</string>
+    <string name="version_active">Versi terbaru · %1$d</string>
+    <string name="version_pages">Halaman %1$d dari %2$d</string>
+    <string name="version_prev">Sebelumnya</string>
+    <string name="version_next">Berikutnya</string>
+    <string name="version_start_restore">Pulihkan ke draf</string>
+    <string name="version_confirm">Pulihkan versi %1$d ke draf?</string>
+    <string name="version_explain">Isi draf saat ini akan diganti. Versi publik tetap sama sampai kamu menerbitkan ulang. Catatan privat tetap dilindungi.</string>
+    <string name="version_restore">Pulihkan</string>
+    <string name="version_changed">Draf berubah atau versi ini belum bisa dipulihkan. Periksa draf, catatan privat, dan status publikasi sebelum mencoba lagi.</string>
+    <string name="version_unavailable">Versi ini tidak tersedia atau kamu tidak lagi memiliki akses.</string>
+    <string name="version_unknown">Hasil pemulihan belum dapat dipastikan. Periksa draf sebelum mencoba lagi.</string>
+    <string name="version_error">Pemulihan gagal. Muat ulang pratinjau sebelum mencoba lagi.</string>
+    <string name="version_reload">Tinjau kembali</string>
+    <string name="version_draft">Lihat draf</string>
+</resources>

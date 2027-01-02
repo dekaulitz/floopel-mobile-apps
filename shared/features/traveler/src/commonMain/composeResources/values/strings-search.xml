@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_search_title">Cari</string>
+    <string name="home_search_hint">Cari di Floopel</string>
+    <string name="home_cover_search">Cari tempat, koleksi, atau cerita</string>
+    <string name="home_search_types">Jenis hasil</string>
+    <string name="home_search_all">Semua</string>
+    <string name="home_search_location">Lokasi</string>
+    <string name="home_search_spot">Spot</string>
+    <string name="home_search_collection">Koleksi</string>
+    <string name="home_search_area">Area pencarian</string>
+    <string name="home_search_area_hint">Cari nama wilayah</string>
+    <string name="home_search_all_areas">Semua wilayah</string>
+    <string name="home_search_clear_area">Hapus filter area</string>
+    <string name="home_search_clear_query">Hapus kata kunci</string>
+    <string name="home_search_empty">Tidak ada hasil</string>
+    <string name="home_search_empty_body">Coba kata kunci atau area lain.</string>
+    <string name="home_search_area_empty_body">Coba nama wilayah lain.</string>
+    <string name="home_search_minimum">Masukkan minimal 3 karakter untuk mencari.</string>
+    <string name="home_search_category">Kategori Spot</string>
+    <string name="home_search_all_categories">Semua kategori</string>
+    <string name="home_search_category_hint">Cari kategori</string>
+    <string name="home_search_clear_category">Hapus kategori Spot</string>
+    <string name="home_search_category_empty">Tidak ada kategori yang ditemukan.</string>
+    <string name="home_search_show_spots">Tampilkan Spot</string>
+    <string name="home_search_category_single">1 pilihan</string>
+    <string name="home_search_category_count">%1$d pilihan</string>
+    <string name="home_search_category_empty_body">Coba ubah kata kunci atau filter.</string>
+    <string name="home_search_category_matches">%1$d hasil pencarian</string>
+    <string name="home_search_category_one_match">1 hasil pencarian</string>
+</resources>

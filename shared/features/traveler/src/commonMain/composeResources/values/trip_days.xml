@@ -1,0 +1,6 @@
+<resources>
+    <string name="trip_days_help">Geser untuk melihat hari lainnya. Ketuk hari untuk mengatur Spot dan jam kunjungan.</string>
+    <string name="trip_days_empty">Pilih satu Spot untuk hari %1$d.</string>
+    <string name="trip_days_choose">Pilih Spot untuk hari %1$d</string>
+    <string name="trip_one_spot">%1$d Spot</string>
+</resources>

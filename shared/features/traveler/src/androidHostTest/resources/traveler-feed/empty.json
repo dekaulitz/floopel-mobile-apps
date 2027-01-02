@@ -1,0 +1,11 @@
+{
+  "data": {
+    "items": [],
+    "next_cursor": null
+  },
+  "meta": {
+    "code": "FOLLOW_FEED",
+    "request_id": "00000000-0000-4000-8000-000000000710",
+    "timestamp": 1799463600000
+  }
+}

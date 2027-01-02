@@ -1,0 +1,12 @@
+{
+  "data": {
+    "request_id": "00000000-0000-4000-8000-000000000001",
+    "status": "active",
+    "changed_at": "2027-01-01T00:00:06Z"
+  },
+  "meta": {
+    "request_id": "00000000-0000-4000-8000-000000000206",
+    "timestamp": 1798761606000,
+    "code": "FOLLOW_TRANSITION"
+  }
+}

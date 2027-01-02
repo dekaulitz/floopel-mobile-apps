@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "request_id": "00000000-0000-4000-8000-000000000209",
+  "timestamp": 1798761609000,
+  "code": "CONFLICT"
+}

@@ -1,0 +1,5 @@
+<resources>
+    <string name="spot_gallery_previous">Foto sebelumnya</string>
+    <string name="spot_gallery_next">Foto berikutnya</string>
+    <string name="spot_gallery_position">Foto %1$d dari %2$d</string>
+</resources>

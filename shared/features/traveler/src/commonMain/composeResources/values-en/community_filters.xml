@@ -1,0 +1,19 @@
+<resources>
+    <string name="feed_one_itinerary">1 itinerary</string>
+    <string name="feed_one_shown">1 itinerary shown</string>
+    <string name="feed_one_curated">1 curated plan</string>
+    <string name="feed_one_route">1 selected route</string>
+    <string name="feed_apply_one_public">Show 1 itinerary</string>
+    <string name="feed_apply_one_curated">Show 1 curated trip</string>
+    <string name="feed_search_idle">Search routes or authors</string>
+    <string name="feed_search_public">Search routes or @author</string>
+    <string name="feed_apply_public">Show %1$d itineraries</string>
+    <string name="feed_apply_curated">Show %1$d curated trips</string>
+    <string name="feed_count_error">Could not load the result count.</string>
+    <string name="feed_search_curated">Search routes or locations</string>
+    <string name="feed_filter_count">Active filters, %1$d</string>
+    <string name="feed_remove_filter">Remove %1$s filter</string>
+    <string name="feed_change_search">Try a different keyword or clear your filters.</string>
+    <string name="feed_clear_search">Clear search and filters</string>
+    <string name="feed_no_routes">No matching routes</string>
+</resources>

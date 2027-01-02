@@ -1,0 +1,23 @@
+<resources>
+    <string name="home_collections_error">Koleksi belum dapat dimuat.</string>
+    <string name="home_recovery_stories">Cerita dan bacaan</string>
+    <string name="home_recovery_picks">Koleksi pilihan</string>
+    <string name="home_recovery_schedule">Jadwal Trip</string>
+    <string name="home_recovery_agenda">Lihat jadwal Trip</string>
+    <string name="home_recovery_both">Rekomendasi dan koleksi belum tersedia.</string>
+    <string name="home_recovery_spots">Rekomendasi belum tersedia.</string>
+    <string name="home_recovery_collections">Koleksi belum tersedia.</string>
+    <string name="home_recovery_offline">Koneksi belum pulih untuk koleksi.</string>
+    <string name="home_recovery_load_spots">Muat rekomendasi</string>
+    <string name="home_recovery_load_collections">Muat koleksi</string>
+    <string name="home_recovery_retry_collections">Muat ulang koleksi</string>
+    <string name="home_recovery_news_quests">Cerita, Quest, dan jadwal belum dapat dimuat.</string>
+    <string name="home_recovery_news">Cerita dan jadwal belum dapat dimuat.</string>
+    <string name="home_recovery_story_down">Cerita belum dapat dimuat.</string>
+    <string name="home_recovery_trip_down">Jadwal belum dapat dimuat.</string>
+    <string name="home_recovery_retry_news">Muat ulang cerita</string>
+    <string name="home_recovery_quests">Periksa Quest</string>
+    <string name="home_recovery_trips">Muat jadwal</string>
+    <string name="home_recovery_complete">Semua bagian berhasil dimuat.</string>
+    <string name="home_recovery_remaining">Periksa bagian lain di Home.</string>
+</resources>

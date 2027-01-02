@@ -1,0 +1,13 @@
+<resources>
+    <string name="save_check_heading">Periksa hasil</string>
+    <string name="save_not_saved">Belum tersimpan</string>
+    <string name="save_not_removed">Masih tersimpan</string>
+    <string name="save_uncertain">Belum ada konfirmasi penyimpanan.</string>
+    <string name="save_absent">Tempat belum ada di daftar tersimpan.</string>
+    <string name="save_present">Tempat masih ada di daftar tersimpan.</string>
+    <string name="save_again">Simpan lagi</string>
+    <string name="save_remove_again">Hapus lagi</string>
+    <string name="save_return">Kembali ke detail</string>
+    <string name="save_prevent_duplicate">Periksa hasil permintaan terakhir untuk menghindari penyimpanan ganda.</string>
+    <string name="save_check_offline">Koneksi terputus. Periksa status agar permintaan tidak terkirim dua kali.</string>
+</resources>

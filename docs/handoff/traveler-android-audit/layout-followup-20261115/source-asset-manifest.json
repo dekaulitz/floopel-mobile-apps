@@ -1,0 +1,265 @@
+{
+  "generatedAt": "2026-11-15T08:47:51.665573+07:00",
+  "branch": "feature/mobile-openapi-contracts",
+  "head": "0d4c75701275bea667df526829ce3ce6fe152439",
+  "baseline": {
+    "at": "2026-11-15T00:56:31.238483+00:00",
+    "sha256": "0a9ba7765f5ff14374402c7b3ab1a93d9aad65a0fb349360be0a0cc1966b61b4",
+    "fileCount": 1301,
+    "preexistingDirtyTree": true
+  },
+  "scope": "Delta of source/tests/assets against batch baseline, excluding report files. No source commit or push.",
+  "files": [
+    {
+      "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/LivePrivateTravelerJourneyTest.kt",
+      "change": "modified",
+      "baselineSha256": "3847bd66895b804da09f6346402c0a1e8a2cec6c7946d00bd06a2f00e0418f0d",
+      "sha256": "695cd1ddc0555c6a77aed59a90dc9828dd151b375b4887bfc6e44e0f17dd4648",
+      "bytes": 14929
+    },
+    {
+      "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerJourneyTest.kt",
+      "change": "modified",
+      "baselineSha256": "676364266b445c734daa1a22e2d77f0ba57fb0303c7f4c24d503f12a0cd63ee8",
+      "sha256": "9d14a5cae6269322dc5171702a6dff29c82b3d614b0bd56ff7ed754cae7d80e9",
+      "bytes": 15552
+    },
+    {
+      "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerLayoutFollowupTest.kt",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "e4602627015046fed9453bf13b7561602d15224c0a4fee900a4b0764635cb10b",
+      "bytes": 19069
+    },
+    {
+      "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerPublicationFollowupTest.kt",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "718c4ee4e67e4eb595cfbfed54f6b2b4e458c5c4574fab6ad96dcf1e488cbf79",
+      "bytes": 9153
+    },
+    {
+      "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerQuestCompletionRestoreTest.kt",
+      "change": "modified",
+      "baselineSha256": "27c05ffee996a7c388c7719d7680b4cf34b03b18c72fb89468bf7a51f68ace8a",
+      "sha256": "ea424c9a41c973321cb9a5c380eeb7c2574254d2f22c78767614ed8a31a957a5",
+      "bytes": 8998
+    },
+    {
+      "path": "apps/android/traveler/src/main/kotlin/com/floopel/traveler/MainActivity.kt",
+      "change": "modified",
+      "baselineSha256": "75d8a189b96ac5bbdfdec937288c7d09b330317893b4049a0ff1acc290309acf",
+      "sha256": "94cf1ba51e2c140b27ce60bf914623dac021c45c90dee3fa840c03acb8cac998",
+      "bytes": 9551
+    },
+    {
+      "path": "apps/android/traveler/src/main/kotlin/com/floopel/traveler/platform/AndroidMotionPreference.kt",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "3bb8861562fe82fa0fdd9126c5006cc94ae79a38935bc6f06b21c98434765b90",
+      "bytes": 1846
+    },
+    {
+      "path": "shared/features/traveler/src/androidHostTest/kotlin/com/floopel/feature/traveler/presentation/PublicationUploadUncertaintyTest.kt",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "2a3b0f69fe85021854907e292317e64c9c4869b6d0fc28d4d869f542f492d404",
+      "bytes": 2036
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/composeResources/files/quest_completion_halo.svg",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "183027202b9d8adfdde46bc4928832a1c27867b039810bce839840f424be8835",
+      "bytes": 240
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/composeResources/values-en/strings.xml",
+      "change": "modified",
+      "baselineSha256": "8f7ccff92cc7abad1af0dbbc8589c0a7fbdae153a5bc8ce9075bdef1a803d9df",
+      "sha256": "63e9417b45af1de0ae6ab3b4deeaa8b6ef3c272f9180516cea9ca52a660834b6",
+      "bytes": 88869
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/composeResources/values/strings.xml",
+      "change": "modified",
+      "baselineSha256": "3a9280904d7146c6adf4a4e394ea6a67cb6539e227e6cfe318c4ba52fc1526b7",
+      "sha256": "4f374a0523ff3412b0a119487b8d46a02c98f577756ea738a6808b6ca11ad6ec",
+      "bytes": 89619
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/TravelerApp.kt",
+      "change": "modified",
+      "baselineSha256": "4405904f8e041c930f9d2ce14f7d45631edd4a180651736f10fba287872e0b1d",
+      "sha256": "0d93a6ce322e9e86c86097969de9adda0ded4d396ad5b6d03dccddbe79041b64",
+      "bytes": 3152
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeTravelerIdentity.kt",
+      "change": "modified",
+      "baselineSha256": "18fa8375c601af4e76a5e47481aea18d1adc152473d86d729574584623a09023",
+      "sha256": "183fdde1dc9662e92415be98ab69f8c79913b439289d9e3ebe0ea78c29504b23",
+      "bytes": 10275
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/model/QuestReader.kt",
+      "change": "modified",
+      "baselineSha256": "e04f579beb98fefa4fa78f07b916581423713deed2eaa9a3fe83d9321f57412b",
+      "sha256": "82133630ab88feb76df5d2161fb5c51a24c3bb500155d80d8a5c499325e94ec2",
+      "bytes": 3961
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/feature/auth/TravelerSession.kt",
+      "change": "modified",
+      "baselineSha256": "7763a6dcd68b3a9995d74675d1dee1bac6128b4a2ef33ed9a0e8ec2c2be78959",
+      "sha256": "336288171c35240d16bc72b0c5a095e3e72fa8e80f7c80a3b5007befd89173b2",
+      "bytes": 48390
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/feature/auth/TravelerSessionModels.kt",
+      "change": "modified",
+      "baselineSha256": "4c388c88deb13b0d26b99b37ff957ceebe3ed5f29bda55a8b5e3d6dc350fdef0",
+      "sha256": "f3b1bfc61103af9e43c1cf2a2fbd35cae3b6e1fdaf60f1d03a784791632bc5c5",
+      "bytes": 3052
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerComponents.kt",
+      "change": "modified",
+      "baselineSha256": "02be1ac240d3b161e4f1c3d98195c21e14015230203e1662524654c2d6fe0d3a",
+      "sha256": "cbbb6a29518f81ca30606f50db14696ffc2bb2dcc84c9823ded93234e7e28bd5",
+      "bytes": 12684
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerImages.kt",
+      "change": "modified",
+      "baselineSha256": "6f56d77c0d753517a11e06ddbfcf30fbb3cbd0596d96efd2520cfd49c3b7e68b",
+      "sha256": "56bbcf6ac7f99f127491d7516167d451a739879717dd454bb5c3e1ff48c33644",
+      "bytes": 2092
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerRoot.kt",
+      "change": "modified",
+      "baselineSha256": "c896c598d865e68de74abdc664a63b5a01a77b9c42ff4191746ff2fcb0bb08fd",
+      "sha256": "8b9bc64351f8c3220a049bb34133be40dcc3c8d3586b22e48613412a043f23e3",
+      "bytes": 35546
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerViewModel.kt",
+      "change": "modified",
+      "baselineSha256": "f9357e1c2fd14676c194b9274f0ab509837441c75037ea0b268517ad3b80b6ef",
+      "sha256": "8eb51d44df2c7eebc267e06bbea01e0d720a393b42d69fde4cf5310f485e7e4a",
+      "bytes": 159765
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/ItineraryScreens.kt",
+      "change": "modified",
+      "baselineSha256": "f2cd26eda0638416a8e1dd94c1e05e5ce662ba5620f5ce5b3cf70a6d8e6d46b3",
+      "sha256": "42abe7374d00a4b627eacb7d063d1f0382d7bdafb85afea16cc2b8306df22466",
+      "bytes": 23508
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/StopPreview.kt",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "d73941077ca4ec7cf662aa9338da2c1f0ef86e587ecee18c68cbd13de047350f",
+      "bytes": 619
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/quest/QuestActivityContext.kt",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "a04147a930f189a8b58102e03f8b87453bd795287d0b327c8ef821493376fd1d",
+      "bytes": 1978
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/quest/QuestCompletionContent.kt",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "0428c2457e93999ae53c6fcd0e558f71841acb1467a158e2c931730e3f28dd56",
+      "bytes": 9928
+    },
+    {
+      "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/quest/QuestScreens.kt",
+      "change": "modified",
+      "baselineSha256": "d73ff6f6ef5e738fe7890615bacdcdab4369d97df1f775668a89f77bc52eba94",
+      "sha256": "ee86dc3fb99a3835fcdb3aa56d9af00b7bdb9a148842fabe1e3cdbd67d6749c8",
+      "bytes": 9995
+    },
+    {
+      "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/QuestCompletionRewardProjectionTest.kt",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "be8ce06bfb1e83eb4cd41e0c31d9ddd4fdf0bd08b68354079c349c22cb0cdc68",
+      "bytes": 3855
+    },
+    {
+      "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/presentation/itinerary/StopPreviewTest.kt",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "835f0c99c7ed5809a6b07bbcccef8d429a4f633426ff7fb867abdde87963a725",
+      "bytes": 1379
+    },
+    {
+      "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/presentation/quest/QuestActivityContextTest.kt",
+      "change": "added",
+      "baselineSha256": null,
+      "sha256": "d6d344e29ed536ffe7aa439b3d6601894a7edae2a14bc3cb896983722142b66d",
+      "bytes": 3264
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "apps/android/traveler/build/outputs/apk/development/debug/traveler-development-debug.apk",
+      "applicationId": "com.floopel.traveler.dev",
+      "variant": "developmentDebug",
+      "versionCode": 1,
+      "versionName": "0.1.0-dev",
+      "bytes": 29228536,
+      "sha256": "0ca10359032741c6fd73a19761c0d3621eb306d8d42fc009e8146bf58a7086a5"
+    },
+    {
+      "path": "apps/android/traveler/build/outputs/apk/production/release/traveler-production-release.apk",
+      "applicationId": "com.floopel.traveler",
+      "variant": "productionRelease",
+      "versionCode": 1,
+      "versionName": "0.1.0",
+      "bytes": 19731246,
+      "sha256": "9cc866cf8628354e97d317d3b78125a00f808d155ada46e2de1e5fff37680666"
+    },
+    {
+      "path": "apps/android/traveler/build/outputs/apk/androidTest/development/debug/traveler-development-debug-androidTest.apk",
+      "applicationId": "com.floopel.traveler.dev.test",
+      "variant": "developmentDebugAndroidTest",
+      "versionCode": 0,
+      "versionName": "",
+      "bytes": 2624016,
+      "sha256": "62c682c697b299f9790d8b3e3b23be0650e15de9966466481e01e96839f6745c"
+    }
+  ],
+  "staticAssets": [
+    {
+      "path": "shared/features/traveler/src/commonMain/composeResources/files/quest_completion_halo.svg",
+      "sourceFigmaNode": "220:3211",
+      "sha256": "183027202b9d8adfdde46bc4928832a1c27867b039810bce839840f424be8835",
+      "rootWidth": "184",
+      "rootHeight": "184",
+      "viewBox": "0 0 184 184",
+      "callsiteSizeDp": [
+        184,
+        184
+      ],
+      "artContainerDp": [
+        280,
+        188
+      ],
+      "nativeGeometryAssertions": "PASS"
+    }
+  ],
+  "supplement": {
+    "runtimeUnchanged": true,
+    "changesFromInitialEvidence": [
+      "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerLayoutFollowupTest.kt"
+    ],
+    "defaultFontStopComparison": "stop-default-comparison.json"
+  }
+}

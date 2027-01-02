@@ -1,0 +1,746 @@
+[
+  {
+    "id": "113:1970",
+    "text": "Tambah Spot | Tambahkan ke Hari 1 · Rencana budaya Magelang | Cari Spot | Candi Borobudur | Kab. Magelang | 4,8 · 1,2K komentar | Sudah di itinerary | Candi Pawon"
+  },
+  {
+    "id": "114:1651",
+    "text": "Trip | Aktif | Akhir pekan di Magelang | 2–4 November 2026 · Asia/Jakarta | Detail perjalanan | Nama, tanggal dan banner | Peserta | 3 peserta · Kamu pengelola"
+  },
+  {
+    "id": "114:2287",
+    "text": "Akhir pekan di Magelang | Aktif | Akhir pekan di Magelang | 2–4 November 2026 · Asia/Jakarta | Detail perjalanan | Nama, tanggal dan banner | Peserta | 3 peserta · Kamu pengelola"
+  },
+  {
+    "id": "114:2509",
+    "text": "Tanggal perjalanan | November 2026 | Pilih rentang tanggal untuk Trip. | 14 Nov — 15 Nov 2026 | 2 hari perjalanan | S | S | R"
+  },
+  {
+    "id": "114:2717",
+    "text": "Trip | Aktif | Akhir pekan di Magelang | 2–4 November 2026 · Asia/Jakarta | Detail perjalanan | Nama, tanggal dan banner | Peserta | 3 peserta · Kamu pengelola"
+  },
+  {
+    "id": "132:2473",
+    "text": "Penghapusan akun | Penghapusan sedang menunggu | Akses akun dibatasi. Kamu masih dapat membatalkan jika status dan tenggat mengizinkan. | Tenggat pembatalan | 6 November 2026 · 18:00 WIB | Proses dapat dimulai lebih awal. Setelah penghapusan dimulai, pembatalan tidak tersedia. | Saya ingin membatalkan penghapusan akun ini. | Batalkan penghapusan"
+  },
+  {
+    "id": "132:2649",
+    "text": "Penghapusan akun | Profil aktif perlu ditangani | Akun belum memenuhi syarat penghapusan. Profil aktif lainnya perlu ditangani terlebih dahulu. | Akun aktif | Akunmu belum dijadwalkan untuk dihapus."
+  },
+  {
+    "id": "134:2141",
+    "text": "Foto profil | NP | Foto profil saat ini | JPEG, PNG, atau WebP · maksimal 5 MB. Ganti foto sekali setiap 7 hari. | Pilih foto dari perangkat | Setelah memilih, atur crop sebelum foto diunggah."
+  },
+  {
+    "id": "134:2229",
+    "text": "Atur foto profil | Geser dan perbesar untuk mengatur foto | Pratinjau foto | Batal | Selesai | Foto diunggah setelah kamu memilih Selesai."
+  },
+  {
+    "id": "134:2317",
+    "text": "Mengunggah foto profil | NP | Foto profil saat ini | Mengunggah foto baru… | Foto lama tetap digunakan sampai foto baru siap. | Mengunggah…"
+  },
+  {
+    "id": "134:2405",
+    "text": "Memproses foto profil | NP | Foto profil saat ini | Foto sedang diproses | Foto lama tetap digunakan sampai foto baru siap. | Tunggu hingga pemrosesan selesai."
+  },
+  {
+    "id": "134:2493",
+    "text": "Periksa foto profil | NP | Foto profil saat ini | Foto belum siap | Foto lama tetap digunakan sampai foto baru siap. | Periksa statusnya kembali. Kamu tidak perlu mengirim foto yang sama lagi. | Periksa status foto"
+  },
+  {
+    "id": "134:2581",
+    "text": "Foto profil gagal | NP | Foto profil saat ini | Foto belum dapat diperbarui | Foto lama tetap digunakan sampai foto baru siap. | Unggahan gagal. Pilih foto lagi ketika koneksi tersedia. | Pilih foto lagi"
+  },
+  {
+    "id": "134:2669",
+    "text": "Foto profil diperbarui | Foto profil diperbarui | Foto baru sudah siap digunakan. | Kembali ke profil"
+  },
+  {
+    "id": "134:2757",
+    "text": "Memproses sampul | Sampul sedang diproses | Rencana budaya Magelang | Sampul yang diunggah belum siap. Periksa kesiapan sebelum mempublikasikan itinerary. | Tinjau kesiapan"
+  },
+  {
+    "id": "134:2845",
+    "text": "Sampul gagal | Sampul belum siap | Pilih JPEG, PNG, atau WebP dengan ukuran maksimal 5 MB. | Foto yang ditolak tidak menggantikan sampul yang sudah tersedia. | Pilih sampul lagi"
+  },
+  {
+    "id": "135:2181",
+    "text": "Floopel | Sebentar, kami sedang\nmelakukan pemeliharaan | Kami sedang menyiapkan layanan agar perjalananmu kembali lancar. Coba lagi setelah waktu tunggu selesai. | Coba lagi dalam 60 detik | Kamu akan kembali ke halaman sebelumnya setelah layanan tersedia."
+  },
+  {
+    "id": "135:2269",
+    "text": "Floopel | Sebentar, kami sedang\nmelakukan pemeliharaan | Kami sedang menyiapkan layanan agar perjalananmu kembali lancar. Coba lagi setelah waktu tunggu selesai. | Coba lagi | Kamu akan kembali ke halaman sebelumnya setelah layanan tersedia."
+  },
+  {
+    "id": "135:2357",
+    "text": "Floopel | Sebentar, kami sedang\nmelakukan pemeliharaan | Kami sedang menyiapkan layanan agar perjalananmu kembali lancar. Coba lagi setelah waktu tunggu selesai. | Layanan belum dapat diakses | Silakan coba lagi nanti. | Coba lagi | Kamu akan kembali ke halaman sebelumnya setelah layanan tersedia."
+  },
+  {
+    "id": "135:2445",
+    "text": "Floopel | Waktunya memperbarui\nFloopel | Versi aplikasi ini sudah tidak didukung. Perbarui untuk melanjutkan perjalananmu. | Perbarui di Google Play | Setelah diperbarui, buka kembali Floopel."
+  },
+  {
+    "id": "135:2533",
+    "text": "Floopel | Waktunya memperbarui\nFloopel | Versi aplikasi ini sudah tidak didukung. Perbarui untuk melanjutkan perjalananmu. | Google Play belum terbuka | Periksa koneksi, lalu coba kembali. | Perbarui di Google Play | Setelah diperbarui, buka kembali Floopel."
+  },
+  {
+    "id": "136:2539",
+    "text": "Ada versi baru untuk ditinjau | Sebelum melanjutkan, baca dan setujui dokumen yang diperbarui. | Kebijakan Privasi | Versi 1.0 · ID | Dokumen berubah saat kamu meninjaunya. Baca versi terbaru dan berikan persetujuan kembali. | Saya telah membaca dan menyetujui dokumen yang ditampilkan. | Setujui dan lanjutkan | Keluar"
+  },
+  {
+    "id": "164:2527",
+    "text": "Perjalanan yang lebih bermakna | Selamat datang di Floopel. Kenali tempat, budaya, dan cerita yang membuat setiap perjalanan terasa berbeda. | Lanjut"
+  },
+  {
+    "id": "164:2791",
+    "text": "Jadikan jelajah sebuah petualangan | Ikuti Quest, kumpulkan XP dan Badge, lalu lihat pencapaian perjalananmu di Passport Floopel. Masuk untuk mulai menjelajah. | Kembali | Lanjut ke login"
+  },
+  {
+    "id": "165:4080",
+    "text": "Pilih kewarganegaraan | Cari kewarganegaraan | Indonesia | Malaysia | Singapura"
+  },
+  {
+    "id": "165:4256",
+    "text": "Lupa password | Periksa emailmu | Jika email terdaftar, instruksi reset password akan dikirim. Periksa juga folder spam. | Kembali ke login | Cara melanjutkan reset"
+  },
+  {
+    "id": "262:3881",
+    "text": "Pendaftaran | Permintaanmu belum pasti | Data yang sudah dikirim tetap digunakan saat mencoba lagi. | Periksa hasil sebelum mengubah data | Jangan membuat permintaan baru selama hasil sebelumnya belum diketahui. Kamu dapat mencoba permintaan yang sama atau kembali ke login untuk memeriksa akses akun. | Kembali ke login | Coba permintaan yang sama | Kembali ke status permintaan"
+  },
+  {
+    "id": "263:4664",
+    "text": "Menyelesaikan profil | Sedang menyiapkan akunmu… | Sedang menyimpan profilmu…"
+  },
+  {
+    "id": "263:4756",
+    "text": "Profil belum tersimpan | Penyelesaian profil belum berhasil | Data yang sudah kamu isi tetap tersedia. Periksa dan coba lagi. | Tinjau profil | Masuk dengan email"
+  },
+  {
+    "id": "263:5001",
+    "text": "Coba beberapa saat lagi | Permintaan terlalu sering | Coba lagi setelah waktu tunggu selesai. Isianmu tetap ada. | Kembali ke form"
+  },
+  {
+    "id": "263:5379",
+    "text": "Verifikasi belum pasti | Periksa akses akun melalui login | Koneksi terputus setelah kode dikirim untuk verifikasi. Jangan mengirim ulang kode yang sama sebelum hasilnya diketahui. | Kembali ke login"
+  },
+  {
+    "id": "263:5569",
+    "text": "Email belum terkirim | Permintaan belum berhasil | Periksa koneksi dan coba lagi. Alamat email yang kamu isi tetap ada. | Coba lagi | Kembali ke login"
+  },
+  {
+    "id": "267:4312",
+    "text": "Pemeliharaan | Memeriksa ketersediaan layanan… | Halaman dan isianmu tetap dipertahankan selama pemeriksaan."
+  },
+  {
+    "id": "267:4404",
+    "text": "Pemeliharaan | Memeriksa ketersediaan layanan… | Pendaftaranmu tetap tersimpan selama kamu berada pada proses ini."
+  },
+  {
+    "id": "267:4590",
+    "text": "Tinjau pembaruan | Persetujuan diperlukan untuk aksi ini | Kamu dapat meninjau pembaruan sekarang atau kembali tanpa menjalankan aksi yang tertahan. | Tinjau dokumen | Kembali tanpa menjalankan aksi"
+  },
+  {
+    "id": "269:6002",
+    "text": "Hasil belum diketahui | Periksa Quest yang diambil | Koneksi terputus. Coba lagi atau periksa daftar Quest yang diambil untuk memastikan hasilnya. | Coba lagi | Lihat Quest yang diambil"
+  },
+  {
+    "id": "269:6098",
+    "text": "Kuota habis | Kuota Quest sudah penuh | Kuota berubah sebelum pengambilan selesai. Pilih Quest lain untuk melanjutkan penjelajahan. | Jelajahi Quest lainnya | Kembali ke detail"
+  },
+  {
+    "id": "269:6194",
+    "text": "Verifikasi belum tersedia | Quest belum bisa dimainkan | Verifikasi belum tersedia saat ini. Kamu masih bisa melihat detail Quest. | Kembali ke detail | Jelajahi Quest lainnya"
+  },
+  {
+    "id": "269:6482",
+    "text": "Lokasi belum tersedia | Lokasi akurat belum didapat | Aktifkan layanan lokasi dan izin lokasi akurat. Pastikan kamu berada di Spot, lalu coba lagi. | Coba verifikasi lagi | Kembali ke progres"
+  },
+  {
+    "id": "269:6578",
+    "text": "Pengumpulan terhenti | Lanjutkan verifikasi di lokasi | Pengumpulan lokasi terhenti saat aplikasi tidak aktif. Kembali berada di Spot dan biarkan aplikasi terbuka untuk melanjutkan. | Lanjutkan verifikasi | Kembali ke progres"
+  },
+  {
+    "id": "269:6674",
+    "text": "Verifikasi kedaluwarsa | Mulai sesi verifikasi baru | Sesi sebelumnya sudah berakhir. Progres aktivitas belum berubah karena hasil belum terverifikasi. | Mulai lagi | Kembali ke progres"
+  },
+  {
+    "id": "269:6770",
+    "text": "Hasil belum diketahui | Periksa progres kunjungan | Verifikasi sudah dikirim, tetapi hasilnya belum diterima. Periksa progres sebelum mencoba lagi. | Periksa progres | Kembali ke progres"
+  },
+  {
+    "id": "269:6866",
+    "text": "Memeriksa progres | Memeriksa hasil kunjungan… | Tunggu sampai progres terbaru diterima."
+  },
+  {
+    "id": "269:6958",
+    "text": "Mengirim jawaban | Memeriksa jawabanmu… | Jawaban dipertahankan selama pemeriksaan. Progres berubah setelah hasil diterima."
+  },
+  {
+    "id": "276:8289",
+    "text": "Konten belum termuat | Coba muat kembali | Periksa koneksi, lalu coba muat lagi. | Coba lagi | Kembali ke Community"
+  },
+  {
+    "id": "276:8394",
+    "text": "Konten tidak tersedia | Itinerary belum bisa dibuka | Itinerary ini mungkin sudah tidak tersedia untuk publik. | Kembali ke Community"
+  },
+  {
+    "id": "276:8812",
+    "text": "Penyalinan tidak tersedia | Itinerary ini belum dapat disalin | Kamu tetap dapat membaca itinerary ini. Penyalinan sedang tidak tersedia. | Kembali ke sumber"
+  },
+  {
+    "id": "290:5013",
+    "text": "Hasil belum diketahui | Periksa hasil pembuatan | Rencanamu mungkin sudah dibuat. Periksa hasilnya sebelum membuat lagi. | Periksa hasil | Kembali ke daftar"
+  },
+  {
+    "id": "290:5413",
+    "text": "Menambahkan Spot | Menyimpan tempat pilihanmu… | Tunggu sampai Spot selesai ditambahkan."
+  },
+  {
+    "id": "290:5514",
+    "text": "Menyimpan perubahan | Menyimpan rencanamu… | Tunggu sebentar. Isianmu tetap ada."
+  },
+  {
+    "id": "290:5615",
+    "text": "Perubahan belum tersimpan | Isianmu masih tersedia | Periksa bagian yang ditandai atau koneksi, lalu coba simpan kembali. | Tinjau isian | Kembali ke rencana"
+  },
+  {
+    "id": "290:5932",
+    "text": "Memublikasikan | Menyiapkan publikasi… | Itinerary sedang dipublikasikan. Tunggu sebentar."
+  },
+  {
+    "id": "290:6352",
+    "text": "Hasil belum diketahui | Periksa status publikasi | Permintaan sudah dikirim. Periksa status terbaru sebelum mengulang publikasi. | Periksa status | Kembali ke rencana"
+  },
+  {
+    "id": "290:7004",
+    "text": "Trip | Publikasi belum dihentikan | Penutupan akses publik belum dapat dipastikan. Periksa status terbaru sebelum mencoba lagi. | Periksa dan coba lagi | Kembali"
+  },
+  {
+    "id": "309:4985",
+    "text": "Gianyar | Gianyar | Bali, Indonesia | Spot di Gianyar | Terasering Ubud | Gianyar · Bali | 4,7 · 1,5K komentar | Artikel sekitar lokasi"
+  },
+  {
+    "id": "798:11902",
+    "text": "Android · Isi sheet setelah digulir | Tentang lokasi | Kenali kawasan, warisan budaya, dan tempat yang bisa menjadi bagian dari perjalananmu. | Spot di Magelang | Lihat semua | Candi Borobudur | Magelang | Rating 4,8 · 1,2K komentar | Foto belum\ntersedia"
+  },
+  {
+    "id": "313:5334",
+    "text": "Cari lokasi |  | Lokasi | Temukan lokasi | Cari negara, provinsi, atau kota yang ingin kamu jelajahi."
+  },
+  {
+    "id": "313:5427",
+    "text": "Hasil pencarian lokasi | Magelang | Lokasi | Magelang | Jawa Tengah · Indonesia"
+  },
+  {
+    "id": "313:5533",
+    "text": "Lokasi belum ditemukan | Magelanxx | Lokasi | Belum ada lokasi yang cocok | Periksa ejaan atau gunakan nama wilayah yang lebih luas. | Ubah pencarian"
+  },
+  {
+    "id": "313:5636",
+    "text": "Pencarian gagal | Magelang | Lokasi | Lokasi belum bisa dimuat | Pencarianmu tetap tersimpan. Coba lagi saat koneksi tersedia. | Coba lagi"
+  },
+  {
+    "id": "313:5834",
+    "text": "Akses lokasi belum diizinkan | Pilih lokasi secara manual | Kamu tetap bisa menjelajahi peta. Izin lokasi dapat diubah melalui pengaturan perangkat. | Cari lokasi"
+  },
+  {
+    "id": "315:15720",
+    "text": "Trip | Aktif | Akhir pekan di Magelang | 2–4 November 2026 · Asia/Jakarta | Kamu pengelola | Peserta | Nadia Putri · Pengelola\nArif · Peserta\nDina · Peserta | Itinerary perjalanan"
+  },
+  {
+    "id": "315:15975",
+    "text": "Trip | Aktif | Akhir pekan di Magelang | 2–4 November 2026 · Asia/Jakarta | Kamu peserta | Peserta | Arif · Pengelola\nNadia Putri · Peserta · Kamu\nDina · Peserta | Itinerary perjalanan"
+  },
+  {
+    "id": "315:16094",
+    "text": "Trip | Aktif | Jelajah Ubud bersama | 21–23 November 2026 · Asia/Jakarta | Kamu peserta | Peserta | Arif · Pengelola\nNadia Putri · Peserta · Kamu | Itinerary: Ruang hijau di Ubud · 3 hari · 8 Spot"
+  },
+  {
+    "id": "315:16226",
+    "text": "Kelola peserta | Aktif | Akhir pekan di Magelang | 2–4 November 2026 · Asia/Jakarta | Nadia Putri · Kamu · Pengelola | Hapus Arif dari peserta | Jadikan Arif pengelola"
+  },
+  {
+    "id": "315:16322",
+    "text": "Peserta diperbarui | Aktif | Akhir pekan di Magelang | 2–4 November 2026 · Asia/Jakarta | 2 peserta\nNadia Putri · Pengelola · Kamu\nDina · Peserta | Kembali ke Trip"
+  },
+  {
+    "id": "315:16942",
+    "text": "Trip | Trip | Jelajah budaya Magelang · 14–15 November 2026. Trip memakai Rencana budaya Magelang, 2 hari dan 3 Spot.\nTunggu sampai proses selesai."
+  },
+  {
+    "id": "315:17220",
+    "text": "Trip | Trip | Nama, tanggal, dan banner perjalanan diperbarui untuk semua peserta.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:17498",
+    "text": "Trip | Trip | raka.jelajah akan diundang ke Akhir pekan di Magelang. Ia menjadi peserta setelah menerima undangan.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:17776",
+    "text": "Trip | Trip | Kamu akan menjadi peserta Jelajah Ubud bersama dari Arif, 21–23 November 2026.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:17865",
+    "text": "Trip | Kamu sudah menjadi peserta | Kamu akan menjadi peserta Jelajah Ubud bersama dari Arif, 21–23 November 2026. | Lanjutkan"
+  },
+  {
+    "id": "315:18054",
+    "text": "Trip | Trip | Kamu tidak bergabung ke Jelajah Ubud bersama. Keputusan ini tidak mengubah Trip lain.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:18332",
+    "text": "Trip | Trip | Arif akan kehilangan akses sebagai peserta Akhir pekan di Magelang.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:18421",
+    "text": "Trip | Arif telah dihapus | Arif akan kehilangan akses sebagai peserta Akhir pekan di Magelang. | Lanjutkan"
+  },
+  {
+    "id": "315:18517",
+    "text": "Trip | Jadikan Arif pengelola? | Arif akan mengelola Trip. Peranmu berubah menjadi peserta setelah pemindahan berhasil. | Pindahkan pengelola | Kembali"
+  },
+  {
+    "id": "315:18610",
+    "text": "Trip | Trip | Arif akan mengelola Trip. Peranmu berubah menjadi peserta setelah pemindahan berhasil.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:18699",
+    "text": "Trip | Pengelola telah dipindahkan | Arif akan mengelola Trip. Peranmu berubah menjadi peserta setelah pemindahan berhasil. | Lanjutkan"
+  },
+  {
+    "id": "315:18888",
+    "text": "Trip | Trip | Akhir pekan di Magelang akan berstatus dibatalkan. Peserta tidak dapat melanjutkan aktivitas pengelolaan Trip.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:19166",
+    "text": "Trip | Trip | Akhir pekan di Magelang ditandai selesai setelah konfirmasi berhasil.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:19444",
+    "text": "Trip | Trip | Kamu kehilangan akses ke Akhir pekan di Magelang sebagai peserta.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:19722",
+    "text": "Trip | Trip | Kamu kehilangan akses ke Jelajah Ubud bersama sebagai peserta.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:20000",
+    "text": "Trip | Trip | Undangan untuk raka.jelajah tidak dapat diterima setelah pencabutan berhasil.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:20278",
+    "text": "Trip | Trip | Kirim ulang undangan ke raka.jelajah untuk Akhir pekan di Magelang.\nTunggu konfirmasi hasil."
+  },
+  {
+    "id": "315:20463",
+    "text": "Trip | Perubahan belum berhasil | Tindakan belum berhasil. Kembali ke Trip untuk memeriksa status terbaru sebelum mencoba lagi. | Kembali ke Trip"
+  },
+  {
+    "id": "315:20555",
+    "text": "Trip | Hasil belum dapat dipastikan | Perubahan mungkin sudah tersimpan. Periksa status trip sebelum mencoba lagi. | Periksa status"
+  },
+  {
+    "id": "316:5364",
+    "text": "Ajukan bergabung | Jelajah Magelang bersama | Arif Pratama · Pengelola | 14–16 November 2026 · Asia/Jakarta | Pengajuanmu dikirim ke Arif. Kamu belum menjadi peserta sampai pengajuan diterima. | Pesan untuk pengelola (opsional) | Tambahkan pesan untuk pengelola (opsional) | Tinjau pengajuan"
+  },
+  {
+    "id": "316:5463",
+    "text": "Kirim pengajuan? | Jelajah Magelang bersama | Arif Pratama · Pengelola | 14–16 November 2026 · Asia/Jakarta | Kirim sebagai Nadia Putri (@nadia.jelajah). Pengelola akan meninjau pengajuanmu. | Kirim pengajuan | Kembali"
+  },
+  {
+    "id": "316:5559",
+    "text": "Mengirim pengajuan | Mengirim pengajuan… | Tunggu hasil pengiriman sebelum keluar dari halaman ini."
+  },
+  {
+    "id": "316:5657",
+    "text": "Status pengajuan | Jelajah Magelang bersama | Arif Pratama · Pengelola | 14–16 November 2026 · Asia/Jakarta | Menunggu jawaban | Pengajuanmu sudah terkirim dan menunggu tinjauan pengelola. Kamu belum menjadi peserta. | Periksa status | Batalkan pengajuan"
+  },
+  {
+    "id": "316:5769",
+    "text": "Memeriksa pengajuan | Memeriksa status… | Memeriksa status pengajuan terbaru."
+  },
+  {
+    "id": "316:5867",
+    "text": "Pengajuan disetujui | Jelajah Magelang bersama | Arif Pratama · Pengelola | 14–16 November 2026 · Asia/Jakarta | Selamat bergabung | Kamu sudah menjadi peserta. Lihat rencana perjalanan dan anggota Trip. | Buka trip"
+  },
+  {
+    "id": "316:6136",
+    "text": "Status pengajuan | Jelajah Magelang bersama | Arif Pratama · Pengelola | 14–16 November 2026 · Asia/Jakarta | Pengajuan belum diterima | Pengelola belum menerima pengajuan ini. Kamu dapat mencari Open Trip lain. | Lihat Open Trip lain"
+  },
+  {
+    "id": "316:6244",
+    "text": "Status pengajuan | Pengajuan dibatalkan | Pengajuan ini sudah dibatalkan dan tidak membuatmu bergabung ke trip. | Kembali ke katalog"
+  },
+  {
+    "id": "316:6456",
+    "text": "Pengajuan ditutup | Jelajah Magelang bersama | Arif Pratama · Pengelola | 14–16 November 2026 · Asia/Jakarta | Pengajuan sudah ditutup | Open Trip ini tidak menerima pengajuan baru. | Kembali ke katalog"
+  },
+  {
+    "id": "316:6564",
+    "text": "Status pengajuan | Pengajuan belum terkirim | Koneksi terputus. Pesanmu tetap tersimpan. | Coba lagi | Tinjau pengajuan"
+  },
+  {
+    "id": "316:6670",
+    "text": "Hasil pengajuan belum pasti | Periksa hasil pengajuan | Pengajuanmu mungkin sudah terkirim. Periksa statusnya sebelum mengirim lagi. | Periksa status"
+  },
+  {
+    "id": "316:6880",
+    "text": "Status pengajuan | Batalkan pengajuan? | Pengajuan yang menunggu jawaban akan ditarik. | Batalkan pengajuan | Kembali"
+  },
+  {
+    "id": "316:6986",
+    "text": "Memproses | Memproses… | Tunggu sampai proses selesai."
+  },
+  {
+    "id": "316:7297",
+    "text": "Memproses | Memproses… | Tunggu sampai proses selesai."
+  },
+  {
+    "id": "316:7590",
+    "text": "Tinjau pengajuan | Jelajah Ubud bersama | Nadia Putri · Kamu pengelola | 21–22 November 2026 · WITA (Asia/Makassar) | Raka (@raka.jelajah) | Raka belum menjadi peserta. Periksa ketersediaan tempat sebelum menyetujui. | Terima pengajuan | Tolak pengajuan"
+  },
+  {
+    "id": "316:7687",
+    "text": "Pengajuan disetujui | Jelajah Ubud bersama | Nadia Putri · Kamu pengelola | 21–22 November 2026 · WITA (Asia/Makassar) | Raka sudah menjadi peserta | 2 dari 5 peserta + 1 pengelola | Kembali ke Open Trip"
+  },
+  {
+    "id": "316:7791",
+    "text": "Pengajuan ditolak | Jelajah Ubud bersama | Nadia Putri · Kamu pengelola | 21–22 November 2026 · WITA (Asia/Makassar) | Pengajuan Raka ditolak | 2 dari 5 peserta + 1 pengelola | Kembali ke Open Trip"
+  },
+  {
+    "id": "316:7899",
+    "text": "Terima Raka? | Jelajah Ubud bersama | Nadia Putri · Kamu pengelola | 21–22 November 2026 · WITA (Asia/Makassar) | Raka akan menjadi peserta setelah penerimaan berhasil. | Terima pengajuan"
+  },
+  {
+    "id": "316:7993",
+    "text": "Tolak pengajuan Raka? | Jelajah Ubud bersama | Nadia Putri · Kamu pengelola | 21–22 November 2026 · WITA (Asia/Makassar) | Tolak pengajuan"
+  },
+  {
+    "id": "316:8086",
+    "text": "Menyimpan keputusan | Menyimpan keputusan… | Memeriksa ketersediaan tempat dan status pengajuan."
+  },
+  {
+    "id": "316:8184",
+    "text": "Menyimpan keputusan | Menyimpan keputusan… | Tunggu sampai proses selesai."
+  },
+  {
+    "id": "316:8282",
+    "text": "Pengajuan sudah berubah | Jelajah Ubud bersama | Nadia Putri · Kamu pengelola | 21–22 November 2026 · Asia/Makassar | Tinjau status terbaru | Pengajuan bisa dibatalkan atau ketersediaan tempat berubah sebelum keputusan tersimpan. Muat status terbaru. | Muat pengajuan"
+  },
+  {
+    "id": "318:5324",
+    "text": "Edit profil | NP | Ubah foto | Pilih foto, lalu atur tampilannya. | Nadia | Nama depan | Putri | Nama belakang"
+  },
+  {
+    "id": "318:5384",
+    "text": "Menyimpan… | Menyimpan… | Tunggu konfirmasi hasil."
+  },
+  {
+    "id": "318:5482",
+    "text": "Profil diperbarui | Profil diperbarui | Perubahanmu sudah tersimpan. | Kembali ke pengaturan"
+  },
+  {
+    "id": "318:5684",
+    "text": "Periksa hasil perubahan | Periksa hasil perubahan | Status perubahan belum diketahui. Periksa status sebelum mencoba lagi. | Periksa data terbaru"
+  },
+  {
+    "id": "318:5847",
+    "text": "Menyimpan… | Menyimpan… | Tunggu konfirmasi hasil."
+  },
+  {
+    "id": "318:6045",
+    "text": "Perubahan belum tersimpan | Perubahan belum tersimpan | Isianmu tetap ada. Periksa koneksi, lalu coba lagi. | Kembali ke form | Coba simpan lagi"
+  },
+  {
+    "id": "318:6147",
+    "text": "Periksa hasil perubahan | Periksa hasil perubahan | Status perubahan belum diketahui. Periksa status sebelum mencoba lagi. | Periksa data terbaru"
+  },
+  {
+    "id": "318:6302",
+    "text": "Menyimpan… | Menyimpan… | Tunggu konfirmasi hasil."
+  },
+  {
+    "id": "318:6500",
+    "text": "Perubahan belum tersimpan | Perubahan belum tersimpan | Isianmu tetap ada. Periksa koneksi, lalu coba lagi. | Kembali ke form | Coba simpan lagi"
+  },
+  {
+    "id": "318:6602",
+    "text": "Periksa hasil perubahan | Periksa hasil perubahan | Status perubahan belum diketahui. Periksa status sebelum mencoba lagi. | Periksa data terbaru"
+  },
+  {
+    "id": "318:6760",
+    "text": "Menyimpan… | Menyimpan… | Tunggu konfirmasi hasil."
+  },
+  {
+    "id": "318:6958",
+    "text": "Perubahan belum tersimpan | Perubahan belum tersimpan | Isianmu tetap ada. Periksa koneksi, lalu coba lagi. | Kembali ke form | Coba simpan lagi"
+  },
+  {
+    "id": "318:7060",
+    "text": "Periksa hasil perubahan | Periksa hasil perubahan | Masuk kembali untuk memeriksa hasil penggantian password. Jika perlu, gunakan pemulihan password. | Masuk kembali"
+  },
+  {
+    "id": "318:7218",
+    "text": "Menyimpan… | Menyimpan… | Tunggu konfirmasi hasil."
+  },
+  {
+    "id": "318:7416",
+    "text": "Perubahan belum tersimpan | Perubahan belum tersimpan | Isianmu tetap ada. Periksa koneksi, lalu coba lagi. | Kembali ke form | Coba simpan lagi"
+  },
+  {
+    "id": "318:7518",
+    "text": "Periksa hasil perubahan | Periksa hasil perubahan | Status perubahan belum diketahui. Periksa status sebelum mencoba lagi. | Periksa data terbaru"
+  },
+  {
+    "id": "318:7629",
+    "text": "Periksa isian | Isian perlu diperbaiki | Periksa kolom yang ditandai. Isian lain tetap tersimpan. | Kembali ke form"
+  },
+  {
+    "id": "318:7734",
+    "text": "Preferensi belum dimuat | Preferensi belum tersedia | Status pilihanmu belum diketahui. Muat ulang sebelum melakukan perubahan. | Muat ulang"
+  },
+  {
+    "id": "319:5665",
+    "text": "Memverifikasi identitas | Memverifikasi… | Tunggu hasil verifikasi."
+  },
+  {
+    "id": "319:5763",
+    "text": "Verifikasi belum berhasil | Identitas belum terverifikasi | Periksa email dan password. Kamu belum mengajukan penghapusan. | Coba lagi"
+  },
+  {
+    "id": "319:6076",
+    "text": "Verifikasi pembatalan | Verifikasi untuk membatalkan | Verifikasi ini hanya digunakan untuk pembatalan penghapusan, bukan masuk kembali ke aplikasi. | nadia@example.com | Email | •••••••••••• | Password | Verifikasi pembatalan"
+  },
+  {
+    "id": "319:6202",
+    "text": "Memverifikasi pembatalan | Memverifikasi… | Tunggu hasil verifikasi."
+  },
+  {
+    "id": "319:6596",
+    "text": "Pengajuan belum berhasil | Pengajuan belum berhasil | Akun belum dikonfirmasi terjadwal untuk dihapus. Periksa status sebelum mencoba kembali. | Periksa status"
+  },
+  {
+    "id": "319:6700",
+    "text": "Hasil belum pasti | Periksa status penghapusan | Jangan membuat pengajuan baru sebelum hasil tindakan sebelumnya diketahui. | Periksa status"
+  },
+  {
+    "id": "319:6804",
+    "text": "Verifikasi sudah kedaluwarsa | Verifikasi ulang diperlukan | Status akun tetap diperiksa. Verifikasi ulang sebelum melanjutkan tindakan. | Verifikasi ulang"
+  },
+  {
+    "id": "319:6908",
+    "text": "Pembatalan belum berhasil | Pembatalan belum dikonfirmasi | Status akun belum diketahui. Periksa status untuk melanjutkan. | Periksa status"
+  },
+  {
+    "id": "320:5608",
+    "text": "Memeriksa foto profil | Memeriksa foto profil | Foto baru tampil setelah status siap diterima."
+  },
+  {
+    "id": "320:5706",
+    "text": "Sampul siap digunakan | Sampul siap digunakan | Sampul itinerary sudah tersimpan. | Kembali ke itinerary"
+  },
+  {
+    "id": "320:5806",
+    "text": "Memeriksa sampul | Memeriksa sampul | Memuat status foto terakhir."
+  },
+  {
+    "id": "320:6204",
+    "text": "Hasil upload belum pasti | Hasil upload belum pasti | Jangan mengunggah ulang sebelum status file terakhir diperiksa. | Periksa status"
+  },
+  {
+    "id": "320:6304",
+    "text": "Foto belum bisa digunakan | Foto belum bisa digunakan | Periksa file sumber. Pilih foto hingga32MiB; hasil crop harus sesuai batas upload. | Pilih foto lagi"
+  },
+  {
+    "id": "320:6404",
+    "text": "Sampul belum bisa digunakan | Sampul belum bisa digunakan | Pilih JPEG, PNG, atau WebP hingga5MiB. | Kembali ke itinerary"
+  },
+  {
+    "id": "328:5628",
+    "text": "Candi Pawon | Foto belum tersedia | Candi Pawon | Magelang · Jawa Tengah | Lihat detail lokasi | 4,5 · 245 komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:5933",
+    "text": "Candi Mendut | Foto belum tersedia | Candi Mendut | Magelang · Jawa Tengah | Lihat detail lokasi | 4,7 · 1,5K komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:6238",
+    "text": "Punthuk Setumbu | Foto belum tersedia | Punthuk Setumbu | Magelang · Jawa Tengah | Lihat detail lokasi | 4,6 · 876 komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:6543",
+    "text": "Svargabumi | Foto belum tersedia | Svargabumi | Magelang · Jawa Tengah | Lihat detail lokasi | — · — komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:6848",
+    "text": "Bukit Dagi | Foto belum tersedia | Bukit Dagi | Magelang · Jawa Tengah | Lihat detail lokasi | — · — komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:7153",
+    "text": "Terasering Ubud | Terasering Ubud | Gianyar · Bali | Lihat detail lokasi | 4,7 · 1,5K komentar | Tersimpan | Bagikan | Lihat 1,5K komentar"
+  },
+  {
+    "id": "328:7446",
+    "text": "Campuhan Ridge Walk | Foto belum tersedia | Campuhan Ridge Walk | Gianyar · Bali | Lihat detail lokasi | — · — komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:7751",
+    "text": "Museum Puri Lukisan | Foto belum tersedia | Museum Puri Lukisan | Gianyar · Bali | Lihat detail lokasi | — · — komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:8056",
+    "text": "Pasar Seni Ubud | Foto belum tersedia | Pasar Seni Ubud | Gianyar · Bali | Lihat detail lokasi | — · — komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:8361",
+    "text": "Pura Saraswati | Foto belum tersedia | Pura Saraswati | Gianyar · Bali | Lihat detail lokasi | — · — komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:8666",
+    "text": "Monkey Forest Ubud | Foto belum tersedia | Monkey Forest Ubud | Gianyar · Bali | Lihat detail lokasi | — · — komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:8971",
+    "text": "Goa Gajah | Foto belum tersedia | Goa Gajah | Gianyar · Bali | Lihat detail lokasi | — · — komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:9276",
+    "text": "Tirta Empul | Foto belum tersedia | Tirta Empul | Gianyar · Bali | Lihat detail lokasi | — · — komentar | Tersimpan | Bagikan"
+  },
+  {
+    "id": "328:9581",
+    "text": "Spot detail | BUDAYA & SEJARAH | Candi Borobudur | Borobudur, Magelang | Jawa Tengah, Indonesia | Lihat Detail Lokasi Magelang | 4,8 | ·"
+  },
+  {
+    "id": "330:6617",
+    "text": "Pilih aplikasi untuk berbagi | Pilih aplikasi untuk berbagi | Lanjutkan melalui pilihan berbagi pada perangkatmu. | Kembali"
+  },
+  {
+    "id": "330:6722",
+    "text": "Spot belum tersimpan | Spot belum tersimpan | Periksa koneksi lalu coba kembali dari detail Spot. | Kembali ke Spot"
+  },
+  {
+    "id": "330:6823",
+    "text": "Periksa status penyimpanan | Periksa status Saved | Hasil penyimpanan belum pasti. Muat ulang status sebelum mengubahnya lagi. | Periksa status"
+  },
+  {
+    "id": "332:7201",
+    "text": "Menyimpan Spot | Menyimpan Spot… | Candi Borobudur"
+  },
+  {
+    "id": "334:7204",
+    "text": "Ruang hijau Ubud | Ruang hijau Ubud | Collection · Gianyar, Bali | Terasering Ubud | Gianyar · Bali | 4,7 · 1,5K komentar | Campuhan Ridge Walk | Gianyar · Bali"
+  },
+  {
+    "id": "334:7340",
+    "text": "Semua artikel | Magelang · Artikel sekitar lokasi | Cerita di balik stupa | Magelang · 5 menit baca · Komentar | Cerita dari Magelang | Magelang · 5 menit baca · Komentar"
+  },
+  {
+    "id": "334:8238",
+    "text": "Belum ada artikel | Cerita baru sedang disiapkan | Artikel di lokasi ini maupun artikel global belum tersedia. | Kembali ke Home"
+  },
+  {
+    "id": "334:8339",
+    "text": "Wilayah belum tersedia | Belum ada wilayah yang tersedia | Kembali ke tingkat sebelumnya atau cari lokasi secara langsung. | Kembali ke wilayah"
+  },
+  {
+    "id": "334:8440",
+    "text": "Wilayah belum bisa dimuat | Wilayah belum bisa dimuat | Pilihan negara dan wilayah tetap tersimpan. | Coba lagi"
+  },
+  {
+    "id": "334:8541",
+    "text": "Lokasi belum ditemukan | Belum ada hasil yang cocok | Ubah pencarian"
+  },
+  {
+    "id": "334:8641",
+    "text": "Memuat wilayah | Memuat wilayah…"
+  },
+  {
+    "id": "338:7737",
+    "text": "Sampul dipilih | Sampul siap digunakan | Sampul akan diunggah setelah itinerary dibuat. Isianmu tetap tersimpan. | Gunakan sampul"
+  },
+  {
+    "id": "338:7880",
+    "text": "Trip | Jelajah Ubud bersama | 21–22 November 2026 · Asia/Makassar\n3 peserta · Kamu pengelola | Nadia Putri · Pengelola · Kamu\n2 peserta lainnya | Itinerary perjalanan | Rencana perjalanan belum dapat dimuat. | Kelola pengajuan"
+  },
+  {
+    "id": "341:7757",
+    "text": "Memuat lokasi | Lokasi yang dipilih | Memuat informasi lokasi…"
+  },
+  {
+    "id": "341:7844",
+    "text": "Lokasi belum bisa dimuat | Lokasi yang dipilih | Informasi lokasi belum dapat dimuat. Pilihan wilayahmu tetap tersimpan. | Coba lagi | Kembali ke Semua Lokasi"
+  },
+  {
+    "id": "351:7757",
+    "text": "Penyimpanan Spot | Memeriksa status penyimpanan… | Candi Borobudur"
+  },
+  {
+    "id": "410:9365",
+    "text": "Bagikan pencapaian | floopel | PENCAPAIAN QUEST | Jejak budaya Magelang | +250 XP | Selesai 4 November 2026 | Ringkasan pencapaianmu. | floopel.com/id/quests/jejak-budaya-magelang"
+  },
+  {
+    "id": "424:9681",
+    "text": "Ajukan bergabung | Jelajah Magelang bersama | 14–16 November 2026 · WIB (Asia/Jakarta) | Mengajukan bergabung belum menjamin tempat. Kamu menjadi peserta setelah disetujui pengelola. | Pesan untuk pengelola (opsional) | Halo, saya ingin ikut menjelajahi budaya Magelang. | Maksimal 500 karakter. Hindari nomor identitas, kata sandi atau informasi sensitif. | Tinjau pengajuan"
+  },
+  {
+    "id": "424:9780",
+    "text": "Periksa pesan | Jelajah Magelang bersama | 14–16 November 2026 · WIB (Asia/Jakarta) | Pesan untuk pengelola (opsional) | Pesanmu tetap tersimpan… | Pesan melebihi 500 karakter. Persingkat atau kosongkan untuk melanjutkan. | Ubah pesan"
+  },
+  {
+    "id": "427:8309",
+    "text": "Undangan Trip | Jelajah budaya Magelang | 14–15 November 2026 · WIB (Asia/Jakarta) | raka.jelajah | Username atau email penerima | Penerima belum menjadi peserta. Tempat diperiksa saat undangan diterima. | Tinjau undangan"
+  },
+  {
+    "id": "445:11453",
+    "text": "Tinjau laporan | Dua hari menjelajah Magelang | Alasan: Panduan tidak aman | Rincian laporan (opsional) | Tambahkan rincian (opsional) | Hindari data sensitif yang tidak diperlukan. Rincian hanya untuk peninjauan berizin. | Kirim laporan | Batal"
+  },
+  {
+    "id": "445:11551",
+    "text": "Tinjau laporan | Candi Borobudur | Alasan: Informasi tidak tepat | Rincian laporan | Informasi pada perjalanan ini perlu ditinjau kembali. | Hindari data sensitif yang tidak diperlukan. Rincian hanya untuk peninjauan berizin. | Kirim laporan | Batal"
+  },
+  {
+    "id": "445:11649",
+    "text": "Tinjau laporan | Jelajah Ubud bersama | Alasan: Undangan tidak diinginkan | Rincian laporan (opsional) | Tambahkan rincian (opsional) | Hindari data sensitif yang tidak diperlukan. Rincian hanya untuk peninjauan berizin. | Kirim laporan | Batal"
+  },
+  {
+    "id": "445:12462",
+    "text": "Blokir pengundang | Dua hari menjelajah Magelang | Blokir undangan dari Arif? | Arif tidak bisa mengundangmu lagi. Undangan yang belum kamu jawab dibatalkan. Trip yang sudah kamu ikuti tetap ada. | Blokir pengundang | Batal"
+  },
+  {
+    "id": "445:13346",
+    "text": "Ajukan banding | Rencana budaya Magelang | Jelaskan mengapa keputusan ini perlu ditinjau ulang. | Alasan banding | Tambahkan alasan banding | 10–2.000 karakter. Jangan memasukkan data sensitif yang tidak diperlukan. | Kirim banding | Batal"
+  },
+  {
+    "id": "445:13444",
+    "text": "Ajukan banding | Rencana budaya Magelang | Jelaskan mengapa keputusan ini perlu ditinjau ulang. | Alasan banding | Saya telah meninjau kembali informasi pada rencana dan mohon keputusan ini diperiksa ulang. | 10–2.000 karakter. Jangan memasukkan data sensitif yang tidak diperlukan. | Kirim banding | Batal"
+  },
+  {
+    "id": "461:8468",
+    "text": "Lokasi terkait | Jelajah lintas wilayah | Seluruh lokasi ditampilkan. Urutan mengikuti sumber; kota yang sama tidak ditampilkan berulang. | Magelang | Jawa Tengah | Gianyar | Bali | Bandung"
+  },
+  {
+    "id": "462:8527",
+    "text": "Tinjau laporan | Candi Borobudur | Alasan: Informasi tidak tepat | Rincian laporan | Jelaskan informasi yang perlu ditinjau | Hindari data sensitif yang tidak diperlukan. Hanya pihak berwenang yang dapat meninjau rincian ini. | Kirim laporan | Batal"
+  },
+  {
+    "id": "469:8544",
+    "text": "Status pengajuan berubah | Jelajah Magelang bersama | Kamu sudah menjadi peserta | Pengelola sudah menyetujui pengajuanmu sebelum pembatalan selesai. Kamu tetap menjadi peserta. Untuk keluar, buka trip lalu pilih Keluar. | Buka Trip | Kembali ke detail publik"
+  },
+  {
+    "id": "536:8615",
+    "text": "Status pengajuan | Jelajah Magelang bersama | Arif Pratama · Pengelola | 14–16 November 2026 · Asia/Jakarta | Pengajuan sebelumnya ditutup | Pengajuan ini ditutup ketika kamu bergabung melalui undangan. Kamu sudah keluar. Untuk bergabung lagi, ajukan saat pendaftaran dibuka atau gunakan undangan baru. | Lihat Open Trip"
+  },
+  {
+    "id": "613:9970",
+    "text": "Keamanan perjalanan | Dua hari menjelajah Magelang | Mengirim permintaan | Tunggu sampai proses selesai sebelum mencoba lagi."
+  },
+  {
+    "id": "679:10081",
+    "text": "Jadwal pendaftaran disimpan | OK"
+  },
+  {
+    "id": "1002:17345",
+    "text": "Jadwal pendaftaran disimpan | OK"
+  }
+]

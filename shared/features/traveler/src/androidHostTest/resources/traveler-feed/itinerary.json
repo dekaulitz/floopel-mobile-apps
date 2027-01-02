@@ -1,0 +1,96 @@
+{
+  "data": {
+    "items": [
+      {
+        "publication_ref": "00000000-0000-4000-8000-000000000001",
+        "author_ref": "00000000-0000-4000-8000-000000000101",
+        "author": {
+          "username": "ayu",
+          "display_name": "Ayu",
+          "avatar_url": null
+        },
+        "title": "Dari gang kota ke pesisir",
+        "summary": null,
+        "published_at": "2027-01-09T09:48:00+07:00",
+        "seen_at": null,
+        "cover_image": null,
+        "kind": "itinerary",
+        "target": {
+          "slug": "dari-gang-kota-ke-pesisir"
+        },
+        "place": "Yogyakarta",
+        "details": "3 Spot",
+        "badge": "1 hari"
+      },
+      {
+        "publication_ref": "00000000-0000-4000-8000-000000000003",
+        "author_ref": "00000000-0000-4000-8000-000000000103",
+        "author": {
+          "username": "bayu",
+          "display_name": "Bayu",
+          "avatar_url": null
+        },
+        "title": "Menjelajah Taman Sari",
+        "summary": null,
+        "published_at": "2027-01-09T08:00:00+07:00",
+        "seen_at": null,
+        "cover_image": null,
+        "kind": "itinerary",
+        "target": {
+          "slug": "menjelajah-taman-sari"
+        },
+        "place": "Yogyakarta",
+        "details": "3 Spot",
+        "badge": "1 hari"
+      },
+      {
+        "publication_ref": "00000000-0000-4000-8000-000000000005",
+        "author_ref": "00000000-0000-4000-8000-000000000104",
+        "author": {
+          "username": "sita",
+          "display_name": "Sita",
+          "avatar_url": null
+        },
+        "title": "Berjalan di Malioboro",
+        "summary": null,
+        "published_at": "2027-01-08T13:00:00+07:00",
+        "seen_at": "2027-01-09T09:50:00+07:00",
+        "cover_image": null,
+        "kind": "itinerary",
+        "target": {
+          "slug": "berjalan-di-malioboro"
+        },
+        "place": "Yogyakarta",
+        "details": "3 Spot",
+        "badge": "1 hari"
+      },
+      {
+        "publication_ref": "00000000-0000-4000-8000-000000000006",
+        "author_ref": "00000000-0000-4000-8000-000000000105",
+        "author": {
+          "username": "intan",
+          "display_name": "Intan",
+          "avatar_url": null
+        },
+        "title": "Lorong di Sumur Gumuling",
+        "summary": null,
+        "published_at": "2027-01-07T09:00:00+07:00",
+        "seen_at": "2027-01-09T09:50:00+07:00",
+        "cover_image": null,
+        "kind": "itinerary",
+        "target": {
+          "slug": "lorong-di-sumur-gumuling"
+        },
+        "place": "Yogyakarta",
+        "details": "3 Spot",
+        "badge": "1 hari"
+      }
+    ],
+    "next_cursor": null
+  },
+  "meta": {
+    "code": "FOLLOW_FEED",
+    "request_id": "00000000-0000-4000-8000-000000000708",
+    "timestamp": 1799463600000
+  }
+}

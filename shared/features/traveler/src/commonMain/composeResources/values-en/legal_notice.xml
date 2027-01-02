@@ -1,0 +1,10 @@
+<resources>
+    <string name="notice_required_on">Consent required · %1$s</string>
+    <string name="notice_privacy_update">Privacy Policy updated</string>
+    <string name="notice_terms_update">Terms and Conditions updated</string>
+    <string name="notice_privacy_intro">Read the new Privacy Policy before accepting it. Opening the document does not mean you agree.</string>
+    <string name="notice_terms_intro">Read the new Terms and Conditions before accepting them. Opening the document does not mean you agree.</string>
+    <string name="notice_privacy_read">Read Privacy Policy</string>
+    <string name="notice_terms_read">Read Terms and Conditions</string>
+    <string name="notice_return_inbox">Back to Inbox</string>
+</resources>

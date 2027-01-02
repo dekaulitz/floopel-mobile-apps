@@ -1,0 +1,107 @@
+name: Traveler Android
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: traveler-android-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  traveler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Select JDK 17 and Android tools
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/avd" >> "$GITHUB_ENV"
+      - name: Prepare isolated Android device
+        shell: bash
+        run: |
+          set -euo pipefail
+          image='system-images;android-29;google_apis;x86_64'
+          sdkmanager platform-tools emulator "$image"
+          adb version
+          sudo chown "$(id -u)" /dev/kvm
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --name traveler --package "$image" --device pixel_2 \
+            --path "$ANDROID_AVD_HOME/traveler.avd" <<< no
+          emulator -list-avds | grep -Fx traveler
+      - name: Build development APKs and run host tests
+        id: build
+        run: |
+          ./gradlew --console=plain --max-workers=2 \
+            :apps:android:traveler:assembleDevelopmentDebug \
+            :apps:android:traveler:assembleDevelopmentDebugAndroidTest \
+            :shared:features:traveler:testAndroidHostTest
+      - name: Run Traveler journeys on an ephemeral Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_SERIAL=emulator-5554
+          adb start-server
+          emulator -avd traveler -port 5554 -no-window -no-snapshot \
+            -gpu swiftshader -no-boot-anim -no-audio -camera-back none -camera-front none &
+          emulator_pid=$!
+          trap 'adb emu kill || true' EXIT
+          until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+            kill -0 "$emulator_pid"
+            if (( SECONDS >= 180 )); then echo 'Android boot timed out'; exit 1; fi
+            sleep 2
+          done
+          adb shell wm size 800x1800
+          adb shell wm density 320
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          tests=(
+            TravelerAuthenticationJourneyTest
+            TravelerExplorerPositionTest
+            TravelerExplorerQuestTest
+            TravelerCategoryMarkerTest
+            TravelerMapLocationLayerTest#overlappingLabelRetainsTheNearbySymbolAndOnlyItsIconHitArea
+            TravelerMarkerServerTest#visibleMuseumPinWinsOverNearbySelectedPalace
+            TravelerMarkerServerTest#repeatedSearchKeepsSelectedSpotVisibleWhenCompactSheetReturnsToHalf
+            TravelerMarkerServerTest#initialSearchKeepsTheWholeSelectedMarkerAboveTheHalfSheet
+            TravelerMarkerServerTest#serverStyleOverridesSlugAndInvalidFieldsFallBackIndependently
+            TravelerCuratedItineraryTest
+            TravelerReaderFixDesignTest
+            TravelerPublicationHistoryTest
+          )
+          classes=$(printf 'com.floopel.traveler.%s,' "${tests[@]}")
+          ./gradlew --console=plain --max-workers=2 --no-configuration-cache :apps:android:traveler:connectedDevelopmentDebugAndroidTest \
+            "-Pandroid.testInstrumentationRunnerArguments.class=${classes%,}"
+      - name: Check that both test suites ran
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          for suite, root in [
+              ("Host", "shared/features/traveler/build/test-results/testAndroidHostTest"),
+              ("Emulator", "apps/android/traveler/build/outputs/androidTest-results/connected"),
+          ]:
+              cases = [case for report in Path(root).rglob("TEST-*.xml")
+                       for case in ET.parse(report).iter("testcase")]
+              for case in cases:
+                  for error in case.findall("failure") + case.findall("error"):
+                      print(case.get("classname"), case.get("name"), (error.text or "")[:2000])
+              skipped = sum(case.find("skipped") is not None for case in cases)
+              print(f"{suite}: {len(cases)} tests, {skipped} skipped")
+              if not cases or skipped:
+                  raise SystemExit(f"{suite} did not run in full")
+          PY
+      - name: Lint Traveler
+        run: ./gradlew --console=plain --max-workers=2 :apps:android:traveler:lintDevelopmentDebug

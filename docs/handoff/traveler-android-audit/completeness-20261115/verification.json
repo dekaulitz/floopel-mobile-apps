@@ -1,0 +1,146 @@
+{
+  "date": "2026-11-15",
+  "branch": "feature/mobile-openapi-contracts",
+  "head": "0d4c75701275bea667df526829ce3ce6fe152439",
+  "working_tree": "Pre-existing dirty checkout preserved; this batch is uncommitted.",
+  "host": {
+    "status": "PASS",
+    "task": ":shared:features:traveler:testAndroidHostTest",
+    "tests": 677,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native": {
+    "status": "PASS",
+    "serial": "emulator-5580",
+    "os": "Android 15 / API 35",
+    "viewport_pixels": [
+      1080,
+      2400
+    ],
+    "density_dpi": 420,
+    "base_font_scale": 1.0,
+    "locale": "id with existing English and 2x-text cases",
+    "tests": 61,
+    "failures": 0,
+    "runner": "androidx.test.runner.AndroidJUnitRunner",
+    "classes": [
+      "TravelerCompletenessDesignTest",
+      "AndroidUpdateStoreTest",
+      "TravelerHomeArticleDesignTest",
+      "TravelerPublicationStateTest",
+      "TravelerJourneyTest",
+      "TravelerAccountDesignTest",
+      "TravelerTripRecoveryDesignTest",
+      "TravelerPublicLinkDesignTest"
+    ],
+    "runs": [
+      {
+        "log": "native-final-2.log",
+        "tests": 61,
+        "passed": 60,
+        "failed": 1
+      },
+      {
+        "log": "native-recovery-final.log",
+        "tests": 3,
+        "passed": 3,
+        "failed": 0
+      }
+    ],
+    "aggregation": "61 unique cases; every latest outcome PASS, 64 executions across the final two runs. The 3-case rerun changes only native dialog focus/event synchronization in the test."
+  },
+  "build_lint": [
+    {
+      "app": "traveler",
+      "variant": "developmentDebug",
+      "tasks": [
+        "assembleDevelopmentDebug",
+        "lintDevelopmentDebug"
+      ],
+      "status": "PASS",
+      "warnings": 56
+    },
+    {
+      "app": "partner",
+      "variant": "developmentDebug",
+      "tasks": [
+        "assembleDevelopmentDebug",
+        "lintDevelopmentDebug"
+      ],
+      "status": "PASS",
+      "warnings": 2
+    },
+    {
+      "app": "traveler",
+      "variant": "productionRelease",
+      "tasks": [
+        "assembleProductionRelease",
+        "lintProductionRelease"
+      ],
+      "status": "PASS",
+      "warnings": 56
+    }
+  ],
+  "artifacts": {
+    "development": {
+      "application_id": "com.floopel.traveler.dev",
+      "version_code": 1,
+      "version_name": "0.1.0-dev",
+      "file": "apps/android/traveler/build/outputs/apk/development/debug/traveler-development-debug.apk",
+      "size": 29224057,
+      "sha256": "70b32a61153f14491fb5c21885ae497219203da5496d5797e05630d083214119",
+      "policy_enabled": false
+    },
+    "production": {
+      "application_id": "com.floopel.traveler",
+      "version_code": 1,
+      "version_name": "0.1.0",
+      "file": "apps/android/traveler/build/outputs/apk/production/release/traveler-production-release.apk",
+      "size": 19713938,
+      "sha256": "3a6125f9f29d0a8c052207aaf1a05595729bbe0860bc37e754826d2fedebfe22",
+      "policy_enabled": false
+    }
+  },
+  "not_run": {
+    "ios": "Mac/Xcode KMP framework and Swift host build/test unavailable on Windows; no iOS runtime/signing/provider proof.",
+    "provider_fcm": "Actual server FCM foreground/background/killed-process delivery and OEM Samsung behavior not exercised.",
+    "provider_play": "Owned Play-channel optional update/download/install not exercised; intent fixture does not install an update.",
+    "policy_backend": "Proposal only, no deployed policy endpoint/minimum/fallback or live Android/iOS contract integration.",
+    "profile_full_recreation": "StateRestorationTester saved-state reconstruction passed; separate full Activity/process-death draft proof not run.",
+    "talkback": "Native semantics checked; manual TalkBack not run."
+  },
+  "earlier_failures": [
+    {
+      "log": "native-completeness-2.log",
+      "reason": "Back callback changed blocked underlying route; fixed and reverified."
+    },
+    {
+      "log": "native-completeness-3.log",
+      "reason": "Publication assertion used old summary without cover state; updated."
+    },
+    {
+      "log": "native-final.log",
+      "reason": "Three Trip-recovery tests used generic confirmation label; tests mapped to new action, unresolved confirmation handling corrected and reverified."
+    },
+    {
+      "log": "native-final-2.log",
+      "reason": "Native Back was injected before the review dialog owned window focus; test now waits for native focus and dismissal. Three recovery cases passed on rerun."
+    }
+  ],
+  "delivery": {
+    "emulator": "emulator-5580",
+    "install": "adb install -r, application data retained",
+    "drive_file_id": "1kpCv0dCHpoCZ2pByePkdUvIG6t1VMvL9",
+    "drive_name": "Floopel-Traveler-Dev-0.1.0-2026-11-15.apk",
+    "drive_size_readback": 29224057,
+    "drive_modified_time_readback": "2026-11-14T19:04:26.666Z",
+    "drive_parent_ids_unchanged": [
+      "0AC-ujhbvWoHqUk9PVA"
+    ],
+    "drive_url": "https://drive.google.com/file/d/1kpCv0dCHpoCZ2pByePkdUvIG6t1VMvL9/view?usp=drivesdk",
+    "remote_checksum": "NOT_AVAILABLE from connector metadata; no remote SHA-256 claim",
+    "skill": "google-drive:google-drive"
+  }
+}

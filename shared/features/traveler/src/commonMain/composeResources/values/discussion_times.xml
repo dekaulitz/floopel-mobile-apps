@@ -1,0 +1,8 @@
+<resources>
+    <string name="discussion_now">Baru saja</string>
+    <string name="discussion_minute">1 menit lalu</string>
+    <string name="discussion_minutes">%1$d menit lalu</string>
+    <string name="discussion_hour">1 jam lalu</string>
+    <string name="discussion_hours">%1$d jam lalu</string>
+    <string name="discussion_all_comments">Lihat semua komentar</string>
+</resources>

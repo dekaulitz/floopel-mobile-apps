@@ -1,0 +1,23 @@
+<resources>
+    <string name="comment_report_heading">Laporan</string>
+    <string name="comment_report_title">Laporkan komentar</string>
+    <string name="trip_report_message">Laporkan pesan</string>
+    <string name="trip_report_instruction">Pilih alasan untuk melaporkan komentar atau balasan ini.</string>
+    <string name="trip_report_harassment">Pelecehan</string>
+    <string name="trip_report_other">Masalah keamanan lainnya</string>
+    <string name="comment_report_sending">Mengirim laporan…</string>
+    <string name="comment_report_return">Kembali ke diskusi</string>
+    <string name="comment_report_unavailable">Komentar ini tidak dapat dilaporkan.</string>
+    <string name="comment_report_by">Komentar %1$s</string>
+    <string name="comment_report_quote">“%1$s”</string>
+    <string name="comment_report_spam">Spam atau menyesatkan</string>
+    <string name="comment_report_hint">Tambahkan konteks…</string>
+    <string name="comment_report_limit">Rincian maksimal 1.000 karakter.</string>
+    <string name="comment_report_invalid">Periksa alasan dan rincian laporan.</string>
+    <string name="comment_report_busy">Terlalu banyak laporan. Coba lagi nanti.</string>
+    <string name="comment_report_conflict">Isi laporan berubah. Periksa kembali rincian laporan.</string>
+    <string name="comment_report_uncertain">Penerimaan laporan belum dapat dipastikan. Coba kirim lagi.</string>
+    <string name="comment_report_action">Laporkan komentar %1$s</string>
+    <string name="reply_report_action">Laporkan balasan %1$s</string>
+    <string name="reply_report_by">Balasan %1$s</string>
+</resources>

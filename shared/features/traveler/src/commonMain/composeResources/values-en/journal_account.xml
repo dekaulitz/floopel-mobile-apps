@@ -1,0 +1,35 @@
+<resources>
+    <string name="profile_invitation_hub">Invitations</string>
+    <string name="profile_quest_groups">Quest groups</string>
+    <string name="profile_invitation_kinds">Trips and Quest groups</string>
+    <string name="profile_no_places">No places yet</string>
+    <string name="journal_minimum">Minimum XP</string>
+    <string name="journal_maximum">Maximum XP</string>
+    <string name="journal_begin_quest">Start Quest</string>
+    <string name="journal_available">Explore Quests</string>
+    <string name="quest_mine_empty">No Quests joined yet</string>
+    <string name="journal_running">My Quests</string>
+    <string name="journal_qr">Passport QR</string>
+    <string name="journal_qr_close">Close QR</string>
+    <string name="journal_next_level">%1$s XP to the next level</string>
+    <string name="journal_badges">%1$d badges</string>
+    <string name="journal_method">Sign-in method</string>
+    <string name="journal_security_title">Security</string>
+    <string name="journal_google">Manage Google</string>
+    <string name="journal_documents">Documents</string>
+    <string name="journal_summary">Read summary</string>
+    <string name="journal_no_invites">No invitations yet</string>
+    <string name="journal_no_invites_body">New invitations will appear here.</string>
+    <string name="journal_no_applications">No applications yet</string>
+    <string name="journal_applications_body">Explore trips and apply to the organizer.</string>
+    <string name="journal_browse_trips">Explore Open Trips</string>
+    <string name="journal_browse_spots">Explore places</string>
+    <string name="journal_no_saved">No saved places yet</string>
+    <string name="journal_no_saved_body">Save places you like in Explorer to find them easily later.</string>
+    <string name="journal_find_places">Find more places</string>
+    <string name="quest_mine_hint">Quests you are taking</string>
+    <string name="quest_groups_hint">Invitations and member progress</string>
+    <string name="quest_mine_start">Choose a Quest from the catalog to start exploring.</string>
+    <string name="quest_mine_active">Active Quests</string>
+    <string name="quest_mine_total">%1$d Quests</string>
+</resources>

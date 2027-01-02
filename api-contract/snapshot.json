@@ -1,0 +1,1278 @@
+{
+  "snapshot_date": "2026-11-07",
+  "source_repository": "https://github.com/dekaulitz/com.github.floopel.prjct",
+  "source_head": "1658157a5c076714bfe1ca55919d74ae7bb0027c",
+  "source_state": "committed",
+  "encoding": "UTF-8; LF; JSON indent2",
+  "files": [
+    {
+      "file": "openapi-apps.json",
+      "source_path": "application/api-contract/openapi-apps.json",
+      "source_sha256": "8ba6072af514049b045d090eeb446522e017590d50b10a88b1ec19ab944310ab",
+      "snapshot_sha256": "8a4eedaa7452bb9869afcb86284f333ea6f4a3a0f9f4f4b70c55ae296f5750fa",
+      "source_working_tree_modified": false,
+      "path_count": 160,
+      "operation_count": 186
+    },
+    {
+      "file": "openapi-mobile.json",
+      "source_path": "application/api-contract/openapi-mobile.json",
+      "source_sha256": "258e3aac7d7a8774dc220eca54075722a191e6cb4160e4b81a0520006eeea56c",
+      "snapshot_sha256": "99938eb315458d3f846b0137199049e6787bb03dd840dcc16f225a4268dfce42",
+      "source_working_tree_modified": false,
+      "path_count": 17,
+      "operation_count": 17
+    }
+  ],
+  "normalizations": [],
+  "source_branch": "feature/local-session-delivery-20261107",
+  "audience": [
+    "android-traveler",
+    "ios-traveler"
+  ],
+  "selection": {
+    "scope": "mobile_traveler_only",
+    "removed_operations": [
+      {
+        "method": "GET",
+        "path": "/sitemap.xml",
+        "reason": "sitemap_web"
+      },
+      {
+        "method": "HEAD",
+        "path": "/sitemap.xml",
+        "reason": "sitemap_web"
+      },
+      {
+        "method": "GET",
+        "path": "/sitemaps/{generation}/{part}",
+        "reason": "sitemap_web"
+      },
+      {
+        "method": "HEAD",
+        "path": "/sitemaps/{generation}/{part}",
+        "reason": "sitemap_web"
+      },
+      {
+        "method": "GET",
+        "path": "/auth/csrf",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/forgot-password",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/google",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/google/complete",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/login",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/logout",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/otp/resend",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/refresh",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/register",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/reset-password",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "GET",
+        "path": "/auth/username-available",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/verify-email",
+        "reason": "web_identity_native_equivalent_available"
+      },
+      {
+        "method": "GET",
+        "path": "/healthz",
+        "reason": "operational_liveness"
+      },
+      {
+        "method": "POST",
+        "path": "/api/webhooks/v1/resend",
+        "reason": "provider_webhook"
+      },
+      {
+        "method": "POST",
+        "path": "/itineraries/claim",
+        "reason": "anonymous_web_builder"
+      },
+      {
+        "method": "GET",
+        "path": "/static-pages/{page_key}",
+        "reason": "web_static_page"
+      },
+      {
+        "method": "POST",
+        "path": "/auth/account-deletion-context",
+        "reason": "web_identity_native_equivalent_available"
+      }
+    ],
+    "native_security_only": true,
+    "web_security_alternatives_removed_from": [
+      "GET /comment-totals/spots",
+      "GET /itineraries/{id}/report-preview",
+      "POST /auth/logout-all",
+      "POST /comments/{id}/like",
+      "DELETE /comments/{id}/like",
+      "POST /consent",
+      "GET /content/{slug}/comments",
+      "POST /content/{slug}/comments",
+      "POST /itineraries",
+      "GET /itineraries/{id}",
+      "PUT /itineraries/{id}",
+      "DELETE /itineraries/{id}",
+      "POST /itineraries/{id}/cover",
+      "GET /itineraries/{id}/cover",
+      "POST /itineraries/{id}/clone",
+      "PUT /itineraries/{id}/days/{day}",
+      "POST /itineraries/{id}/days/{day}/duplicate",
+      "POST /itineraries/{id}/stops",
+      "PUT /itineraries/{id}/stops",
+      "PATCH /itineraries/{id}/stops/{stop_id}",
+      "DELETE /itineraries/{id}/stops/{stop_id}",
+      "GET /me",
+      "GET /me/emergency-contact",
+      "PUT /me/emergency-contact",
+      "PUT /me/interests",
+      "GET /me/interests",
+      "GET /me/itineraries",
+      "PATCH /me/profile",
+      "GET /me/saved-spots",
+      "GET /me/settings",
+      "PATCH /me/settings",
+      "GET /profiles/{username}",
+      "PUT /spots/{id}/save",
+      "DELETE /spots/{id}/save",
+      "GET /collections/{slug}",
+      "POST /itineraries/{id}/trips",
+      "GET /me/trips",
+      "GET /trips/{trip_id}",
+      "PATCH /trips/{trip_id}",
+      "GET /trips/{trip_id}/itinerary",
+      "POST /trips/{trip_id}/invitations",
+      "GET /trips/{trip_id}/invitations",
+      "POST /trips/{trip_id}/invitations/{invitation_id}/resend",
+      "DELETE /trips/{trip_id}/invitations/{invitation_id}",
+      "GET /trips/{trip_id}/members",
+      "DELETE /trips/{trip_id}/members/{profile_id}",
+      "POST /trips/{trip_id}/leave",
+      "POST /trips/{trip_id}/organizer-transfer",
+      "POST /trips/{trip_id}/cancel",
+      "POST /trips/{trip_id}/complete",
+      "POST /itineraries/{id}/publish",
+      "POST /itineraries/{id}/unpublish",
+      "PUT /itineraries/{id}/clone-policy",
+      "GET /itineraries/{id}/share-link",
+      "POST /itineraries/{id}/share-link",
+      "DELETE /itineraries/{id}/share-link",
+      "GET /me/trip-invitations",
+      "POST /trip-invitations/{invitation_id}/{decision}",
+      "POST /trip-invitations/{invitation_id}/block-inviter",
+      "POST /trip-invitations/{invitation_id}/reports",
+      "POST /trip-invitation-access/{access_token}/claim",
+      "GET /profiles/{username}/itineraries",
+      "GET /profiles/{username}/spots",
+      "GET /public-itineraries/{slug}",
+      "POST /itineraries/{id}/reports",
+      "GET /me/itinerary-moderation-actions",
+      "GET /me/itinerary-moderation-actions/{moderation_action_id}/appeal",
+      "POST /me/itinerary-moderation-actions/{moderation_action_id}/appeal",
+      "GET /me/security",
+      "PUT /me/password",
+      "POST /me/password/setup",
+      "POST /reports",
+      "GET /me/account-deletion",
+      "POST /me/account-deletion",
+      "POST /me/account-deletion/cancellation",
+      "GET /comment-threads/{target_type}/{target_id}",
+      "POST /comment-threads/{target_type}/{target_id}",
+      "GET /comment-threads/{target_type}/{target_id}/total",
+      "GET /comment-totals/targets/{targetType}",
+      "GET /gamification/participations/{participation_id}",
+      "GET /gamification/participations/{participation_id}/activities/{activity_id}",
+      "GET /gamification/me/progress",
+      "GET /gamification/quests/{slug}/me",
+      "GET /profiles/{username}/completed-quests",
+      "GET /profiles/{username}/badges",
+      "GET /profiles/{username}/progress",
+      "POST /trips/{trip_id}/banner",
+      "GET /trips/{trip_id}/banner",
+      "GET /profile-levels",
+      "GET /notifications",
+      "GET /notifications/unread-count",
+      "GET /notifications/{notification_id}",
+      "PUT /notifications/{notification_id}/read",
+      "GET /me/profile-photo-uploads/{upload_id}",
+      "GET /profile-identities",
+      "GET /gamification/me/quests",
+      "GET /open-trips",
+      "GET /open-trips/{trip_id}",
+      "POST /open-trips/{trip_id}/applications",
+      "GET /me/trip-applications",
+      "GET /trip-applications/{application_id}",
+      "GET /trips/{trip_id}/applications",
+      "POST /trip-applications/{application_id}/approve",
+      "POST /trip-applications/{application_id}/reject",
+      "POST /trip-applications/{application_id}/withdraw",
+      "GET /me/trip-creation-operations/{operation_key}",
+      "GET /me/reports/{report_id}",
+      "GET /me/report-creation-operations/{operation_key}",
+      "GET /me/trip-notices/{notice_id}",
+      "GET /itineraries/{id}/versions",
+      "GET /itineraries/{id}/versions/{publication_id}",
+      "POST /itineraries/{id}/versions/{publication_id}/restore"
+    ],
+    "removed_cookie_csrf_parameters": [
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/auth/logout-all",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/consent",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "put",
+        "path": "/itineraries/{id}",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "delete",
+        "path": "/itineraries/{id}",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/cover",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/clone",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "put",
+        "path": "/itineraries/{id}/days/{day}",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/days/{day}/duplicate",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/stops",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "put",
+        "path": "/itineraries/{id}/stops",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "patch",
+        "path": "/itineraries/{id}/stops/{stop_id}",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "delete",
+        "path": "/itineraries/{id}/stops/{stop_id}",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "put",
+        "path": "/me/emergency-contact",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "put",
+        "path": "/me/interests",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "patch",
+        "path": "/me/profile",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "patch",
+        "path": "/me/settings",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "put",
+        "path": "/spots/{id}/save",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "delete",
+        "path": "/spots/{id}/save",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/trips",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "patch",
+        "path": "/trips/{trip_id}",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trips/{trip_id}/invitations",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trips/{trip_id}/invitations/{invitation_id}/resend",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "delete",
+        "path": "/trips/{trip_id}/invitations/{invitation_id}",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "delete",
+        "path": "/trips/{trip_id}/members/{profile_id}",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trips/{trip_id}/leave",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trips/{trip_id}/organizer-transfer",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trips/{trip_id}/cancel",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trips/{trip_id}/complete",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/publish",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/unpublish",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "put",
+        "path": "/itineraries/{id}/clone-policy",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/share-link",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "delete",
+        "path": "/itineraries/{id}/share-link",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trip-invitations/{invitation_id}/{decision}",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trip-invitations/{invitation_id}/block-inviter",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trip-invitations/{invitation_id}/reports",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trip-invitation-access/{access_token}/claim",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/reports",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/me/itinerary-moderation-actions/{moderation_action_id}/appeal",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "put",
+        "path": "/me/password",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/me/password/setup",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/reports",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/me/account-deletion",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/me/account-deletion/cancellation",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trips/{trip_id}/banner",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "put",
+        "path": "/notifications/{notification_id}/read",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/open-trips/{trip_id}/applications",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trip-applications/{application_id}/approve",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trip-applications/{application_id}/reject",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/trip-applications/{application_id}/withdraw",
+        "name": "X-CSRF-Token"
+      },
+      {
+        "file": "openapi-apps.json",
+        "method": "post",
+        "path": "/itineraries/{id}/versions/{publication_id}/restore",
+        "name": "X-CSRF-Token"
+      }
+    ],
+    "components": "joint_reachable_closure_for_apps_and_native_identity",
+    "retained_auth_paths": {
+      "/auth/nationalities": "Dipakai NativeAccountApi pada branch lokal.",
+      "/auth/logout-all": "Operasi manajemen sesi Traveler mendukung nativeBearer pada kontrak sumber."
+    }
+  },
+  "source_corrections": [
+    {
+      "scope": "notification_targets",
+      "description": "Registry lifecycle/application, ID inbox/source berbeda dan contoh handoff ke reader own-only."
+    },
+    {
+      "scope": "media_type_examples",
+      "description": "Enam contoh COMMENT_MAX_DEPTH yang tidak relevan dihapus; named validation_problem dipertahankan tanpa konflik example/examples."
+    },
+    {
+      "scope": "search_reference_rating",
+      "description": "SearchHit.reference_rating menerima object provisional atau null sesuai DTO."
+    },
+    {
+      "scope": "search_media_placeholder",
+      "description": "Metadata placeholder tidak tersedia dihilangkan oleh DTO backend; schema bersama tetap string opsional."
+    },
+    {
+      "scope": "quest_ios",
+      "description": "Deskripsi mengikuti adapter App Attest dan konfigurasi iOS existing."
+    },
+    {
+      "scope": "trip_list_response",
+      "description": "Reference Object diperluas pada sumber kanonis agar Cache-Control:no-store berada pada Response Object sah; tidak ada normalisasi response khusus ekspor."
+    },
+    {
+      "scope": "spot_media_placeholder",
+      "description": "List/detail/gallery/nearby Spot menghilangkan placeholder kosong seperti descriptor bersama."
+    },
+    {
+      "scope": "location_projection",
+      "description": "Parameter UUID/slug dan kedua proyeksi Location, termasuk children/spots, mengikuti mapper existing."
+    },
+    {
+      "scope": "nearby_reference_rating",
+      "description": "Nearby memakai SpotListItem yang mendokumentasikan reference_rating nullable sesuai serializer."
+    },
+    {
+      "scope": "nationality_envelope",
+      "description": "Katalog nationality Apps/native mendokumentasikan meta/error/data sesuai serializer; contoh sukses pada kedua surface."
+    },
+    {
+      "scope": "search_error_envelope",
+      "description": "Respons422/429 pencarian memakai ProblemEnvelope sesuai response.Error; dokumentasi Retry-After mengikuti limiter."
+    },
+    {
+      "scope": "public_itinerary_zero_duration",
+      "description": "Durasi Stop0 menit valid di privat/publik sesuai keputusan pemilik dan snapshot backend; null tetap tidak ditentukan."
+    },
+    {
+      "scope": "itinerary_visibility",
+      "description": "Visibilitas read itinerary memakai enum existing private/unlisted/public sesuai publication runtime; owner/publication access guard tetap berlaku."
+    }
+  ],
+  "backend_dependencies": [
+    {
+      "source_path": "application/service/internal/modules/catalog/adapter/http/search/dto.go",
+      "source_sha256": "9e14b07f68986711fe3670e2bfd912080295bc8f702fec14823e37902aa22e28",
+      "source_working_tree_modified": false
+    },
+    {
+      "source_path": "application/service/internal/modules/catalog/adapter/http/spot/dto.go",
+      "source_sha256": "6a132f9ac8dccb8dfc676271f6eb68ce340d723745ca9f169d5c7f979710d087",
+      "source_working_tree_modified": false
+    }
+  ],
+  "validation_tools": [
+    {
+      "file": "check-examples.mjs",
+      "source_path": "application/api-contract/check-examples.mjs",
+      "sha256": "a6be6d7c3db2f621ea9098e36411da16b8bc7a146200345fa5d9063f44dbaa51"
+    },
+    {
+      "file": "check-examples.test.mjs",
+      "source_path": "application/api-contract/check-examples.test.mjs",
+      "sha256": "f09503cef45a1911a46546a9f3a7b33b2666e35c3ac158f6871130467c07f617"
+    }
+  ],
+  "additive_updates": [
+    {
+      "date": "2026-11-14",
+      "scope": "schema-only additive update; other snapshot components remain from base export",
+      "source_path": "floopel-backend/api/openapi-apps.json",
+      "source_sha256": "4f312f947b28e618d6882e567709d5a9c308a9e97addd2d2f219de7e86b4a22e",
+      "source_info_version": "2.0.0",
+      "components": [
+        "MapMarker",
+        "MapMarkers"
+      ]
+    },
+    {
+      "date": "2026-11-14",
+      "scope": "Trip date descriptions and create/update HTTP 422 response only; other snapshot components remain from base export",
+      "source_path": "floopel-backend/api/openapi-apps.json",
+      "source_sha256": "11bd35130021223b7958c6f4972ef47e8e9cc7eb9a028b5a57ad84898e8cc3e9",
+      "source_info_version": "2.0.0",
+      "components": [
+        "CreateTripRequest.properties.starts_on.description",
+        "CreateTripRequest.properties.ends_on.description",
+        "UpdateTripRequest.properties.starts_on.description",
+        "UpdateTripRequest.properties.ends_on.description"
+      ],
+      "responses": [
+        "POST /itineraries/{id}/trips 422",
+        "PATCH /trips/{trip_id} 422"
+      ]
+    }
+  ],
+  "google_native_security_update": {
+    "date": "2026-11-22",
+    "scope": "Native Google challenge, login and completion operations from the backend working tree",
+    "source_path": "floopel-backend/api/openapi-mobile.json",
+    "source_branch": "feature/migrate-service-backend",
+    "source_head": "ee4ca5ad9d67a50374431410136f76370080a3bf",
+    "source_info_version": "3.0.0",
+    "source_sha256": "e327255eaeede5b5faec75d772c2574d3cf144327e19874d9cd98d4b70359a18",
+    "snapshot_sha256": "ee4c871add2a45fa6bcd320714d1482515a16cdc2b9f1b6c5c6aa162705adc06",
+    "operations": [
+      "POST /api/mobile/v1/auth/google/challenge",
+      "POST /api/mobile/v1/auth/google",
+      "POST /api/mobile/v1/auth/google/complete"
+    ],
+    "path_count": 14,
+    "normalizations": [
+      "Scope canonical Google session and recovery envelopes to Google login and completion."
+    ]
+  },
+  "google_account_link_update": {
+    "date": "2026-11-22",
+    "scope": "Authenticated Android Traveler Google linking and authoritative account security status",
+    "source_path": "floopel-backend/api/openapi-mobile.json",
+    "source_branch": "feature/migrate-service-backend",
+    "source_head": "ee4ca5ad9d67a50374431410136f76370080a3bf",
+    "source_info_version": "3.1.0",
+    "source_sha256": "7587d30a9cd0812700174ec9a5bc8878ff55581dc8ad677937fface2fecfdd9e",
+    "snapshot_sha256": "99938eb315458d3f846b0137199049e6787bb03dd840dcc16f225a4268dfce42",
+    "operations": [
+      "GET /api/apps/v1/me/security",
+      "POST /api/apps/v1/me/identities/google/challenge",
+      "POST /api/apps/v1/me/identities/google"
+    ],
+    "schemas": [
+      "GoogleLinkSecurityStatus",
+      "GoogleLinkChallengeEnvelope",
+      "GoogleLinkChallenge",
+      "GoogleLinkStatusEnvelope",
+      "GoogleLinkStatus"
+    ],
+    "path_count": 17
+  },
+  "itinerary_pagination_update": {
+    "date": "2026-12-23",
+    "scope": "GET /me/itineraries only; pagination, success envelope and operation-specific error responses",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_branch": "feature/migrate-service-backend",
+    "source_head": "a5daa71bbb1ede547e175a4914c4c11ee50c44a9",
+    "source_state": "committed",
+    "source_info_version": "3.3.0",
+    "source_sha256": "348aa23b8fa76db7b37b49173ed13dc533125775080ec0c06eaab3df48f53a17",
+    "previous_snapshot_sha256": "a0588a1b85e145d263bf91eaeacecff7af2e01ea89621ab232667667cc2f0feb",
+    "snapshot_sha256": "9d0cf9900315907db9a59ee4b02c60e1468b31b1c0810a26e5b32a4ceff45103",
+    "operations": [
+      "GET /me/itineraries"
+    ],
+    "schemas": [
+      "OwnedItineraryListEnvelope",
+      "OwnedItineraryListMeta"
+    ],
+    "responses": [
+      "InternalServerError"
+    ],
+    "normalizations": [
+      "Retain nativeBearer security only.",
+      "Scope canonical Envelope and Meta to this operation using aliases; preserve existing shared components.",
+      "Reuse identical Page, PerPage and Itinerary components."
+    ]
+  },
+  "trip_cursor_update": {
+    "date": "2026-12-24",
+    "scope": "GET /me/trips",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "3.4.0",
+    "source_sha256": "fe06d59880b1b813a34d7339e6fa5a0ed3f4180aaef75d76c89bad7bb99b3d1a",
+    "previous_snapshot_sha256": "9d0cf9900315907db9a59ee4b02c60e1468b31b1c0810a26e5b32a4ceff45103",
+    "snapshot_sha256": "1b1a3ad48febf644741693e934a3ccb217ace569e31fa0eb382a8024a4844236",
+    "normalizations": [
+      "Retain nativeBearer security only.",
+      "Alias the server Meta schema to MyTripsMeta."
+    ]
+  },
+  "open_trip_detail_update": {
+    "date": "2026-12-24",
+    "scope": "GET /open-trips/{trip_id} 200",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "3.5.0",
+    "source_sha256": "ba11d4e63000c9d6e7a0a5c5541a827cddba44f9700fb4e3ce014ae0ee0ebb17",
+    "previous_snapshot_sha256": "1b1a3ad48febf644741693e934a3ccb217ace569e31fa0eb382a8024a4844236",
+    "snapshot_sha256": "9765dc1c38841a3e415fd61fa553f8768054daa73e5db821b7620f7ee92b44d8",
+    "normalizations": [
+      "Keep the native guest and bearer security options."
+    ]
+  },
+  "open_trip_schedule_update": {
+    "date": "2026-12-24",
+    "scope": "POST /itineraries/{id}/trips request and GET /open-trips/{trip_id}/spots 200",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "3.6.0",
+    "source_sha256": "7daf621c01d5710ed602fdb04d51d2f690cdeaad9ebf1408a9a122aeba6ce81b",
+    "previous_snapshot_sha256": "9765dc1c38841a3e415fd61fa553f8768054daa73e5db821b7620f7ee92b44d8",
+    "snapshot_sha256": "54caeecd2fdc77e87524d86eab66585b7775429eab40d1382a82df190c2da88c",
+    "schemas": [
+      "ApprovedOpenTripStop",
+      "CreateTripRequest",
+      "OpenTripRouteSpot",
+      "OpenTripSpotPage"
+    ],
+    "normalizations": [
+      "Keep the mobile snapshot version, native bearer security and guest access for public reads.",
+      "Retain the native create operation parameters without cookie or CSRF requirements."
+    ]
+  },
+  "home_journal_update": {
+    "date": "2026-12-24",
+    "scope": "GET /itineraries day_count and GET /collections Spot counts and preview media",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "3.7.0",
+    "source_sha256": "e580aa2dd88b7427689eb4e42e029a041c36d9053844739f7e1be1e5f2b7b2ce",
+    "previous_snapshot_sha256": "54caeecd2fdc77e87524d86eab66585b7775429eab40d1382a82df190c2da88c",
+    "snapshot_sha256": "bba17993dac30bccb8acb50ab6952caa67a49f9b658898977b54c649e2d3fe46",
+    "schemas": [
+      "CollectionSummary"
+    ],
+    "normalizations": [
+      "Reuse the existing MediaAsset schema. Keep security and all unrelated operations unchanged."
+    ]
+  },
+  "public_profile_update": {
+    "date": "2026-12-24",
+    "scope": "GET /profiles/{username}, /itineraries, /spots and public-only access rules on progress, badges, completed quests and batch identities/levels",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "4.0.0",
+    "source_sha256": "39d3f8e692da338c94d2c90cefe5aca554f246b0a6bacf1d79dda158451b3aee",
+    "previous_snapshot_sha256": "bba17993dac30bccb8acb50ab6952caa67a49f9b658898977b54c649e2d3fe46",
+    "snapshot_sha256": "bf239e73aa39a4ec14a4dccb454c9b20236c0bb4c84b99ade6b5407a64c24d40",
+    "schemas": [
+      "PublicProfile",
+      "PublicProfileSpot",
+      "PublicProfileIdentities",
+      "PRD0005PublicItinerarySummary",
+      "PublicGalleryEnvelope",
+      "PublicGalleryMeta"
+    ],
+    "normalizations": [
+      "Keep optional nativeBearer and anonymous access. Remove cookieAuth.",
+      "Scope the Apps 4.0.0 success envelope and meta to the three public profile reads. Retain unrelated operations and shared components."
+    ]
+  },
+  "appeal_decision_code_update": {
+    "date": "2026-12-24",
+    "scope": "Appeal.decision_code nullability by appeal status",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "4.4.1",
+    "source_sha256": "bde462b5d8ef264ba1b3209575452e34d1095fb530b6241d189ae0c79d4fbacc",
+    "previous_snapshot_sha256": "bf239e73aa39a4ec14a4dccb454c9b20236c0bb4c84b99ade6b5407a64c24d40",
+    "snapshot_sha256": "9f04a672ac1ff1196b114257b05b6d1454429c841bf135a4e5c1b358b9ad0341",
+    "schemas": [
+      "Appeal"
+    ],
+    "normalizations": [
+      "Copy Appeal unchanged. Retain the mobile snapshot version, all operations and native security selection."
+    ]
+  },
+  "open_trip_route_preview_update": {
+    "date": "2026-12-25",
+    "scope": "GET /api/apps/v1/open-trips only",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "4.5.0",
+    "source_sha256": "847e6d871cd4d3fb03e80c95a1956f68ca6bcf3c25fd3476a189e557cef4064d",
+    "previous_snapshot_sha256": "9f04a672ac1ff1196b114257b05b6d1454429c841bf135a4e5c1b358b9ad0341",
+    "snapshot_sha256": "4b24dd492820f4a945d1932934d52b86d2a16866e2cae97540d7f56204b8538f",
+    "schemas": [
+      "OpenTrip.properties.route_preview",
+      "OpenTripRoutePreview"
+    ],
+    "normalizations": [
+      "Preserve Traveler security, selected operations, root version and existing item fields. No detail schema changes."
+    ]
+  },
+  "comment_report_update": {
+    "date": "2026-12-26",
+    "scope": "POST /api/apps/v1/comments/{id}/reports",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "4.6.0",
+    "source_sha256": "5783569df575a743194be6697e885d3d2168f1e0c56030fd969a11795e198df6",
+    "previous_snapshot_sha256": "4b24dd492820f4a945d1932934d52b86d2a16866e2cae97540d7f56204b8538f",
+    "snapshot_sha256": "13ff7903ea77ed43d2a0c349bdee9eb016e9d4091285207abcdf1dcbc008e769",
+    "schemas": [
+      "CommentReportRequest",
+      "CommentReportReceipt"
+    ],
+    "normalizations": [
+      "Keep nativeBearer only and omit the cookie CSRF parameter. Preserve the selected snapshot root version."
+    ]
+  },
+  "saved_spot_visibility_update": {
+    "date": "2026-12-26",
+    "scope": "GET /me/saved-spots, GET /profiles/{username}, GET /profiles/{username}/spots, GET and PATCH /me/settings",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "5.0.0",
+    "source_sha256": "aa3f33a882fce0a1b44254cb5ef91392a9c993d140093ae77e53e0f4df374d34",
+    "previous_snapshot_sha256": "13ff7903ea77ed43d2a0c349bdee9eb016e9d4091285207abcdf1dcbc008e769",
+    "snapshot_sha256": "b8a4099dbf7d111139880647ed62a48e7ef17f3a6795e64e42ba76f07426b96d",
+    "schemas": [
+      "PublicProfile",
+      "PublicProfileSpot",
+      "Settings",
+      "SettingsPatch"
+    ],
+    "normalizations": [
+      "Keep public/nativeBearer alternatives, public gallery envelope aliases and selected snapshot root version. Omit browser cookie security and CSRF parameter."
+    ]
+  },
+  "quest_check_in_update": {
+    "date": "2026-12-26",
+    "scope": "GET /gamification/quests and GET /gamification/me/quests, has_gps only",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "5.1.0",
+    "source_sha256": "7e941711017df230b5caf85783ef65225cae243e7e38f595ab29a37d345965b2",
+    "previous_snapshot_sha256": "b8a4099dbf7d111139880647ed62a48e7ef17f3a6795e64e42ba76f07426b96d",
+    "snapshot_sha256": "66edda4c9e676487168be6a0386332954692e0ae2610e577834031b1991f32af",
+    "schemas": [
+      "QuestPublicSummary",
+      "MyQuestPublicSummary"
+    ],
+    "normalizations": [
+      "Preserve existing mobile security, examples, media projections and selected snapshot root version. MyQuestPublicSummary inherits has_gps through allOf."
+    ]
+  },
+  "spot_category_update": {
+    "date": "2026-12-26",
+    "scope": "GET /categories and scoped category filters on GET /spots and GET /search",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "5.2.0",
+    "source_sha256": "d043b7161a789a593a9fbeed0ecc800e1fd2dd1c2bf337dcc2e548551bcc0f51",
+    "previous_snapshot_sha256": "66edda4c9e676487168be6a0386332954692e0ae2610e577834031b1991f32af",
+    "snapshot_sha256": "640fbc3d972afa3a8b80a8c95f652fc9386943a2361d690dd0e50c9c2afdfdf1",
+    "schemas": [
+      "SpotCategory"
+    ],
+    "normalizations": [
+      "Preserve existing mobile response projections, security and snapshot root version."
+    ]
+  },
+  "quest_group_history_update": {
+    "date": "2026-12-27",
+    "scope": "GET /mobile/gamification/quest-group-history",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "5.3.0",
+    "source_sha256": "89a56970bd255c8055fc550d845ad92fa2acec08bcdfb197201f4f11476a8c06",
+    "previous_snapshot_sha256": "640fbc3d972afa3a8b80a8c95f652fc9386943a2361d690dd0e50c9c2afdfdf1",
+    "snapshot_sha256": "592d8a7d5eafa2f92fa54a1b9cf3756b5c54223a0f0910f5d858a73f366321e4",
+    "schemas": [
+      "QuestGroupHistoryItem"
+    ],
+    "normalizations": [
+      "Preserve the selected snapshot root version and native bearer authorization."
+    ]
+  },
+  "quest_summary_update": {
+    "date": "2026-12-27",
+    "scope": "GET /gamification/quests and GET /gamification/me/quests public description, question count and optional cover_image",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "5.4.0",
+    "source_sha256": "19586c293f788055abf41cae81a5482ee408e898ac6da5b2f25a5be5ec5a6b9a",
+    "previous_snapshot_sha256": "592d8a7d5eafa2f92fa54a1b9cf3756b5c54223a0f0910f5d858a73f366321e4",
+    "snapshot_sha256": "7a2e9b06c8353d1a0b53875eb09d7bafcacf8c016ee9a1262cbb66af60f8b877",
+    "schemas": [
+      "QuestPublicSummary"
+    ],
+    "normalizations": [
+      "MyQuestPublicSummary inherits both fields through allOf. Public example uses null cover; authenticated example omits cover. Preserve the selected root version, authorization and existing MediaAsset schema."
+    ]
+  },
+  "search_pagination_update": {
+    "date": "2026-12-27",
+    "scope": "GET /search six public result kinds and global pagination. Legacy reads retain three kinds.",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "5.6.0",
+    "source_sha256": "4d755bf32974525cd204f9bcb89fa3faf0b23821f567bdf7295afe4a4920b89a",
+    "previous_snapshot_sha256": "7a2e9b06c8353d1a0b53875eb09d7bafcacf8c016ee9a1262cbb66af60f8b877",
+    "snapshot_sha256": "0a00c8f7d811b19c619c1df396474b47600253c3da138b19777f4ed6cc062eec",
+    "schemas": [
+      "SearchKind",
+      "SearchHit"
+    ],
+    "normalizations": [
+      "Copy the query parameters, operation description and success content. Keep existing root version, response description, authorization, error responses and common schemas."
+    ]
+  },
+  "invitation_titles_update": {
+    "date": "2026-12-28",
+    "scope": "Optional invitation fields on notification and Quest group invitation reads.",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "5.7.0",
+    "source_sha256": "9f0641ba456e9b864fc55d0c97f0bcc0f2cb9acc8f5aa833758cfb73fb40acca",
+    "previous_snapshot_sha256": "0a00c8f7d811b19c619c1df396474b47600253c3da138b19777f4ed6cc062eec",
+    "snapshot_sha256": "1f4d7ba68ba133c5bef651d505e34a0cf40f246119f185d38d5e716690d37740",
+    "schemas": [
+      "QuestGroupInvitation",
+      "Notification"
+    ],
+    "normalizations": [
+      "Copy only quest_slug, invitation_title and invitation_trip_visibility. Preserve existing required fields and root version."
+    ]
+  },
+  "legal_notice_update": {
+    "date": "2026-12-28",
+    "scope": "Versioned reconsent document targets in the authenticated inbox.",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "5.8.0",
+    "source_sha256": "59b5c833984831f78af1af42fda920ac8c8921da210c3b659996f4d1c8c5ff14",
+    "previous_snapshot_sha256": "1f4d7ba68ba133c5bef651d505e34a0cf40f246119f185d38d5e716690d37740",
+    "snapshot_sha256": "1f503a98b1bcb4f7775f120158287ae2cc0d299d5ad59d6e9d9a980e8345ea54",
+    "schemas": [
+      "Notification"
+    ],
+    "normalizations": [
+      "Copy only Notification.target_url. Preserve the existing required fields and root version."
+    ]
+  },
+  "follow_friend_update": {
+    "date": "2026-12-28",
+    "scope": "Native Traveler Follow Friend phase 1. PublicProfile.counts.followers is optional. No publishing, story or push operations.",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "verified local working tree",
+    "source_info_version": "5.9.0",
+    "source_sha256": "5c8147f02e88a7e66182c649815bb70b4e3b88d1a11730225db7da5dbda7e1c5",
+    "source_sha256_lf": "623f5351fdb721f1cc6c6cf8a5238ece19b41cd60d1e5789876cb8233eaaed72",
+    "previous_snapshot_sha256": "1f503a98b1bcb4f7775f120158287ae2cc0d299d5ad59d6e9d9a980e8345ea54",
+    "snapshot_sha256": "afed71794622a4ca6102dbbbae7aa201a975e29a9807db3181077dad9c4f366f",
+    "paths": [
+      "/mobile/follows/summary",
+      "/mobile/follows/profiles/{username}",
+      "/mobile/follows/lists/{list}",
+      "/mobile/follows/requests",
+      "/mobile/follows/requests/{request_id}"
+    ],
+    "schemas": [
+      "FollowTotals",
+      "FollowMeta",
+      "FollowDirection",
+      "FollowState",
+      "FollowPerson",
+      "FollowEntry",
+      "FollowPage",
+      "FollowReceipt",
+      "FollowCreate",
+      "FollowTransition",
+      "PublicProfile"
+    ],
+    "responses": [
+      "FollowForbidden",
+      "FollowRateLimited",
+      "FollowUnavailable",
+      "FollowPayloadTooLarge"
+    ],
+    "fixtures": {
+      "source_path": "floopel-backend/api/testdata/follow-friend/index.json",
+      "path": "shared\\features\\traveler\\src\\androidHostTest\\resources\\follow-friend\\index.json",
+      "sha256": "f8ac6aa0e1f45ce69fc338190341dafec2d14a07d960c98062f863847f3b0a97",
+      "sha256_lf": "0f6193196de856d7c380741e921e2d5507c4ba60791960fb14117fc87a29bccf",
+      "cases": 13
+    },
+    "normalizations": [
+      "Preserve the mobile root version and the existing required fields. Add only counts.followers to PublicProfile.",
+      "Use FollowMeta, FollowPayloadTooLarge and FollowRateLimited for the source Meta, PayloadTooLarge and RateLimited definitions to avoid altering unrelated operations."
+    ]
+  },
+  "open_trip_discussion_update": {
+    "date": "2026-12-29",
+    "scope": "Enable Open Trip threads, visible totals and current organizer attribution on comments and replies.",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "5.12.0",
+    "source_sha256": "af5ff3f27d09a69d3611181e94100cae609ca8284615772e40803fbbdc7d6eb7",
+    "source_sha256_lf": "47f6fbeae6ed541ee787d0d7b38ea5922d68f375aeb491722b632200bc60ce40",
+    "previous_snapshot_sha256": "afed71794622a4ca6102dbbbae7aa201a975e29a9807db3181077dad9c4f366f",
+    "snapshot_sha256": "aa324f3a2b35d4e0739fecf6f1098cefa67d606d76904366ff5e004037e94d20",
+    "schemas": [
+      "CommentTargetType",
+      "Comment",
+      "CommentReply"
+    ],
+    "normalizations": [
+      "Preserve the mobile root version, security and required properties. Update thread and report descriptions, the target enum and optional is_organizer field."
+    ]
+  },
+  "traveler_social_update": {
+    "date": "2026-12-29",
+    "scope": "Native Follow, Feed, Stories, Traveler search, notification preferences and mute. Notification target_url includes authorized social targets.",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "source_info_version": "5.13.0",
+    "source_sha256": "bee321b77672610d8aaec14f6f9e02491348a709880ea0a5134cef6a75039edd",
+    "source_sha256_lf": "bee321b77672610d8aaec14f6f9e02491348a709880ea0a5134cef6a75039edd",
+    "previous_snapshot_sha256": "aa324f3a2b35d4e0739fecf6f1098cefa67d606d76904366ff5e004037e94d20",
+    "snapshot_sha256": "47c6199eb357b40a73a41589b39f16d8c79d1ae2a19613912b8df355ed524579",
+    "operations": [
+      "GET /mobile/follows/summary",
+      "GET /mobile/follows/profiles/{username}",
+      "GET /mobile/follows/lists/{list}",
+      "POST /mobile/follows/requests",
+      "PUT /mobile/follows/requests/{request_id}",
+      "GET /mobile/follows/feed",
+      "GET /mobile/follows/stories",
+      "GET /mobile/follows/stories/{author_ref}",
+      "PUT /mobile/follows/stories/items/{publication_ref}/seen",
+      "GET /mobile/travelers/search",
+      "GET /mobile/follows/preferences",
+      "PUT /mobile/follows/preferences",
+      "GET /mobile/follows/requests/{request_id}/mute",
+      "PUT /mobile/follows/requests/{request_id}/mute"
+    ],
+    "schemas": [
+      "TravelerFeedPage",
+      "TravelerFeedItem",
+      "TravelerStoryPage",
+      "TravelerStoryAuthor",
+      "TravelerStorySeen",
+      "TravelerSearchResult",
+      "SocialPreferences",
+      "SocialMute",
+      "Notification"
+    ],
+    "fixtures": {
+      "follow-friend": {
+        "source_index_sha256": "d63c4877fcb2cd7c6eba2733bd33fafbcb918686da017a051b240bcf4382aabd",
+        "responses": 13
+      },
+      "traveler-feed": {
+        "source_index_sha256": "8f35e39e2b9d7728a85a4ed0bea2d86d8b105c12711d176cf69888ead2134eb1",
+        "responses": 16
+      },
+      "traveler-social": {
+        "source_index_sha256": "944018db2e145c4b81091957d84af9982c645ed3b26a37cc71ec58aa2b1bcc9b",
+        "responses": 7
+      }
+    },
+    "normalizations": [
+      "Retain mobile root version and reuse equivalent components under existing Follow aliases for Meta, RateLimited and PayloadTooLarge.",
+      "Refresh operation counts from the current files, including the previously added native authentication operations."
+    ]
+  },
+  "open_trip_discussion_notifications": {
+    "source_info_version": "5.14.0",
+    "source_sha256": "24b1829bb225c4ca101393bc36a51fd5555aaf7622dcc9a85d4b14200d72d098",
+    "snapshot_sha256": "c07e6f5d78d08b6d303ac92e100829172c0985bea7e510ab9afe14c156d71099",
+    "operations": [
+      "GET /comment-threads/{target_type}/{target_id}",
+      "GET /notifications",
+      "GET /notifications/{notification_id}"
+    ],
+    "normalizations": [
+      "Retain the mobile snapshot version and existing component aliases."
+    ],
+    "date": "2026-12-29",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "previous_snapshot_sha256": "47c6199eb357b40a73a41589b39f16d8c79d1ae2a19613912b8df355ed524579"
+  },
+  "open_trip_public_information": {
+    "source_info_version": "5.15.0",
+    "source_sha256": "d172933e3bcf124c7d11f112ed1410a6f1491235c7132079eed4c377779ddeed",
+    "snapshot_sha256": "90764d70264151001e45fb93893ac4aef1d8138f5d905b9cc6579f833c532547",
+    "operations": [
+      "GET /open-trips",
+      "GET /open-trips/{trip_id}",
+      "POST /itineraries/{id}/trips",
+      "GET /trips/{trip_id}",
+      "PATCH /trips/{trip_id}"
+    ],
+    "schemas": [
+      "Trip",
+      "OpenTrip",
+      "OpenTripDetail",
+      "CreateTripRequest",
+      "UpdateTripRequest",
+      "OpenTripOrganizer"
+    ],
+    "normalizations": [
+      "Retain the mobile root version, operation security and response aliases. Sync the public fields, organizer photo and optional filter."
+    ],
+    "date": "2026-12-30",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "previous_snapshot_sha256": "c07e6f5d78d08b6d303ac92e100829172c0985bea7e510ab9afe14c156d71099"
+  },
+  "profile_banner": {
+    "source_info_version": "6.0.0",
+    "source_sha256": "8f6b20405df101462692118457d3e8c9ff18824c5898a24e73082fd115f28a51",
+    "previous_snapshot_sha256": "90764d70264151001e45fb93893ac4aef1d8138f5d905b9cc6579f833c532547",
+    "date": "2026-12-30",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "schemas": [
+      "Profile",
+      "PublicProfile",
+      "RestrictedProfile",
+      "ProfileBannerUploadResponse"
+    ],
+    "operations": [
+      "GET /me",
+      "GET /profiles/{username}",
+      "POST /me/profile-banner-uploads",
+      "GET /me/profile-banner-uploads/{upload_id}",
+      "DELETE /me/profile-banner"
+    ],
+    "normalizations": [
+      "Keep mobile version, native security, existing envelope and metadata aliases. Include the restricted direct profile projection."
+    ],
+    "snapshot_sha256": "b91f1f5de9ed7616e78d2b6a6ffc2049b0323f342525632ddd79b2f8a18c7269"
+  },
+  "publication_history": {
+    "source_info_version": "6.1.0",
+    "source_sha256": "e2c258102d4508b625c2bccb8756eac4bf57c1ee8ed204e3d40a5d334b7c962b",
+    "previous_snapshot_sha256": "b91f1f5de9ed7616e78d2b6a6ffc2049b0323f342525632ddd79b2f8a18c7269",
+    "date": "2026-12-31",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "schemas": [
+      "PRD0005PublicItinerary",
+      "PRD0005PublicItinerarySummary",
+      "ItineraryVersion",
+      "ItineraryVersionPreview",
+      "ItineraryRestoreRequest"
+    ],
+    "operations": [
+      "GET /itineraries/{id}/versions",
+      "GET /itineraries/{id}/versions/{publication_id}",
+      "POST /itineraries/{id}/versions/{publication_id}/restore"
+    ],
+    "normalizations": [
+      "Native Bearer only. Omit web CSRF. Use OwnedItineraryListEnvelope and OwnedItineraryListMeta as equivalent aliases for Apps Envelope and Meta. Inline the Apps problem response for restore 413."
+    ],
+    "snapshot_sha256": "408fd0b2aa44c1dec796199b156987e4eb45f1eff44c641fce879d0939434c97"
+  },
+  "explorer_markers": {
+    "source_info_version": "6.2.0",
+    "source_sha256": "dcdd2a53af9ffc4d7c2dac86a1ad2bcb4a42fbcbc46ba9df926cfd4fdef33f76",
+    "previous_snapshot_sha256": "408fd0b2aa44c1dec796199b156987e4eb45f1eff44c641fce879d0939434c97",
+    "date": "2026-12-31",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "schemas": [
+      "MapMarker",
+      "SpotCategory"
+    ],
+    "operations": [
+      "GET /map/markers",
+      "GET /categories"
+    ],
+    "snapshot_sha256": "995bff4a68d7bcb8d7d87e9b9fc2e7fd9e74232d8283bfc901af03d1dc900efc"
+  },
+  "search_cursor": {
+    "source_info_version": "6.3.0",
+    "source_sha256": "efa581ef667ad7bedeef3525270592db864497e60f3f81430041d0afc7888443",
+    "previous_snapshot_sha256": "995bff4a68d7bcb8d7d87e9b9fc2e7fd9e74232d8283bfc901af03d1dc900efc",
+    "date": "2026-12-31",
+    "source_path": "floopel-backend/api/openapi-apps.json",
+    "source_state": "local working tree",
+    "operations": [
+      "GET /search",
+      "GET /mobile/travelers/search"
+    ],
+    "normalizations": [
+      "Keep native auth and mobile error aliases. Use FollowMeta for both operations and SearchEnvelope for the catalog to isolate legacy Meta and Envelope."
+    ],
+    "snapshot_sha256": "8a4eedaa7452bb9869afcb86284f333ea6f4a3a0f9f4f4b70c55ae296f5750fa",
+    "fixtures": {
+      "catalog-cursor-first.json": "7d1bbdf7d0d846614dee9535719358fc206b1fd725a94529df2fb7b090e7ead9",
+      "catalog-cursor-last.json": "2f45e1c761d21300172da0f8a5aa07a96cf370756c02796962c5b2a06aad9620",
+      "traveler-cursor-first.json": "0b36fb14b9dcac67d85ba7c156cc1539a7ad6f382ee1a4a7cecac03add77f508",
+      "traveler-cursor-last.json": "dc6947f8bd3e44225a04fae0418681150c175bd9768b86652cbb56c126599f3d"
+    }
+  }
+}

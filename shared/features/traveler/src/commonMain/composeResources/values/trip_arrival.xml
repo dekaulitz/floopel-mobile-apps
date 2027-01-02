@@ -1,0 +1,7 @@
+<resources>
+    <string name="arrival_schedule_updated">Jadwal diperbarui</string>
+    <string name="arrival_organizer">Organizer</string>
+    <string name="arrival_joined">%1$s telah bergabung dalam %2$s, %3$s.</string>
+    <string name="arrival_member_joined">%1$s bergabung</string>
+    <string name="arrival_approved">Permohonan disetujui. Kamu sudah menjadi anggota.</string>
+</resources>

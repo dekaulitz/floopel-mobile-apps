@@ -1,0 +1,10 @@
+<resources>
+    <string name="area_spots">Spots in map area</string>
+    <string name="area_quests">Quests in map area</string>
+    <string name="area_trips">Open Trips in map area</string>
+    <string name="area_articles">Articles in map area</string>
+    <string name="area_with">With %1$s</string>
+    <string name="area_no_results">No results in this area yet.</string>
+    <string name="area_category_no_results">No Spots in this category in the map area.</string>
+    <string name="area_starts_at">Starts at %1$s</string>
+</resources>

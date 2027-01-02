@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="private_link_copy">Copy link</string>
+    <string name="private_link_copied">Link copied</string>
+    <string name="private_link_copy_failed">Could not copy the link. Try again or share it directly.</string>
+    <string name="private_link_copy_help">Anyone with this link can read the itinerary.</string>
+    <string name="private_link_manage">Manage link</string>
+    <string name="private_link_create">Create link</string>
+    <string name="private_link_create_body">People with the link can read the itinerary. Save or share the URL when it appears.</string>
+    <string name="private_link_active_masked">The link is active. Select Rotate private link to get a new URL.</string>
+    <string name="private_link_revoke_body">People with this link will lose access through it.</string>
+    <string name="private_link_pending">An earlier action is unfinished. Finish it before starting another action.</string>
+    <string name="private_link_resume">Finish earlier action</string>
+    <string name="private_link_resume_body">The app will continue the earlier request with the same request identity.</string>
+    <string name="private_link_expired">The recovery window has ended. Review the link status before preparing a new action.</string>
+    <string name="private_link_release">Prepare a new action</string>
+    <string name="private_link_release_body">The app will check the server and close local recovery. A separate action is required to change the link.</string>
+    <string name="private_link_validation">Check the itinerary title and add at least one Spot before creating a link.</string>
+    <string name="private_link_title">Private link</string>
+    <string name="private_link_intro">Share with friends</string>
+    <string name="private_link_audience">Anyone with the link can view the shared version until you revoke access. Draft changes do not appear immediately.</string>
+    <string name="private_link_back">Back to itinerary</string>
+    <string name="private_link_sharing">Share link</string>
+    <string name="private_link_active">Active link</string>
+    <string name="private_link_inactive">Link not active</string>
+    <string name="private_link_changed">Link replaced</string>
+    <string name="private_link_previous">Previous link deactivated</string>
+    <string name="private_link_revoked_title">Link revoked</string>
+    <string name="private_link_stopped">Access removed</string>
+    <string name="private_link_retained">Your itinerary is still saved in your account.</string>
+    <string name="private_link_new">Create a new link</string>
+    <string name="private_link_generation">Link version %1$d · Read only</string>
+    <string name="private_link_once">Share or copy this link now. The full address is only displayed once.</string>
+</resources>

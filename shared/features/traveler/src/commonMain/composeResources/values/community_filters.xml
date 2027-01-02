@@ -1,0 +1,19 @@
+<resources>
+    <string name="feed_one_itinerary">1 itinerary</string>
+    <string name="feed_one_shown">1 itinerary ditampilkan</string>
+    <string name="feed_one_curated">1 kurasi</string>
+    <string name="feed_one_route">1 rute pilihan</string>
+    <string name="feed_apply_one_public">Tampilkan 1 itinerary</string>
+    <string name="feed_apply_one_curated">Tampilkan 1 kurasi</string>
+    <string name="feed_search_idle">Cari rute atau penulis</string>
+    <string name="feed_search_public">Cari rute atau @penulis</string>
+    <string name="feed_apply_public">Tampilkan %1$d itinerary</string>
+    <string name="feed_apply_curated">Tampilkan %1$d kurasi</string>
+    <string name="feed_count_error">Gagal memuat jumlah hasil.</string>
+    <string name="feed_search_curated">Cari rute atau lokasi</string>
+    <string name="feed_filter_count">Filter aktif, %1$d</string>
+    <string name="feed_remove_filter">Hapus filter %1$s</string>
+    <string name="feed_change_search">Coba kata kunci lain atau hapus filter.</string>
+    <string name="feed_clear_search">Hapus pencarian dan filter</string>
+    <string name="feed_no_routes">Tidak ada rute yang cocok</string>
+</resources>

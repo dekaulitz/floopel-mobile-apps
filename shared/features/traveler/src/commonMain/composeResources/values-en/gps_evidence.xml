@@ -1,0 +1,18 @@
+<resources>
+    <string name="gps_verify">Verify location</string>
+    <string name="gps_evidence">Visit evidence</string>
+    <string name="gps_wait_title">Verification pending</string>
+    <string name="gps_timeout">Evidence expired</string>
+    <string name="gps_unavailable">GPS unavailable</string>
+    <string name="gps_missing">Location unavailable</string>
+    <string name="gps_invalid">Invalid evidence</string>
+    <string name="gps_visit">Visit</string>
+    <string name="gps_verified_title">Visit verified</string>
+    <string name="gps_not_verified">Location not verified</string>
+    <string name="gps_retake">Get a new location</string>
+    <string name="gps_new">Collect new evidence</string>
+    <string name="gps_collect_title">Collecting GPS evidence</string>
+    <string name="gps_observed">Location observation received. Submit the evidence for verification.</string>
+    <string name="gps_send">Submit location evidence</string>
+    <string name="gps_cancel_capture">Cancel</string>
+</resources>

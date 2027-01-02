@@ -1,0 +1,9 @@
+<resources>
+    <string name="search_group_title">Hasil untuk %1$s</string>
+    <string name="search_all_travelers">Lihat semua Traveler</string>
+    <string name="search_group_network">Koneksi terputus saat memuat hasil lainnya.</string>
+    <string name="search_group_failed">Hasil lainnya belum dapat dimuat.</string>
+    <string name="search_group_complete">Semua hasil sudah ditampilkan.</string>
+    <string name="search_group_article">Artikel</string>
+    <string name="quest_singular">Quest</string>
+</resources>

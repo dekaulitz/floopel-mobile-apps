@@ -1,0 +1,11 @@
+<resources>
+    <string name="journal_heritage">Heritage</string>
+    <string name="journal_culture">Culture</string>
+    <string name="journal_religion">Religious site</string>
+    <string name="journal_lake">Lake</string>
+    <string name="journal_park">Park</string>
+    <string name="journal_nature">Nature</string>
+    <string name="journal_waterfall">Waterfall</string>
+    <string name="journal_beach">Beach</string>
+    <string name="journal_published">This itinerary is published. Manage its publication or share a private link.</string>
+</resources>

@@ -1,0 +1,8 @@
+#include "Config.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = com.floopel.traveler.dev
+FLOOPEL_IOS_DISPLAY_NAME = Floopel Traveler Dev
+FLOOPEL_IOS_API_HOST =
+FLOOPEL_IOS_PUBLIC_WEB_HOST =
+
+#include? "Development.local.xcconfig"

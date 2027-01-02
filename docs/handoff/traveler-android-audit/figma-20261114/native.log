@@ -1,0 +1,266 @@
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerFigmaDesignTest:
+INSTRUMENTATION_STATUS: test=navigationLabelsStayReadableAndIconsStayAlignedAtDoubledFontSize
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=navigationLabelsStayReadableAndIconsStayAlignedAtDoubledFontSize
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=personalProfileHasThe72DpIdentityAndCompactActionsWithItsPinnedHeader
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=personalProfileHasThe72DpIdentityAndCompactActionsWithItsPinnedHeader
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=inboxUses48DpFiltersAndGovernedReadStatusWithASeparateUnavailableDevicePage
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=inboxUses48DpFiltersAndGovernedReadStatusWithASeparateUnavailableDevicePage
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=spotDetailUsesTheGalleryAndHorizontalRelationsWithAVerticalOpenTripList
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=spotDetailUsesTheGalleryAndHorizontalRelationsWithAVerticalOpenTripList
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=allFiveRootTabsUseTheSameFigmaNavigationAndSubpagesUseBack
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=allFiveRootTabsUseTheSameFigmaNavigationAndSubpagesUseBack
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=ownerPublicProfileHasAllFourStatesAndPrivateItinerariesOpenTheWorkingPlan
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerFigmaDesignTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=ownerPublicProfileHasAllFourStatesAndPrivateItinerariesOpenTheWorkingPlan
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerCollectionDesignTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerCollectionDesignTest:
+INSTRUMENTATION_STATUS: test=readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerCollectionDesignTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: expected:<945.0> but was:<974.0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:577)
+	at org.junit.Assert.assertEquals(Assert.java:701)
+	at com.floopel.traveler.TravelerCollectionDesignTest.readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro(TravelerCollectionDesignTest.kt:79)
+
+INSTRUMENTATION_STATUS: stream=
+Error in readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro(com.floopel.traveler.TravelerCollectionDesignTest):
+java.lang.AssertionError: expected:<945.0> but was:<974.0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:577)
+	at org.junit.Assert.assertEquals(Assert.java:701)
+	at com.floopel.traveler.TravelerCollectionDesignTest.readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro(TravelerCollectionDesignTest.kt:79)
+
+INSTRUMENTATION_STATUS: test=readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLocationDesignTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerLocationDesignTest:
+INSTRUMENTATION_STATUS: test=openTripRowsPreserveFigmaLineBoxesAndEightDpVerticalSeparation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerLocationDesignTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=openTripRowsPreserveFigmaLineBoxesAndEightDpVerticalSeparation
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestDesignTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerQuestDesignTest:
+INSTRUMENTATION_STATUS: test=detailRewardPreviewTravelerAvatarsAndCheckpointUseTheFigmaGeometry
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerQuestDesignTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: expected:<168.0> but was:<172.0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:577)
+	at org.junit.Assert.assertEquals(Assert.java:701)
+	at com.floopel.traveler.TravelerQuestDesignTest.detailRewardPreviewTravelerAvatarsAndCheckpointUseTheFigmaGeometry(TravelerQuestDesignTest.kt:127)
+
+INSTRUMENTATION_STATUS: stream=
+Error in detailRewardPreviewTravelerAvatarsAndCheckpointUseTheFigmaGeometry(com.floopel.traveler.TravelerQuestDesignTest):
+java.lang.AssertionError: expected:<168.0> but was:<172.0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:577)
+	at org.junit.Assert.assertEquals(Assert.java:701)
+	at com.floopel.traveler.TravelerQuestDesignTest.detailRewardPreviewTravelerAvatarsAndCheckpointUseTheFigmaGeometry(TravelerQuestDesignTest.kt:127)
+
+INSTRUMENTATION_STATUS: test=detailRewardPreviewTravelerAvatarsAndCheckpointUseTheFigmaGeometry
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPassportDesignTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerPassportDesignTest:
+INSTRUMENTATION_STATUS: test=overviewUsesAccountValuesAndAScannable128DpSlotWithTheFigmaGutters
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPassportDesignTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=overviewUsesAccountValuesAndAScannable128DpSlotWithTheFigmaGutters
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerCuratedItineraryTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerCuratedItineraryTest:
+INSTRUMENTATION_STATUS: test=viewingCuratedPlanShowsDailyPlacesAndOpensTheSelectedSpotRatherThanAStory
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerCuratedItineraryTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=viewingCuratedPlanShowsDailyPlacesAndOpensTheSelectedSpotRatherThanAStory
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPhotoDesignTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerPhotoDesignTest:
+INSTRUMENTATION_STATUS: test=ownPublishedCardKeepsItsReaderButDoesNotOfferCopy
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerPhotoDesignTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=ownPublishedCardKeepsItsReaderButDoesNotOfferCopy
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerHomeArticleDesignTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerHomeArticleDesignTest:
+INSTRUMENTATION_STATUS: test=twoCardsUse304WideFullBleed16By9Media12GapAndNextPeek
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerHomeArticleDesignTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=13
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: expected:<136.5> but was:<166.0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:577)
+	at org.junit.Assert.assertEquals(Assert.java:701)
+	at com.floopel.traveler.TravelerHomeArticleDesignTest.twoCardsUse304WideFullBleed16By9Media12GapAndNextPeek(TravelerHomeArticleDesignTest.kt:109)
+
+INSTRUMENTATION_STATUS: stream=
+Error in twoCardsUse304WideFullBleed16By9Media12GapAndNextPeek(com.floopel.traveler.TravelerHomeArticleDesignTest):
+java.lang.AssertionError: expected:<136.5> but was:<166.0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:577)
+	at org.junit.Assert.assertEquals(Assert.java:701)
+	at com.floopel.traveler.TravelerHomeArticleDesignTest.twoCardsUse304WideFullBleed16By9Media12GapAndNextPeek(TravelerHomeArticleDesignTest.kt:109)
+
+INSTRUMENTATION_STATUS: test=twoCardsUse304WideFullBleed16By9Media12GapAndNextPeek
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 152.367
+There were 3 failures:
+1) readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro(com.floopel.traveler.TravelerCollectionDesignTest)
+java.lang.AssertionError: expected:<945.0> but was:<974.0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:577)
+	at org.junit.Assert.assertEquals(Assert.java:701)
+	at com.floopel.traveler.TravelerCollectionDesignTest.readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro(TravelerCollectionDesignTest.kt:79)
+2) detailRewardPreviewTravelerAvatarsAndCheckpointUseTheFigmaGeometry(com.floopel.traveler.TravelerQuestDesignTest)
+java.lang.AssertionError: expected:<168.0> but was:<172.0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:577)
+	at org.junit.Assert.assertEquals(Assert.java:701)
+	at com.floopel.traveler.TravelerQuestDesignTest.detailRewardPreviewTravelerAvatarsAndCheckpointUseTheFigmaGeometry(TravelerQuestDesignTest.kt:127)
+3) twoCardsUse304WideFullBleed16By9Media12GapAndNextPeek(com.floopel.traveler.TravelerHomeArticleDesignTest)
+java.lang.AssertionError: expected:<136.5> but was:<166.0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:577)
+	at org.junit.Assert.assertEquals(Assert.java:701)
+	at com.floopel.traveler.TravelerHomeArticleDesignTest.twoCardsUse304WideFullBleed16By9Media12GapAndNextPeek(TravelerHomeArticleDesignTest.kt:109)
+
+FAILURES!!!
+Tests run: 13,  Failures: 3
+
+
+INSTRUMENTATION_CODE: -1

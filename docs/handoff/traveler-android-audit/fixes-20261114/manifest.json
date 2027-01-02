@@ -1,0 +1,483 @@
+{
+  "capturedUtc": "2026-11-14T10:17:49.961602+00:00",
+  "branch": "feature/mobile-openapi-contracts",
+  "baseCommit": "0d4c75701275bea667df526829ce3ce6fe152439",
+  "sourceFiles": 476,
+  "sourceFreezeSha256": "BCE814CB4DC4B7F8F2323D11F2770F0E151E1B26B578DC2A21D00CF749AFACEC",
+  "sourceFreezeFile": "source-freeze.json",
+  "commitCreatedByThisTask": false,
+  "figmaSessionId": "457f7cba-237b-4933-87dc-bb866900be3a",
+  "applicationId": "com.floopel.traveler.dev",
+  "hostTests": {
+    "tests": 628,
+    "failures": 0,
+    "skipped": 0
+  },
+  "nativeRuns": [
+    {
+      "file": "fix-audit-native-first.log",
+      "tests": 15,
+      "passed": 15,
+      "failed": 0,
+      "densityDpi": 420,
+      "devicePixels": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "file": "fix-audit-native-new.log",
+      "tests": 8,
+      "passed": 6,
+      "failed": 2,
+      "densityDpi": 420,
+      "devicePixels": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "file": "fix-audit-native-readers.log",
+      "tests": 7,
+      "passed": 5,
+      "failed": 2,
+      "densityDpi": 420,
+      "devicePixels": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "file": "fix-audit-native-clean.log",
+      "tests": 12,
+      "passed": 11,
+      "failed": 1,
+      "densityDpi": 420,
+      "devicePixels": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "file": "fix-audit-native-final.log",
+      "tests": 12,
+      "passed": 12,
+      "failed": 0,
+      "densityDpi": 420,
+      "devicePixels": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "file": "fix-audit-native-400dp.log",
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "densityDpi": 432,
+      "devicePixels": [
+        1080,
+        2430
+      ]
+    },
+    {
+      "file": "fix-audit-native-delivery.log",
+      "tests": 6,
+      "passed": 5,
+      "failed": 1,
+      "densityDpi": 420,
+      "devicePixels": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "file": "fix-audit-native-existing-picker.log",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "densityDpi": 420,
+      "devicePixels": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "file": "fix-audit-native-filters.log",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "densityDpi": 420,
+      "devicePixels": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "file": "fix-audit-native-filter-header.log",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "densityDpi": 420,
+      "devicePixels": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "file": "fix-audit-native-filter-final.log",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "densityDpi": 420,
+      "devicePixels": [
+        1080,
+        2400
+      ]
+    }
+  ],
+  "latestNativeResults": {
+    "com.floopel.traveler.TravelerFigmaDesignTest#allSpotArchiveGroupsResultsAndShowsTheExactThousandCommentBoundary": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerCuratedItineraryTest#failedDetailCanRetryWithoutFakePlacesOrAnUnauthorizedCopyAction": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerCuratedItineraryTest#viewingCuratedPlanShowsDailyPlacesAndOpensTheSelectedSpotRatherThanAStory": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerCollectionDesignTest#readerUsesFigmaCoverGuttersMemberGeometryAndRealIntro": {
+      "status": "PASS",
+      "run": "fix-audit-native-400dp.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#failedCatalogAndPairedReaderOfferReadRetryWithoutAnEmptyOrSuccessfulPreview": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#largeFontKeepsFilterActionsAndCheckpointNavigationUsable": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#activeDetailUsesBoundProgressAndVerifiedActivityStatusesWithAReadOnlyContinue": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#selectedModesRemainLegibleAtIntermediateFontScale": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#availableTabsModeChipsAndRewardCardsFollowTheCatalogAndGroupEmptyState": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#retryRepeatsFailedRefreshAndAppendPagesWithCachedRowsIntact": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#fullQuotaDisablesAdmissionWithoutHidingTheRewardPreview": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#takenCardShowsOnlyOwnedModeTitleAndTheMappedLabeledProgress": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#sharingForZeroOneAndMultipleLocationsForwardsTheExactLocalizedPayload": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#detailRewardPreviewTravelerAvatarsAndCheckpointUseTheFigmaGeometry": {
+      "status": "PASS",
+      "run": "fix-audit-native-400dp.log"
+    },
+    "com.floopel.traveler.TravelerQuestDesignTest#filterUsesNumericDraftAndAPickedRealLocationThenRetainsValuesAfterBack": {
+      "status": "PASS",
+      "run": "fix-audit-native-first.log"
+    },
+    "com.floopel.traveler.TravelerAuditFixDesignTest#oneQuestIsNeverDuplicatedAndUnknownOwnerStateDoesNotClaimItIsUntaken": {
+      "status": "PASS",
+      "run": "fix-audit-native-clean.log"
+    },
+    "com.floopel.traveler.TravelerAuditFixDesignTest#anEmptyOwnedPlanListStillAllowsCreatingAPlanAndAddingTheSelectedSpot": {
+      "status": "PASS",
+      "run": "fix-audit-native-clean.log"
+    },
+    "com.floopel.traveler.TravelerAuditFixDesignTest#communityNetworkStateUsesTheFigmaArtworkAndRetryRestoresTheFeed": {
+      "status": "PASS",
+      "run": "fix-audit-native-clean.log"
+    },
+    "com.floopel.traveler.TravelerAuditFixDesignTest#noQuestsKeepSeeAllReachableWithoutInventingCards": {
+      "status": "PASS",
+      "run": "fix-audit-native-clean.log"
+    },
+    "com.floopel.traveler.TravelerAuditFixDesignTest#verificationHasSixDigitPasteResendCooldownAndNeverVerifiesAutomatically": {
+      "status": "PASS",
+      "run": "fix-audit-native-delivery.log"
+    },
+    "com.floopel.traveler.TravelerAuditFixDesignTest#allSpotsShowKnownRatingsAndExplicitUnknownValuesWithoutFakeZero": {
+      "status": "PASS",
+      "run": "fix-audit-native-delivery.log"
+    },
+    "com.floopel.traveler.TravelerAuditFixDesignTest#questSliderUses304DpCards44DpBadge12DpGapAndShowsNextPeek": {
+      "status": "PASS",
+      "run": "fix-audit-native-400dp.log"
+    },
+    "com.floopel.traveler.TravelerHomeArticleDesignTest#twoCardsUse304WideFullBleed16By9Media12GapAndNextPeek": {
+      "status": "PASS",
+      "run": "fix-audit-native-400dp.log"
+    },
+    "com.floopel.traveler.TravelerReaderFixDesignTest#articleUsesItsOwnToolbar184DpCoverMetadataCommentsAndRelatedHeadings": {
+      "status": "PASS",
+      "run": "fix-audit-native-final.log"
+    },
+    "com.floopel.traveler.TravelerReaderFixDesignTest#ownedTripCardOpens168DpHeroWithOrganizerCapacityAndInlineMembers": {
+      "status": "PASS",
+      "run": "fix-audit-native-final.log"
+    },
+    "com.floopel.traveler.TravelerReaderFixDesignTest#calendarSelectionKeepsTheUnsavedTripNameAndDatesWhenReturningToTheForm": {
+      "status": "PASS",
+      "run": "fix-audit-native-final.log"
+    },
+    "com.floopel.traveler.TravelerReaderFixDesignTest#publicReaderKeepsTheCopyFooterPinnedWhileScrollingDailyPlaces": {
+      "status": "PASS",
+      "run": "fix-audit-native-final.log"
+    },
+    "com.floopel.traveler.TravelerReaderFixDesignTest#curatedReaderCommentsAndReportMenuReachTheActualItineraryContracts": {
+      "status": "PASS",
+      "run": "fix-audit-native-delivery.log"
+    },
+    "com.floopel.traveler.TravelerReaderFixDesignTest#openTripShowsTheLocalRegistrationWindowAndUsesServerAdmissionInsteadOfThePhoneClock": {
+      "status": "PASS",
+      "run": "fix-audit-native-final.log"
+    },
+    "com.floopel.traveler.TravelerExplorerPositionTest#firstPermissionRequestAndDeniedResultDoNotNavigateAwayFromExplorer": {
+      "status": "PASS",
+      "run": "fix-audit-native-final.log"
+    },
+    "com.floopel.traveler.TravelerExplorerPositionTest#pressingPositionTwiceWithLocationEnabledMovesCameraWithoutOpeningActivation": {
+      "status": "PASS",
+      "run": "fix-audit-native-final.log"
+    },
+    "com.floopel.traveler.TravelerJourneyTest#addFeedbackReservesViewportAndReturnsToTheChosenPlan": {
+      "status": "PASS",
+      "run": "fix-audit-native-existing-picker.log"
+    },
+    "com.floopel.traveler.TravelerJourneyTest#confirmedPublicTripRecoveryKeepsItsTypeAndRegistrationWindow": {
+      "status": "PASS",
+      "run": "fix-audit-native-delivery.log"
+    },
+    "com.floopel.traveler.TravelerPhotoDesignTest#ownedItineraryCreatesOneFixtureTripAfterExplicitFormSubmission": {
+      "status": "PASS",
+      "run": "fix-audit-native-delivery.log"
+    },
+    "com.floopel.traveler.TravelerReaderFixDesignTest#discoveryLocationPickerAppliesTheRealLocationAndCancelingTheCalendarPreservesItsScope": {
+      "status": "PASS",
+      "run": "fix-audit-native-filter-final.log"
+    }
+  },
+  "uniqueNativeTests": 35,
+  "latestNativeFailures": 0,
+  "apks": {
+    "development": {
+      "bytes": 28202438,
+      "sha256": "484926E9111DAE3B2F7E0A1F1302CAD4B43FD14470B7B9F3B73FCE791AA6A1B1"
+    },
+    "production": {
+      "bytes": 19065479,
+      "sha256": "B8B5C7C90DE3D67577DEE78C53D29213659AE1EB28DD789DDCDBBF85F2E90667"
+    },
+    "test": {
+      "bytes": 2458817,
+      "sha256": "333AA7EA08F559F15E4D7ECFCD19A7A2E4323F5127B738C9E8AE409FCE3E0AF4"
+    }
+  },
+  "assets": [
+    {
+      "file": "verification_mail.svg",
+      "bytes": 2118,
+      "width": "176",
+      "height": "117.333",
+      "viewBox": "0 0 176 117.333"
+    },
+    {
+      "file": "community_search.svg",
+      "bytes": 1476,
+      "width": "192",
+      "height": "128",
+      "viewBox": "0 0 192 128"
+    },
+    {
+      "file": "community_search_alert.svg",
+      "bytes": 2045,
+      "width": "192",
+      "height": "128",
+      "viewBox": "0 0 192 128"
+    }
+  ],
+  "images": [
+    {
+      "file": "images/all-spot-ratings.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "FECF913726B9D42D79AADAC259FDDBEC1B4AB1C6944B82F7A3195E85038BB90B"
+    },
+    {
+      "file": "images/article-related.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "B8F7689779E59F87850C042A42E3EFE4AC5439753BE8ABC52E4C680F345540E4"
+    },
+    {
+      "file": "images/community-empty.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "484B1B70274D095FAF4AF4765DCDEE52D24462901088914F10F231F8E086BAA8"
+    },
+    {
+      "file": "images/community-network.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "578A3F4A2784076A65EF3FFDD4ECC8DCD195AE9311DE6A4DA511DE6B3A3E94DE"
+    },
+    {
+      "file": "images/create-plan-with-spot.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "54111EB7C58F4A38D4BA22E93F9A71328E91CF2EF48D0ADCD1CC51DEA0F83FBB"
+    },
+    {
+      "file": "images/home-quest-one.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "0937E3C38E4531C8D0E2C1BC6B9027CFA50EC1815034180F63D101551205F803"
+    },
+    {
+      "file": "images/home-quest-slider.png",
+      "pixels": [
+        1080,
+        2430
+      ],
+      "sha256": "13004AE700DA449A5D6B62E2635DFBADA631DE17336B3F76EF2ADDA23F4EF63D"
+    },
+    {
+      "file": "images/itinerary-report-review.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "46970FEB75C4A3887590AB55AD60446643437D6268F54F549AAB1D4CC1D61507"
+    },
+    {
+      "file": "images/open-trip-date-filter.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "70B4375B5552032C119E9079394E76910322B844D9B7DA225DFDE1129BFA2AC6"
+    },
+    {
+      "file": "images/open-trip-registration.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "17D5A689AA713BC49705237AD59A6B8E8085FDF2B895621F8C21BF5E25130CF3"
+    },
+    {
+      "file": "images/public-itinerary-days.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "BA6C1FF0CB362D15D4676CA7E2B87B34A77BF978B60CDEBB081A9CFBD1D23369"
+    },
+    {
+      "file": "images/spot-added-footer.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "47FBED6E455D5A2681BB0999EB97443ACF77CDE0532A997DEDE890B53ACB2142"
+    },
+    {
+      "file": "images/trip-calendar.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "1BFF3A3F0AA00E9EBA4B74CEF9C9A6E13F72D0573E631D175D826185548CC54F"
+    },
+    {
+      "file": "images/trip-members.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "0E148CF54D0902B62DC629304510358F434BA9E0544BDD138C4F4B7593D76C16"
+    },
+    {
+      "file": "images/verification-ready.png",
+      "pixels": [
+        1080,
+        2400
+      ],
+      "sha256": "AAE9B1181CF860121514CEA1348B49CFD57AEE68289F4A2EDF98CE370DC66EEB"
+    }
+  ],
+  "drive": {
+    "id": "1kpCv0dCHpoCZ2pByePkdUvIG6t1VMvL9",
+    "bytesVerified": 28202438,
+    "remoteChecksumAvailable": false,
+    "parentsPreserved": [
+      "0AC-ujhbvWoHqUk9PVA"
+    ],
+    "verifiedUrl": "https://drive.google.com/file/d/1kpCv0dCHpoCZ2pByePkdUvIG6t1VMvL9/view?usp=drivesdk"
+  },
+  "homeAdministrativeArea": "PENDING human Indonesia/global scope and backend resolver; no nearest fallback",
+  "ios": "NOT_RUN Windows",
+  "samsung": "NOT_RUN disconnected",
+  "deviceRestored": {
+    "pixels": [
+      1080,
+      2400
+    ],
+    "densityDpi": 420
+  },
+  "liveRating": {
+    "slug": "jalan-braga",
+    "score": 4.8,
+    "origin": "ai",
+    "suppressed": false
+  },
+  "limits": [
+    "Native checks use synthetic repositories; they do not prove real GPS/provider writes.",
+    "Runs span incremental fixes; affected checks were repeated after their source changes.",
+    "This is not an exhaustive acceptance of all903 Figma inventory frames."
+  ],
+  "installedApkSha256": "484926E9111DAE3B2F7E0A1F1302CAD4B43FD14470B7B9F3B73FCE791AA6A1B1",
+  "lint": {
+    "developmentDebug": {
+      "errors": 0,
+      "warnings": 46
+    },
+    "productionRelease": {
+      "errors": 0,
+      "warnings": 46
+    }
+  }
+}

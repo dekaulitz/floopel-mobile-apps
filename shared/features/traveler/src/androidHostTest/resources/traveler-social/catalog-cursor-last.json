@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "request_id": "11111111-1111-4111-8111-111111111111",
+    "timestamp": 1793926800000,
+    "code": "SEARCH_RESULTS",
+    "next_cursor": null
+  },
+  "data": {
+    "q": "sample",
+    "sort": "relevance",
+    "kinds": [
+      "spot"
+    ],
+    "location_scope": null,
+    "category": null,
+    "groups": [
+      {
+        "kind": "spot",
+        "label": "Spot",
+        "items": [
+          {
+            "id": "33333333-3333-4333-8333-333333333333",
+            "kind": "spot",
+            "name": "Sample Spot B",
+            "slug": "sample-spot-b",
+            "type": "waterfall",
+            "count": null,
+            "geo": {
+              "lat": -6.2,
+              "lng": 106.8,
+              "osm_type": null,
+              "osm_id": null
+            },
+            "breadcrumb": [],
+            "reference_rating": null,
+            "cover_hero_image": null
+          }
+        ]
+      }
+    ]
+  }
+}

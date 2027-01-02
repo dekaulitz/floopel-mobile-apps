@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_channel">Travel updates</string>
+    <string name="update_downloaded">Update ready to install</string>
+    <string name="update_restart_body">Restart Floopel to use the latest version.</string>
+    <string name="update_restart">Restart</string>
+    <string name="update_later">Later</string>
+    <string name="update_install_failed">The update could not be installed. Try again later.</string>
+</resources>

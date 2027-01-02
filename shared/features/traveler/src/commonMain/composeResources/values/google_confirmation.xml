@@ -1,0 +1,11 @@
+<resources>
+    <string name="gl_password">Konfirmasi sandi</string>
+    <string name="gl_identity">Verifikasi akun</string>
+    <string name="gl_pick">Pilih akun Google</string>
+    <string name="gl_title">Periksa akun</string>
+    <string name="gl_retry">Pilih ulang</string>
+    <string name="gl_not_linked">Akun belum tertaut</string>
+    <string name="gl_unchanged">Metode masuk tidak berubah.</string>
+    <string name="gl_linked">Google sudah tertaut</string>
+    <string name="gl_current">Sandi saat ini</string>
+</resources>

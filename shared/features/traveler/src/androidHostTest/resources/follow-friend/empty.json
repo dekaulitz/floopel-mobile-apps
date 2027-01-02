@@ -1,0 +1,13 @@
+{
+  "data": {
+    "followers": 0,
+    "following": 0,
+    "incoming": 0,
+    "outgoing": 0
+  },
+  "meta": {
+    "request_id": "00000000-0000-4000-8000-000000000201",
+    "timestamp": 1798761601000,
+    "code": "FOLLOW_SUMMARY"
+  }
+}

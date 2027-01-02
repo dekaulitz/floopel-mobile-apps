@@ -1,0 +1,1616 @@
+{
+  "mobile": {
+    "branch": "feature/mobile-openapi-contracts",
+    "head": "0d4c75701275bea667df526829ce3ce6fe152439",
+    "scope": "All local changed/untracked files including work that predates this audit; not exclusive authorship. Build/ignored output and audit output directory excluded.",
+    "files": [
+      {
+        "path": ".agents/skills/floopel-mobile-engineering/SKILL.md",
+        "sha256": null,
+        "deleted": true
+      },
+      {
+        "path": ".agents/skills/floopel-mobile-engineering/agents/openai.yaml",
+        "sha256": null,
+        "deleted": true
+      },
+      {
+        "path": ".agents/skills/floopel-mobile-engineering/references/architecture.md",
+        "sha256": null,
+        "deleted": true
+      },
+      {
+        "path": ".agents/skills/floopel-mobile-engineering/references/engineering-rules.md",
+        "sha256": null,
+        "deleted": true
+      },
+      {
+        "path": ".agents/skills/floopel-mobile-engineering/references/sources.md",
+        "sha256": null,
+        "deleted": true
+      },
+      {
+        "path": ".agents/skills/floopel-mobile-engineering/references/verification.md",
+        "sha256": null,
+        "deleted": true
+      },
+      {
+        "path": ".agents/skills/mobile-engineering/SKILL.md",
+        "sha256": "30b4c1870257917a961fe1cc0cc24f0cc4e90efd69e0c8e7f3f33bf353fa17c2",
+        "deleted": false
+      },
+      {
+        "path": ".agents/skills/mobile-engineering/agents/openai.yaml",
+        "sha256": "9e11ddb8814e83cfa676790e21b3df949d0f8d486e5ca2b0edbbf2bedd3878f7",
+        "deleted": false
+      },
+      {
+        "path": ".agents/skills/mobile-engineering/references/android.md",
+        "sha256": "87d552b58b6535d2598c8a704dfe0e49bd4b4fd768dea624633644d10916c4b3",
+        "deleted": false
+      },
+      {
+        "path": ".agents/skills/mobile-engineering/references/architecture.md",
+        "sha256": "d047adad015b96aa55719881c34d4077d18d1fd361f553b5219328733e31db8a",
+        "deleted": false
+      },
+      {
+        "path": ".agents/skills/mobile-engineering/references/engineering-rules.md",
+        "sha256": "3c1ff7d4496e6dd7de02136d18e7fdd47c7df4d89a7a826208f2484245aec46f",
+        "deleted": false
+      },
+      {
+        "path": ".agents/skills/mobile-engineering/references/ios.md",
+        "sha256": "3c246e4cd1e69c30f67723f114f1aac142437debfb59bf696fe703871e461830",
+        "deleted": false
+      },
+      {
+        "path": ".agents/skills/mobile-engineering/references/multiplatform.md",
+        "sha256": "8a694d188cd4497ee499b831a5cf15b2b5d2c31929cce6b50a423e0330842faa",
+        "deleted": false
+      },
+      {
+        "path": ".agents/skills/mobile-engineering/references/sources.md",
+        "sha256": "6929b4b08b02074c0336f87e6585dc43b83bb55daecdde8513efc467fdd05a5a",
+        "deleted": false
+      },
+      {
+        "path": ".agents/skills/mobile-engineering/references/verification.md",
+        "sha256": "56ea8ba3ba50d55f9d08e3422e8be4e80d7f9f0631ce7fcfd49d8b445594ee7b",
+        "deleted": false
+      },
+      {
+        "path": ".codex-attachments/1efc61eb-01ae-4bc6-b779-b8203073ab94/9c311707-bc2a-46b2-81ac-83a5b1e3df9e/26059.jpg",
+        "sha256": "b8a23ef53a4e575b6b8c5367b0067e0377b3cc6014cbd513432df8285543318c",
+        "deleted": false
+      },
+      {
+        "path": ".codex-attachments/2ba41d7a-47fc-4c20-95a1-0daebad06560/b1e73da9-f3a6-4863-a38b-2cdf91c9d371/26007.jpg",
+        "sha256": "648699c0a7011adb7ff4e2518aec75a9fa73567d80d66b705d0a74d5d77ac733",
+        "deleted": false
+      },
+      {
+        "path": ".codex-attachments/54872507-6d6e-45df-a4e3-f8337b2448eb/b5982328-f59c-4295-8a86-2f25df2c9f59/Screenshot_20261114_205316_Floopel Traveler Dev.jpg",
+        "sha256": "fa8aa1a00857092510b6a1030f626fafbc8a18da28af4e301c0bab1efbf26f54",
+        "deleted": false
+      },
+      {
+        "path": ".codex-attachments/5d2d6026-2006-417a-a0aa-3425d56601b4/56a4e0f5-0ec3-402f-9b25-bf09c822047f/26090.jpg",
+        "sha256": "3245c5bd187e99edafc58a4b18ee77cbd64b1f7228206bf204febd24ca19bf61",
+        "deleted": false
+      },
+      {
+        "path": ".codex-attachments/78eae470-9b7e-4e04-8112-e2393527b5e4/45bf4451-5c98-4a9c-9d98-5f07353a0fc0/26011.jpg",
+        "sha256": "b4179981ae8ac2cecfb04e1daea4915e973aa62660c50a88e8b5d431c90fe8bc",
+        "deleted": false
+      },
+      {
+        "path": ".codex-attachments/78eae470-9b7e-4e04-8112-e2393527b5e4/e8a4c3a4-9600-4235-ad12-3e11c9929194/26013.jpg",
+        "sha256": "d57b90afef44c25ee9b91c368301949c386350e0c1d7da80cf79a8beb2d0fd44",
+        "deleted": false
+      },
+      {
+        "path": ".codex-attachments/7e92aaf4-3571-410a-b251-0e9f3e8c6d03/059f9db6-2863-44e4-8970-385f92887fc1/26009.jpg",
+        "sha256": "63c099b71d785d01f5666a9358f5af10c5a930bb1db68bdc54d2b6175b3c4901",
+        "deleted": false
+      },
+      {
+        "path": ".codex-attachments/b14cef6a-ca46-449c-9a67-47f9264c957c/e80f16ae-dac7-455f-a273-01ab2b98f075/26092.jpg",
+        "sha256": "0c2b145d79723e96972379eaa54b1a8a8e5d42cc21cbe0b12630adb8f922d5a7",
+        "deleted": false
+      },
+      {
+        "path": ".codex-attachments/d64eb243-9bc7-44a6-82db-c91486fb99e9/6a291f1f-f3f6-4fc5-90f4-3bb9d6e40436/26057.jpg",
+        "sha256": "936272ffdc2d3055c243c4559f7fae22f2150d7b11d4746f19dedbabaf410a7c",
+        "deleted": false
+      },
+      {
+        "path": "AGENTS.md",
+        "sha256": "d1e21ea1c5b4bf36ea45cf9b5129638031b3bfd10001fa366a4672ec248e19bb",
+        "deleted": false
+      },
+      {
+        "path": "README.md",
+        "sha256": "36b2db5ec40a7109321ec558ff8feb537349706f85f013f955e42a9ed0ee764a",
+        "deleted": false
+      },
+      {
+        "path": "api-contract/README.md",
+        "sha256": "0b7842692736a0e9d75070502ce192915c88ec621624fe86ce7aa74d1e137142",
+        "deleted": false
+      },
+      {
+        "path": "api-contract/openapi-apps.json",
+        "sha256": "a0588a1b85e145d263bf91eaeacecff7af2e01ea89621ab232667667cc2f0feb",
+        "deleted": false
+      },
+      {
+        "path": "api-contract/snapshot.json",
+        "sha256": "6a53576dbf7e3c385fa4a7304ead3f56e98da1117930b051e67f09dace143030",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/build.gradle.kts",
+        "sha256": "3ff973bed9ffdb52dd50c246c55e677ab6a4f359c702cb7f8a669bf3a1d71504",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerAccountDesignTest.kt",
+        "sha256": "3fe2952779ec2cc00a725bdb301cdad1b61ceef5fde760d5bed20b5159d0d705",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerAuditFixDesignTest.kt",
+        "sha256": "c1e751df86894bddf1fe29e3d516a14d19101bd9358f4f58479b236c1e2ffd3c",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerCollectionDesignTest.kt",
+        "sha256": "28d6c6e388cdef949eb8fdcc50fe5e86f86c3da80280f332f78841b8f8611d83",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerCuratedItineraryTest.kt",
+        "sha256": "810e61d2127ea9d3c2e8735db19236178f12c67dc43fb18b59fcb52be2aaa0b8",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerExplorerPositionTest.kt",
+        "sha256": "0c3fa7fd66856f632f3a0f1d7ba52a8c740114112e83535fea2ea31864d43fd7",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerHomeArticleDesignTest.kt",
+        "sha256": "73091d75c094fa4fe0079b028d0e2ac8ca035b4f8ee9cd320ebf0c6454d6a47a",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerHomeCoverTest.kt",
+        "sha256": "786dc3c5e1cc98c05690897c3caf23b4cca9d68ca0b411cdb2a417f5792f79cc",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerJourneyTest.kt",
+        "sha256": "e61bd25ecc0af1f970fa7e045b76566de361e10ca1612c846c8eb3a855bc937d",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerLiveBannerFixtureTest.kt",
+        "sha256": "cab37e5b02b3da29308110023663963be78d98a2f59497a15cb5091e455ab433",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerLiveGoogleSessionTest.kt",
+        "sha256": "7c33694628367366a1653b8434cb3e24f89501447c4228e7cb76e17f9a308190",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerLocationDesignTest.kt",
+        "sha256": "bb2c05368327132f2832cc74d9e23651a055b87dc5bf3f8666bd988733f77830",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerMapLocationLayerTest.kt",
+        "sha256": "1fcf18c06f7f28bbbfa537430323a40054436a870d32459f679ed70cea7efc12",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerPhotoDesignTest.kt",
+        "sha256": "5bf7895e78884a02d9557c7ae7206adf29d524589a2e16a4c1cc3029c637991e",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerPublicLinkDesignTest.kt",
+        "sha256": "5a14233c85d95d4c3f88dfb46cf73b72ef72609a711c90d07a269f2aba36b163",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerQuestDesignTest.kt",
+        "sha256": "08aecda7d2f1c544f99d40ceaf5565be2fe466980aa5d3089683ed16f57a63ed",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerReaderFixDesignTest.kt",
+        "sha256": "c1c87e196f6db037067c18a6b5bde532d625ae6fda828b26b64c168eeb64e1d2",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerTripBannerCropTest.kt",
+        "sha256": "78a5396c2674563b05d04a150328b169e7462cd6f7309eae6adf97515075e0d6",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerTripDatesDesignTest.kt",
+        "sha256": "396d41cb21952dd03b28554864ccf1dfd9e89117bd2a7f4b17910f8b3e0371fb",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerTripRecoveryDesignTest.kt",
+        "sha256": "c6dc91528e23e1df415429fa2e6b16545a88fed24ed5f9c1203759c9acb07266",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/androidTest/kotlin/com/floopel/traveler/TravelerTripScheduleDesignTest.kt",
+        "sha256": "1aa31e554e00cef521dcc24f0323ae04d5339e18cd90f6d1b8fb82e5bd8bd461",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/main/AndroidManifest.xml",
+        "sha256": "28238f1e1f5ccd8df1b698760ef9a98e695422292f11b125f54dcd59d3c714d3",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/main/kotlin/com/floopel/traveler/MainActivity.kt",
+        "sha256": "623a11d0671b50b1800070e53f6c3172d0b8295ad91c61581b733585e0c7e48b",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/main/kotlin/com/floopel/traveler/TravelerApplication.kt",
+        "sha256": "3c0ed12b3f5771b36985cdd8780d75f6fc3544af8083074e6f816463c5bd2c68",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/main/kotlin/com/floopel/traveler/platform/maps/AndroidMapLocation.kt",
+        "sha256": "6330b7e24744bbc0c31a9b3c2e14e0eb589466988565ccc43a1ef831a0400097",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/main/kotlin/com/floopel/traveler/platform/maps/AndroidTravelerMap.kt",
+        "sha256": "72a84db39895ec75763591c6121171c66b67f5c23bbc4cd163af4fa1e3620868",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/main/kotlin/com/floopel/traveler/platform/media/AndroidPhotoBitmap.kt",
+        "sha256": "63a361f205dd53cf3b141b526f8f10b5ad4d82e246c935a82c9cc7a17f39827d",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/main/kotlin/com/floopel/traveler/platform/media/AndroidProfilePhotoCropper.kt",
+        "sha256": "7787a978b764e2bb3e84bb0ec99e78fede76478be69cb98f120e0e74a4fd02c3",
+        "deleted": false
+      },
+      {
+        "path": "apps/android/traveler/src/main/kotlin/com/floopel/traveler/platform/media/AndroidTripBannerCropper.kt",
+        "sha256": "fff829bbc3b89da3579ffcee8277ddacdd5124d7654b584016c9b69b02f6c748",
+        "deleted": false
+      },
+      {
+        "path": "build.gradle.kts",
+        "sha256": "af719e0faebe1e8bb5b9fa48c737f937d8815396fe6afd7033f9965d3c01e425",
+        "deleted": false
+      },
+      {
+        "path": "config/environments/README.md",
+        "sha256": "0e2bec438decf64befd192fd63bc24e1a118f595489fb9be76629b93d3e6df15",
+        "deleted": false
+      },
+      {
+        "path": "config/environments/development.env.example",
+        "sha256": "23fcac61ba51eb693222121df3e8fd51ae9b551ba7e66cee18ec6b7b59c84078",
+        "deleted": false
+      },
+      {
+        "path": "config/environments/production.env.example",
+        "sha256": "dd3899d4f49913e51dd80b1495211cd0e813d10b31229a8d6dc49f69268f4142",
+        "deleted": false
+      },
+      {
+        "path": "docs/architecture/traveler-maps.md",
+        "sha256": "6d088fee61ef37e10830dfb866a636a3d988eb03b31fd8c240e461b05519a4d5",
+        "deleted": false
+      },
+      {
+        "path": "docs/architecture/traveler-public-links.md",
+        "sha256": "3c5c32f0667ec9b4acf9778efa067499d388d968d47c32f62e5d867498680a97",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/android-live-banner-build.log",
+        "sha256": "d963a6561eee2e817ae37ce220575680b97d45ff450a5abf97fa3ef301201c3f",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/android-test-date-maintenance-build.log",
+        "sha256": "3571a171e38cb0961251a52df272aeccda889794aebd3a2a877fb23ca5f8a229",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/backend-media-handoff.json",
+        "sha256": "e1ac366fe5c18b5ced7d2040e7b60053f067d3a610fb577231182f86ca0684e9",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/build-final.log",
+        "sha256": "b2f490dee5d36efb3387864f58b323d03d6f5b730e232ffef21f45d53f4c2b0b",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/home-cover-320-large-text.png",
+        "sha256": "5a27105580b79629e830e95bce97710feeaf187efc4c5688e140f73b24f1329d",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/home-cover-400.png",
+        "sha256": "095b3462908329d7e95c902e3fe91447e10961833e6a2f228dec382e169387f8",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/live-android-banner.json",
+        "sha256": "5793c133bcf00686139351f199197683ca7aaec81420c2007263ad0aad73288f",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/live-android-banner.png",
+        "sha256": "a8713de70cb10a6b7c1965f21b9f7b6e968d912762be62f977754932a5a50beb",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/manifest.json",
+        "sha256": "ce95751c4d6db4f8943204f7f6efb4b3deb068c04e9434953c144a58bae6022a",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/native-dates-final.log",
+        "sha256": "16bd0af20856062bf5524104138970103f64ce53b8bba04d77aa100c7c405a6e",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/native-existing-date-cases.log",
+        "sha256": "c21f439a397f1a5294ba19657816a2024dfc42e68bcf3f1703fa72b1391560ab",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/native-final.log",
+        "sha256": "ba79b74f7a967fc1703a417bac1d0282a039cb2481389d05e3481f7d2f6fced2",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/native-first.log",
+        "sha256": "8f3c13d67ee7b4dfc7a24d499de0ba268f81ab8c3a83c20a53ae6c7fde4568a9",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/native-live-banner.log",
+        "sha256": "5515b8c1aa165cb505b505f859973db5e45fc19a6abcf32591c98f44572ad409",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/cover-map-trip-20261114/source-freeze.json",
+        "sha256": "19ead151e552601feab7cf9d510c9985cb22a290f69a7e27e4a688c3dad2ad72",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/collection-filled.png",
+        "sha256": "4f5f784293feca4ba51b716a51810e8698d3be19ea36c9b6c8e5b9d364d9361f",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/curated-itinerary-daily-places.png",
+        "sha256": "e870be95263b2a7ec00b8aa4150e9c097d5fa1d7efc9b88b1b733a8c3b5fd617",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/detail-ready-checkpoints.png",
+        "sha256": "cce52e4113e3538dab428649052047f5a734b275c52cec28d9e8ff12dc61ea30",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/detail-ready-summary.png",
+        "sha256": "46e840289f6f099b123355d3d55db14c11163828c57f58f426789099409c5032",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/figma-frames.json",
+        "sha256": "35dd7326db0d6f51cb94c83bc728ca41cfedada0ec96d833f03dbccba33b1f35",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/home-articles-two.png",
+        "sha256": "9af9b7777a460c5e18d74013d87b16b3f109bab91d464b01c8aa3aff4514f6da",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/location-rating-location-three-trips-line-spacing.png",
+        "sha256": "2dc77e59d6da9064d7be142a319460d286b6a16326c5b1bac486fa98b7adfb6e",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/manifest.json",
+        "sha256": "decf3614e7374080928154b4ce7643d32bc00f9533696f7af1c1fa728f0880d1",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/native-400dp.log",
+        "sha256": "41f96eddac3491a9bb76b928e063daa9208c59412d1976299e632ee76e405e4d",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/native.log",
+        "sha256": "6559f9330174d576eac144cc23a9bfe67fcc1e43d5955d10f77ec4572cd73262",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/navigation-font-200.png",
+        "sha256": "ac8de0fcdecdfcaa8f0027caa23209e7d11da4b3a526a7176875359a2469483b",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/notifications-all.png",
+        "sha256": "a481c14e1dcfa7f56f02c6e2cacb7fedc2322b84d80c305fdf6cfe57985385e7",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/passport-overview.png",
+        "sha256": "d4ea7c3fb99fe23a94d3f30df6eca8c619185d52e2643cf07675b7a841008d4d",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/profile-personal.png",
+        "sha256": "5f1d5b8022cba1b9d61dd31a7369fd1f5ea02dc82ca9b5e9521513713d5a1322",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/public-profile-owner-published.png",
+        "sha256": "6e7b71361b926bb1fdbb4d479c28d24648e253d907c3caba51ddeebcb6994cca",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/source-freeze.json",
+        "sha256": "e287612cb91dc5e4bcf7e883a8fc4cf8ddc46bf5c2816d17e8814edb2b6fc36d",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/figma-20261114/spot-detail-summary.png",
+        "sha256": "25339ba30fd9bdafd8b488bbcf93a68aeb9a6f860c038dd9c29958e797f69cb8",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/checkpoint.json",
+        "sha256": "add383e64adc6d2e091937486298e158346e085bcd85eaa586f76ccf4295cbc9",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-delivery-check.log",
+        "sha256": "dfa4c701b6e0a41aeeefb14ac8511acafdd192ad019a97d0459f8d6bff9b9c9c",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-existing-picker-build.log",
+        "sha256": "c8a91986a01264fe3e956f831720c4331932782166246553abea10116b6199e3",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-filter-native-build.log",
+        "sha256": "2a9656b0d79dcd2a4fef799949db9f06922210240c55ae056152c87a2d48a215",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-final.log",
+        "sha256": "b3e680c66456c36f478036883092048bb5d25a014dff995084f14cd59a1fe191",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-400dp.log",
+        "sha256": "97d7217b35444316acd700c6ec4351a6f97811d3e7e8a77464393f77600dab3a",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-clean.log",
+        "sha256": "a1067f83adaae1aac763615210da4ba7c429b25670f98e2282592e369e4d33e7",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-delivery.log",
+        "sha256": "804a1e0c5c0c472a66cd61550e87e621f1cd495e138ed7c9219be8a9fe563ce5",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-existing-picker.log",
+        "sha256": "5160487ec6bc16f2eea092aab803f3245e7e6734061f6dfdf79157efbe044a92",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-filter-final.log",
+        "sha256": "fe056ae1612ba171a55828ac728b1e041926bd6348eb4021eee8a6f993d030eb",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-filter-header.log",
+        "sha256": "9589dec41ecdddcfaf3c8836b666fd7d6c5c17f39587b3f67b42d8454b483b64",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-filters.log",
+        "sha256": "35fe1f944867780bdb9a1a6528ab669d294366dd21c18a3e4f0929daba4b7ee7",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-final.log",
+        "sha256": "95a0b7be9c4882905483f5fc94ffdd79e9aac8565dab4a36e5ee425b69183730",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-first.log",
+        "sha256": "2795ce5078c7480bc6d71cd4c022273b3a2243bee5c8627db213040595de9b5a",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-new.log",
+        "sha256": "817cdee20bae6defe56a2aa86a9a7a15971be7c2dc2babd392fc99cf410e2019",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-native-readers.log",
+        "sha256": "1dd5fa7a0f0c1249bc1908603eb6c1f4af5cc5791c345fcf1d71ed557d6adb39",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/fix-audit-test-update.log",
+        "sha256": "c8a91986a01264fe3e956f831720c4331932782166246553abea10116b6199e3",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/all-spot-ratings.png",
+        "sha256": "fecf913726b9d42d79aadac259fddbec1b4ab1c6944b82f7a3195e85038bb90b",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/article-related.png",
+        "sha256": "b8f7689779e59f87850c042a42e3efe4ac5439753be8abc52e4c680f345540e4",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/community-empty.png",
+        "sha256": "484b1b70274d095faf4af4765dcdee52d24462901088914f10f231f8e086baa8",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/community-network.png",
+        "sha256": "578a3f4a2784076a65ef3ffdd4ecc8dcd195ae9311de6a4da511de6b3a3e94de",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/create-plan-with-spot.png",
+        "sha256": "54111eb7c58f4a38d4ba22e93f9a71328e91cf2ef48d0adcd1cc51dea0f83fbb",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/home-quest-one.png",
+        "sha256": "0937e3c38e4531c8d0e2c1bc6b9027cfa50ec1815034180f63d101551205f803",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/home-quest-slider.png",
+        "sha256": "13004ae700da449a5d6b62e2635dfbada631de17336b3f76ef2adda23f4ef63d",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/itinerary-report-review.png",
+        "sha256": "46970feb75c4a3887590ab55ad60446643437d6268f54f549aab1d4cc1d61507",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/open-trip-date-filter.png",
+        "sha256": "70b4375b5552032c119e9079394e76910322b844d9b7da225dfde1129bfa2ac6",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/open-trip-registration.png",
+        "sha256": "17d5a689aa713bc49705237ad59a6b8e8085fdf2b895621f8c21bf5e25130cf3",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/public-itinerary-days.png",
+        "sha256": "ba6c1ff0cb362d15d4676ca7e2b87b34a77bf978b60cdebb081a9cfbd1d23369",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/spot-added-footer.png",
+        "sha256": "47fbed6e455d5a2681bb0999eb97443acf77cde0532a997dede890b53acb2142",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/trip-calendar.png",
+        "sha256": "1bff3a3f0aa00e9eba4b74cef9c9a6e13f72d0573e631d175d826185548cc54f",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/trip-members.png",
+        "sha256": "0e148cf54d0902b62dc629304510358f434ba9e0544bdd138c4f4b7593d76c16",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/images/verification-ready.png",
+        "sha256": "aae9b1181cf860121514cea1348b49cfd57aee68289f4a2edf98ce370dc66eeb",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/manifest.json",
+        "sha256": "36918c0ccd8cbed21bcae860ae02dfaaf1128b8a909513b5afd5bfd4611a3576",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-android-audit/fixes-20261114/source-freeze.json",
+        "sha256": "bce814cb4dc4b7f8f2323d11f2770f0e151e1b26b578dc2a21d00cf749afacec",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-cover-map-trip-fixes-20261114.md",
+        "sha256": "5d8386dce9a7b5d50a48c14e365f5577c26c3daafb91abb305b15ef139c0ac8b",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-figma-audit-20261114.md",
+        "sha256": "1d7a4f5a10c35194f7f05a17318d959a67508c30ba121ed015c8fba69ce0802b",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-figma-completeness-audit-20261114.md",
+        "sha256": "393356e037a349cef70f64d00d9cea3a158bd7098cb68c4da57ef8715601cfb6",
+        "deleted": false
+      },
+      {
+        "path": "docs/handoff/traveler-figma-fixes-20261114.md",
+        "sha256": "aedbddc908844c7e2aa7817da452e1bdef2ce35b4c776df34444e0815909bae6",
+        "deleted": false
+      },
+      {
+        "path": "gradle/libs.versions.toml",
+        "sha256": "3ea82062745304f4d0b1aacb29d1b60c41dec2a88758403d0914d1cf56fdd355",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/build.gradle.kts",
+        "sha256": "b085d72a862446d64513d1c6a640bdd2b74b683e49fc3d85ad4024016b03f3f1",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/androidHostTest/kotlin/com/floopel/feature/traveler/presentation/ExplorerStateTest.kt",
+        "sha256": "1a36e99bd92679fd2375ef95189f6ebfe184b321ede50132cc249b05d0c2f1dc",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/androidHostTest/kotlin/com/floopel/feature/traveler/presentation/QuestCompletionRestoreTest.kt",
+        "sha256": "5dc92b7f003181d130833d7866057bf852b4dd661adde7fc7b43cc4da5b93c0a",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/androidHostTest/kotlin/com/floopel/feature/traveler/presentation/TravelerAuditFixStateTest.kt",
+        "sha256": "e7fe98faace078c3c51ea38a5e6a8c28dbbd86d6dee0a138de239744acaa676d",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/androidHostTest/kotlin/com/floopel/feature/traveler/presentation/TravelerModerationNotificationTest.kt",
+        "sha256": "a3b1640cfa47eade203f5f80c8c31eb48d39c3bae5ccbd0103eb081aea643fad",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/androidHostTest/kotlin/com/floopel/feature/traveler/presentation/TravelerPublicLinkStateTest.kt",
+        "sha256": "fe067ecd540073d6360d09d0c84cf989ea2e42a91b5fdcf7af93cfef31ac5522",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/androidHostTest/kotlin/com/floopel/feature/traveler/presentation/TravelerQuestDesignStateTest.kt",
+        "sha256": "f9a0c27b4b65488f101d168e21cc7dffa8649fc294e59d147a3ecb35e68cf8ea",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/androidHostTest/kotlin/com/floopel/feature/traveler/presentation/TravelerTripCreationDatesTest.kt",
+        "sha256": "a5aed0adf91e6515e89a6e35868552f519f029bee469e23a56a6fce077d7137c",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/androidHostTest/kotlin/com/floopel/feature/traveler/presentation/TravelerTripMutationRecoveryTest.kt",
+        "sha256": "8db6c3cf4b6fea2df6802198bdc1bd51cfe8e86845656792e9bea580777da9e2",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/androidHostTest/kotlin/com/floopel/feature/traveler/presentation/TripBannerCropStateTest.kt",
+        "sha256": "08e32168636b2d5cae3c4ff16b249baa242a57cae56c8b9d0c986ab600cd4293",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/composeResources/files/community_search.svg",
+        "sha256": "66c0c6bafea499b5184df9441f6075ae713edfc805930343b9ef7e6093a11d97",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/composeResources/files/community_search_alert.svg",
+        "sha256": "6aa7196db8557183474dacd604579b12ba2b64005839d36cc8928cc573979cc1",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/composeResources/files/explorer_location.svg",
+        "sha256": "9f68cda7790c6b8ea3dfc2cc3b8b598adef9a7118935f198db3c04dc72f6fa8b",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/composeResources/files/explorer_location_unavailable.svg",
+        "sha256": "a1957d3aa114e01f2fe79b8007e42d95f413239a390a69c95cad928c115b51ab",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/composeResources/files/explorer_search.svg",
+        "sha256": "66c0c6bafea499b5184df9441f6075ae713edfc805930343b9ef7e6093a11d97",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/composeResources/files/home_relief.svg",
+        "sha256": "543a3bcfe02665c70215fd53ec1f9297acfba2210d4aa0978a1833a54354e8fe",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/composeResources/files/verification_mail.svg",
+        "sha256": "127cc1ba6b69f540e3f82ce09470ef9340d695d92a2b7ab74a1550fe9ab84c12",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/composeResources/values-en/strings.xml",
+        "sha256": "6f9053e848d892680dc7068a28cc77798f9db16fdbbe9cc5787c7cb1e23d4c41",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/composeResources/values/strings.xml",
+        "sha256": "525328788b106dc81a9d001a6f0ec1075786ba6d02d1bb139c4705a10ff9c89b",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/TravelerApp.kt",
+        "sha256": "c1641ae4f092052592fc6f294a8cb85eea3cb112b88b4c6ba666851f746e0648",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/TravelerMaps.kt",
+        "sha256": "667e29500e6a34464dc2fedabc3785e7efa667d7fbde29cd383af7b73d762f13",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/core/network/FloopelRestClient.kt",
+        "sha256": "8e162987e60340d9ee5d0c7c538568274c0144a627123ab5155a86b13639a4c6",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/core/network/NativeAuthorizedRequests.kt",
+        "sha256": "d53188f4cc982f10d5879f166f0ecd1b460093439e7cb73d96116722ea19d7dc",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/core/network/RestTypes.kt",
+        "sha256": "75b83eec08d07516d05308ec3fa9333ca9a21e38963631bed48555351a529e7b",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/core/network/TravelerReadCache.kt",
+        "sha256": "fda1ce3df2c9e71b40005b1ba911da7b643c3bf59ab2b476890e2bd6e7265e45",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/dto/AppsEnvelopeDtos.kt",
+        "sha256": "02f26185f344fc0e2a8c3f0096ff331bd2281b1b708e3926ad1d28ee8c28010b",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/dto/ProfilePhotoDtos.kt",
+        "sha256": "35720c54e24da918b41d77b7d145dd3f2485d50091f7a69926f70f381a0798dd",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/remote/AppsEnvelopeDecoder.kt",
+        "sha256": "c073812a959923ff301623275548f81a0f9245d011b29366e82fa4b2e6c71c34",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/remote/NativeApi.kt",
+        "sha256": "5a2330fc9520fca2949b8cb13cfa69ee0feaee117965c961d3c20cd5e4836b27",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/AppsCommentTotals.kt",
+        "sha256": "686e4e9f4a7e00de2821b8457d4f0538bcad8ee9be2eae366f56825b0866304f",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/AppsTravelerCatalog.kt",
+        "sha256": "44e02045a0e780cf82b00c3601de71a06f1c75e8f5bbfd31885bb5d0a9884a63",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeAccountApi.kt",
+        "sha256": "e0f168708c0146d0ac9bcb4d0b3c37e17c93c23a736a4a41bc12bec683de2d60",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeCommandJournal.kt",
+        "sha256": "4b7d5ebbe9abca679ccc6a60999bf39805ea0b41372ac21be2a5791d699b9754",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeCommentApi.kt",
+        "sha256": "da8e996218d2ae031fc1243c50e2d7c373387029fc57044ce14208cd059ad586",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeErasureApi.kt",
+        "sha256": "120ed3773569530c8ddc8985ae5db8fe6b0cdf45cea398e10193cafaebaa5982",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeItineraryApi.kt",
+        "sha256": "8e10da088415fdc1806f857e17fdef7f6b7eb3132d19b1a60fc81ce8a7fc17e0",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeItineraryDistributionApi.kt",
+        "sha256": "4d8fd615c4eb61478a500d94b502949fc7686b61414fb85a06c7b85405b18a13",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeLegalApi.kt",
+        "sha256": "643aa8b0578850ff252e99f4664b958b4ef9114eb8d29c941a7547f9d2d0a2d9",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeModerationApi.kt",
+        "sha256": "0321bf887b56363e9e63c9a8b1c92b1d113a455d752af788562073980c55d3ff",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeNotificationApi.kt",
+        "sha256": "3fb1514da6cbe906a40dd7cf8564fbf93233b73bf0b054dcc508dbe4558624d8",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeProfilePhotoApi.kt",
+        "sha256": "88c6d9591d3a1845fb65dd8a82553eee7b2e9745c128ab920e404a945e84bd46",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativePublicTravelerApi.kt",
+        "sha256": "8540d7119f5d6c22e638b503444acf46d3a33e415d5aa18d75252e4b9e9e10b9",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeQuestGroupApi.kt",
+        "sha256": "48689d50ae9a25acfe1d55ed89ae04cedb112f2b6e6da5d8212320cef8656fc4",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeQuestSharingApi.kt",
+        "sha256": "b82b61d6de7521c277134e9f2f34350e71ae6f0e57f9b28c270d02366dc8e278",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeRecommendationApi.kt",
+        "sha256": "14b61865d5f0956d7812bfc30a2ce9e04b25ff86bf6c5404ca6422d6d41a3e4a",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeSavedSpotApi.kt",
+        "sha256": "b6241efa02c945235bf101ab9fc8ff76f18bfd23d9536b6e07a9d8da1fc4b25e",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeSettingsApi.kt",
+        "sha256": "132cf41256985f891127901d07575a5339b77b703d5e42adf4e1ffff6468efe2",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeTravelerCatalog.kt",
+        "sha256": "4817201db47cc63201190a4f3cce3e08938af97dca74dc8d84570d5785cf9f89",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeTripApi.kt",
+        "sha256": "611e8094224994874c8c7a2bcae278e37c06e3951da0f1033428bbc801751e64",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/NativeTripReportRequests.kt",
+        "sha256": "1bf559833a0feea185035f030135aab07201a14df22bae77049ed7ea8e0c7b5b",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/data/repository/TravelerAvatarIdentities.kt",
+        "sha256": "8cc5e5ba507d1518a9190913d65c6bced62109ec9e570c99841aa965bc620804",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/model/DeviceAdministrativeArea.kt",
+        "sha256": "89d936333d91e3b32087d01fe55b21bada987495e389c1c3d918fffb854b3427",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/model/TravelerCatalog.kt",
+        "sha256": "5fdf27c27a761982203e28c644ba649c36cfd4b7b3d88b60c8cd8d0d7bce801e",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/model/TravelerItineraries.kt",
+        "sha256": "26a0ef56fc40f816fcdbe15f118059e419605b32d0f283098e7ec08b2b598115",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/model/TravelerPublic.kt",
+        "sha256": "0d74ff6b2befb54dd905e86c05588874879e185571552892b87776c4af7e80d2",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/model/TravelerRegistration.kt",
+        "sha256": "6cb71e9ef0d3b00fb9f36d95c40522dc93896e1c07c3f9ebc85ad6e7b80e894c",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/model/TripBannerCrop.kt",
+        "sha256": "0ab13c8fd5a36676f9665fb0d8cd888068436375e0bdf067511298ed7c307429",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/model/TripCreationDates.kt",
+        "sha256": "febeba663f56e5b14f02e565baffd09ca733ef4ffecb2a1445aee30c10ba80a3",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/repository/TravelerCatalogRepositories.kt",
+        "sha256": "3de600dfd53fcf6d821003b7275b5d67c57d21e2b1a7c6015abd9ff2635941a7",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/domain/repository/TripBannerCropper.kt",
+        "sha256": "e609a71ca44f6342843920ddcaa77720daa015e9f4d2d2ad75b4008362b9cc9a",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/links/TravelerPublicLinks.kt",
+        "sha256": "c884a920f8f80a0dcefa5d65ae293f38f2057eb3a6034776bf481416d038ed47",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/OwnedTravelCards.kt",
+        "sha256": "1a0de371080af4cdfc042dd474ec423b1a165d40a09c3d39f10a179bc3aaa077",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerComponents.kt",
+        "sha256": "f1e91a5faf368e9bb87e7776c660e3a8915911ef56fbc789d0c5e1e8993759e2",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerRoot.kt",
+        "sha256": "149fd23ab85cd47c7d969459a10f3d858167be8e05cf2760e2872ac76b4f1431",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerState.kt",
+        "sha256": "a2259848f1d6678684914973881e8f9b95f3256a16e94b9f6e0a75995a9f8a40",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/TravelerViewModel.kt",
+        "sha256": "7eb3ecbdf9866a6470693b8b97176eed56403c80ac3f4ae32e9b190b83562d25",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/AccountScreens.kt",
+        "sha256": "3160f5caf682762c84666f7b8bce51247901a6e84a9b43544a052f11bac84e2f",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/account/VerificationEmailContent.kt",
+        "sha256": "ad233abc5462adbba8aca69bfcf4adec2bb466126bcb23bd28316f90e26506ca",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/ArticleScreen.kt",
+        "sha256": "b89d4f7bf689622e2f6078083d4e66fe678863cb48f4660c134a292c42ef1f2d",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/CatalogItineraryScreen.kt",
+        "sha256": "1db1a530f69bdc669de81b5a39f6b6397701551d6c1c09aacc1f576561cfab1c",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/CatalogScreens.kt",
+        "sha256": "95994d739101eea9deed0fcd8234daee044ad4fc64afa0d99c5ece2c7221a740",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/DiscoveryFilters.kt",
+        "sha256": "c614c0b0dce58763b3ac444d585604e2fb4276e0038ea7422848c3e60da11545",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/ExplorerOverlayScreen.kt",
+        "sha256": "5beb6b5e5d6978a2863ee6ed36e378cb0991a905e2d47e8318000d0a40ab6b40",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/ExplorerScreen.kt",
+        "sha256": "b9da35f9fc4e771fa0d0ef7d1685228b1c2e3a1f82de7a2303843b36cd164408",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/ExplorerViewModel.kt",
+        "sha256": "83d86251d0b1d1a7c07ddc3d989dd150f04e07a4828bb9cb9d5f489cb6968437",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/ItineraryReportScreen.kt",
+        "sha256": "30fb5bb431b0aadedd8dc544039f822c83b26b56632dbdfe9c9adb7efec8e20a",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/LocationScreens.kt",
+        "sha256": "51429681fc7fb76ab7b36c83c48357cf0e491ee93a3d0a1bddea566ab083cf87",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicProfileScreens.kt",
+        "sha256": "bbe9465f29dab918c9743b18371f52275851fcd29f58a61beb7fb5d6d0ff7846",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/PublicScreens.kt",
+        "sha256": "17eb74967001ee19b8b8759cfa23acfa4fba00a7666990bb81d5904724aecbe8",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/SpotContentState.kt",
+        "sha256": "b3e4280b8a65d35df902cef06be39a46a728946d6dcbbc0f1d425f87e9399941",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/SpotDetailScreen.kt",
+        "sha256": "0d17bcecd93ed37bf643a8de7666f62c6ffaf57aab95c238bd2d1cf5e6b37391",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/catalog/TravelerMapContent.kt",
+        "sha256": "7c30fe0c5aa2e766019b8679bb085bc4f936670646fa76c6593bcfe7b4424dc7",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/home/HomeQuestSlider.kt",
+        "sha256": "b5325044ed558f65fafb763386ba693006f1e6b6a9ec9e7db439950963f09b48",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/home/TravelerHomeContent.kt",
+        "sha256": "affa1ab40c3fa1b58774bf28b4cd3f471fc23446dc8d9c8f225e46b1e747a077",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/ItineraryScreens.kt",
+        "sha256": "b6a49b764280f7a704174a03540fd4ac2a19789f2c81e078780e7713dcd5bb30",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/itinerary/SpotPlanPicker.kt",
+        "sha256": "eefbdbe8b8aa722e14b6236f5405a02e10f560dc377f1fbd42e85dab03a8f371",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/quest/QuestDetailScreen.kt",
+        "sha256": "dbe06fa45405f452ce31d27828844f15239211fac04988d09066193014a0596b",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/OpenTripRegistrationPanel.kt",
+        "sha256": "793d582147c7c2e74ff939374917aa2f85b9363821195c367b115782a9219c2e",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripBannerCropScreen.kt",
+        "sha256": "a4de16b6191473f930177274b3d2ba954e3eb13e6d05c4ac9b958c30b2d4e78c",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripBannerCropViewModel.kt",
+        "sha256": "936cd798d934003a28ab7fd4991b3a5e2849e182c3ed7fe26e9a995bfef2e679",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripCalendars.kt",
+        "sha256": "511f6489892244f36b3219a0833a32f09426c05df3e689f028a80bd0e721ac03",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripScreens.kt",
+        "sha256": "447bb9c225ef4c707b03c0b697b511d49e06efcefcda6dc05ecf07728c022484",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonMain/kotlin/com/floopel/feature/traveler/presentation/trip/TripStatusLabels.kt",
+        "sha256": "c054d8fbed47b4bd10a2357770e9b41cab5eb94d829139703daab529f438377b",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/core/network/AppRequestMetadataTest.kt",
+        "sha256": "d4bbbd864a2878565224170cdb307ac90168e6b5d7cb492a789483b8d7669422",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/core/network/FloopelRestClientTest.kt",
+        "sha256": "b72c9ab3cd896f7540c900f8aa50fdba3838df11292917877581c6a5f335af42",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/core/network/SystemMaintenanceTest.kt",
+        "sha256": "3333f626bf36e4579180fde60f17e2ea9d6b04c019de02e70493aef53ec90a98",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/core/network/TravelerReadCacheTest.kt",
+        "sha256": "fdb3bdf1b981e9ce834b49bb3d79838a443dd9434fa90093fb01d2533973bb53",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/remote/AppsEnvelopeDecoderTest.kt",
+        "sha256": "3d977cb497f08ec0f22fe2573251c1dc02491843b41f9d3d99d54b6de754d81f",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/remote/DiscoveryCriteriaTest.kt",
+        "sha256": "4815eb4b8a7882e80dc9eed7d1586192c8ffdf33fa4f5051121199301e1ee6c2",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/remote/GoogleAuthenticationTest.kt",
+        "sha256": "d64bb79e5e1da33e5b0c1a9cd70b7dd7643fed8a3fab02855ef513f06ac2b1e0",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/remote/NativeApiTest.kt",
+        "sha256": "199fa6e1fc2cd31033b472472d6260713e1d9ee38f5dfb3224a94c3c41d4fb09",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/remote/QuestBadgeMediaTest.kt",
+        "sha256": "b08e6098664778e0b27fe5666bc23d3cd5bbc7d86e96b425a6d724bd9b653936",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/remote/QuestCompletionReceiptTest.kt",
+        "sha256": "4725bdd2a963289a9f6bf2aef6b705332b29b45c3252d01d611dd282fc662818",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/remote/QuestLocationCoverageTest.kt",
+        "sha256": "7abb48a13b52e4d6e07a8e240523d877376bd19a9ac63b5f12bd375f835ddfa9",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/remote/QuestProofApiTest.kt",
+        "sha256": "63a89f6adb0f95b9f5e5374fced4d8261a1021472f4894e7f5a056ce8e3ef7ea",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/remote/QuestTravelerProjectionTest.kt",
+        "sha256": "3b5149b0bb0275a34072051b690e6d8c22d8a96ed791e7abd9320433d7686eed",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/remote/VerifiedAccountRecoveryTest.kt",
+        "sha256": "e18360891692514627a6519a4466fef23cbc0fcf18dbf7044f1d9cee1883750f",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/AppsCommentTotalsTest.kt",
+        "sha256": "ce877fbefa0304062a60479183bd8341b6debca75ab432b6e020a52fa0f25a3e",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/AppsTravelerCatalogTest.kt",
+        "sha256": "877103438cdd8edeaa6a61a2c4d267137a8d1c068884043d7a433729317e5119",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/AppsTravelerStoryAvatarsTest.kt",
+        "sha256": "43d426dc0dd06427b91f4c266ce987786804bd4a1d5e7b79845415721c0cc494",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/CatalogLocationCoverageTest.kt",
+        "sha256": "0a00e216a244d1945c4ef8ee83e6867993c40b2afa94fac8af488cff891354ca",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/CatalogPaginationTest.kt",
+        "sha256": "519a27d45ec203de5ad107e3c773596861bce47f410194d4243768f6ac0ee2d2",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/CuratedCopyTest.kt",
+        "sha256": "b04da7cf3f7c973595778d9ab3be47129c103e4939c1a2800a61fd50354354f6",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/CuratedItineraryDetailTest.kt",
+        "sha256": "66fa06e20a67666cd9eb752f6968e099b70f0e6430b9d7032e82fde84c3472f1",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/DistributionRecoveryTest.kt",
+        "sha256": "be91cb409e1e02d6f2bd92ab6f6866739fc829e8f631f65f142eb6f6298baae5",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/ExplorerMarkersTest.kt",
+        "sha256": "5f89ddf822fcca21f2660d355f100950430e7fdd6316da4cf1e0b9499043a596",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/IntegratedOwnerApiTest.kt",
+        "sha256": "89bc55550124d138acc8c630d8af3f17a6d1e5858235e62ad783f94af9015c31",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/LocationDiscoveryTest.kt",
+        "sha256": "edc212d1a9d7bb6e871873d889c24b5292f96646aa401daaf7b5483ac68e4421",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/LocationParentTest.kt",
+        "sha256": "34e08123e71400714e7d39be2e42e093dbaa3492447d0c45be6579a998d02acc",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeAccountApiTest.kt",
+        "sha256": "a7c333e102e95b4207e129b9892ed10bfa1792737f96c9759c01ef1ffe229a27",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeCommunityApiTest.kt",
+        "sha256": "11bbdfbbe95456043a4e0d420442713922406cce18bb5a915f5a182f7f32c3cf",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeErasureApiTest.kt",
+        "sha256": "274c375c5784f0b2b5978e1efecaf11e77ae5a3c393cd867247c1de204cfc2f9",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeItineraryDistributionApiTest.kt",
+        "sha256": "4e516b17261eaa5e595f3080915453d31d0a0413d064c6d0641e692bd405b4c9",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeItineraryRecoveryTest.kt",
+        "sha256": "694cd55826a0dfd12c19e3b57f7c3ca78a1cb72cd025644fd68a38e859d1f2f2",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeLegalApiTest.kt",
+        "sha256": "18539bd9382253327cf45e90aba05b5a568fa1fafaa7f5f51098f589031423eb",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeNotificationApiTest.kt",
+        "sha256": "177a01b4e65c4f9823e5f05ea01a661b7bd0ac6f10bff91d2e9271122decf0f0",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativePassportProjectionTest.kt",
+        "sha256": "24233910106eb5e8577c8ba15b6699d3c14d06d29935d9fae29a532af455de5a",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeProfilePhotoApiTest.kt",
+        "sha256": "333a435773a0974dacd78cfde01ab5dae538a343bdecca69f9acc7eaa98d4cb1",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativePublicTravelerApiTest.kt",
+        "sha256": "5f4e7b043abcae5f380bad5b6bfcb7314d1367e78f3c30283f4ea780439fd3d7",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeQuestFeaturesApiTest.kt",
+        "sha256": "01036d5231df737a9015d80f9fee643608b02cfdbdd97d502bcddd53718b199d",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeQuestGroupRecoveryTest.kt",
+        "sha256": "9402ccac51b850042ecba8bd704da567f2c2d68ec1fc1039a631c7f44889deb8",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeRecommendationApiTest.kt",
+        "sha256": "6cb255e87a839cd735677a50ed703c3e2e637ee8509304e43dc5847510a57e73",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeRegistrationApiTest.kt",
+        "sha256": "6f9430d46e9b0e4eabbcc700bf3fc6c062c448d9bac6cb19758eb6e2868009f7",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeSettingsApiTest.kt",
+        "sha256": "e280270ad073116e3ef72e2a9677eb1ee3a1f51fcdedc2ae7af7f7516920ad27",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeTripApiTest.kt",
+        "sha256": "9ff03cb926363b909b3715aa419bc64158433f242539af3aa531fdc97f8a602c",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeTripInvitationPaginationTest.kt",
+        "sha256": "fe43ba71d1e6872f552f7ebc32235f21cb9ee8ae1ee850ba566fa86d4b92e1a5",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/NativeTripReportRecoveryTest.kt",
+        "sha256": "25ce506b4ada568a708214c985d59363c0aef4a0645e8759867d94d3387a8740",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/OpenTripNativeApiTest.kt",
+        "sha256": "18dfe89fc077c832bfeac4f558c22de6ae80e9d869a6b8b5c1460758ff73d219",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/StoryDetailProjectionTest.kt",
+        "sha256": "bfc12085cbf42a89fa3f68902b0691037fd7a67a2a3ea67cac53d88ad72ece27",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/TravelerAvatarIdentitiesTest.kt",
+        "sha256": "7e8582c6234c82d54f32105826e2304d2c62cb7cc4cdb8f42a71d40d9d27c983",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/TripCommandRecoveryRejectionTest.kt",
+        "sha256": "cdbef8163681452bf3b4696c93ae73039bfe0aa554b7d4f04868a832071cf010",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/TripMemberScheduleTest.kt",
+        "sha256": "cf6389680e0af1b74cc36820ed5203e52dca1bae155d60e5e337cf2805042fb3",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/data/repository/TripTransferPrivacyTest.kt",
+        "sha256": "773523d94d338518736e38b247cb302ad234650fa607deab57e7d098934970e9",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/HiddenQuestLifecycleTest.kt",
+        "sha256": "574671142e55867c2ebe3dbd26ca9c54685438b5fbc3a0367f34cf7ee10486af",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/LinkedHiddenQuestTest.kt",
+        "sha256": "6c43cbfdf8a029d025b91d40c22ee7b74e9467b369f314973298f9e854bdd233",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/PassportProgressNavigationTest.kt",
+        "sha256": "c0fbd7d14248dd4437859a7880fe7cb7bbcfbc0ed36ae8233539bf42f095d90a",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/QuestAnswerAttributionTest.kt",
+        "sha256": "a9da7c993021f273d8db0f7f8f2cde615d0eba9f574ac4bf5679b203cb27f76f",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/QuestCollectionsReadTest.kt",
+        "sha256": "47a4a9f686469892e837b5ebbdc08d3c0f67b67307ddc047b999f68c92b41eac",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/QuestCompletionProgressTest.kt",
+        "sha256": "af5af4ac5980d8af982658ebbf4cc21708b566ba3db0b5d73d62837ae24576be",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/QuestExecutionTest.kt",
+        "sha256": "efae88f76d8d0b54e8c6bd3c0fd90abcc6093b1998448ecc789432a6cc8c56d4",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/QuestGpsScopeTest.kt",
+        "sha256": "9c57a87636821f2981fd6c973d71bc26715d2ee1967549d94fc193cce3f31fcb",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/QuestGpsTest.kt",
+        "sha256": "15e5de5ad23e06663431d8ed63ba48d53d6f4507c3be45c6ebc9b11401667541",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/TravelerSessionLogoutTest.kt",
+        "sha256": "4e6a0a7277a6dc1f9db6a6aba58c3a78c645c9cc7bb79f1306e84083ef752a51",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/TravelerSessionRestoreTest.kt",
+        "sha256": "aa5716062a4cb3fa2a8977639bb2f463d2c4ccde92a0b4498c7be144ef71c7a5",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/feature/auth/TravelerSessionTest.kt",
+        "sha256": "855ba9195d275b9b9b5b7b31679f23a5bbf0534a1af81852894ef86f4a61f95e",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/presentation/TravelerPublicLinksTest.kt",
+        "sha256": "46b7b6f22feed387048eb4604403885eaaaebab1fac5dcb6e31169d3b5ab4ab6",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/presentation/TripBannerCropGeometryTest.kt",
+        "sha256": "64308141eec360f4fcf303d4399e3398a4caef7bcc2981a656f21ea6465121b5",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/presentation/TripCalendarConversionTest.kt",
+        "sha256": "dfdd06651488afe60400acdbb7161a8df3c94c5db5bca989cfe8078b37c92e75",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/presentation/TripCreationDatesTest.kt",
+        "sha256": "44dc968f53117647a7da3f0b5a9596dbdc8ac96561567c7bdfa2b67b680fb2e0",
+        "deleted": false
+      },
+      {
+        "path": "shared/features/traveler/src/commonTest/kotlin/com/floopel/feature/traveler/testing/ProblemFixture.kt",
+        "sha256": "a601b2a712a02c944ced3279d808aa9807ce06308a1700f61d93cad9ab464661",
+        "deleted": false
+      },
+      {
+        "path": "tools/config/test-google-provider-config.py",
+        "sha256": "f4b6468274910062be9ea211f2e1de6e286a0220d437cd5ecfa2b6bf8b14f3e6",
+        "deleted": false
+      }
+    ]
+  },
+  "web": {
+    "branch": "feature/mobile-public-sharing",
+    "head": "58a570799e47222fb0529c2e5d869bbb152f0390",
+    "scope": "All local changed/untracked files including work that predates this audit; not exclusive authorship. Build/ignored output and audit output directory excluded.",
+    "files": [
+      {
+        "path": "application/api-contract/CHANGELOG.md",
+        "sha256": "fe0c730ff4a3188f356eb0d39b90b25e5a67e42834345c445f8e3628e1e683e1",
+        "deleted": false
+      },
+      {
+        "path": "application/api-contract/README.md",
+        "sha256": "bd7f770608ef5dbc8da979eee6676fe3af76c65cade28cd6958f491778793013",
+        "deleted": false
+      },
+      {
+        "path": "application/api-contract/openapi-public-open-trip.json",
+        "sha256": "906988e8300c4557012512db7eec5efc38ccc94f8197e2ba368c4301815f7757",
+        "deleted": false
+      },
+      {
+        "path": "application/web/CHANGELOG.md",
+        "sha256": "f14368230453db22de863be81d2f479327db6904856298d0e2e7a140b5bd838b",
+        "deleted": false
+      },
+      {
+        "path": "application/web/packages/api-traveler/openapi-codegen.config.mjs",
+        "sha256": "d98ff0816776fe29ea847795c76e762648d2296740771097731335c242dd89b5",
+        "deleted": false
+      },
+      {
+        "path": "application/web/packages/api-traveler/src/generated/public-open-trip.ts",
+        "sha256": "ff1981f063b91125bd6eb4ce60b3ba3fc6d76fead5c020ce9eab71657eea496e",
+        "deleted": false
+      },
+      {
+        "path": "application/web/packages/api-traveler/src/index.ts",
+        "sha256": "6652e4ae76c93e1bf514a25e7d7322b0fbed11705707e6211eb8b2c66b9f7dad",
+        "deleted": false
+      },
+      {
+        "path": "application/web/packages/api-traveler/src/public-open-trip.test.ts",
+        "sha256": "4df3cd27d32aa8e35f40d15f6c4ee8560cfe3abad11927614a94b4ddd69177dd",
+        "deleted": false
+      },
+      {
+        "path": "application/web/packages/api-traveler/src/public-open-trip.ts",
+        "sha256": "116c6d012988eb1e1c26ed84bebe19a82801b4602a8e8c2cae7d82bfd666e02d",
+        "deleted": false
+      },
+      {
+        "path": "application/web/packages/api-traveler/src/public-open-trip.types.ts",
+        "sha256": "f95ca5d44f9cff37b9bbfe268e6708ea07e16b1bce2cd7317cdc7e1416b1799d",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/README.md",
+        "sha256": "73b8b3fc5280c968509fc46ed1177101c2617c04e48a679e4466d17f1c470c30",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/messages/en.json",
+        "sha256": "84f2c1fc8a850453e23636ddb32a7a6479b1897521405768afd86f3fe1f1bda1",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/messages/id.json",
+        "sha256": "306bc2478b911d2113ab344f9af148f14796b036834e5a02c197616ff2316b7b",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/src/app/.well-known/assetlinks.json/route.ts",
+        "sha256": "3c8a71b94e5db9698f99ea57f35fc9667d489bdc23ce6d901da2a527ac47b74f",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/src/app/[locale]/open-trips/[tripId]/page.tsx",
+        "sha256": "882ccd2ee78585ac1adae66657cc505a10aa2cf7a15f47926ed217543b046fad",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/src/lib/android-asset-links.ts",
+        "sha256": "71f50a322bc573f3ed566e04df98e12d2dbca41ff088406339c23f54701b52ce",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/src/lib/android-asset-links.types.ts",
+        "sha256": "e4a63fa476861c8e0576897dcc192456136e4513b82170f78c1fdbdde4e33efd",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/src/lib/public-open-trip-server.ts",
+        "sha256": "246ecf566ff39988cf8b4cfb518abc158f88462b9e4297ff32d00354b2b7f75a",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/src/lib/public-open-trip.fixture.ts",
+        "sha256": "8de621635081b174d41f64b9f890e7bc0d614d8d668808faae3f36073585fef8",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/src/lib/public-open-trip.test.ts",
+        "sha256": "cda504e6c2aad5ae9dd1f139093fa612c968b8f31278d4be3b5953a166286b0a",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/src/lib/public-open-trip.ts",
+        "sha256": "a65cfe8fc5b6222baeaaf464e51a71907e1b986b7b2e482543cbd609e0ef8bea",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/src/lib/public-open-trip.types.ts",
+        "sha256": "140788b10c8f0bc5ccfb90678e77fca36739e28e3897093c52483036206e61a9",
+        "deleted": false
+      },
+      {
+        "path": "application/web/traveler/src/lib/routes/public-open-trip.types.ts",
+        "sha256": "4cda10ad6dd06d9833d2e8a72ffa3937f2db9ac6260dd94449d5ceecd0585752",
+        "deleted": false
+      },
+      {
+        "path": "documents/notes/2026-11-14-mobile-public-sharing.md",
+        "sha256": "a51708758b2eb4d05b5b9149c1da841a365277b13053596a2be58eb5904e3f63",
+        "deleted": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,193 @@
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerAuditFixDesignTest:
+INSTRUMENTATION_STATUS: test=oneQuestIsNeverDuplicatedAndUnknownOwnerStateDoesNotClaimItIsUntaken
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=oneQuestIsNeverDuplicatedAndUnknownOwnerStateDoesNotClaimItIsUntaken
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=anEmptyOwnedPlanListStillAllowsCreatingAPlanAndAddingTheSelectedSpot
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=anEmptyOwnedPlanListStillAllowsCreatingAPlanAndAddingTheSelectedSpot
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=communityNetworkStateUsesTheFigmaArtworkAndRetryRestoresTheFeed
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=communityNetworkStateUsesTheFigmaArtworkAndRetryRestoresTheFeed
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=noQuestsKeepSeeAllReachableWithoutInventingCards
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=noQuestsKeepSeeAllReachableWithoutInventingCards
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=verificationHasSixDigitPasteResendCooldownAndNeverVerifiesAutomatically
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=verificationHasSixDigitPasteResendCooldownAndNeverVerifiesAutomatically
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=allSpotsShowKnownRatingsAndExplicitUnknownValuesWithoutFakeZero
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=allSpotsShowKnownRatingsAndExplicitUnknownValuesWithoutFakeZero
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=questSliderUses304DpCards44DpBadge12DpGapAndShowsNextPeek
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerAuditFixDesignTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=questSliderUses304DpCards44DpBadge12DpGapAndShowsNextPeek
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReaderFixDesignTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+com.floopel.traveler.TravelerReaderFixDesignTest:
+INSTRUMENTATION_STATUS: test=articleUsesItsOwnToolbar184DpCoverMetadataCommentsAndRelatedHeadings
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReaderFixDesignTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stack=java.util.NoSuchElementException: List is empty.
+	at kotlin.collections.CollectionsKt___CollectionsKt.last(_Collections.kt:431)
+	at com.floopel.traveler.TravelerReaderFixDesignTest.articleUsesItsOwnToolbar184DpCoverMetadataCommentsAndRelatedHeadings(TravelerReaderFixDesignTest.kt:99)
+
+INSTRUMENTATION_STATUS: stream=
+Error in articleUsesItsOwnToolbar184DpCoverMetadataCommentsAndRelatedHeadings(com.floopel.traveler.TravelerReaderFixDesignTest):
+java.util.NoSuchElementException: List is empty.
+	at kotlin.collections.CollectionsKt___CollectionsKt.last(_Collections.kt:431)
+	at com.floopel.traveler.TravelerReaderFixDesignTest.articleUsesItsOwnToolbar184DpCoverMetadataCommentsAndRelatedHeadings(TravelerReaderFixDesignTest.kt:99)
+
+INSTRUMENTATION_STATUS: test=articleUsesItsOwnToolbar184DpCoverMetadataCommentsAndRelatedHeadings
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReaderFixDesignTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=ownedTripCardOpens168DpHeroWithOrganizerCapacityAndInlineMembers
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReaderFixDesignTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=ownedTripCardOpens168DpHeroWithOrganizerCapacityAndInlineMembers
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReaderFixDesignTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=calendarSelectionKeepsTheUnsavedTripNameAndDatesWhenReturningToTheForm
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReaderFixDesignTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=calendarSelectionKeepsTheUnsavedTripNameAndDatesWhenReturningToTheForm
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReaderFixDesignTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=publicReaderKeepsTheCopyFooterPinnedWhileScrollingDailyPlaces
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReaderFixDesignTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=publicReaderKeepsTheCopyFooterPinnedWhileScrollingDailyPlaces
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReaderFixDesignTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=curatedReaderCommentsAndReportMenuReachTheActualItineraryContracts
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.floopel.traveler.TravelerReaderFixDesignTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=12
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=curatedReaderCommentsAndReportMenuReachTheActualItineraryContracts
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 160.494
+There was 1 failure:
+1) articleUsesItsOwnToolbar184DpCoverMetadataCommentsAndRelatedHeadings(com.floopel.traveler.TravelerReaderFixDesignTest)
+java.util.NoSuchElementException: List is empty.
+	at kotlin.collections.CollectionsKt___CollectionsKt.last(_Collections.kt:431)
+	at com.floopel.traveler.TravelerReaderFixDesignTest.articleUsesItsOwnToolbar184DpCoverMetadataCommentsAndRelatedHeadings(TravelerReaderFixDesignTest.kt:99)
+
+FAILURES!!!
+Tests run: 12,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1

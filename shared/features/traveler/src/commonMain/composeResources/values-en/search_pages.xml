@@ -1,0 +1,9 @@
+<resources>
+    <string name="search_group_title">Results for %1$s</string>
+    <string name="search_all_travelers">View all Travelers</string>
+    <string name="search_group_network">Connection lost while loading more results.</string>
+    <string name="search_group_failed">Could not load more results.</string>
+    <string name="search_group_complete">All results are shown.</string>
+    <string name="search_group_article">Article</string>
+    <string name="quest_singular">Quest</string>
+</resources>

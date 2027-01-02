@@ -1,0 +1,10 @@
+{
+  "application_id": "com.floopel.traveler.dev",
+  "synthetic_fixture": true,
+  "native_create_calls": 1,
+  "native_banner_upload_calls": 1,
+  "create_outcome": "ready",
+  "upload_outcome": "ready",
+  "worker_ready_observed": true,
+  "trip_photo_declared": true
+}
