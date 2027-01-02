@@ -24,6 +24,7 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
       - name: Build development APKs and run host tests
+        id: build
         run: |
           ./gradlew --console=plain --max-workers=2 \
             :apps:android:traveler:assembleDevelopmentDebug \
@@ -58,7 +59,7 @@ jobs:
           ./gradlew --console=plain --max-workers=2 --no-configuration-cache :apps:android:traveler:connectedDevelopmentDebugAndroidTest \
             "-Pandroid.testInstrumentationRunnerArguments.class=${classes%,}"
       - name: Check that both test suites ran
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -70,11 +71,14 @@ jobs:
           ]:
               cases = [case for report in Path(root).rglob("TEST-*.xml")
                        for case in ET.parse(report).iter("testcase")]
+              for case in cases:
+                  for error in case.findall("failure") + case.findall("error"):
+                      print(case.get("classname"), case.get("name"), (error.text or "")[:2000])
               skipped = sum(case.find("skipped") is not None for case in cases)
               print(f"{suite}: {len(cases)} tests, {skipped} skipped")
               if not cases or skipped:
                   raise SystemExit(f"{suite} did not run in full")
           PY
       - name: Lint Traveler
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: ./gradlew --console=plain --max-workers=2 :apps:android:traveler:lintDevelopmentDebug
